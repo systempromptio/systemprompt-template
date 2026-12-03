@@ -6,8 +6,8 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 
+use super::buttons::{toggled, tool};
 use super::model::EditorChrome;
-use super::toolbar::{toggled, tool};
 use super::words::ChromeWords as W;
 use super::{EditorIntent, Send};
 

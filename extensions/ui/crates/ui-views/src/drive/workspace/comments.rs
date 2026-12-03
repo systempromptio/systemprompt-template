@@ -15,6 +15,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::bar::action;
+use super::mention::mention_text;
 use super::model::{CommentFilter, DocThread, DocThreads, WorkspaceDocument};
 use super::reply::{refused, reply};
 use super::words::{WorkspaceWords as W, count, one};
@@ -152,7 +153,7 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
         .label(comment_label(
             locale,
             &line.author,
-            &line.body,
+            &mention_text(&line.body),
             &line.when.absolute,
         ))
         .w_full()
@@ -163,7 +164,7 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
                 .a11y_hidden(),
         )
         .child(
-            typography::body(t, size, line.body.clone())
+            typography::body(t, size, mention_text(&line.body))
                 .wrap()
                 .a11y_hidden(),
         )

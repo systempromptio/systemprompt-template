@@ -11,7 +11,7 @@ use systemprompt_ui_views::governance::PolicySource;
 use systemprompt_ui_views::settings::{RuleRow, SaveState, SettingsIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::destinations::governance::{GovernanceEffect, GovernanceRead};
+use super::super::destinations::governance::{self, GovernanceEffect, GovernanceRead};
 use super::super::rules::{HeldRules, ListedRule, RulesEffect, RulesEvent, RulesFailure, row_key};
 use super::super::settings::{RULE_KEY, SETTINGS_ID, apply};
 use super::super::{Effect, Event, LiveApp, intents};
@@ -156,7 +156,8 @@ fn a_rule_set_elsewhere_is_listed_and_refused_with_why() {
 #[test]
 fn a_write_that_lands_reads_governance_again_once_it_was_read() {
     let mut app = opened();
-    app.governance.settle(
+    governance::settle(
+        &mut app,
         None,
         Ok(GovernanceRead {
             layers: Vec::new(),

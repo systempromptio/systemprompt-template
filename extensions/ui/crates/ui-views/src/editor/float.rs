@@ -9,12 +9,15 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el};
 use systemprompt_ui_components::theme::rune_kit::popover;
 
-pub(super) fn float(
+// Why: the flyout comes back for the caller to mount where its focus stops
+// belong in the reading order; only its anchor goes in the window's layer,
+// as the spot is in window coordinates.
+pub(super) fn float_in(
     t: &Tokens,
     (key, at, placement): (&str, Anchor, Placement),
     content: El,
     layer: &mut Vec<El>,
-) {
+) -> El {
     let anchor = format!("{key}-anchor");
     layer.push(
         el().key(anchor.clone())
@@ -32,5 +35,5 @@ pub(super) fn float(
         placement,
         t.layout.space.xs,
     );
-    layer.push(motion::flyout(t, placed));
+    motion::flyout(t, placed)
 }

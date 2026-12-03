@@ -19,14 +19,15 @@ mod notice;
 mod page;
 mod scopes;
 mod strings;
+mod table;
 mod toolbar;
 mod uploads;
 
 pub use bindings::browser_bindings;
 pub use items::item_key;
 pub use model::{
-    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserPage, BrowserScope, BrowserSort,
-    BrowserSync, DocType, Owner, Thumb,
+    Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserOpen, BrowserPage, BrowserScope,
+    BrowserSort, BrowserSync, DocType, Owner, Thumb,
 };
 pub use model_edits::{
     BrowserNotice, BrowserUpload, Editing, FolderChoice, NoticeVerb, UploadState,
@@ -57,6 +58,8 @@ pub enum BrowserIntent {
     Open(RowRef),
     ToggleLayout,
     CycleSort,
+    ToggleSortMenu,
+    SortBy(BrowserSort),
     ToggleFilters,
     Refilter,
     ClearFilters,

@@ -1,40 +1,54 @@
-//! The decisions the Governance page lists.
+//! One read as the Governance section's rows.
 //!
-//! The open session's come first, newest first, then the user's decisions in
-//! the window's other sessions, newest first; with no session open, every
-//! session's, newest first. Each row names its session as its group, and one
-//! tool reported in two casings is listed under the casing it was first seen
-//! in.
+//! The rules layer by layer, and the decisions: the open session's first,
+//! newest first, then the user's decisions in the window's other sessions,
+//! newest first; with no session open, every session's, newest first. Each
+//! decision names its session, and one tool reported in two casings is
+//! listed under the casing it was first seen in.
 
 use std::collections::HashMap;
 
-use chrono::{DateTime, Utc};
 use systemprompt_engine::config::Action;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::governance::{
-    self as screen, DecisionRecord, session_governance,
+use systemprompt_harness::client::screen::governance::{DecisionRecord, Ruling};
+use systemprompt_ui_sections::governance::{
+    DecisionRow, GovernanceRead as Rows, Outcome, RuleLine, RuleSource,
 };
-use systemprompt_ui_views::frame::work::Place;
-use systemprompt_ui_views::governance::{DecisionFilter, GovernanceDetail, GovernorDecision};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::governance::{GovernanceState, source};
+use super::governance::{GovernanceRead, session_row, source};
 
-fn row(d: screen::GovernorDecision, session: &SessionId) -> GovernorDecision {
-    GovernorDecision {
-        id: RowRef(d.id),
-        tool: d.tool,
-        subject: d.subject,
-        rule: d.rule,
-        source: source(d.source),
-        ago: d.ago,
-        group: Some(session.to_string()),
+const fn outcome(action: Action) -> Outcome {
+    match action {
+        Action::Allow => Outcome::Allowed,
+        Action::Ask => Outcome::Asked,
+        Action::Deny => Outcome::Denied,
+    }
+}
+
+// Why: the governor is the instance's policy, so its ruling is read as
+// the instance's on this tool and subject.
+fn decision(record: &DecisionRecord) -> DecisionRow {
+    DecisionRow {
+        id: RowRef(record.call.as_str().to_owned()),
+        tool: record.tool.clone(),
+        subject: record.subject.clone(),
+        outcome: outcome(record.ruling.action()),
+        source: RuleSource::Instance,
+        policy: None,
+        reason: match &record.ruling {
+            Ruling::Allow => None,
+            Ruling::Deny { reason } => Some(reason.clone()),
+        },
+        at: record.at,
+        session: Some(session_row(&record.session)),
+        trace: None,
     }
 }
 
 // Why: the same tool reported as "Read" by one hook and "read" by another is
 // one tool to a reader; the first casing seen names it everywhere.
-fn fold_case(rows: &mut [GovernorDecision]) {
+fn fold_case(rows: &mut [DecisionRow]) {
     let mut seen: HashMap<String, String> = HashMap::new();
     for d in rows {
         let name = seen
@@ -45,54 +59,39 @@ fn fold_case(rows: &mut [GovernorDecision]) {
 }
 
 #[must_use]
-pub fn listed(
-    open: Option<&SessionId>,
-    log: &[DecisionRecord],
-    now: DateTime<Utc>,
-) -> Vec<GovernorDecision> {
-    let mut others: Vec<&DecisionRecord> = log
-        .iter()
-        .filter(|record| open != Some(&record.session))
-        .collect();
-    others.sort_by_key(|a| std::cmp::Reverse(a.at));
-    let mut held: Vec<GovernorDecision> = open.map_or_else(Vec::new, |session| {
-        session_governance(session, &[], log, now)
-            .decisions
-            .into_iter()
-            .map(|d| row(d, session))
-            .collect()
-    });
-    held.extend(others.into_iter().flat_map(|record| {
-        session_governance(&record.session, &[], std::slice::from_ref(record), now)
-            .decisions
-            .into_iter()
-            .map(|d| row(d, &record.session))
-    }));
+pub fn listed(open: Option<&SessionId>, log: &[DecisionRecord]) -> Vec<DecisionRow> {
+    let (mut own, mut others): (Vec<&DecisionRecord>, Vec<&DecisionRecord>) =
+        log.iter().partition(|record| open == Some(&record.session));
+    own.sort_by_key(|record| std::cmp::Reverse(record.at));
+    others.sort_by_key(|record| std::cmp::Reverse(record.at));
+    let mut held: Vec<DecisionRow> = own.into_iter().chain(others).map(decision).collect();
     fold_case(&mut held);
     held
 }
 
-fn matches(d: &GovernorDecision, query: &str) -> bool {
-    let query = query.to_lowercase();
-    [&d.tool, &d.subject, &d.rule.permission, &d.rule.pattern]
+fn rules(read: &GovernanceRead) -> Vec<RuleLine> {
+    read.layers
         .iter()
-        .any(|text| text.to_lowercase().contains(&query))
+        .enumerate()
+        .flat_map(|(layer, (from, rules))| {
+            rules.iter().enumerate().map(move |(index, rule)| RuleLine {
+                id: RowRef(format!("{layer}.{index}")),
+                outcome: outcome(rule.action),
+                permission: rule.permission.clone(),
+                pattern: rule.pattern.clone(),
+                source: source(*from),
+            })
+        })
+        .collect()
 }
 
-// Why: the centre's table lists the decisions its filter and search leave;
-// a row's group still holds its session's id here.
-pub fn narrow(state: &GovernanceState, open: Option<&SessionId>, model: &mut GovernanceDetail) {
-    model.wide.place = Place::Centre;
-    model.wide.filter = state.filter;
-    model.wide.searching = !state.query.is_empty();
-    let session = open.map(ToString::to_string);
-    model.decisions.retain(|d| {
-        let kept = match state.filter {
-            DecisionFilter::All => true,
-            DecisionFilter::Allowed => d.rule.action == Action::Allow,
-            DecisionFilter::Denied => d.rule.action == Action::Deny,
-            DecisionFilter::Session => session.is_some() && d.group == session,
-        };
-        kept && (state.query.is_empty() || matches(d, &state.query))
-    });
+// Why: the window reads every decision it lists at once, so none is older.
+#[must_use]
+pub fn rows(open: Option<&SessionId>, read: &GovernanceRead) -> Rows {
+    Rows {
+        rules: rules(read),
+        decisions: listed(open, &read.decisions),
+        more: false,
+        at: read.at,
+    }
 }

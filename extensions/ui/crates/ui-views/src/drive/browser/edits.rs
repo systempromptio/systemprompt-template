@@ -75,8 +75,8 @@ pub(super) fn rename<S: 'static>(
     .size_class(size)
     .build(t);
     row()
-        .key(key)
-        .role("listitem")
+        .key(format!("{key}-renaming"))
+        .role("group")
         .label(item.name.clone())
         .w_full()
         .gap(t.layout.space.xs)

@@ -170,7 +170,7 @@ pub(super) fn rename(app: &mut LiveApp, row: &RowRef) {
     ui.menu = None;
 }
 
-// Why: an empty name keeps the field open, as nothing can take it for a name;
+// Why: an empty name keeps the field open, as nothing can take it as a name;
 // any other name is asked of the instance and shown at once, and a refusal
 // puts the old name back and says why.
 pub(super) fn save_rename(app: &mut LiveApp) {

@@ -8,10 +8,11 @@ use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_models::documents::client::DriveFolder;
 use systemprompt_ui_views::drive::browser::{
-    Access, BrowserItem, BrowserPage, BrowserScope, BrowserSort, BrowserUpload, DocType, Owner,
-    Thumb, UploadState,
+    Access, BrowserItem, BrowserOpen, BrowserPage, BrowserScope, BrowserSort, BrowserUpload,
+    DocType, Owner, Thumb, UploadState,
 };
 use systemprompt_ui_views::drive::{Crumb, DriveRead};
+use systemprompt_ui_views::editor::collab::PresenceMode;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
@@ -22,6 +23,7 @@ use super::super::super::destinations::drive_preview::progress;
 use super::super::actions::{DriveAbility, DriveActions, UploadFault, UploadStage};
 use super::browser_nav::{folder_of, searching};
 use super::picks;
+use super::workspace::peers;
 
 fn doc_type(item: &DocumentItem) -> DocType {
     let mime = item.mime_type.as_str();
@@ -82,11 +84,16 @@ fn item(app: &LiveApp, doc: &DocumentItem, now: DateTime<Utc>) -> BrowserItem {
         can_edit: abilities.allows(DriveAbility::Rename),
         can_trash: abilities.allows(DriveAbility::Trash),
         thumb: if ready { Thumb::Ready } else { Thumb::None },
+        editors: peers(app, &doc.id)
+            .into_iter()
+            .filter(|p| p.state.mode == PresenceMode::Editing)
+            .map(|p| p.state.name.clone())
+            .collect(),
     }
 }
 
-// Why: a folder carries its owner and no access level, so its name and
-// place are changed by its owner only; the instance refuses anyone else.
+// Why: a folder carries its owner and no access level, so only its owner
+// renames or moves it; the instance refuses anyone else.
 fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> BrowserItem {
     let actions = &app.drive.actions;
     let owner = owner_of(actions, Some(&folder.owner_user_id));
@@ -101,6 +108,7 @@ fn folder_item(app: &LiveApp, folder: &DriveFolder, now: DateTime<Utc>) -> Brows
         trashed: false,
         can_trash: false,
         thumb: Thumb::None,
+        editors: Vec::new(),
     }
 }
 
@@ -154,7 +162,7 @@ fn read(app: &LiveApp, empty: bool) -> DriveRead {
 
 // Why: Mine lists a person's documents at the Drive's root and their
 // folders beside them; a search lists its matches flat, folders left out.
-fn rows(app: &LiveApp, now: DateTime<Utc>) -> Vec<BrowserItem> {
+pub(crate) fn rows(app: &LiveApp, now: DateTime<Utc>) -> Vec<BrowserItem> {
     let ui = &app.drive.ui.browser;
     let actions = &app.drive.actions;
     let finding = searching(app);
@@ -217,10 +225,13 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.layout = ui.layout;
     page.sort = ui.sort;
     page.filters = ui.filters.clone();
-    page.filters_open = ui.filters_open;
+    page.open = BrowserOpen {
+        filters: ui.filters_open,
+        sort: ui.sort_open,
+        new: ui.new_open,
+    };
     page.selected.clone_from(&ui.selected);
     page.menu.clone_from(&ui.menu);
-    page.new_open = ui.new_open;
     page.editing = ui.editing.clone();
     page.notice.clone_from(&ui.notice);
     page.items = items;

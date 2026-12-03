@@ -2,7 +2,7 @@
  {"wait":"new-session","timeout":30},
  {"sleep":2},
  {"chord":"Mod+Shift+D"},
- {"wait":"drive"},
+ {"wait":"drive-browser"},
  {"wait":"layer-pane.drive","timeout":5},
  {"sleep":1},
  {"shot":"01-drive-by-key"},
@@ -37,7 +37,7 @@
  {"sleep":0.8},
  {"shot":"06-palette-lists-destinations"},
  {"key":"Enter"},
- {"wait":"drive","timeout":10},
+ {"wait":"drive-browser","timeout":10},
  {"sleep":1},
  {"shot":"07-drive-from-palette"}
 ]

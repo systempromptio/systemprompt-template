@@ -86,6 +86,7 @@ fn compose(s: &mut PhoneState) {
     };
     let spread = s.scheduled.rows.as_ref().map_or(0, Vec::len);
     let mut form = RoutineForm::create(choices, ZONE, s.now, spread);
+    form.chrome = s.scheduled.chrome;
     form.location = FormLocation::Cloud;
     form.agent = s.chat.agents.first().cloned();
     form.opened = form.draft();

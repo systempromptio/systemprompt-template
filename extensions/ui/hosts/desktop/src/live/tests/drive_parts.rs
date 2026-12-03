@@ -5,7 +5,7 @@
 
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_models::documents::client::{DriveFolder, DriveListing};
-use systemprompt_ui_views::drive::{DriveIntent, entry_key};
+use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -133,14 +133,14 @@ fn names(app: &LiveApp) -> Vec<(String, u32)> {
         .collect()
 }
 
+// Why: the browser's table is what draws the rows now; each row it draws
+// must be among the keys the window reports.
 fn unreported(app: &LiveApp) -> Vec<String> {
     let keys = driven::row_keys(app);
-    app.drive
-        .page
-        .entries
+    driven::ui::browser_rows(app, chrono::Utc::now())
         .iter()
-        .filter(|e| !keys.contains(&entry_key(e.id.as_str())))
-        .map(|e| e.name.clone())
+        .filter(|i| !keys.contains(&format!("browser-items-row-{}", i.id.as_str())))
+        .map(|i| i.name.clone())
         .collect()
 }
 

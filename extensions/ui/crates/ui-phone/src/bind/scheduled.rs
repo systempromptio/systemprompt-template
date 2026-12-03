@@ -151,10 +151,15 @@ fn concerns(awaited: &Awaited, change: &ScheduleOutcome) -> bool {
     match (awaited, change) {
         (Awaited::Save { .. }, ScheduleOutcome::Saved { .. }) => true,
         (Awaited::Save { .. }, ScheduleOutcome::Refused { schedule, .. }) => schedule.is_none(),
-        (Awaited::Save { .. }, ScheduleOutcome::Fired { .. }) => false,
+        (
+            Awaited::Save { .. },
+            ScheduleOutcome::Fired { .. } | ScheduleOutcome::Deleted { .. },
+        ) => false,
         (
             Awaited::Edit { id, .. } | Awaited::Run(id),
-            ScheduleOutcome::Saved { schedule } | ScheduleOutcome::Fired { schedule, .. },
+            ScheduleOutcome::Saved { schedule }
+            | ScheduleOutcome::Deleted { schedule }
+            | ScheduleOutcome::Fired { schedule, .. },
         ) => schedule == id,
         (
             Awaited::Edit { id, .. } | Awaited::Run(id),
@@ -192,7 +197,9 @@ pub fn outcome(awaited: &Awaited, change: Option<&ScheduleOutcome>) -> Scheduled
             ticket: *ticket,
             id: row_ref(schedule),
         },
-        (Awaited::Save { .. }, None) => refused(awaited, InstanceFault::Answer(None)),
+        (Awaited::Save { .. }, None | Some(ScheduleOutcome::Deleted { .. })) => {
+            refused(awaited, InstanceFault::Answer(None))
+        },
         (Awaited::Edit { ticket, .. }, _) => ScheduledAnswer::Kept(*ticket),
         (Awaited::Run(id), _) => ScheduledAnswer::Launched(row_ref(id)),
     }

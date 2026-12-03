@@ -95,7 +95,7 @@ fn at_compact_the_rest_of_the_toolbar_is_behind_more() {
     let mut rt = open(EditorApp::new(BRAND, false, SizeClass::Compact), window);
     assert!(has(&rt, "editor-bold"));
     assert!(!has(&rt, "editor-strike"));
-    tap(&mut rt, "editor-more");
+    tap(&mut rt, "editor-toolbar-more");
     assert!(read(&mut rt, |a| a.chrome.more_open));
     tap(&mut rt, "editor-strike");
     assert!(sent(&mut rt).contains(&EditorIntent::ToggleMark(InlineMark::Strike)));

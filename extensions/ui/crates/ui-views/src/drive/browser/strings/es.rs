@@ -89,19 +89,16 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ThumbLoading => "Cargando la vista previa",
         BrowserWords::Unavailable => "Drive no disponible",
         BrowserWords::Retry => "Reintentar",
-        BrowserWords::NextLoad => "Comprueba la conexión y vuelve a intentarlo.",
         BrowserWords::OfflineTitle => "Sin conexión",
         BrowserWords::Offline => {
             "Se muestra lo que guardó este dispositivo; los cambios esperan a la conexión."
         },
-        BrowserWords::DeniedTitle => "Drive bloqueado por una política",
         BrowserWords::Denied => {
             "La política de tu organización mantiene el Drive cerrado en este dispositivo"
         },
         BrowserWords::DeniedRule => {
             "La regla {{rule}} mantiene el Drive cerrado en este dispositivo"
         },
-        BrowserWords::NextDenied => "Pide acceso al Drive a un administrador.",
         BrowserWords::AskAccess => "Pedir acceso",
         BrowserWords::CmdMine => "Mostrar mis documentos",
         BrowserWords::CmdShared => "Mostrar los documentos compartidos conmigo",
@@ -111,6 +108,10 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdOpen => "Abrir este documento",
         BrowserWords::CmdLayout => "Cambiar entre lista y cuadrícula",
         BrowserWords::CmdSort => "Cambiar el orden del Drive",
+        BrowserWords::CmdSortMenu => "Mostrar u ocultar el menú de orden del Drive",
+        BrowserWords::CmdSortUpdated => "Ordenar el Drive por última modificación",
+        BrowserWords::CmdSortName => "Ordenar el Drive por nombre",
+        BrowserWords::CmdSortType => "Ordenar el Drive por tipo",
         BrowserWords::CmdFilters => "Mostrar u ocultar los filtros del Drive",
         BrowserWords::CmdFilter => "Aplicar los filtros del Drive",
         BrowserWords::CmdClearFilters => "Quitar los filtros del Drive",
@@ -175,5 +176,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} movidos a la papelera, {{skipped}} no se pudieron mover"
         },
         BrowserWords::CmdUndoTrash => "Deshacer el paso a la papelera",
+        BrowserWords::ColName => "Nombre",
+        BrowserWords::ColOwner => "Propietario",
+        BrowserWords::ColEditing => "Editando ahora",
+        BrowserWords::ColUpdated => "Actualizado",
+        BrowserWords::ColActions => "Acciones",
+        BrowserWords::Layout => "Vista",
+        BrowserWords::EmptyHint => "Crea un documento o sube un archivo para verlo aquí.",
+        BrowserWords::MetaLine => "{{owner}} · {{when}}",
+        BrowserWords::EditingBy => "{{names}} editando ahora",
     }
 }

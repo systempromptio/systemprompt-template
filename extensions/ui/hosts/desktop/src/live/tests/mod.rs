@@ -40,6 +40,7 @@ mod closed_tabs;
 mod columns;
 mod composer;
 mod details;
+mod discovery_retry;
 mod docks;
 mod drafts;
 mod drive;

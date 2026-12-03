@@ -13,6 +13,7 @@ use systemprompt_ui_components::zone_picker::ZoneState;
 use super::convert::wall_in;
 use super::schedule::{IntervalUnit, RoutineTrigger, zone_names};
 use crate::scheduled::credentials::{CredentialHealth, CredentialKind};
+use crate::scheduled::model::PageChrome;
 
 /// Whether the form makes a routine or edits one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -142,6 +143,7 @@ pub struct FormChoices {
 #[derive(Debug, Clone)]
 pub struct RoutineForm {
     pub locale: Locale,
+    pub chrome: PageChrome,
     pub mode: FormMode,
     pub load: FormLoad,
     pub name: TextEdit,
@@ -207,6 +209,7 @@ impl RoutineForm {
     fn blank(choices: FormChoices, zone: &str, now: DateTime<Utc>, wall: NaiveDateTime) -> Self {
         Self {
             locale: Locale::En,
+            chrome: PageChrome::InPage,
             mode: FormMode::Create,
             load: FormLoad::Ready,
             name: TextEdit::default(),

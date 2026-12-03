@@ -33,7 +33,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::editor::EditorChrome;
 use systemprompt_ui_views::editor::collab::{CollabPushRefusal, CollabSession};
 
-pub use draw::editing;
+pub use draw::editing_in;
 pub use follow::flush;
 pub use intents::{collab_intent, editor_intent, mode_intent};
 pub use live::LiveEdit;

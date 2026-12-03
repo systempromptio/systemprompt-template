@@ -7,13 +7,13 @@ use systemprompt_ui_views::components::anchored_popover::{Access, Anchor, Anchor
 use systemprompt_ui_views::components::drawer_tabs::{DrawerTab, DrawerTabsHost, DrawerTabsState};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::mention_field::{MentionState, Person};
-use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, row};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
-    CommentFilter, DocBody, DocEditing, DocHeading, DocModeIntent, DocPanes, DocPresence,
-    DocThread, DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent,
-    WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
+    BarMenus, CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
+    ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts,
+    drive_workspace_centre, drive_workspace_side_shared,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
 use systemprompt_ui_views::frame::SizeClass;
@@ -91,6 +91,10 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
         ],
         can_comment: true,
         can_share: true,
+        can_rename: true,
+        can_move: true,
+        can_restore: true,
+        head: None,
         outline: vec![
             DocHeading {
                 id: RowRef("h-1".to_owned()),
@@ -123,7 +127,9 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
             when: when(3_600_000),
         }],
         panes: DocPanes::default(),
-        presenting: false,
+        format: "MD".to_owned(),
+        save: None,
+        menus: BarMenus::default(),
     }
 }
 
@@ -176,8 +182,10 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
                 }
             }
         },
-        WorkspaceIntent::Present => app.doc.presenting = true,
-        WorkspaceIntent::ExitPresent => app.doc.presenting = false,
+        WorkspaceIntent::Present => app.doc.panes.presenting = true,
+        WorkspaceIntent::ExitPresent => app.doc.panes.presenting = false,
+        WorkspaceIntent::ToggleNameMenu => app.doc.menus.name = !app.doc.menus.name,
+        WorkspaceIntent::OpenTab(tab) => app.drawer.select(tab),
         _ => {},
     }
 }
@@ -202,26 +210,25 @@ pub(crate) fn view(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
         size: app.size,
         width: app.width,
     };
-    let editing = DocEditing {
-        can_edit: false,
-        editing: false,
-        send: |_: &mut WorkspaceApp, _: DocModeIntent| {},
-        editor: None,
-    };
-    let page = drive_workspace_editing(t, &app.doc, (parts, true), HOST, (editing, &mut layer));
-    root(page, layer)
-}
-pub(crate) fn centre(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
-    let t = app.tokens();
-    let mut layer = Vec::new();
-    let parts = WorkspaceParts {
-        drawer: &app.drawer,
-        popup: &app.popup,
-        note: &app.note,
-        reply: &app.reply,
-        size: app.size,
-        width: app.width,
-    };
+    // Why: the host draws the document in the centre and its drawer as the
+    // column beside it, the way the desktop's Drive does.
     let page = drive_workspace_centre(t, &app.doc, parts, HOST, &mut layer);
-    root(page, layer)
+    if !app.doc.panes.drawer {
+        return root(page, layer);
+    }
+    let side = drive_workspace_side_shared(t, &app.doc, parts, HOST, (None, None));
+    let half = |key: &str, body: El| {
+        col()
+            .key(key)
+            .grow(1.0)
+            .h_full()
+            .min_w(t.layout.space.none)
+            .child(body)
+    };
+    let both = row()
+        .w_full()
+        .h_full()
+        .child(half("host-centre", page))
+        .child(half("host-side", side));
+    root(both, layer)
 }

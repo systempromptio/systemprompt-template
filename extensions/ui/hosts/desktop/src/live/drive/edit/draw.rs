@@ -13,7 +13,9 @@ use systemprompt_ui_views::editor::collab::{
     CollabFace, CollabMark, CollabPeer, caret_tags, collab_notice, presence_faces,
     with_remote_marks,
 };
-use systemprompt_ui_views::editor::{EditorChrome, EditorHost, EditorParts, editor_chrome};
+use systemprompt_ui_views::editor::{
+    EditorChrome, EditorHost, EditorParts, editor_chrome, save_chip,
+};
 use systemprompt_ui_views::frame::SizeClass;
 
 use super::super::super::LiveApp;
@@ -49,6 +51,7 @@ const HOST: EditorHost<LiveApp> = EditorHost {
         edit: address,
     },
     send: editor_intent,
+    mode: mode_intent,
 };
 
 fn face(peer: &CollabPeer) -> CollabFace {
@@ -91,7 +94,12 @@ fn carets(app: &LiveApp, t: &Tokens, live: &LiveEdit, size: SizeClass) -> Vec<El
         .collect()
 }
 
-fn body(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> Option<El> {
+fn body(
+    app: &LiveApp,
+    t: &'static Tokens,
+    (size, width): (SizeClass, f32),
+    layer: &mut Vec<El>,
+) -> Option<El> {
     let edit = &app.drive.ui.edit;
     let live = edit.live.as_ref()?;
     live.source.as_ref()?;
@@ -130,17 +138,20 @@ fn body(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>)
         link: &edit.link,
         address: &edit.address,
         size,
+        width,
+        mode: Some((can_edit(app, &live.id), true)),
     };
     Some(editor_chrome(t, &edit.chrome, parts, HOST, (inner, layer)))
 }
 
 // Why: the read or edit switch for a text document: Edit offered by access,
-// and while the session holds a replica its editor in the body.
+// and while the session holds a replica its editor in the body, laid out in
+// the width of the pane that holds it.
 #[must_use]
-pub fn editing(
+pub fn editing_in(
     app: &LiveApp,
     t: &'static Tokens,
-    (id, size): (&DocumentId, SizeClass),
+    (id, size, width): (&DocumentId, SizeClass, f32),
     layer: &mut Vec<El>,
 ) -> Option<DocEditing<LiveApp>> {
     if !is_text(app, id) {
@@ -151,6 +162,7 @@ pub fn editing(
         can_edit: can_edit(app, id),
         editing: held,
         send: mode_intent,
-        editor: held.then(|| body(app, t, size, layer)).flatten(),
+        editor: held.then(|| body(app, t, (size, width), layer)).flatten(),
+        status: held.then(|| save_chip(t, &app.drive.ui.edit.chrome, size)),
     })
 }
