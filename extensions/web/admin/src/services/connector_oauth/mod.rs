@@ -28,6 +28,7 @@ pub use report::{VerificationReport, VerificationStep};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
+use systemprompt_web_shared::HostContext;
 pub use transport::{authorize, exchange, exchange_with_client, refresh_with_client};
 
 // Why: Debug output must never reveal credentials; serialization is only for
@@ -74,8 +75,8 @@ impl std::fmt::Debug for Grant {
     }
 }
 
-pub fn seal(grant: &Grant) -> AdminResult<EncryptedGrant> {
-    let key = secret_crypto::load_master_key()?;
+pub fn seal(host: &HostContext, grant: &Grant) -> AdminResult<EncryptedGrant> {
+    let key = secret_crypto::load_master_key(host.secrets().as_ref())?;
     let nonce = secret_crypto::generate_nonce();
     let bytes = serde_json::to_vec(grant).map_err(AdminError::internal)?;
     Ok(EncryptedGrant {
@@ -84,8 +85,13 @@ pub fn seal(grant: &Grant) -> AdminResult<EncryptedGrant> {
     })
 }
 
-pub fn open(row: &EncryptedGrant, user: &UserId, provider: &Provider) -> AdminResult<Grant> {
-    let key = secret_crypto::load_master_key()?;
+pub fn open(
+    host: &HostContext,
+    row: &EncryptedGrant,
+    user: &UserId,
+    provider: &Provider,
+) -> AdminResult<Grant> {
+    let key = secret_crypto::load_master_key(host.secrets().as_ref())?;
     let nonce = row
         .nonce
         .as_slice()
@@ -99,7 +105,7 @@ pub fn open(row: &EncryptedGrant, user: &UserId, provider: &Provider) -> AdminRe
             "Connector credential owner mismatch".into(),
         ));
     }
-    generic::validate_grant(&grant)?;
+    generic::validate_grant(host, &grant)?;
     Ok(grant)
 }
 
@@ -107,31 +113,34 @@ pub fn open(row: &EncryptedGrant, user: &UserId, provider: &Provider) -> AdminRe
 // lock. One account-locked transaction keeps refresh, generation checks and
 // error-state commits together.
 pub async fn verified_token(
+    host: &HostContext,
     pool: &PgPool,
     user: &UserId,
     provider: Provider,
     probe: bool,
 ) -> AdminResult<String> {
     let mut report = VerificationReport::for_provider(provider.slug());
-    resolve_token(pool, user, provider, probe, &mut report).await
+    resolve_token(host, pool, user, provider, probe, &mut report).await
 }
 
 // Why: a probe that fails at a stage is a result, not an error — the page
 // shows which stage. Only a failure before the first stage (no grant, not
 // configured) propagates as an error.
 pub async fn probe_connection(
+    host: &HostContext,
     pool: &PgPool,
     user: &UserId,
     provider: Provider,
 ) -> AdminResult<VerificationReport> {
     let mut report = VerificationReport::for_provider(provider.slug());
-    match resolve_token(pool, user, provider, true, &mut report).await {
+    match resolve_token(host, pool, user, provider, true, &mut report).await {
         Err(error) if report.steps.is_empty() => Err(error),
         Ok(_) | Err(_) => Ok(report.finish()),
     }
 }
 
 async fn resolve_token(
+    host: &HostContext,
     pool: &PgPool,
     user: &UserId,
     provider: Provider,
@@ -139,7 +148,7 @@ async fn resolve_token(
     report: &mut VerificationReport,
 ) -> AdminResult<String> {
     use crate::repositories::users::connector_accounts as accounts;
-    if !provider.configured() {
+    if !provider.configured(&host.services()) {
         return Err(AdminError::Unavailable("Connector not configured".into()));
     }
     let mut tx = pool.begin().await?;
@@ -160,7 +169,7 @@ async fn resolve_token(
         ));
     }
     let mut grant = match row {
-        Some(row) => match open_or_flag(&mut tx, user, &provider, &row, &mut account).await {
+        Some(row) => match open_or_flag(host, &mut tx, user, &provider, &row, &mut account).await {
             Ok(grant) => grant,
             Err(error) => {
                 tx.commit().await?;
@@ -174,14 +183,14 @@ async fn resolve_token(
         },
     };
     let refresh = grant.auth_method == "oauth" && grant.expires_at <= Utc::now().timestamp() + 120;
-    let result = refresh_and_verify(&mut grant, refresh, probe, report).await;
+    let result = refresh_and_verify(host, &mut grant, refresh, probe, report).await;
     if let Err(error) = result {
-        record_grant_failure(&mut tx, user, &mut account, &grant, &error).await?;
+        record_grant_failure(host, &mut tx, user, &mut account, &grant, &error).await?;
         tx.commit().await?;
         return Err(error);
     }
     if refresh || probe {
-        repo::store(&mut tx, user, provider.slug(), &seal(&grant)?).await?;
+        repo::store(&mut tx, user, provider.slug(), &seal(host, &grant)?).await?;
     }
     if probe {
         apply_verification(&mut account, &grant);
@@ -195,6 +204,7 @@ async fn resolve_token(
 }
 
 async fn refresh_and_verify(
+    host: &HostContext,
     grant: &mut Grant,
     refresh: bool,
     verify: bool,
@@ -202,7 +212,7 @@ async fn refresh_and_verify(
 ) -> AdminResult<()> {
     let started = std::time::Instant::now();
     let outcome = if refresh {
-        transport::refresh(grant)
+        transport::refresh(host, grant)
             .await
             .map(|()| "Access token refreshed".to_owned())
     } else {
@@ -211,16 +221,16 @@ async fn refresh_and_verify(
     report.record("token", started, &outcome);
     outcome?;
     if verify {
-        verify::verify_reporting(grant, &transport::client()?, report).await?;
+        verify::verify_reporting(host, grant, &transport::client()?, report).await?;
     }
     Ok(())
 }
 
 // Why: Token-refresh transport seam used by the external integration tests.
 #[doc(hidden)]
-pub async fn refresh_at(grant: &mut Grant, endpoint: &str) -> AdminResult<()> {
+pub async fn refresh_at(host: &HostContext, grant: &mut Grant, endpoint: &str) -> AdminResult<()> {
     let previous = std::mem::replace(&mut grant.token_endpoint, endpoint.to_owned());
-    let result = transport::refresh(grant).await;
+    let result = transport::refresh(host, grant).await;
     grant.token_endpoint = previous;
     result
 }

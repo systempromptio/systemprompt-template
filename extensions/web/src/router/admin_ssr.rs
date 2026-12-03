@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use axum::Router;
 
-use systemprompt::config::{AppPaths, ProfileBootstrap};
+use systemprompt::config::AppPaths;
+use systemprompt_web_shared::HostContext;
 
 use super::pools::DbHandles;
 use systemprompt_web_site::config_loader;
@@ -20,16 +21,21 @@ pub(crate) struct SsrRouters {
     pub bridge_auth: Router,
 }
 
-pub(crate) fn build(db: &DbHandles, sso_deps: admin::AdfsDeps) -> Option<SsrRouters> {
-    let admin_dir = admin_template_dir()?;
-    let branding = config_loader::branding_config();
+pub(crate) fn build(
+    db: &DbHandles,
+    host: &HostContext,
+    sso_deps: admin::AdfsDeps,
+) -> Option<SsrRouters> {
+    let admin_dir = admin_template_dir(host)?;
+    let branding = config_loader::branding_config(host);
     let engine = admin::templates::AdminTemplateEngine::new(&admin_dir)
         .map_err(|e| tracing::error!(error = %e, "Failed to initialize admin template engine"))
         .ok()?
         .with_branding(branding);
     Some(SsrRouters {
-        bridge_auth: admin::bridge_auth_ssr_router(Arc::clone(&db.read), engine.clone()),
+        bridge_auth: admin::bridge_auth_ssr_router(host, Arc::clone(&db.read), engine.clone()),
         admin: admin::admin_ssr_router(
+            host,
             &db.db,
             Arc::clone(&db.read),
             engine,
@@ -39,14 +45,12 @@ pub(crate) fn build(db: &DbHandles, sso_deps: admin::AdfsDeps) -> Option<SsrRout
     })
 }
 
-fn admin_template_dir() -> Option<PathBuf> {
-    let profile = ProfileBootstrap::get()
-        .map_err(|e| tracing::error!(error = %e, "Profile unavailable for admin template dir"))
-        .ok()?;
+fn admin_template_dir(host: &HostContext) -> Option<PathBuf> {
+    let profile = host.profile();
     let paths = AppPaths::from_profile(
         &profile.paths,
         profile.path_resolution(),
-        systemprompt::loader::ServicesRootBootstrap::get().map(|root| root.path.as_path()),
+        Some(host.services_dir()),
     )
     .map_err(|e| tracing::error!(error = %e, "App paths unavailable for admin template dir"))
     .ok()?;

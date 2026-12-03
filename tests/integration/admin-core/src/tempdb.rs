@@ -152,15 +152,7 @@ async fn ensure_template(admin: &PgPool, base: &str, template: &str) {
         );
         let database = Database::from_pools(Arc::clone(&pool), Some(Arc::clone(&pool)));
         let _ = std::hint::black_box(systemprompt_content::ContentExtension);
-        let _ = systemprompt::extension::runtime_config::set_injected_extensions(
-            systemprompt::extension::runtime_config::InjectedExtensions {
-                extensions: vec![
-                    Arc::new(systemprompt_content::ContentExtension),
-                    Arc::new(systemprompt_marketplace::ManagedResourcesExtension),
-                ],
-                ..Default::default()
-            },
-        );
+        let _ = std::hint::black_box(systemprompt_marketplace::ManagedResourcesExtension);
         let registry = ExtensionRegistry::discover().expect("discover extension registrations");
         assert!(
             !registry.is_empty(),
@@ -231,12 +223,6 @@ async fn copy_template(admin: &PgPool, template: &str, db_name: &str) {
 
 impl TempDb {
     pub async fn create() -> Option<Self> {
-        if !systemprompt::loader::ServicesBootstrap::is_initialized() {
-            let services =
-                Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../services/config/config.yaml");
-            systemprompt::loader::ServicesBootstrap::init_from_path(&services)
-                .expect("bootstrap services config for admin integration tests");
-        }
         let base = server_url()?;
         // CREATE DATABASE cannot run inside a transaction, so the maintenance
         // connection lives on `postgres` and executes autocommit.
@@ -279,4 +265,11 @@ impl TempDb {
         .expect("drop throwaway database");
         admin.close().await;
     }
+}
+
+#[must_use]
+pub fn host_for(pool: &PgPool) -> systemprompt_web_shared::HostContext {
+    template_test_common::TestHost::repo_services()
+        .subjects_from(Arc::new(pool.clone()))
+        .build()
 }

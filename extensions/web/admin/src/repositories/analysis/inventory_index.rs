@@ -20,6 +20,7 @@ use crate::repositories::marketplace::plugin_maps::{EntityPluginMap, build_entit
 use crate::repositories::users::access_control::{
     MatrixSubject, SectionInput, resolve_subject_matrices, user_subject,
 };
+use systemprompt_web_shared::HostContext;
 
 const MARKETPLACE_ENTITY: &str = "marketplace";
 #[derive(Debug, Clone, Serialize)]
@@ -151,6 +152,7 @@ const AUDIENCE_CONCURRENCY: usize = 8;
 // a connected server reaches exactly the people holding that connection;
 // group and role bands alone would count it as reaching nobody.
 pub async fn get_marketplace_audience(
+    host: &HostContext,
     pool: &PgPool,
     manifests: &[MarketplaceConfigSummary],
 ) -> Result<MarketplaceAudience, sqlx::Error> {
@@ -159,7 +161,7 @@ pub async fn get_marketplace_audience(
     )
     .fetch_all(pool)
     .await?;
-    let subjects = gather_subjects(pool, members).await?;
+    let subjects = gather_subjects(host, members).await?;
     let sections: Vec<SectionInput> = vec![(
         MARKETPLACE_ENTITY.to_owned(),
         "Marketplaces".to_owned(),
@@ -168,7 +170,7 @@ pub async fn get_marketplace_audience(
             .map(|m| (m.id.as_str().to_owned(), m.name.clone(), None))
             .collect(),
     )];
-    let resolved = resolve_subject_matrices(pool, &subjects, &sections).await?;
+    let resolved = resolve_subject_matrices(host, pool, &subjects, &sections).await?;
     let mut users_by_marketplace: HashMap<String, HashSet<UserId>> = manifests
         .iter()
         .map(|m| (m.id.as_str().to_owned(), HashSet::new()))
@@ -189,17 +191,17 @@ pub async fn get_marketplace_audience(
 }
 
 async fn gather_subjects(
-    pool: &PgPool,
+    host: &HostContext,
     members: Vec<MembershipRow>,
 ) -> Result<Vec<MatrixSubject>, sqlx::Error> {
     let mut subjects = Vec::with_capacity(members.len());
     for chunk in members.chunks(AUDIENCE_CONCURRENCY) {
         let mut set = tokio::task::JoinSet::new();
         for member in chunk {
-            let pool = pool.clone();
+            let host = host.clone();
             let user_id = member.user_id.clone();
             let roles = member.roles.clone();
-            set.spawn(async move { user_subject(&pool, &user_id, roles).await });
+            set.spawn(async move { user_subject(&host, &user_id, roles).await });
         }
         while let Some(joined) = set.join_next().await {
             let subject = joined.map_err(|e| sqlx::Error::Protocol(e.to_string()))??;

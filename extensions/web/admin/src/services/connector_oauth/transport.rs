@@ -8,6 +8,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::time::Duration;
 use systemprompt::identifiers::ClientId;
+use systemprompt_web_shared::HostContext;
 type HttpClient = reqwest::Client; // Why: external OAuth boundary. lint-ok: web-transport
 
 pub(super) fn client() -> AdminResult<HttpClient> {
@@ -57,6 +58,7 @@ pub(super) fn atlassian_endpoint(value: &str) -> AdminResult<()> {
 }
 
 async fn registration(
+    host: &HostContext,
     provider: Provider,
     callback: &str,
 ) -> AdminResult<(Registration, String, String)> {
@@ -66,8 +68,11 @@ async fn registration(
         )),
         Provider::Github => Ok((
             Registration {
-                client_id: ClientId::new(config::secret("github_mcp_client_id")?),
-                client_secret: config::secret("github_mcp_client_secret")?,
+                client_id: ClientId::new(config::secret(
+                    host.secrets().as_ref(),
+                    "github_mcp_client_id",
+                )?),
+                client_secret: config::secret(host.secrets().as_ref(), "github_mcp_client_secret")?,
             },
             "https://github.com/login/oauth/authorize".into(),
             "https://github.com/login/oauth/access_token".into(),
@@ -106,21 +111,25 @@ async fn registration(
     }
 }
 
-pub async fn authorize(consent: Consent<'_>, provider: Provider) -> AdminResult<(String, Grant)> {
-    if !provider.configured() {
+pub async fn authorize(
+    host: &HostContext,
+    consent: Consent<'_>,
+    provider: Provider,
+) -> AdminResult<(String, Grant)> {
+    if !provider.configured(&host.services()) {
         return Err(AdminError::Unavailable("Connector not configured".into()));
     }
     if matches!(provider, Provider::Generic(_)) {
-        return super::generic::authorize(consent, provider).await;
+        return super::generic::authorize(host, consent, provider).await;
     }
     let Consent {
         user,
         state,
         verifier,
     } = consent;
-    let callback = provider.callback()?;
+    let callback = provider.callback(host.config());
     let (registration, authorize, token_endpoint) =
-        registration(provider.clone(), &callback).await?;
+        registration(host, provider.clone(), &callback).await?;
     let mut url = reqwest::Url::parse(&authorize).map_err(AdminError::internal)?;
     url.query_pairs_mut().extend_pairs([
         ("client_id", registration.client_id.as_str()),
@@ -135,7 +144,7 @@ pub async fn authorize(consent: Consent<'_>, provider: Provider) -> AdminResult<
     ]);
     if provider == Provider::Atlassian {
         url.query_pairs_mut()
-            .append_pair("resource", &provider.endpoint())
+            .append_pair("resource", &provider.endpoint(&host.services()))
             .append_pair("scope", super::discovery::ATLASSIAN_SCOPES);
     }
     Ok((

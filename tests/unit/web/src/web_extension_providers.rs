@@ -13,10 +13,15 @@ use std::collections::HashSet;
 
 use systemprompt::extension::prelude::Extension;
 use systemprompt_web_extension::WebExtension;
+use template_test_common::{TestExtensionContext, TestHost};
+
+fn ctx() -> TestExtensionContext {
+    TestHost::repo_services().context()
+}
 
 #[test]
 fn page_data_providers_are_registered_with_unique_ids() {
-    let providers = WebExtension::new().page_data_providers();
+    let providers = WebExtension::new().page_data_providers(&ctx());
     assert!(!providers.is_empty(), "no page data provider registered");
 
     let ids: HashSet<&str> = providers.iter().map(|p| p.provider_id()).collect();
@@ -32,7 +37,7 @@ fn page_data_providers_are_registered_with_unique_ids() {
 
 #[test]
 fn content_data_providers_are_registered_with_unique_ids() {
-    let providers = WebExtension::new().content_data_providers();
+    let providers = WebExtension::new().content_data_providers(&ctx());
     assert!(!providers.is_empty(), "no content data provider registered");
 
     let ids: HashSet<&str> = providers.iter().map(|p| p.provider_id()).collect();
@@ -41,7 +46,7 @@ fn content_data_providers_are_registered_with_unique_ids() {
 
 #[test]
 fn component_renderers_are_registered_with_unique_ids_and_variables() {
-    let renderers = WebExtension::new().component_renderers();
+    let renderers = WebExtension::new().component_renderers(&ctx());
     assert!(!renderers.is_empty(), "no component renderer registered");
 
     let ids: HashSet<&str> = renderers.iter().map(|r| r.component_id()).collect();
@@ -57,7 +62,7 @@ fn component_renderers_are_registered_with_unique_ids_and_variables() {
 
 #[test]
 fn template_data_extenders_are_registered() {
-    let extenders = WebExtension::new().template_data_extenders();
+    let extenders = WebExtension::new().template_data_extenders(&ctx());
     assert!(
         !extenders.is_empty(),
         "no template data extender registered"
@@ -86,8 +91,9 @@ fn jobs_are_registered_with_unique_names() {
 #[test]
 fn prerenderers_and_seeds_survive_an_unconfigured_profile() {
     let extension = WebExtension::new();
+    let unconfigured = tempfile::tempdir().expect("empty services root");
 
-    let prerenderers = extension.page_prerenderers();
+    let prerenderers = extension.page_prerenderers(&TestHost::new(unconfigured.path()).context());
     let page_types: HashSet<&str> = prerenderers.iter().map(|p| p.page_type()).collect();
     assert_eq!(
         page_types.len(),

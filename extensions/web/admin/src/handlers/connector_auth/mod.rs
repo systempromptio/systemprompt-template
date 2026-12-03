@@ -16,8 +16,9 @@ use axum::routing::{get, post};
 use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::identifiers::UserId;
+use systemprompt_web_shared::HostContext;
 
-pub fn router(pool: Arc<PgPool>) -> Router {
+pub fn router(host: &HostContext, pool: Arc<PgPool>) -> Router {
     Router::new()
         .route("/account/connections", get(account::list))
         .route(
@@ -34,13 +35,14 @@ pub fn router(pool: Arc<PgPool>) -> Router {
         .route("/connectors/{provider}/token", get(consent::token))
         .route("/identity/{server}/token", get(identity::token))
         .layer(axum::extract::DefaultBodyLimit::max(32768))
+        .layer(axum::Extension(host.clone()))
         .with_state(pool)
 }
 
 // Why: only the gateway's credential broker may read a per-user bearer.
-fn require_broker(headers: &HeaderMap) -> AdminResult<()> {
+fn require_broker(host: &HostContext, headers: &HeaderMap) -> AdminResult<()> {
     use sha2::{Digest, Sha256};
-    let expected = oauth::config::secret("mcp_credential_broker_secret")?;
+    let expected = oauth::config::secret(host.secrets().as_ref(), "mcp_credential_broker_secret")?;
     let presented = headers
         .get("x-systemprompt-credential-broker")
         .and_then(|v| v.to_str().ok())
@@ -54,6 +56,7 @@ fn require_broker(headers: &HeaderMap) -> AdminResult<()> {
 }
 
 async fn live_user(
+    host: &HostContext,
     pool: &PgPool,
     headers: &HeaderMap,
     mutation: bool,
@@ -65,10 +68,7 @@ async fn live_user(
             .get("origin")
             .and_then(|h| h.to_str().ok())
             .ok_or_else(|| AdminError::Forbidden("Same-origin request required".into()))?;
-        let base = systemprompt::manifest::Config::get()?
-            .api_external_url
-            .clone();
-        let expected = url::Url::parse(&base)
+        let expected = url::Url::parse(&host.config().api_external_url)
             .map_err(AdminError::internal)?
             .origin()
             .ascii_serialization();
@@ -78,7 +78,7 @@ async fn live_user(
             ));
         }
     }
-    let user = extract_mcp_accessor_user(headers)?;
+    let user = extract_mcp_accessor_user(host.tokens().as_ref(), headers)?;
     let session = user
         .session_id
         .as_ref()
@@ -91,24 +91,8 @@ async fn live_user(
     Ok(user)
 }
 
-async fn store_verified(pool: &PgPool, user: &UserId, grant: &oauth::Grant) -> AdminResult<()> {
-    let mut tx = pool.begin().await?;
-    let mut row = accounts::get_locked_account(&mut tx, user, grant.provider.slug()).await?;
-    if row.generation != grant.generation {
-        return Err(AdminError::Conflict(
-            "Connection changed during authorization; start again".into(),
-        ));
-    }
-    credentials::store(&mut tx, user, grant.provider.slug(), &oauth::seal(grant)?).await?;
-    account::apply_verified(&mut row, grant);
-    row.generation += 1;
-    accounts::update_account(&mut tx, user, &row).await?;
-    accounts::delete_pending(&mut tx, user, grant.provider.slug()).await?;
-    tx.commit().await?;
-    Ok(())
-}
-
-async fn store_pending_verification(
+async fn store_verified(
+    host: &HostContext,
     pool: &PgPool,
     user: &UserId,
     grant: &oauth::Grant,
@@ -120,7 +104,41 @@ async fn store_pending_verification(
             "Connection changed during authorization; start again".into(),
         ));
     }
-    credentials::store(&mut tx, user, grant.provider.slug(), &oauth::seal(grant)?).await?;
+    credentials::store(
+        &mut tx,
+        user,
+        grant.provider.slug(),
+        &oauth::seal(host, grant)?,
+    )
+    .await?;
+    account::apply_verified(&mut row, grant);
+    row.generation += 1;
+    accounts::update_account(&mut tx, user, &row).await?;
+    accounts::delete_pending(&mut tx, user, grant.provider.slug()).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+async fn store_pending_verification(
+    host: &HostContext,
+    pool: &PgPool,
+    user: &UserId,
+    grant: &oauth::Grant,
+) -> AdminResult<()> {
+    let mut tx = pool.begin().await?;
+    let mut row = accounts::get_locked_account(&mut tx, user, grant.provider.slug()).await?;
+    if row.generation != grant.generation {
+        return Err(AdminError::Conflict(
+            "Connection changed during authorization; start again".into(),
+        ));
+    }
+    credentials::store(
+        &mut tx,
+        user,
+        grant.provider.slug(),
+        &oauth::seal(host, grant)?,
+    )
+    .await?;
     row.status = "verification_required".into();
     row.auth_method = Some(grant.auth_method.clone());
     row.account_id = None;

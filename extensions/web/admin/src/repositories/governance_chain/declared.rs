@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use sha2::{Digest, Sha256};
-use systemprompt::security::policy::GovernanceConfig;
+use systemprompt::governance::policy::GovernanceConfig;
 
 use crate::error::{AdminError, AdminResult};
 
@@ -121,8 +121,4 @@ pub fn load_declared_chain(services_path: &Path) -> AdminResult<DeclaredChain> {
         .map_err(|e| AdminError::invalid("governance/config.yaml could not be read", e))?;
     parse_declared_chain(&yaml)
         .map_err(|e| AdminError::invalid("governance/config.yaml could not be parsed", e))
-}
-
-pub fn declared_chain_now() -> AdminResult<DeclaredChain> {
-    load_declared_chain(&crate::repositories::gateway_policies::declared::services_root()?)
 }

@@ -4,10 +4,8 @@
 //! when it is on (production) verdicts simply arrive and the pages show
 //! only the circles.
 
-use systemprompt::config::ProfileBootstrap;
+use systemprompt::manifest::Profile;
 
-// Why: a profile that cannot be read is treated as manual, so the buttons
-// are there rather than a page that can never request a verdict.
-pub(crate) fn automatic() -> bool {
-    ProfileBootstrap::get().is_ok_and(|p| p.judge.automatic)
+pub(crate) const fn automatic(profile: &Profile) -> bool {
+    profile.judge.automatic
 }

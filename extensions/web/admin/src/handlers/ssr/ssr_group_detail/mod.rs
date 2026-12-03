@@ -28,6 +28,8 @@ use super::types::{
     UsageLeaderRowView,
 };
 use crate::handlers::ssr::page::Page;
+use axum::Extension;
+use systemprompt_web_shared::HostContext;
 
 mod data;
 mod tabs;
@@ -39,6 +41,7 @@ pub(crate) struct TabQuery {
 }
 
 pub(crate) async fn group_detail_page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Path(group_id): Path<GroupId>,
@@ -82,7 +85,7 @@ pub(crate) async fn group_detail_page(
         },
         overview: load_overview(&pool, &group_id, active).await,
         members: load_members(&pool, &group_id, active, &shell.user).await,
-        access: load_access(&pool, &group_id, active).await,
+        access: load_access(&host, &pool, &group_id, active).await,
         projects: load_projects(&pool, &group_id, active).await,
         mappings: load_mappings(&pool, &group_id, active, &shell.user).await,
         active_tab: active.to_owned(),
@@ -176,6 +179,7 @@ async fn assign_targets(pool: &PgPool) -> Vec<MemberSetChipView> {
 }
 
 async fn load_access(
+    host: &HostContext,
     pool: &PgPool,
     group_id: &GroupId,
     active: &str,
@@ -183,7 +187,7 @@ async fn load_access(
     if active != tabs::ACCESS {
         return None;
     }
-    Some(data::load_access(pool, group_id).await)
+    Some(data::load_access(host, pool, group_id).await)
 }
 
 async fn load_projects(

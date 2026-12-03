@@ -1,5 +1,7 @@
 //! `secret_migration` job: re-encrypts plaintext secrets under the master key.
 
+use std::sync::Arc;
+
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 use systemprompt::traits::{Job, JobContext, JobResult};
@@ -39,7 +41,8 @@ impl Job for SecretMigrationJob {
 async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let start = std::time::Instant::now();
 
-    let Ok(master_key) = secret_crypto::load_master_key() else {
+    let extensions = ctx.get::<Arc<dyn systemprompt::extension::ExtensionContext>>()?;
+    let Ok(master_key) = secret_crypto::load_master_key(extensions.secrets().as_ref()) else {
         return Ok(JobResult::success().with_stats(0, 0).with_duration(0));
     };
 
@@ -78,7 +81,7 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
 }
 
 async fn migrate_secrets(
-    pool: &std::sync::Arc<sqlx::PgPool>,
+    pool: &Arc<sqlx::PgPool>,
     rows: &[secret_migration::UnencryptedSecret],
     master_key: &[u8; 32],
     actor: &UserId,
@@ -105,7 +108,7 @@ async fn migrate_secrets(
 }
 
 async fn encrypt_and_store_secret(
-    pool: &std::sync::Arc<sqlx::PgPool>,
+    pool: &Arc<sqlx::PgPool>,
     row: &secret_migration::UnencryptedSecret,
     master_key: &[u8; 32],
     actor: &UserId,

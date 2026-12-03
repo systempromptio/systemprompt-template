@@ -1,20 +1,20 @@
 //! The jobs whose entry point is `Job::execute(&JobContext)`.
 //!
 //! `jobs_db` covers the one job with a pool-only entry point. Everything else
-//! reads its pool and its `AppPaths` back out of a `JobContext`, and the two
-//! that write a file also read the process-wide `Config` for the deployment's
-//! external URL. All three are constructible in a test process — `AppPaths`
-//! from a `PathsConfig` pointing at a tempdir, `JobContext` from its public
-//! constructor, and `Config` through `Config::install` — so the job bodies run
-//! here against a throwaway database and a throwaway filesystem, rather than
-//! only their pure helpers.
+//! reads its pool, its `AppPaths`, the deployment `Config` and the extension
+//! context back out of a `JobContext`. All of them are constructible in a test
+//! process — `AppPaths` from a `PathsConfig` pointing at a tempdir, `Config` as
+//! a value, the extension context from the shared test host, and `JobContext`
+//! from its public constructor — so the job bodies run here against a
+//! throwaway database and a throwaway filesystem, rather than only their pure
+//! helpers.
 
 use std::path::Path;
 use std::sync::Arc;
 
 use systemprompt::config::AppPaths;
 use systemprompt::database::Database;
-use systemprompt::extension::{AssetDefinition, AssetType, ExtensionRegistry};
+use systemprompt::extension::{AssetDefinition, AssetType, ExtensionContext, ExtensionRegistry};
 use systemprompt::identifiers::{Actor, UserId};
 use systemprompt::manifest::profile::{
     ConfigPlanesConfig, ContentNegotiationConfig, NodeRole, PathsConfig, RateLimitsConfig,
@@ -27,6 +27,7 @@ use systemprompt_web_jobs::{
     LlmsTxtGenerationJob, PublishPipelineJob, RobotsTxtGenerationJob, SecretMigrationJob,
     SitemapGenerationJob,
 };
+use template_test_common::TestHost;
 use tempfile::TempDir;
 
 use crate::tempdb::TempDb;
@@ -55,22 +56,6 @@ fn assert_missing_database(error: &systemprompt::traits::ProviderError) {
 // organisation. Asserting the total pins that no stage is silently dropped.
 const PIPELINE_STAGES: u64 = 11;
 
-// A 32-byte key, hex-encoded, so `load_master_key` accepts it. Under nextest
-// each test is its own process and sets this before spawning anything, so
-// there is no concurrent reader of the environment.
-fn set_master_key() {
-    unsafe {
-        std::env::set_var(
-            "ENCRYPTION_MASTER_KEY",
-            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-        );
-    }
-}
-
-// Every job that reads the global `Config` reads exactly one field from it,
-// and `Config` is a process-wide `OnceLock` — so all tests in this binary must
-// agree on the value, or the first installer would silently decide it for the
-// rest. Fixing it here makes the assertions below independent of test order.
 const BASE_URL: &str = "https://example.test";
 
 const DOCUMENTATION_SOURCE_ENABLED: &str = "\
@@ -95,12 +80,10 @@ content_sources:\n\
 \x20   category_id: documentation\n\
 \x20   enabled: false\n";
 
-pub(crate) fn install_config() {
-    if Config::is_initialized() {
-        return;
-    }
-    let _ = Config::install(Config {
+pub(crate) fn test_config() -> Arc<Config> {
+    Arc::new(Config {
         instance_id: systemprompt::identifiers::InstanceId::new("jobs-context-tests"),
+        advertise_url: None,
         max_concurrent_streams: 16,
         role: NodeRole::All,
         max_in_flight: None,
@@ -151,7 +134,7 @@ pub(crate) fn install_config() {
         login_page_url: None,
         system_admin_username: "admin".to_owned(),
         system_admin_email: None,
-    });
+    })
 }
 
 // The jobs write into `paths.web().dist()` and read `paths.system()`, so the
@@ -162,6 +145,7 @@ fn app_paths(root: &Path) -> Arc<AppPaths> {
     Arc::new(
         AppPaths::from_profile(
             &PathsConfig {
+                root: None,
                 system: root.clone(),
                 services: root.clone(),
                 bin: root.clone(),
@@ -178,6 +162,10 @@ fn app_paths(root: &Path) -> Arc<AppPaths> {
     )
 }
 
+fn extensions(host: TestHost) -> Arc<dyn ExtensionContext> {
+    Arc::new(host.context())
+}
+
 struct Harness {
     db: TempDb,
     tmp: TempDir,
@@ -186,7 +174,6 @@ struct Harness {
 
 impl Harness {
     async fn create_or_skip() -> Option<Self> {
-        install_config();
         let db = TempDb::create().await?;
         let tmp = TempDir::new().expect("temporary tree");
         let paths = app_paths(tmp.path());
@@ -207,7 +194,26 @@ impl Harness {
             Actor::user(UserId::new("jobs-context-test")),
             systemprompt::traits::Dependencies::new()
                 .with(database)
-                .with(Arc::clone(&self.paths)),
+                .with(Arc::clone(&self.paths))
+                .with(test_config())
+                .with(extensions(TestHost::new(self.paths.system().services()))),
+        )
+    }
+
+    fn context_without_master_key(&self) -> JobContext {
+        let database = Arc::new(Database::from_pools(
+            Arc::clone(&self.db.pool),
+            Some(Arc::clone(&self.db.pool)),
+        ));
+        JobContext::new(
+            Actor::user(UserId::new("jobs-context-test")),
+            systemprompt::traits::Dependencies::new()
+                .with(database)
+                .with(Arc::clone(&self.paths))
+                .with(test_config())
+                .with(extensions(
+                    TestHost::new(self.paths.system().services()).without_master_key(),
+                )),
         )
     }
 
@@ -220,6 +226,17 @@ impl Harness {
         )
     }
 
+    // Everything a job reads except the database: the shape a job sees when the
+    // scheduler was wired without a pool.
+    fn context_without_database() -> JobContext {
+        JobContext::new(
+            Actor::user(UserId::new("jobs-context-test")),
+            systemprompt::traits::Dependencies::new()
+                .with(test_config())
+                .with(extensions(TestHost::empty())),
+        )
+    }
+
     // A context carrying the database but no `AppPaths`: the shape a job sees
     // when the scheduler was wired with half its dependencies.
     fn context_without_paths(&self) -> JobContext {
@@ -229,7 +246,10 @@ impl Harness {
         ));
         JobContext::new(
             Actor::user(UserId::new("jobs-context-test")),
-            systemprompt::traits::Dependencies::new().with(database),
+            systemprompt::traits::Dependencies::new()
+                .with(database)
+                .with(test_config())
+                .with(extensions(TestHost::empty())),
         )
     }
 
@@ -435,7 +455,7 @@ async fn llms_txt_refuses_a_context_with_no_database() {
     };
 
     let error = LlmsTxtGenerationJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("the manifest is built from content rows");
 
@@ -451,7 +471,7 @@ async fn sitemap_generation_refuses_a_context_with_no_database() {
     };
 
     let error = SitemapGenerationJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("the sitemap is built from content rows");
 
@@ -466,15 +486,7 @@ async fn copy_extension_assets_copies_every_registered_required_asset() {
         return;
     };
     let _ = std::hint::black_box(systemprompt_content::ContentExtension);
-    let _ = systemprompt::extension::runtime_config::set_injected_extensions(
-        systemprompt::extension::runtime_config::InjectedExtensions {
-            extensions: vec![
-                Arc::new(systemprompt_content::ContentExtension),
-                Arc::new(systemprompt_marketplace::ManagedResourcesExtension),
-            ],
-            ..Default::default()
-        },
-    );
+    let _ = std::hint::black_box(systemprompt_marketplace::ManagedResourcesExtension);
     let registry = ExtensionRegistry::discover().expect("discover extension registrations");
     let assets = registry.all_required_assets(h.paths.as_ref());
     // Sources live under the temporary tree because `AppPaths` was built over
@@ -680,7 +692,7 @@ async fn bundle_admin_css_refuses_a_context_with_no_app_paths() {
 #[tokio::test]
 async fn content_prerender_refuses_a_context_with_no_database() {
     let error = ContentPrerenderJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("prerendering reads content out of the database");
 
@@ -709,7 +721,7 @@ async fn secret_migration_does_nothing_when_no_master_key_is_configured() {
     };
 
     let result = SecretMigrationJob
-        .execute(&h.context())
+        .execute(&h.context_without_master_key())
         .await
         .expect("a missing master key is a skip, not a failure");
 
@@ -723,7 +735,6 @@ async fn secret_migration_reports_no_work_when_every_secret_is_already_encrypted
     let Some(h) = Harness::create_or_skip().await else {
         return;
     };
-    set_master_key();
 
     let result = SecretMigrationJob
         .execute(&h.context())
@@ -741,7 +752,6 @@ async fn secret_migration_encrypts_plaintext_rows_and_audits_each_one() {
     let Some(h) = Harness::create_or_skip().await else {
         return;
     };
-    set_master_key();
     h.seed_plaintext_secret("secret-1", "user-a", "API_KEY", "plaintext-value")
         .await;
     h.seed_plaintext_secret("secret-2", "user-a", "OTHER_KEY", "another-value")
@@ -782,10 +792,9 @@ async fn secret_migration_encrypts_plaintext_rows_and_audits_each_one() {
 
 #[tokio::test]
 async fn secret_migration_refuses_a_context_with_no_database() {
-    set_master_key();
 
     let error = SecretMigrationJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("the migration reads and rewrites database rows");
 
@@ -827,7 +836,7 @@ async fn publish_pipeline_runs_every_stage_and_reports_each_outcome() {
 #[tokio::test]
 async fn publish_pipeline_refuses_a_context_with_no_database() {
     let error = PublishPipelineJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("the pipeline needs a database before it runs a single stage");
 
@@ -969,7 +978,7 @@ async fn content_ingestion_fails_when_the_blog_config_does_not_validate() {
 #[tokio::test]
 async fn content_ingestion_refuses_a_context_with_no_database() {
     let error = ContentIngestionJob
-        .execute(&Harness::empty_context())
+        .execute(&Harness::context_without_database())
         .await
         .expect_err("ingestion writes rows and so needs a write pool");
 

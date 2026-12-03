@@ -79,15 +79,7 @@ fn ladder() -> Vec<Rung> {
 // installer sees the set the server runs at boot only once they are injected.
 fn discover_registry() -> ExtensionRegistry {
     let _ = std::hint::black_box(systemprompt_content::ContentExtension);
-    let _ = systemprompt::extension::runtime_config::set_injected_extensions(
-        systemprompt::extension::runtime_config::InjectedExtensions {
-            extensions: vec![
-                Arc::new(systemprompt_content::ContentExtension),
-                Arc::new(systemprompt_marketplace::ManagedResourcesExtension),
-            ],
-            ..Default::default()
-        },
-    );
+    let _ = std::hint::black_box(systemprompt_marketplace::ManagedResourcesExtension);
     let registry = ExtensionRegistry::discover().expect("discover extension registrations");
     assert!(
         !registry.is_empty(),

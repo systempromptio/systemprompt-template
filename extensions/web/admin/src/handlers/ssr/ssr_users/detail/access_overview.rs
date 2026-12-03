@@ -7,9 +7,8 @@ use std::sync::Arc;
 use serde::Serialize;
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
-use systemprompt::loader::ConfigLoader;
-use systemprompt::manifest::Config;
 use systemprompt::marketplace::{AssembleRequest, ManifestService, MarketplaceCache};
+use systemprompt_web_shared::HostContext;
 
 use crate::marketplace_filter::TemplateMarketplaceFilter;
 use crate::repositories::users::access_control::UserMatrix;
@@ -131,10 +130,11 @@ impl AccessOverview {
     }
 }
 
-pub(super) async fn load(pool: &PgPool, user_id: &UserId) -> AccessOverview {
+pub(super) async fn load(host: &HostContext, pool: &PgPool, user_id: &UserId) -> AccessOverview {
+    let services = host.services();
     let (catalog, connections, runtime) = tokio::join!(
-        included_content(pool, user_id),
-        connector_accounts::get_connections(pool, user_id),
+        included_content(host, pool, user_id),
+        connector_accounts::get_connections(&services, pool, user_id),
         queries::get_user_runtime_detail(pool, user_id),
     );
     let mut view = AccessOverview::default();
@@ -183,14 +183,19 @@ pub(super) async fn load(pool: &PgPool, user_id: &UserId) -> AccessOverview {
     view
 }
 
-async fn included_content(pool: &PgPool, user_id: &UserId) -> Result<Vec<WorkspaceView>, String> {
-    let services = ConfigLoader::load().map_err(|e| e.to_string())?;
-    let root = crate::handlers::shared::get_services_path().map_err(|e| e.to_string())?;
-    let url = Config::get()
-        .map_err(|e| e.to_string())?
-        .api_external_url
-        .clone();
-    let filter = TemplateMarketplaceFilter::from_pool(Arc::new(pool.clone()));
+async fn included_content(
+    host: &HostContext,
+    pool: &PgPool,
+    user_id: &UserId,
+) -> Result<Vec<WorkspaceView>, String> {
+    let services = host.services();
+    let root = crate::handlers::shared::get_services_path(host);
+    let url = host.config().api_external_url.clone();
+    let filter = TemplateMarketplaceFilter::new(
+        Arc::new(pool.clone()),
+        host.services_view().clone(),
+        Arc::clone(host.subjects()),
+    );
     let cache = MarketplaceCache::default();
     let candidate = ManifestService::assemble_candidate(
         &AssembleRequest {

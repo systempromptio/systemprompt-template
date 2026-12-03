@@ -8,7 +8,7 @@
 
 use async_trait::async_trait;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{
+use systemprompt_governance::authz::{
     AuthzError, RuleType, SubjectAttributeProvider, SubjectDimension,
 };
 

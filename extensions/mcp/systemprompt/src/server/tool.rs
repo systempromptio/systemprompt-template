@@ -16,7 +16,8 @@ use systemprompt::mcp::middleware::enforce_rbac_from_registry;
 use systemprompt::mcp::{ArtifactIngest, ClientProfile, McpToolExecutor, McpToolHandler};
 use systemprompt::models::artifacts::{CliArtifact, TextArtifact};
 use systemprompt::models::execution::context::RequestContext as SysRequestContext;
-use systemprompt::security::authz::SharedAuthzHook;
+use systemprompt::manifest::ServicesConfig;
+use systemprompt::governance::authz::SharedAuthzHook;
 use systemprompt_mcp_shared::{record_mcp_access, record_mcp_access_rejected};
 
 pub(super) struct SystempromptToolHandler<'a> {
@@ -117,12 +118,14 @@ pub(super) async fn authenticate_tool_request(
     service_id: &str,
     ctx: &RequestContext<RoleServer>,
     authz_hook: &SharedAuthzHook,
+    services: &ServicesConfig,
 ) -> Result<(SysRequestContext, String), McpError> {
     let server_name = service_id;
     let rbac_result = enforce_rbac_from_registry(
         ctx,
         &systemprompt::identifiers::McpServerId::new(service_id),
         authz_hook,
+        services,
     )
     .await;
 

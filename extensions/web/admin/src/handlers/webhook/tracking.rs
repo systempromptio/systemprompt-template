@@ -13,14 +13,17 @@ use crate::repositories::dashboard::usage_aggregations;
 use crate::types::webhook::{StatusLineIngest, StatusLinePayload, StatusLineQuery};
 
 use super::helpers::authenticate_webhook;
+use axum::Extension;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn track_statusline_event(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     headers: HeaderMap,
     Query(query): Query<StatusLineQuery>,
     Json(payload): Json<StatusLinePayload>,
 ) -> AdminResult<Response> {
-    let user_id = authenticate_webhook(&headers)?;
+    let user_id = authenticate_webhook(host.tokens().as_ref(), &headers)?;
     let ingest = StatusLineIngest::try_from((query, payload))
         .map_err(|rejection| AdminError::BadRequest(rejection.to_string()))?;
 

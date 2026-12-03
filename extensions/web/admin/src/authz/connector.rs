@@ -12,7 +12,8 @@ use async_trait::async_trait;
 use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{
+use systemprompt::manifest::services::ServicesView;
+use systemprompt_governance::authz::{
     AuthzError, RuleType, SubjectAttributeProvider, SubjectDimension,
 };
 
@@ -44,12 +45,13 @@ pub fn connector_dimension() -> SubjectDimension {
 #[derive(Debug)]
 pub struct ConnectorAttributeProvider {
     pool: Arc<PgPool>,
+    services: ServicesView,
 }
 
 impl ConnectorAttributeProvider {
     #[must_use]
-    pub const fn new(pool: Arc<PgPool>) -> Self {
-        Self { pool }
+    pub const fn new(pool: Arc<PgPool>, services: ServicesView) -> Self {
+        Self { pool, services }
     }
 }
 
@@ -60,9 +62,13 @@ impl SubjectAttributeProvider for ConnectorAttributeProvider {
     }
 
     async fn values_for(&self, user_id: &UserId) -> Result<Vec<String>, AuthzError> {
-        let snapshot = crate::services::connector_accounts::get_connections(&self.pool, user_id)
-            .await
-            .map_err(|e| AuthzError::Validation(e.to_string()))?;
+        let snapshot = crate::services::connector_accounts::get_connections(
+            &self.services.config(),
+            &self.pool,
+            user_id,
+        )
+        .await
+        .map_err(|e| AuthzError::Validation(e.to_string()))?;
         Ok(snapshot
             .connections
             .into_iter()

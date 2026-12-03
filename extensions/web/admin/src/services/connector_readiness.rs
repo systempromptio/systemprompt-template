@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
+use systemprompt::manifest::ServicesConfig;
 use systemprompt::mcp::services::client::{
     McpConnectionResult, validate_connection_by_url, validate_connection_with_auth,
 };
@@ -76,15 +77,15 @@ impl Connection {
 // scope the caller signed in with and whether the server answers, reported in
 // the same steps the Connectors page draws for an OAuth probe.
 pub(crate) async fn probe_session_connection(
+    services: &ServicesConfig,
     pool: &PgPool,
     user: &UserId,
     provider: &Provider,
 ) -> AdminResult<VerificationReport> {
     let scopes = provider
-        .session_scopes()
+        .session_scopes(services)
         .ok_or_else(|| AdminError::BadRequest("Not a session-attested connector".into()))?;
-    let server = systemprompt::loader::ServicesBootstrap::get()
-        .map_err(AdminError::internal)?
+    let server = services
         .mcp_servers
         .get(provider.slug())
         .filter(|server| server.enabled)

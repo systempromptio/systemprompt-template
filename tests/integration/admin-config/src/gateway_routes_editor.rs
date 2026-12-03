@@ -1,38 +1,38 @@
 //! Dashboard route edits are durable only when the database and boot YAML
-//! agree; partial form saves must retain policy blocks that the form omits.
+//! agree. A posted route is core's complete route, so an update stores exactly
+//! what was posted and the regenerated file carries it in dispatch order.
 
-use std::collections::BTreeMap;
-
+use systemprompt::identifiers::ModelId;
+use systemprompt::manifest::services::catalog::EndpointRef;
+use systemprompt::manifest::services::{ModelGlobs, RouteDeployment, RouteRequirements};
 use systemprompt_web_admin::repositories::gateway_routes::editor::{
     create_route_entry, delete_route_at, reorder_route_positions, update_route_at,
 };
 use systemprompt_web_admin::repositories::gateway_routes::rows::list_gateway_routes;
-use systemprompt_web_admin::types::{GatewayRouteView, RouteFallbackView};
+use systemprompt_web_admin::types::GatewayRouteView;
 
 use crate::tempdb::TempDb;
 
 fn route(id: &str, pattern: &str) -> GatewayRouteView {
     GatewayRouteView {
-        id: id.into(),
-        name: Some(format!("Route {id}")),
+        label: Some(format!("Route {id}")),
         description: Some("initial description".into()),
-        model_pattern: pattern.into(),
-        provider: "anthropic".into(),
-        upstream_model: Some("claude-fixture".into()),
-        extra_headers: BTreeMap::from([("x-tenant".into(), "acme".into())]),
-        pricing: Some(serde_yaml::from_str("input: 3").expect("pricing yaml")),
-        when: Some(serde_yaml::from_str("region: eu").expect("when yaml")),
-        requires: Some(serde_yaml::from_str("tier: enterprise").expect("requires yaml")),
-        fallbacks: vec![RouteFallbackView {
-            provider: "openai".into(),
-            upstream_model: Some("gpt-fixture".into()),
-        }],
-        by_scope: None,
+        models: ModelGlobs(vec![pattern.to_owned()]),
+        requires: Some(RouteRequirements {
+            european: true,
+            no_retain: false,
+        }),
+        deployments: vec![
+            RouteDeployment::Endpoint(EndpointRef::new("anthropic", "api")),
+            RouteDeployment::Endpoint(EndpointRef::new("vertex", "global")),
+        ],
+        context_fallbacks: vec![ModelId::new("claude-long")],
+        ..GatewayRouteView::new(id)
     }
 }
 
 #[tokio::test]
-async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_order() {
+async fn route_editor_stores_the_posted_route_and_regenerates_dispatch_order() {
     let Some(db) = TempDb::create().await else {
         return;
     };
@@ -52,17 +52,20 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
             .expect("create primary"),
         0
     );
-    let mut partial = route("", "claude-updated-*");
-    partial.description = Some("edited from dashboard".into());
-    partial.pricing = None;
-    partial.when = None;
-    partial.requires = None;
-    partial.fallbacks.clear();
-    partial.extra_headers.clear();
-    update_route_at(&db.pool, &gateway, 0, &partial)
+    let mut edited = route("primary", "claude-updated-*");
+    edited.description = Some("edited from dashboard".into());
+    edited.requires = None;
+    edited.deployments.truncate(1);
+    update_route_at(&db.pool, &gateway, 0, &edited)
         .await
-        .expect("save partial form route");
+        .expect("save the edited route");
 
+    assert!(
+        create_route_entry(&db.pool, &gateway, &route("primary", "gpt-*"))
+            .await
+            .is_err(),
+        "a second route under an existing id is refused"
+    );
     create_route_entry(&db.pool, &gateway, &route("secondary", "gpt-*"))
         .await
         .expect("create secondary");
@@ -76,22 +79,22 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
     );
     let primary = rows
         .iter()
-        .find(|r| r.route.id == "primary")
+        .find(|r| r.route.id.as_str() == "primary")
         .expect("primary row");
     assert_eq!(
         primary.route.description.as_deref(),
         Some("edited from dashboard")
     );
-    assert_eq!(primary.route.pricing, route("x", "x").pricing);
-    assert_eq!(primary.route.when, route("x", "x").when);
-    assert_eq!(primary.route.requires, route("x", "x").requires);
-    assert_eq!(primary.route.fallbacks, route("x", "x").fallbacks);
-    assert_eq!(primary.route.extra_headers["x-tenant"], "acme");
+    assert_eq!(primary.route.models, edited.models);
+    assert_eq!(primary.route.requires.is_none(), edited.requires.is_none());
+    assert_eq!(primary.route.deployments, edited.deployments);
+    assert_eq!(primary.route.context_fallbacks, edited.context_fallbacks);
     let rendered = std::fs::read_to_string(&gateway).expect("regenerated gateway");
     assert!(
         rendered.find("secondary").expect("secondary yaml")
             < rendered.find("primary").expect("primary yaml")
     );
+    assert!(rendered.contains("claude-updated-*"));
 
     delete_route_at(&db.pool, &gateway, 0)
         .await
@@ -101,6 +104,6 @@ async fn route_editor_preserves_hidden_policy_blocks_and_regenerates_dispatch_or
         .expect("read remaining route");
     assert_eq!(remaining.len(), 1);
     assert_eq!(remaining[0].position, 0);
-    assert_eq!(remaining[0].route.id, "primary");
+    assert_eq!(remaining[0].route.id.as_str(), "primary");
     db.cleanup().await;
 }

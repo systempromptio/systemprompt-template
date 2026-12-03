@@ -4,16 +4,16 @@
 
 use std::sync::Arc;
 
-use systemprompt::database::Database;
 use systemprompt::identifiers::UserId;
+use systemprompt::loader::ConfigLoader;
 use systemprompt::marketplace::{MarketplaceCandidate, MarketplaceFilter};
 use systemprompt::models::bridge::manifest::ManagedMcpServer;
-use systemprompt_security::authz::{AccessControlRepository, EntityKind};
+use systemprompt_governance::authz::{AccessControlRepository, EntityKind};
 use systemprompt_web_admin::authz::connector::connector_rule_type;
-use systemprompt_web_admin::authz::subject_attributes_for;
-use systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter;
 use systemprompt_web_admin::repositories::users::connector_accounts as accounts;
 use systemprompt_web_admin::test_support::{Connection, NotReady, get_connections};
+use systemprompt_web_shared::HostContext;
+use template_test_common::TestHost;
 
 use crate::fixtures::{insert_user_with_roles, unique};
 use crate::tempdb::TempDb;
@@ -21,13 +21,9 @@ use crate::tempdb::TempDb;
 const CRM: &str = "crm-mcp";
 const CONTROL_PLANE: &str = "systemprompt";
 
-// Why: one connector-backed external server and the session-attested control
-// plane, installed before the shared `{}` fixture can claim the process-wide
-// registry. nextest runs every test in its own process, so the order holds.
-fn install_services() {
-    if systemprompt::loader::ServicesBootstrap::is_initialized() {
-        return;
-    }
+// One connector-backed external server and the session-attested control
+// plane.
+fn connector_services() -> systemprompt::manifest::ServicesConfig {
     let directory = tempfile::tempdir().expect("services fixture");
     let path = directory.path().join("config.yaml");
     std::fs::write(
@@ -51,31 +47,30 @@ fn install_services() {
          \x20   oauth: {required: true, scopes: [admin], audience: mcp, client_id: null}\n",
     )
     .expect("write services fixture");
-    systemprompt::loader::ServicesBootstrap::init_from_path(&path).expect("install services");
-    std::mem::forget(directory);
+    ConfigLoader::load_from_path(&path, None).expect("load services fixture")
 }
 
 struct Harness {
     db: TempDb,
+    host: HostContext,
     filter: Arc<dyn MarketplaceFilter>,
 }
 
 impl Harness {
     async fn create_or_skip() -> Option<Self> {
-        install_services();
         let db = TempDb::create().await?;
-        let database: systemprompt::database::DbPool = Arc::new(Database::from_pools(
-            Arc::clone(&db.pool),
-            Some(Arc::clone(&db.pool)),
-        ));
-        let filter = TemplateMarketplaceFilter::from_db(&database).expect("build filter");
+        let host = TestHost::empty()
+            .services(connector_services())
+            .subjects_from(Arc::clone(&db.pool))
+            .build();
+        let filter = crate::fixtures::template_filter(&db.pool, &host);
         let repo = AccessControlRepository::from_pool(Arc::clone(&db.pool));
         for id in [CRM, CONTROL_PLANE] {
             repo.upsert_entity(EntityKind::McpServer, id, true, "test")
                 .await
                 .expect("upsert entity");
         }
-        Some(Self { db, filter })
+        Some(Self { db, host, filter })
     }
 
     async fn user(&self, roles: &[&str]) -> UserId {
@@ -120,7 +115,7 @@ impl Harness {
     }
 
     async fn connection(&self, user: &UserId, provider: &str) -> Connection {
-        get_connections(&self.db.pool, user)
+        get_connections(&self.host.services(), &self.db.pool, user)
             .await
             .expect("connections")
             .connections
@@ -130,7 +125,9 @@ impl Harness {
     }
 
     async fn connector_band(&self, user: &UserId) -> Vec<String> {
-        subject_attributes_for(&self.db.pool, user)
+        self.host
+            .subjects()
+            .resolve_all(user)
             .await
             .expect("subject attributes")
             .values(&connector_rule_type())

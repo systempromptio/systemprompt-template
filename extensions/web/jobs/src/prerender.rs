@@ -48,11 +48,17 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let content_repo = systemprompt::content::ContentRepository::new(db_pool);
 
     let content_analytics = systemprompt::analytics::ContentAnalyticsRepository::new(db_pool);
+    let config = ctx.get::<Arc<systemprompt::manifest::Config>>()?;
+    let extensions = ctx.get::<Arc<dyn systemprompt::extension::ExtensionContext>>()?;
     prerender_content(
         DbPool::clone(db_pool),
         content_repo,
         content_analytics,
-        paths,
+        systemprompt::generator::PrerenderEnv {
+            config,
+            paths,
+            extensions: extensions.as_ref(),
+        },
     )
     .await?;
 

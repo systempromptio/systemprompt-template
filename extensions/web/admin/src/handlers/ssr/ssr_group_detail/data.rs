@@ -25,6 +25,7 @@ use systemprompt_web_shared::GroupId;
 use super::super::people_view::or_default;
 use super::super::types::{AccessSectionView, UserOptionView};
 use super::tabs::TabCounts;
+use systemprompt_web_shared::HostContext;
 
 pub(super) struct MembersData {
     pub rows: Vec<GroupMemberRow>,
@@ -216,14 +217,14 @@ pub(super) async fn load_mappings(pool: &PgPool, group_id: &GroupId) -> Vec<Grou
 // Why: The Access tab: every catalog entity resolved for a subject holding only
 // this group's membership, plus the group's own rules so the toggles can
 // show `inherit` where no rule of its own exists.
-pub(super) async fn load_access(pool: &PgPool, group_id: &GroupId) -> Vec<AccessSectionView> {
-    let Ok(services_path) = crate::handlers::shared::get_services_path() else {
-        tracing::warn!("services path unavailable; group access matrix skipped");
-        return Vec::new();
-    };
-    let mut sections = crate::handlers::access_control::build_matrix_sections(&services_path);
+pub(super) async fn load_access(
+    host: &HostContext,
+    pool: &PgPool,
+    group_id: &GroupId,
+) -> Vec<AccessSectionView> {
+    let mut sections = crate::handlers::access_control::build_matrix_sections(host);
     if !sections.iter().any(|(kind, _, _)| kind == "marketplace") {
-        let rows: Vec<(String, String, Option<String>)> = load_marketplaces()
+        let rows: Vec<(String, String, Option<String>)> = load_marketplaces(&host.services())
             .into_iter()
             .map(|m| (m.id.to_string(), m.name, Some(m.description)))
             .collect();
@@ -235,7 +236,7 @@ pub(super) async fn load_access(pool: &PgPool, group_id: &GroupId) -> Vec<Access
 
     let subject = repositories::users::access_control::group_subject(group_id.as_str());
     let resolved =
-        repositories::users::access_control::resolve_subject_matrix(pool, &subject, sections)
+        repositories::users::access_control::resolve_subject_matrix(host, pool, &subject, sections)
             .await
             .inspect_err(|e| tracing::warn!(error = %e, "group access matrix failed"))
             .unwrap_or_default();

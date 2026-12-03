@@ -12,22 +12,32 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use systemprompt::loader::ConfigLoader;
-use systemprompt_security::authz::{AccessControlIngestionService, IngestOptions};
+use systemprompt::models::authz::SubjectSourceHandle;
+use systemprompt_governance::authz::{AccessControlIngestionService, IngestOptions};
+use systemprompt_web_shared::HostContext;
 use systemprompt_web_shared::error::MarketplaceError;
 
-// Why: an unreadable services config is not this loader's failure to report —
-// the server does not start without one, and treating it as fatal here would
-// turn every unrelated config error into "access control failed to load".
-pub async fn load_slack_apps(pool: &PgPool) -> Result<usize, MarketplaceError> {
-    let Ok(services) = ConfigLoader::load() else {
-        return Ok(0);
-    };
+pub async fn load_slack_apps(host: &HostContext, pool: &PgPool) -> Result<usize, MarketplaceError> {
+    let services = host.services();
     if services.slack_apps.is_empty() {
         return Ok(0);
     }
 
-    let svc = AccessControlIngestionService::from_pool(Arc::new(pool.clone()));
+    // Why: core's ingestion takes the concrete subject handle while an
+    // extension only holds the deployment's source behind a trait object, so
+    // a fresh handle is bound to that source.
+    let subjects = SubjectSourceHandle::default();
+    subjects
+        .bind(Arc::clone(host.subjects()))
+        .map_err(|_already_bound| {
+            MarketplaceError::Internal("subject source handle already bound".to_owned())
+        })?;
+    let svc = AccessControlIngestionService::from_pool(
+        Arc::new(pool.clone()),
+        host.services_view().clone(),
+        subjects,
+        Arc::clone(host.secrets()),
+    );
     let ingested = svc
         .ingest_slack_apps(
             &services.slack_apps,

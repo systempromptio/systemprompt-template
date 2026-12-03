@@ -12,8 +12,10 @@ use super::super::{handlers, middleware};
 use super::ssr_redirects;
 use crate::handlers::adfs_auth::AdfsDeps;
 use systemprompt::database::DbPool;
+use systemprompt_web_shared::HostContext;
 
 pub fn admin_ssr_router(
+    host: &HostContext,
     db: &DbPool,
     pool: Arc<PgPool>,
     engine: AdminTemplateEngine,
@@ -32,6 +34,9 @@ pub fn admin_ssr_router(
         .merge(ssr_redirects::legacy_routes())
         .layer(Extension(engine.clone()))
         .layer(Extension(managed))
+        .layer(Extension(Arc::new(
+            systemprompt::mcp::services::ui_renderer::registry::create_default_registry(),
+        )))
         .layer(Extension(sso_deps.clone()))
         .layer(axum_middleware::from_fn_with_state(
             Arc::clone(&pool),
@@ -49,20 +54,22 @@ pub fn admin_ssr_router(
         ))
         .with_state(Arc::clone(&pool));
 
-    let combined = public_routes(Arc::clone(&pool))
+    let combined = public_routes(host, Arc::clone(&pool))
         .layer(Extension(engine))
         .layer(Extension(sso_deps))
         .with_state(pool)
         .fallback_service(inner);
 
-    Router::new().fallback_service(
-        tower::ServiceBuilder::new()
-            .layer(NormalizePathLayer::trim_trailing_slash())
-            .service(combined),
-    )
+    Router::new()
+        .fallback_service(
+            tower::ServiceBuilder::new()
+                .layer(NormalizePathLayer::trim_trailing_slash())
+                .service(combined),
+        )
+        .layer(Extension(host.clone()))
 }
 
-fn public_routes(pool: Arc<PgPool>) -> Router<Arc<PgPool>> {
+fn public_routes(host: &HostContext, pool: Arc<PgPool>) -> Router<Arc<PgPool>> {
     let login = Router::new()
         .route("/login", get(handlers::ssr::login_page))
         .layer(axum_middleware::from_fn_with_state(
@@ -72,14 +79,14 @@ fn public_routes(pool: Arc<PgPool>) -> Router<Arc<PgPool>> {
     let routes = login
         .route("/auth/adfs/start", get(handlers::adfs_auth::adfs_start))
         .route("/auth/adfs/acs", post(handlers::adfs_auth::adfs_callback));
-    dev_login_routes(routes)
+    dev_login_routes(host, routes)
 }
 
 // Why: the developer login link is mounted, not merely refused, only on a
 // development non-cloud profile — production has no route to hit, so there is
 // nothing there to misconfigure open.
-fn dev_login_routes(router: Router<Arc<PgPool>>) -> Router<Arc<PgPool>> {
-    if !handlers::dev_login::dev_login_enabled() {
+fn dev_login_routes(host: &HostContext, router: Router<Arc<PgPool>>) -> Router<Arc<PgPool>> {
+    if !handlers::dev_login::dev_login_enabled(host.profile()) {
         return router;
     }
     router.route(

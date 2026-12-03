@@ -21,10 +21,10 @@
 //! Adding another — cost centre, clearance, jurisdiction — means writing a
 //! provider beside them and one
 //! `register_subject_attribute_provider!` call; no core change, and no edit to
-//! the resolve call sites, because they all read the registry through
-//! [`subject_attributes_for`] and [`dimensions`].
+//! the resolve call sites, because they all read the deployment's subject
+//! attribute source that core builds from every registration.
 //!
-//! [p]: systemprompt_security::authz::SubjectAttributeProvider
+//! [p]: systemprompt_governance::authz::SubjectAttributeProvider
 
 mod account;
 pub use account::{AccountStanding, account_scope, account_standing};
@@ -36,15 +36,9 @@ pub mod primary;
 pub mod project;
 pub mod role;
 
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 
-use sqlx::PgPool;
-use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{
-    AuthzHookContext, NullAuditSink, SharedSubjectAttributeProvider, SubjectAttributes,
-    SubjectDimension, dimensions_of, discover_subject_providers, gather_subject_attributes,
-};
+use systemprompt_governance::authz::SharedSubjectAttributeProvider;
 
 use crate::authz::connector::ConnectorAttributeProvider;
 use crate::authz::group::GroupAttributeProvider;
@@ -52,94 +46,44 @@ use crate::authz::organization::OrganizationAttributeProvider;
 use crate::authz::project::ProjectAttributeProvider;
 use crate::authz::role::RoleAttributeProvider;
 
-systemprompt_security::register_subject_attribute_provider!(|ctx| {
+systemprompt_governance::register_subject_attribute_provider!(|ctx| {
     let provider: SharedSubjectAttributeProvider =
         Arc::new(GroupAttributeProvider::new(Arc::clone(&ctx.pool)));
     provider
 });
 
-systemprompt_security::register_subject_attribute_provider!(|ctx| {
+systemprompt_governance::register_subject_attribute_provider!(|ctx| {
     let provider: SharedSubjectAttributeProvider =
         Arc::new(ProjectAttributeProvider::new(Arc::clone(&ctx.pool)));
     provider
 });
 
-systemprompt_security::register_subject_attribute_provider!(|ctx| {
-    let provider: SharedSubjectAttributeProvider =
-        Arc::new(ConnectorAttributeProvider::new(Arc::clone(&ctx.pool)));
+systemprompt_governance::register_subject_attribute_provider!(|ctx| {
+    let provider: SharedSubjectAttributeProvider = Arc::new(ConnectorAttributeProvider::new(
+        Arc::clone(&ctx.pool),
+        ctx.services.clone(),
+    ));
     provider
 });
 
-systemprompt_security::register_subject_attribute_provider!(|_ctx| {
+systemprompt_governance::register_subject_attribute_provider!(|_ctx| {
     let provider: SharedSubjectAttributeProvider = Arc::new(OrganizationAttributeProvider);
     provider
 });
 
-systemprompt_security::register_subject_attribute_provider!(|ctx| {
+systemprompt_governance::register_subject_attribute_provider!(|ctx| {
     let provider: SharedSubjectAttributeProvider =
         Arc::new(RoleAttributeProvider::new(Arc::clone(&ctx.pool)));
     provider
 });
 
-struct Registry {
-    providers: Vec<SharedSubjectAttributeProvider>,
-    dimensions: Vec<SubjectDimension>,
-}
-
-static REGISTRIES: OnceLock<Mutex<HashMap<String, &'static Registry>>> = OnceLock::new();
-
-// Why: keyed per database, not once per process. The providers capture the
-// pool they are built with, so a single OnceLock would bind every later
-// caller to whichever pool arrived first — wrong in any process that talks
-// to more than one database, which is exactly what the integration suite's
-// per-test throwaway databases do. One registry per distinct database; the
-// leak is bounded by the number of distinct databases a process ever opens
-// (one in production).
-// Why: shared with the marketplace-parent cache in the authz webhook so the
-// two per-database keying schemes cannot drift apart.
-pub(crate) fn database_key(pool: &PgPool) -> String {
-    let options = pool.connect_options();
+// Why: core's closed provenance vocabulary stamps a console write with the
+// account that made it, which is also what ingestion refuses to overwrite.
+#[must_use]
+pub fn console_source(actor: &systemprompt::identifiers::UserId) -> String {
     format!(
-        "{}:{}/{}",
-        options.get_host(),
-        options.get_port(),
-        options.get_database().unwrap_or_default()
+        "{}{}",
+        systemprompt_governance::authz::CONSOLE_SOURCE_PREFIX,
+        actor.as_str()
     )
-}
-
-fn registry(pool: &PgPool) -> &'static Registry {
-    let key = database_key(pool);
-    let map = REGISTRIES.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut guard = map
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(existing) = guard.get(&key) {
-        return existing;
-    }
-    let providers = discover_subject_providers(&AuthzHookContext {
-        pool: Arc::new(pool.clone()),
-        sink: Arc::new(NullAuditSink),
-    });
-    let built: &'static Registry = Box::leak(Box::new(Registry {
-        dimensions: dimensions_of(&providers),
-        providers,
-    }));
-    guard.insert(key, built);
-    built
-}
-
-pub fn dimensions(pool: &PgPool) -> &'static [SubjectDimension] {
-    &registry(pool).dimensions
-}
-
-// Why: The subject's values for every registered dimension. The one async step
-// in the authorization path; call it once per request and reuse the result
-// across entities.
-pub async fn subject_attributes_for(
-    pool: &PgPool,
-    user_id: &UserId,
-) -> Result<SubjectAttributes, sqlx::Error> {
-    gather_subject_attributes(&registry(pool).providers, user_id)
-        .await
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))
 }

@@ -7,10 +7,12 @@ use crate::repositories::users::connector_accounts::{ProviderConnection, update_
 use crate::repositories::users::connector_credentials::{self as repo, EncryptedGrant};
 use chrono::Utc;
 use systemprompt::identifiers::UserId;
+use systemprompt_web_shared::HostContext;
 
 // Why: an outage or permission problem must not destroy a refresh grant; only
 // a rejected grant is deleted and the generation bumped.
 pub(super) async fn record_grant_failure(
+    host: &HostContext,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: &UserId,
     account: &mut ProviderConnection,
@@ -35,7 +37,7 @@ pub(super) async fn record_grant_failure(
         );
         // Why: A successful refresh followed by a failed probe still rotates the
         // grant. Persist it before returning the probe error.
-        repo::store(tx, user, provider.slug(), &seal(grant)?).await?;
+        repo::store(tx, user, provider.slug(), &seal(host, grant)?).await?;
     }
     update_account(tx, user, account).await?;
     tracing::warn!(
@@ -53,13 +55,14 @@ pub(super) async fn record_grant_failure(
 // Why: A grant that cannot be opened under the current configuration flags the
 // account for reconnection before the error propagates.
 pub(super) async fn open_or_flag(
+    host: &HostContext,
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     user: &UserId,
     provider: &Provider,
     row: &EncryptedGrant,
     account: &mut ProviderConnection,
 ) -> AdminResult<Grant> {
-    match super::open(row, user, provider) {
+    match super::open(host, row, user, provider) {
         Ok(grant) => Ok(grant),
         Err(error) => {
             if matches!(error, AdminError::Unauthorized(_)) {

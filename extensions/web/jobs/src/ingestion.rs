@@ -99,11 +99,14 @@ impl Job for ContentIngestionJob {
     }
 }
 
-fn load_blog_config(path: &std::path::Path) -> Result<Option<Arc<BlogConfigValidated>>, String> {
+fn load_blog_config(
+    path: &std::path::Path,
+    services_dir: &std::path::Path,
+) -> Result<Option<Arc<BlogConfigValidated>>, String> {
     if !path.exists() {
         return Ok(None);
     }
-    BlogConfigValidated::load_from_file(path)
+    BlogConfigValidated::load_from_file(path, services_dir)
         .map(|c| Some(Arc::new(c)))
         .map_err(|e| e.to_string())
 }
@@ -113,17 +116,10 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
 
     let pool = db.write_pool();
 
-    // Why: resolved from this job's own paths rather than the process-wide
-    // `cached()`, whose OnceLock fixes the answer for the whole process the
-    // first time any caller asks -- so a second profile, or a second test,
-    // silently got the first one's config.
-    let config_path = ctx
-        .get::<Arc<AppPaths>>()?
-        .system()
-        .services()
-        .join("config/blog.yaml");
+    let services_dir = ctx.get::<Arc<AppPaths>>()?.system().services().to_path_buf();
+    let config_path = services_dir.join("config/blog.yaml");
 
-    let Some(config) = load_blog_config(&config_path)
+    let Some(config) = load_blog_config(&config_path, &services_dir)
         // Why: lint-ok: error-adapt — the loader hands back a String, no source to keep
         .map_err(|e| MarketplaceError::Internal(format!("Failed to load blog config: {e}")))?
     else {

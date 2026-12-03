@@ -77,7 +77,9 @@ fn report_data_renders_as_a_deterministic_mcp_asset() {
     let data = json!({"report":"costs","title":"AI Cost & Adoption","checked_at":"2026-09-07T12:00:00Z",
         "period":"7 days","complete":true,"sources":[],"metrics":{},"tables":[],
         "request":{"report":"costs","days":7}});
-    let html = artifact_ui_resource(&RenderTarget {
+    let html = artifact_ui_resource(
+        &systemprompt::mcp::services::ui_renderer::registry::create_default_registry(),
+        &RenderTarget {
         artifact_id: &ArtifactId::generate(),
         artifact_type: "dashboard",
         payload: &data,
@@ -168,7 +170,9 @@ fn a_payload_that_is_not_a_report_fails_loudly() {
     use systemprompt::identifiers::{ArtifactId, ContextId};
     use systemprompt::mcp::services::ui_renderer::{RenderTarget, artifact_ui_resource};
 
-    let error = artifact_ui_resource(&RenderTarget {
+    let error = artifact_ui_resource(
+        &systemprompt::mcp::services::ui_renderer::registry::create_default_registry(),
+        &RenderTarget {
         artifact_id: &ArtifactId::generate(),
         artifact_type: "dashboard",
         payload: &json!({"report": "costs", "tables": "not-an-array"}),

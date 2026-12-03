@@ -26,6 +26,7 @@ use crate::repositories::access_control::rules::{list_entity_defaults, list_ledg
 use crate::repositories::sync::access_control::{declared_now, drift_now};
 use crate::repositories::sync::attention::{ReviewedEntity, reviews_for};
 use crate::types::Role;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) const SYNC_URL: &str = "/admin/sync?tab=access";
 
@@ -106,8 +107,12 @@ fn subject_names(options: &SubjectOptions) -> HashMap<(String, String), String> 
 
 // Why: the file failing to load is the panel's own notice, not a 500 — the
 // rules that are enforced are still worth reading while someone fixes it.
-async fn review_for(pool: &PgPool, key: &str) -> Result<Option<ReviewedEntity>, String> {
-    let declared = declared_now().await.map_err(|e| e.to_string())?;
+async fn review_for(
+    host: &HostContext,
+    pool: &PgPool,
+    key: &str,
+) -> Result<Option<ReviewedEntity>, String> {
+    let declared = declared_now(host).await.map_err(|e| e.to_string())?;
     let drift = drift_now(pool, &declared)
         .await
         .map_err(|e| e.to_string())?;
@@ -119,7 +124,11 @@ async fn review_for(pool: &PgPool, key: &str) -> Result<Option<ReviewedEntity>, 
         .find(|r| r.review.key == key))
 }
 
-pub(crate) async fn build_entity_panel(pool: &PgPool, req: PanelRequest<'_>) -> EntityAccessView {
+pub(crate) async fn build_entity_panel(
+    host: &HostContext,
+    pool: &PgPool,
+    req: PanelRequest<'_>,
+) -> EntityAccessView {
     let key = format!("{}/{}", req.entity_type, req.entity_id);
     let ledger = list_ledger_rules(pool)
         .await
@@ -139,14 +148,14 @@ pub(crate) async fn build_entity_panel(pool: &PgPool, req: PanelRequest<'_>) -> 
         });
     let subjects = subject_options(pool).await;
     let mut reaches =
-        reach::resolved_reach(pool, (req.entity_type, req.entity_id), &subjects).await;
+        reach::resolved_reach(host, pool, (req.entity_type, req.entity_id), &subjects).await;
     reaches.extend(reach::ruled_reach(&rows));
-    let (review, drift_unreadable) = match review_for(pool, &key).await {
+    let (review, drift_unreadable) = match review_for(host, pool, &key).await {
         Ok(review) => (review, None),
         Err(e) => (None, Some(e)),
     };
     let why = match req.why.map(str::trim).filter(|w| !w.is_empty()) {
-        Some(q) => Some(why::why(pool, q, (req.entity_type, req.entity_id)).await),
+        Some(q) => Some(why::why(host, pool, q, (req.entity_type, req.entity_id)).await),
         None => None,
     };
     EntityAccessView {

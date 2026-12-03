@@ -43,7 +43,8 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     tracing::info!("robots.txt generation started");
 
     let paths = ctx.get::<Arc<AppPaths>>()?.as_ref();
-    generate_robots_txt(paths).await?;
+    let config = ctx.get::<Arc<systemprompt::manifest::Config>>()?;
+    generate_robots_txt(config, paths).await?;
 
     let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
 
@@ -52,11 +53,11 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     Ok(JobResult::success().with_duration(duration_ms))
 }
 
-pub(crate) async fn generate_robots_txt(paths: &AppPaths) -> Result<(), JobError> {
-    use systemprompt::manifest::Config;
+pub(crate) async fn generate_robots_txt(
+    global_config: &systemprompt::manifest::Config,
+    paths: &AppPaths,
+) -> Result<(), JobError> {
     use tokio::fs;
-
-    let global_config = Config::get()?;
 
     let web_dir = paths.web().dist().to_path_buf();
     let base_url = &global_config.api_external_url;

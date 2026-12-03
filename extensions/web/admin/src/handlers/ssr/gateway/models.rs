@@ -22,8 +22,7 @@ pub(crate) struct ProviderRouteView {
     pub id: String,
     pub label: String,
     pub description: Option<String>,
-    pub model_pattern: String,
-    pub upstream: Option<String>,
+    pub models: String,
     pub fallback: Option<String>,
     pub requires: String,
     pub declared: bool,
@@ -33,7 +32,7 @@ pub(crate) struct ProviderRouteView {
 }
 
 // Why: the overview's dispatch table — a resolved route with the provider it
-// lands on, so the whole chain from pattern to upstream reads on one line.
+// lands on, so the whole chain from models to provider reads on one line.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct DispatchRow {
     pub route: ProviderRouteView,
@@ -86,8 +85,7 @@ fn route_view(
         id: label.id.clone(),
         label: label.label.clone(),
         description: label.description.clone(),
-        model_pattern: label.model_pattern.clone(),
-        upstream: label.upstream.clone(),
+        models: label.models.clone(),
         fallback: label.fallback.clone(),
         requires: row.map(|r| r.requires.clone()).unwrap_or_default(),
         declared: row.is_some(),

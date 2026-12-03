@@ -13,19 +13,20 @@ use super::gateway_routes::GatewayRoutesPlane;
 use super::governance::GovernancePlane;
 use super::groups::GroupsPlane;
 use super::plane::SyncPlane;
+use systemprompt_web_shared::HostContext;
 
 #[must_use]
-pub fn planes() -> Vec<Box<dyn SyncPlane>> {
+pub fn planes(host: &HostContext) -> Vec<Box<dyn SyncPlane>> {
     vec![
-        Box::new(AccessControlPlane),
-        Box::new(GroupsPlane),
-        Box::new(GatewayPoliciesPlane),
-        Box::new(GatewayRoutesPlane),
-        Box::new(GovernancePlane),
+        Box::new(AccessControlPlane::new(host.clone())),
+        Box::new(GroupsPlane::new(host.clone())),
+        Box::new(GatewayPoliciesPlane::new(host.clone())),
+        Box::new(GatewayRoutesPlane::new(host.clone())),
+        Box::new(GovernancePlane::new(host.clone())),
     ]
 }
 
 #[must_use]
-pub fn find_plane(id: &str) -> Option<Box<dyn SyncPlane>> {
-    planes().into_iter().find(|p| p.id() == id)
+pub fn find_plane(host: &HostContext, id: &str) -> Option<Box<dyn SyncPlane>> {
+    planes(host).into_iter().find(|p| p.id() == id)
 }

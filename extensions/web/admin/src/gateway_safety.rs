@@ -16,28 +16,60 @@
 //! no such overlap: the governance chain is request-only, so this is the sole
 //! thing standing between a model that echoes a credential and the client.
 
+use sqlx::PgPool;
+use systemprompt::extension::ExtensionContext;
 use systemprompt::gateway::{
     Finding, SafetyScanner, ScanError, ScannerSettings, Severity, register_safety_scanner,
 };
+use systemprompt::manifest::profile::UnappliedPlaneMode;
 use systemprompt::wire::canonical::{CanonicalRequest, CanonicalResponse};
 
-use systemprompt_security::policy::{GovernanceEngine, GovernedInput, SecretScanner};
+use systemprompt_governance::policy::{
+    GovernanceEngine, GovernedInput, RateWindowRepository, SecretScanner,
+};
 
 #[derive(Debug, Clone, Default)]
 pub struct SecretsScanner {
     scanner: Option<SecretScanner>,
+    plane: Option<GovernancePlane>,
+}
+
+#[derive(Debug, Clone)]
+struct GovernancePlane {
+    pool: PgPool,
+    unapplied: UnappliedPlaneMode,
 }
 
 impl SecretsScanner {
     #[must_use]
     pub const fn new() -> Self {
-        Self { scanner: None }
+        Self {
+            scanner: None,
+            plane: None,
+        }
     }
 
     #[must_use]
     pub const fn with_scanner(scanner: SecretScanner) -> Self {
         Self {
             scanner: Some(scanner),
+            plane: None,
+        }
+    }
+
+    #[must_use]
+    pub fn from_context(ctx: &dyn ExtensionContext) -> Self {
+        let handle = ctx.database();
+        let plane = handle
+            .as_any()
+            .downcast_ref::<systemprompt::database::Database>()
+            .map(|database| GovernancePlane {
+                pool: database.pool().as_ref().clone(),
+                unapplied: ctx.profile().unapplied_plane_mode(),
+            });
+        Self {
+            scanner: None,
+            plane,
         }
     }
 }
@@ -58,30 +90,32 @@ impl SafetyScanner for SecretsScanner {
     ) -> Result<Vec<Finding>, ScanError> {
         let mut findings = Vec::new();
         for unit in response.content_units() {
-            findings.extend(self.scan(&unit)?);
+            findings.extend(self.scan(&unit).await?);
         }
         Ok(findings)
     }
 }
 
 impl SecretsScanner {
-    fn scan(&self, text: &str) -> Result<Vec<Finding>, ScanError> {
+    async fn scan(&self, text: &str) -> Result<Vec<Finding>, ScanError> {
         let input = GovernedInput::prompt_text(text.to_owned());
         let finding = if let Some(scanner) = self.scanner.as_ref() {
             scanner.detect(&input)
         } else {
-            let profile = systemprompt::config::ProfileBootstrap::get().map_err(|error| {
-                ScanError::Failed {
-                    scanner: "secrets",
-                    reason: error.to_string(),
-                }
+            let plane = self.plane.as_ref().ok_or_else(|| ScanError::Failed {
+                scanner: "secrets",
+                reason: "governance database unavailable".to_owned(),
             })?;
-            let engine =
-                GovernanceEngine::from_services_root(std::path::Path::new(&profile.paths.services))
-                    .map_err(|error| ScanError::Failed {
-                        scanner: "secrets",
-                        reason: error.to_string(),
-                    })?;
+            let engine = GovernanceEngine::load(
+                &plane.pool,
+                Some(RateWindowRepository::new(plane.pool.clone())),
+                plane.unapplied,
+            )
+            .await
+            .map_err(|error| ScanError::Failed {
+                scanner: "secrets",
+                reason: error.to_string(),
+            })?;
             engine
                 .secret_scanner()
                 .and_then(|scanner| scanner.detect(&input))
@@ -111,7 +145,7 @@ impl SecretsScanner {
 }
 
 register_safety_scanner!(
-    |_: &ScannerSettings| SecretsScanner::new(),
+    |ctx: &dyn ExtensionContext, _: &ScannerSettings| SecretsScanner::from_context(ctx),
     name = "secrets"
 );
 
@@ -270,6 +304,6 @@ fn digit_adjacent(bytes: &[u8], start: usize, end: usize) -> bool {
 }
 
 register_safety_scanner!(
-    |_: &ScannerSettings| PiiScanner::new(),
+    |_: &dyn ExtensionContext, _: &ScannerSettings| PiiScanner::new(),
     name = "pii_extended"
 );

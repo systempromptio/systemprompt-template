@@ -21,6 +21,9 @@ systemprompt-web-admin = { workspace = true }
 systemprompt-web-content = { workspace = true }
 systemprompt-web-extension = { workspace = true }
 systemprompt-security = { workspace = true }
+systemprompt-governance = { workspace = true }
+systemprompt-web-shared = { workspace = true }
+template-test-common = { workspace = true }
 
 chrono = { workspace = true }
 serde_json = { workspace = true }

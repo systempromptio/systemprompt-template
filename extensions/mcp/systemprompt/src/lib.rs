@@ -20,4 +20,4 @@ pub use cli::{CliError, CliLocation, filter_hallucinated_args};
 pub mod server;
 pub mod tools;
 
-pub use server::SystempromptServer;
+pub use server::{SystempromptServer, SystempromptServerParts};

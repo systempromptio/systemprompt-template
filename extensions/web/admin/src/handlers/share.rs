@@ -21,13 +21,13 @@ use base64::Engine;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
-use systemprompt::config::SecretsBootstrap;
 use systemprompt::identifiers::UserId;
 
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
 use crate::types::UserContext;
+use systemprompt_web_shared::HostContext;
 
 // Why: thirty days — long enough that a shared catalog link survives a
 // procurement cycle, short enough that a forgotten one dies on its own.
@@ -105,6 +105,7 @@ struct ShareTokenResponse {
 }
 
 pub(crate) async fn issue_share_token_handler(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     State(pool): State<Arc<PgPool>>,
     Path(target_user_id): Path<String>,
@@ -115,7 +116,10 @@ pub(crate) async fn issue_share_token_handler(
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
     let target_user_id = UserId::new(target_user_id);
-    let secret = SecretsBootstrap::manifest_signing_secret_seed().map_err(AdminError::internal)?;
+    let secret = host
+        .secrets()
+        .manifest_signing_secret_seed()
+        .map_err(AdminError::internal)?;
     let version = repositories::users::find_share_token_version(&pool, &target_user_id)
         .await?
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
@@ -147,10 +151,14 @@ struct ManifestResponse {
 }
 
 pub(crate) async fn public_manifest_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(token): Path<String>,
 ) -> AdminResult<Response> {
-    let secret = SecretsBootstrap::manifest_signing_secret_seed().map_err(AdminError::internal)?;
+    let secret = host
+        .secrets()
+        .manifest_signing_secret_seed()
+        .map_err(AdminError::internal)?;
     let Some((user_id, version)) = verify(&secret, &token) else {
         return Err(AdminError::Unauthorized(
             "Invalid or revoked token".to_owned(),
@@ -181,7 +189,7 @@ pub(crate) async fn public_manifest_handler(
         ));
     }
 
-    Ok(Json(build_user_manifest(&pool, &user_id).await?).into_response())
+    Ok(Json(build_user_manifest(&host, &pool, &user_id).await?).into_response())
 }
 
 fn opt_desc(desc: String) -> Option<String> {
@@ -228,14 +236,22 @@ fn collect_manifest_sections(
     sections_in
 }
 
-async fn build_user_manifest(pool: &PgPool, user_id: &UserId) -> AdminResult<ManifestResponse> {
-    let services_path = shared::get_services_path()?;
+async fn build_user_manifest(
+    host: &HostContext,
+    pool: &PgPool,
+    user_id: &UserId,
+) -> AdminResult<ManifestResponse> {
+    let services_path = shared::get_services_path(host);
     let sections_in = collect_manifest_sections(&services_path);
 
-    let matrix =
-        repositories::users::access_control::filter_catalog_for_user(pool, user_id, sections_in)
-            .await?
-            .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
+    let matrix = repositories::users::access_control::filter_catalog_for_user(
+        host,
+        pool,
+        user_id,
+        sections_in,
+    )
+    .await?
+    .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
 
     let sections = matrix
         .sections

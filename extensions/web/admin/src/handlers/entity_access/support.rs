@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use sqlx::PgPool;
 use systemprompt::identifiers::RoleId;
-use systemprompt_security::authz::{Access, AccessControlRepository, EntityKind, RuleType};
+use systemprompt_governance::authz::{Access, AccessControlRepository, EntityKind, RuleType};
 use systemprompt_web_shared::{GroupId, ProjectId};
 
 use crate::activity::{self, NewActivity, RuleChange};
@@ -17,6 +17,7 @@ use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
 use crate::repositories::mcp::mcp_servers;
+use systemprompt_web_shared::HostContext;
 
 pub(super) fn validate_entity_type(entity_type: &str) -> AdminResult<EntityKind> {
     use std::str::FromStr;
@@ -100,13 +101,16 @@ pub(super) fn parse_access(s: &str) -> Option<Access> {
     }
 }
 
-pub(super) fn collect_entity_ids(entity_type: &str) -> AdminResult<Vec<String>> {
+pub(super) fn collect_entity_ids(
+    host: &HostContext,
+    entity_type: &str,
+) -> AdminResult<Vec<String>> {
     match entity_type {
         "gateway_route" => Ok(repositories::config::gateway::dispatchable_route_ids(
-            systemprompt::loader::ServicesBootstrap::get()?,
+            &host.services_view().catalog,
         )),
         "mcp_server" => {
-            let services_path = shared::get_services_path()?;
+            let services_path = shared::get_services_path(host);
             let servers =
                 mcp_servers::list_mcp_servers(&services_path).map_err(AdminError::internal)?;
             Ok(servers

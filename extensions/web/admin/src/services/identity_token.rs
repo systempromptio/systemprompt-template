@@ -7,10 +7,10 @@
 //! and no systemprompt session token ever leaves the gateway.
 
 use crate::error::{AdminError, AdminResult};
-use jsonwebtoken::{Algorithm, Header, encode};
 use serde::{Deserialize, Serialize};
 use systemprompt::identifiers::UserId;
 use systemprompt::manifest::ServicesConfig;
+use systemprompt::models::auth::TokenAuthority;
 use systemprompt::models::mcp::McpServerType;
 
 pub const TOKEN_TTL_SECS: i64 = 300;
@@ -68,19 +68,8 @@ pub fn claims(
     }
 }
 
-pub fn sign(claims: &IdentityClaims) -> AdminResult<String> {
-    use systemprompt_security::keys::authority;
-    let mut header = Header::new(Algorithm::RS256);
-    header.typ = Some("JWT".into());
-    header.kid = Some(
-        authority::active_kid()
-            .map_err(AdminError::internal)?
-            .to_owned(),
-    );
-    encode(
-        &header,
-        claims,
-        authority::encoding_key().map_err(AdminError::internal)?,
-    )
-    .map_err(AdminError::internal)
+pub fn sign(tokens: &dyn TokenAuthority, claims: &IdentityClaims) -> AdminResult<String> {
+    // JSON: the identity claim set is signed as the RS256 payload as-is
+    let payload = serde_json::to_value(claims).map_err(AdminError::internal)?;
+    tokens.sign_claims(&payload).map_err(AdminError::internal)
 }

@@ -35,6 +35,7 @@ use crate::repositories::sync::registry::{find_plane, planes};
 use crate::repositories::sync::sources::{SourcesView, build_sources};
 use crate::repositories::sync::state::{SyncStateRow, find_sync_state};
 use crate::types::UserContext;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ApplyRequest {
@@ -107,8 +108,8 @@ pub(crate) struct StatusResponse {
     pub planes: Vec<PlaneStatus>,
 }
 
-fn plane_or_404(id: &str) -> AdminResult<Box<dyn SyncPlane>> {
-    find_plane(id).ok_or_else(|| AdminError::NotFound(format!("no sync plane '{id}'")))
+fn plane_or_404(host: &HostContext, id: &str) -> AdminResult<Box<dyn SyncPlane>> {
+    find_plane(host, id).ok_or_else(|| AdminError::NotFound(format!("no sync plane '{id}'")))
 }
 
 pub(crate) async fn plane_status(pool: &PgPool, plane: &dyn SyncPlane) -> AdminResult<PlaneStatus> {
@@ -125,10 +126,13 @@ pub(crate) async fn plane_status(pool: &PgPool, plane: &dyn SyncPlane) -> AdminR
     })
 }
 
-pub(crate) async fn status_handler(State(pool): State<Arc<PgPool>>) -> AdminResult<Response> {
-    let sources = build_sources()?;
+pub(crate) async fn status_handler(
+    Extension(host): Extension<HostContext>,
+    State(pool): State<Arc<PgPool>>,
+) -> AdminResult<Response> {
+    let sources = build_sources(&host);
     let mut out = Vec::new();
-    for plane in planes() {
+    for plane in planes(&host) {
         out.push(plane_status(&pool, plane.as_ref()).await?);
     }
     Ok(Json(StatusResponse {
@@ -139,20 +143,22 @@ pub(crate) async fn status_handler(State(pool): State<Arc<PgPool>>) -> AdminResu
 }
 
 pub(crate) async fn drift_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(plane): Path<String>,
 ) -> AdminResult<Response> {
-    let plane = plane_or_404(&plane)?;
+    let plane = plane_or_404(&host, &plane)?;
     Ok(Json(plane.drift(&pool).await?).into_response())
 }
 
 pub(crate) async fn apply_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(plane): Path<String>,
     Json(body): Json<ApplyRequest>,
 ) -> AdminResult<Response> {
-    let plane = plane_or_404(&plane)?;
+    let plane = plane_or_404(&host, &plane)?;
     let scope = authorise_scope(&user_ctx, &body.entities)?;
     let reason = required_reason(body.reason.as_deref())?;
     let outcome = plane
@@ -206,11 +212,12 @@ pub(crate) async fn keep_handler(
 }
 
 pub(crate) async fn export_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(plane): Path<String>,
 ) -> AdminResult<Response> {
-    let plane = plane_or_404(&plane)?;
+    let plane = plane_or_404(&host, &plane)?;
     let Some(export) = plane.export(&pool).await? else {
         return Err(AdminError::NotFound(format!(
             "plane '{}' has no file form to export",

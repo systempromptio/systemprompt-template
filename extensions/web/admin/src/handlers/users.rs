@@ -7,8 +7,7 @@ use axum::extract::{Extension, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use sqlx::PgPool;
-use systemprompt::manifest::Config;
-use systemprompt::models::auth::JwtAudience;
+use systemprompt::models::auth::{JwtAudience, TokenAuthority};
 use systemprompt::oauth::validate_jwt_token;
 
 use systemprompt::identifiers::{Email, UserId};
@@ -21,9 +20,10 @@ use crate::types::{EventsQuery, UpdateUserRequest, UserContext, UsersQuery};
 use super::responses::{EventsListResponse, UsersListResponse};
 
 pub(crate) fn extract_user_from_cookie(
+    tokens: &dyn TokenAuthority,
     headers: &HeaderMap,
 ) -> Result<crate::types::CookieSession, AdminError> {
-    extract_user_with_audiences(headers, &[JwtAudience::Api])
+    extract_user_with_audiences(tokens, headers, &[JwtAudience::Api])
 }
 
 // Why: The token accessors core calls to mint a downstream bearer are reached
@@ -32,31 +32,32 @@ pub(crate) fn extract_user_from_cookie(
 // `extract_user_from_cookie` so the browser-session path keeps its single
 // audience.
 pub(crate) fn extract_mcp_accessor_user(
+    tokens: &dyn TokenAuthority,
     headers: &HeaderMap,
 ) -> Result<crate::types::CookieSession, AdminError> {
     extract_user_with_audiences(
+        tokens,
         headers,
         &[JwtAudience::Api, JwtAudience::Mcp, JwtAudience::Bridge],
     )
 }
 
 fn extract_user_with_audiences(
+    tokens: &dyn TokenAuthority,
     headers: &HeaderMap,
     audiences: &[JwtAudience],
 ) -> Result<crate::types::CookieSession, AdminError> {
     let token = extract_token_from_headers(headers)?;
 
-    let jwt_issuer = Config::get()?.jwt_issuer.clone();
+    let claims = validate_jwt_token(tokens, &token, audiences)?;
 
-    let claims = validate_jwt_token(&token, &jwt_issuer, audiences)?;
-
-    let email = Email::try_new(claims.email.clone()).map_err(AdminError::unauthenticated)?;
+    let email = Email::try_new(claims.custom.email.clone()).map_err(AdminError::unauthenticated)?;
 
     Ok(crate::types::CookieSession {
-        user_id: UserId::new(claims.sub),
-        username: claims.username,
+        user_id: UserId::new(claims.registered.sub),
+        username: claims.custom.username,
         email,
-        session_id: claims.session_id,
+        session_id: claims.custom.session_id,
     })
 }
 

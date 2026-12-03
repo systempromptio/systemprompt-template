@@ -1,7 +1,7 @@
 //! Everything the single-user detail page renders.
 
 use sqlx::PgPool;
-use systemprompt::identifiers::{Email, UserId};
+use systemprompt::identifiers::{Email, SessionId, UserId};
 
 use crate::activity;
 use crate::types::{EventTypeCount, ToolUsageCount, UserSession, UserSummary};
@@ -148,8 +148,8 @@ pub async fn list_user_sessions(
     pool: &PgPool,
     user_id: &UserId,
 ) -> Result<Vec<UserSession>, sqlx::Error> {
-    sqlx::query_as!(
-        UserSession,
+    let rows = sqlx::query_as!(
+        UserSessionRow,
         r#"SELECT
             session_id as "session_id!",
             started_at,
@@ -167,7 +167,36 @@ pub async fn list_user_sessions(
         user_id.as_str(),
     )
     .fetch_all(pool)
-    .await
+    .await?;
+    Ok(rows.into_iter().map(UserSession::from).collect())
+}
+
+struct UserSessionRow {
+    session_id: String,
+    started_at: Option<chrono::DateTime<chrono::Utc>>,
+    total_events: i64,
+    tool_uses: i64,
+    prompts: i64,
+    errors: i64,
+    content_input_bytes: i64,
+    content_output_bytes: i64,
+    subagent_spawns: i64,
+}
+
+impl From<UserSessionRow> for UserSession {
+    fn from(row: UserSessionRow) -> Self {
+        Self {
+            session_id: SessionId::new(row.session_id),
+            started_at: row.started_at,
+            total_events: row.total_events,
+            tool_uses: row.tool_uses,
+            prompts: row.prompts,
+            errors: row.errors,
+            content_input_bytes: row.content_input_bytes,
+            content_output_bytes: row.content_output_bytes,
+            subagent_spawns: row.subagent_spawns,
+        }
+    }
 }
 
 pub async fn list_user_event_type_breakdown(

@@ -8,9 +8,8 @@ impl From<systemprompt::system::managed::OrchestrationError> for AdminError {
         match error {
             OrchestrationError::Managed(error) => error.into(),
             error @ (OrchestrationError::CredentialUnresolved
+            | OrchestrationError::CredentialNotMigrated { .. }
             | OrchestrationError::NotGitSource) => Self::Conflict(error.to_string()),
-            error @ (OrchestrationError::InventoryLoad(_)
-            | OrchestrationError::CredentialsUnavailable(_)) => Self::internal(error),
         }
     }
 }

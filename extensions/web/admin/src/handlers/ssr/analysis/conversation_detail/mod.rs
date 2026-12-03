@@ -32,7 +32,9 @@ use crate::repositories::analysis::conversations::planes::{
 use crate::repositories::scope::visibility::may_view;
 use crate::types::UserContext;
 
+use axum::Extension;
 use context::{Planes, build_context};
+use systemprompt_web_shared::HostContext;
 
 fn parse_context(raw: &str) -> Result<ContextId, AdminError> {
     let trimmed = raw.trim();
@@ -115,6 +117,7 @@ pub(crate) struct JudgeNowForm {
 // The row is queued as a manual request and the next `conversation_judge`
 // tick (within five minutes) reads it, whatever the profile's automatic switch.
 pub(crate) async fn judge_now(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Path(context_id): Path<String>,
@@ -124,7 +127,7 @@ pub(crate) async fn judge_now(
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Console access required".into()).into());
     }
-    crate::handlers::shared::require_write_origin(&headers)?;
+    crate::handlers::shared::require_write_origin(&host, &headers)?;
     let context_id = parse_context(&context_id)?;
     load_visible(&pool, &shell.user, &context_id).await?;
     insert_manual_judgement(&pool, &context_id, &shell.user.user_id).await?;

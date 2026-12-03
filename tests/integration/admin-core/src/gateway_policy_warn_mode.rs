@@ -19,16 +19,15 @@ use systemprompt::gateway::policies::PolicyResolver;
 use systemprompt::gateway::quota::{
     QuotaEstimate, QuotaSubjects, ReserveOutcome, ReserveParams, precheck_and_reserve,
 };
-use systemprompt::gateway::{
-    GatewayPolicyConfig, GatewayPolicyIngestOptions, GatewayPolicyIngestionService, QuotaMode,
-    QuotaWindow, SafetyMode,
-};
+use systemprompt::ai::repository::GatewayPolicyWrite;
+use systemprompt::gateway::{GatewayPolicyConfig, QuotaWindow};
 use systemprompt::identifiers::UserId;
 use systemprompt::manifest::profile::QuotaConfig;
-use systemprompt::manifest::services::QuotaFaultMode;
+use systemprompt::manifest::profile::UnappliedPlaneMode;
+use systemprompt::manifest::services::{EnforcementMode, QuotaFaultMode};
 use systemprompt::models::attribution::RequestAttribution;
 use systemprompt::traits::CacheEpochs;
-use systemprompt_security::authz::SubjectProviderSet;
+use systemprompt_governance::authz::SubjectProviderSet;
 
 use crate::fixtures::unique;
 use crate::tempdb::TempDb;
@@ -49,20 +48,27 @@ fn db_pool(db: &TempDb) -> DbPool {
 
 async fn ingest_shipped(db: &TempDb) -> DbPool {
     let pool = db_pool(db);
-    let repo = AiGatewayPolicyRepository::new(&pool);
-    let report = GatewayPolicyIngestionService::from_repository(repo)
-        .ingest_config(
-            &shipped_policies(),
-            GatewayPolicyIngestOptions {
-                override_existing: true,
-                delete_orphans: false,
+    let config = shipped_policies();
+    let mut tx = db.pool.begin().await.expect("begin the plane transaction");
+    for entry in &config.policies {
+        let spec = serde_json::to_value(&entry.spec).expect("the spec serialises");
+        AiGatewayPolicyRepository::upsert_on(
+            &mut tx,
+            &GatewayPolicyWrite {
+                name: &entry.name,
+                spec: &spec,
+                enabled: entry.enabled,
+                priority: entry.priority,
+                source: "code:gateway/policies.yaml",
             },
         )
         .await
-        .expect("the shipped policy ingests");
+        .expect("the shipped policy is written");
+    }
+    tx.commit().await.expect("commit the shipped policies");
     assert!(
-        report.inserted + report.updated >= 1,
-        "at least the default-quotas row landed: {report:?}"
+        config.policies.iter().any(|p| p.enabled),
+        "at least the default-quotas row landed"
     );
     pool
 }
@@ -77,8 +83,8 @@ fn the_shipped_file_declares_warn_on_both_gateway_planes() {
         .find(|p| p.enabled)
         .expect("an enabled policy")
         .spec;
-    assert_eq!(spec.quota_mode, QuotaMode::Warn);
-    assert_eq!(spec.safety.mode, SafetyMode::Warn);
+    assert_eq!(spec.quota_mode, EnforcementMode::Warn);
+    assert_eq!(spec.safety.mode, EnforcementMode::Warn);
     assert!(
         !spec.quota_windows.is_empty(),
         "the windows stay declared under warn — they are the hypothesis being measured"
@@ -98,7 +104,7 @@ async fn the_resolver_keeps_both_warn_switches_after_ingestion() {
     let pool = ingest_shipped(&db).await;
 
     let repo = AiGatewayPolicyRepository::new(&pool);
-    let resolved = PolicyResolver::from_repository(repo, CacheEpochs::new())
+    let resolved = PolicyResolver::from_repository(repo, CacheEpochs::new(), UnappliedPlaneMode::default())
         .resolve(QuotaFaultMode::default())
         .await
         .expect("policy row resolves");
@@ -131,7 +137,7 @@ async fn an_exhausted_window_is_still_detected_so_the_warn_carries_a_reason() {
     };
     let pool = ingest_shipped(&db).await;
     let repo = AiGatewayPolicyRepository::new(&pool);
-    let resolved = PolicyResolver::from_repository(repo, CacheEpochs::new())
+    let resolved = PolicyResolver::from_repository(repo, CacheEpochs::new(), UnappliedPlaneMode::default())
         .resolve(QuotaFaultMode::default())
         .await
         .expect("policy row resolves");

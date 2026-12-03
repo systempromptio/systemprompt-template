@@ -19,6 +19,7 @@ use sqlx::PgPool;
 use super::plane::{Actor, SyncMode, SyncPlane};
 use super::registry::find_plane;
 use crate::error::{AdminError, AdminResult};
+use systemprompt_web_shared::HostContext;
 
 // Why: groups before access control because the rules name group and
 // project ids; the last three name nothing and are named by nothing. The two
@@ -101,10 +102,10 @@ pub async fn reconcile_plane(pool: &PgPool, plane: &dyn SyncPlane) -> AdminResul
     Ok(boot)
 }
 
-pub async fn reconcile_all(pool: &PgPool) -> AdminResult<BootReport> {
+pub async fn reconcile_all(host: &HostContext, pool: &PgPool) -> AdminResult<BootReport> {
     let mut report = BootReport::default();
     for id in BOOT_ORDER {
-        let plane = find_plane(id)
+        let plane = find_plane(host, id)
             .ok_or_else(|| AdminError::internal(format!("sync plane '{id}' is not registered")))?;
         let boot = reconcile_plane(pool, plane.as_ref()).await?;
         match id {

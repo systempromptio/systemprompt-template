@@ -30,16 +30,18 @@ use crate::repositories::sync::plane::{
 };
 use crate::repositories::sync::registry::{find_plane, planes};
 use crate::types::UserContext;
+use systemprompt_web_shared::HostContext;
 
 fn preview_url(stage_id: &str) -> String {
     format!("/admin/sync/import/{stage_id}")
 }
 
 pub(crate) async fn export_zip_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
 ) -> AdminResult<Response> {
-    let zip = build_export_zip(&pool, user_ctx.user_id.as_str()).await?;
+    let zip = build_export_zip(&host, &pool, user_ctx.user_id.as_str()).await?;
     activity::record(
         &pool,
         NewActivity::configuration_exported(&user_ctx.user_id, zip.planes, zip.rows),
@@ -66,21 +68,26 @@ pub(crate) struct StageResponse {
     pub expires_at: String,
 }
 
-fn require_admin(user_ctx: &UserContext, headers: &HeaderMap) -> AdminResult<()> {
+fn require_admin(
+    host: &HostContext,
+    user_ctx: &UserContext,
+    headers: &HeaderMap,
+) -> AdminResult<()> {
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden(
             "Importing configuration needs an administrator.".to_owned(),
         ));
     }
-    require_write_origin(headers)
+    require_write_origin(host, headers)
 }
 
 pub(crate) async fn stage_import_handler(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     headers: HeaderMap,
     body: Bytes,
 ) -> AdminResult<Response> {
-    require_admin(&user_ctx, &headers)?;
+    require_admin(&host, &user_ctx, &headers)?;
     let store = StagingStore::global();
     if body.is_empty() {
         return Err(AdminError::BadRequest(
@@ -88,7 +95,7 @@ pub(crate) async fn stage_import_handler(
         ));
     }
     let unpacked = unpack_zip(&body)?;
-    let staged = classify(unpacked, &planes(), user_ctx.user_id.as_str())?;
+    let staged = classify(unpacked, &planes(&host), user_ctx.user_id.as_str())?;
     if staged.planes.is_empty() && staged.other.is_empty() {
         return Err(AdminError::Unprocessable(
             "the archive holds no configuration".to_owned(),
@@ -134,13 +141,14 @@ fn stage_or_404(store: &StagingStore, id: &str) -> AdminResult<StagedArchive> {
 }
 
 pub(crate) async fn apply_import_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(stage_id): Path<String>,
     headers: HeaderMap,
     Json(body): Json<ImportApplyRequest>,
 ) -> AdminResult<Response> {
-    require_admin(&user_ctx, &headers)?;
+    require_admin(&host, &user_ctx, &headers)?;
     let store = StagingStore::global();
     let stage = stage_or_404(store, &stage_id)?;
     let chosen: Vec<&'static str> = if body.plane == "all" {
@@ -159,8 +167,8 @@ pub(crate) async fn apply_import_handler(
     let mut applied = Vec::with_capacity(chosen.len());
     let mut stage_closed = false;
     for id in chosen {
-        let plane =
-            find_plane(id).ok_or_else(|| AdminError::NotFound(format!("no sync plane '{id}'")))?;
+        let plane = find_plane(&host, id)
+            .ok_or_else(|| AdminError::NotFound(format!("no sync plane '{id}'")))?;
         let text = stage.planes.get(id).map(String::as_str).unwrap_or_default();
         let from = DeclarationSource::Text(text);
         let outcome = plane
@@ -201,11 +209,12 @@ pub(crate) async fn apply_import_handler(
 }
 
 pub(crate) async fn discard_import_handler(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Path(stage_id): Path<String>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
-    require_admin(&user_ctx, &headers)?;
+    require_admin(&host, &user_ctx, &headers)?;
     let store = StagingStore::global();
     stage_or_404(store, &stage_id)?;
     store.remove(&stage_id);

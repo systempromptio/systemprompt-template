@@ -4,8 +4,7 @@ use std::path::PathBuf;
 
 use axum::http::HeaderMap;
 use serde::Serialize;
-use systemprompt::config::ProfileBootstrap;
-use systemprompt::loader::services_root::ServicesRootBootstrap;
+use systemprompt_web_shared::HostContext;
 
 use crate::error::{AdminError, AdminResult};
 
@@ -20,29 +19,28 @@ pub(crate) struct ErrorBody {
 // baked tree and every pinned bundle when the profile lists sources, the
 // baked tree alone otherwise. Every catalog page reads through here, which
 // is what makes a bundled marketplace visible in the console.
-pub(crate) fn get_services_path() -> AdminResult<PathBuf> {
-    Ok(ServicesRootBootstrap::active_root_or(
-        &ProfileBootstrap::get()?.paths.services,
-    ))
+pub(crate) fn get_services_path(host: &HostContext) -> PathBuf {
+    host.services_dir().to_path_buf()
 }
 
 // Why: the composed root is a content-addressed overlay the next refresh
 // replaces, so anything that edits a file must edit the baked tree.
-pub(crate) fn get_baked_services_path() -> AdminResult<PathBuf> {
-    Ok(PathBuf::from(&ProfileBootstrap::get()?.paths.services))
+pub(crate) fn get_baked_services_path(host: &HostContext) -> PathBuf {
+    PathBuf::from(&host.profile().paths.services)
 }
 
 // Why: the gateway editor writes the services file the loader reads, never the
 // profile — the routes are implementation configuration shipped with the image.
-pub(crate) fn get_gateway_file_path() -> AdminResult<PathBuf> {
-    Ok(get_baked_services_path()?.join("ai").join("gateway.yaml"))
+pub(crate) fn get_gateway_file_path(host: &HostContext) -> PathBuf {
+    get_baked_services_path(host)
+        .join("ai")
+        .join("gateway.yaml")
 }
 
 // Why: every browser-driven mutation is same-origin; a cross-site form post
 // carries a foreign `Origin` and is refused before any state is read.
-pub(crate) fn require_write_origin(headers: &HeaderMap) -> AdminResult<()> {
-    let profile = ProfileBootstrap::get().map_err(AdminError::internal)?;
-    let expected = url::Url::parse(&profile.server.api_external_url)
+pub(crate) fn require_write_origin(host: &HostContext, headers: &HeaderMap) -> AdminResult<()> {
+    let expected = url::Url::parse(&host.profile().server.api_external_url)
         .map_err(AdminError::internal)?
         .origin()
         .ascii_serialization();

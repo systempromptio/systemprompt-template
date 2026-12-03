@@ -12,6 +12,7 @@
 
 use async_trait::async_trait;
 use sqlx::PgPool;
+use systemprompt_web_shared::HostContext;
 
 use super::access_control::applied_from;
 use super::declaration::read_or_text;
@@ -33,13 +34,25 @@ use crate::repositories::gateway_policies::rows::{
 
 pub const PLANE_ID: &str = "gateway_policies";
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GatewayPoliciesPlane;
+#[derive(Debug, Clone)]
+pub struct GatewayPoliciesPlane {
+    host: HostContext,
+}
+
+impl GatewayPoliciesPlane {
+    #[must_use]
+    pub const fn new(host: HostContext) -> Self {
+        Self { host }
+    }
+}
 
 // Why: no file is a legitimate declaration of "no policies" — core boots
 // permissive on it — so it is an empty set, not an error.
-fn declared_policies_from(from: DeclarationSource<'_>) -> AdminResult<DeclaredPolicies> {
-    let Some(yaml) = read_or_text(from, POLICIES_FILE)? else {
+fn declared_policies_from(
+    host: &HostContext,
+    from: DeclarationSource<'_>,
+) -> AdminResult<DeclaredPolicies> {
+    let Some(yaml) = read_or_text(host.services_dir(), from, POLICIES_FILE)? else {
         return Ok(DeclaredPolicies::default());
     };
     parse_declared_policies(&yaml)
@@ -130,7 +143,7 @@ impl SyncPlane for GatewayPoliciesPlane {
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
         let in_db = usize::try_from(count_policies(pool).await?).unwrap_or(0);
-        let declared = match declared_policies_from(from) {
+        let declared = match declared_policies_from(&self.host, from) {
             Ok(d) => d,
             Err(e) => {
                 return Ok(PlaneDrift {
@@ -200,7 +213,7 @@ impl SyncPlane for GatewayPoliciesPlane {
         actor: Actor<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let declared = declared_policies_from(from)?;
+        let declared = declared_policies_from(&self.host, from)?;
         let existing = list_policies(pool).await?;
         let mut outcome = ApplyOutcome::default();
         for entry in &declared.entries {
@@ -240,7 +253,7 @@ impl SyncPlane for GatewayPoliciesPlane {
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
-                from: applied_from(),
+                from: applied_from(&self.host),
             },
         )
         .await?;

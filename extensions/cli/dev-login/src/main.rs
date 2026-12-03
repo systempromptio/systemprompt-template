@@ -9,7 +9,10 @@
 
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
-use systemprompt::config::{ProfileBootstrap, SecretsBootstrap, try_init_config};
+use std::sync::Arc;
+
+use systemprompt::config::{LoadedProfile, SecretsService};
+use systemprompt::loader::BootContext;
 use systemprompt::logging::CliService;
 use systemprompt::system::AppContext;
 use systemprompt_web_admin::repositories::dev_login::{
@@ -37,20 +40,20 @@ struct Cli {
 async fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let profile = ProfileBootstrap::init()
+    let loaded = LoadedProfile::from_env()
         .context("SYSTEMPROMPT_PROFILE must name a profile.yaml (run via `systemprompt plugins run dev-login`)")?;
+    let profile = loaded.profile();
     ensure!(
         dev_login_allowed(profile.runtime.environment, profile.target),
         "dev login is only available on a development, non-cloud profile (this one is {:?} / {:?})",
         profile.runtime.environment,
         profile.target
     );
-    SecretsBootstrap::init()
+    let secrets = SecretsService::load(Arc::clone(&loaded))
         .await
         .context("Failed to initialize secrets")?;
-    try_init_config(None).context("Failed to initialize configuration")?;
 
-    let ctx = AppContext::new()
+    let ctx = AppContext::new(BootContext::new(Arc::clone(&loaded), secrets))
         .await
         .context("Failed to initialize application context")?;
     let pool = ctx.db_pool().pool();
@@ -60,7 +63,7 @@ async fn main() -> Result<()> {
     };
     let issued = insert_dev_login_code(&pool, &user_id).await?;
 
-    let url = dev_login_url(&profile.server.api_external_url, &issued.code);
+    let url = dev_login_url(&ctx.config().api_external_url, &issued.code);
     CliService::info(&format!(
         "Single-use link for {} (valid {} minutes, expires {}):",
         cli.user,

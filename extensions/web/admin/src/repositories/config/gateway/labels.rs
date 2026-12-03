@@ -4,15 +4,14 @@
 //! neither reads well on a page. Every console surface that names a route —
 //! the access-control rules, the audience grid, a person's matrix, the role
 //! entitlements and the gateway page — resolves it here, so the same route
-//! carries the same label everywhere. A declared `name` wins; otherwise the
-//! label is derived from the model pattern and the provider's display name,
+//! carries the same label everywhere. A declared `label` wins; otherwise the
+//! label is derived from the route's models and the provider's display name,
 //! and the generated id is demoted to a subtitle the page may still show.
 
 use std::collections::HashMap;
 
-use systemprompt::loader::ServicesBootstrap;
-use systemprompt::manifest::ServicesConfig;
-use systemprompt::manifest::services::ProviderEntry;
+use systemprompt::manifest::services::{GatewayRoute, ServicesView};
+use systemprompt::manifest::services::catalog::{ResolvedCatalog, ResolvedProvider};
 use systemprompt_web_shared::error::MarketplaceError;
 
 use super::catalog::dispatchable_routes;
@@ -23,10 +22,9 @@ pub struct RouteLabel {
     pub label: String,
     pub declared_name: bool,
     pub description: Option<String>,
-    pub model_pattern: String,
+    pub models: String,
     pub provider: String,
     pub provider_label: String,
-    pub upstream: Option<String>,
     pub endpoint: String,
     pub surface: String,
     pub wire: String,
@@ -37,11 +35,7 @@ impl RouteLabel {
     // Why: One line under the label: what the route matches and where it goes.
     #[must_use]
     pub fn subtitle(&self) -> String {
-        let mut s = format!("{} → {}", self.model_pattern, self.provider_label);
-        if let Some(upstream) = &self.upstream {
-            s.push_str(&format!(" as {upstream}"));
-        }
-        s
+        format!("{} → {}", self.models, self.provider_label)
     }
 }
 
@@ -85,57 +79,47 @@ impl RouteLabels {
     }
 }
 
-pub fn get_route_labels(services: &ServicesConfig) -> Result<RouteLabels, MarketplaceError> {
-    let providers: Vec<ProviderLabel> = services
-        .providers
-        .providers
-        .iter()
-        .map(provider_label)
+pub fn get_route_labels(services: &ServicesView) -> Result<RouteLabels, MarketplaceError> {
+    let catalog = services.catalog.as_ref();
+    let providers: Vec<ProviderLabel> = catalog
+        .providers()
+        .map(|provider| provider_label(catalog, provider))
         .collect();
     let routes: Vec<RouteLabel> = dispatchable_routes(services)?
         .into_iter()
         .map(|route| {
-            let entry = services.providers.find_provider(&route.provider);
-            let provider_label = derive_provider_label(&route.provider, entry);
+            let serving = serving_providers(catalog, &route);
+            let primary = serving.first().cloned().unwrap_or_default();
+            let entry = catalog.provider(&primary);
+            let provider = providers.iter().find(|p| p.id == primary);
+            let provider_label = derive_provider_label(&primary, entry);
+            let models = matched_text(&route);
             let declared = route
-                .name
+                .label
                 .as_deref()
                 .map(str::trim)
                 .filter(|n| !n.is_empty());
-            let fallback = (!route.fallbacks.is_empty()).then(|| {
-                route
-                    .fallbacks
+            let fallback = (serving.len() > 1).then(|| {
+                serving[1..]
                     .iter()
-                    .map(|deployment| {
-                        let label = derive_provider_label(
-                            &deployment.provider,
-                            services.providers.find_provider(&deployment.provider),
-                        );
-                        match &deployment.upstream_model {
-                            Some(model) => format!("{label} as {model}"),
-                            None => label,
-                        }
-                    })
+                    .map(|id| derive_provider_label(id, catalog.provider(id)))
                     .collect::<Vec<_>>()
                     .join(", then ")
             });
             RouteLabel {
                 label: declared.map_or_else(
-                    || derive_route_label(&route.model_pattern, &provider_label),
+                    || derive_route_label(&models, &provider_label),
                     str::to_owned,
                 ),
                 declared_name: declared.is_some(),
-                id: route.id,
+                id: route.id.as_str().to_owned(),
                 description: route.description,
-                model_pattern: route.model_pattern,
-                provider: route.provider,
+                models,
+                provider: primary,
                 provider_label,
-                upstream: route.upstream_model,
-                endpoint: entry.map(|e| e.endpoint.clone()).unwrap_or_default(),
-                surface: entry
-                    .map(|e| e.surface.as_tag().to_owned())
-                    .unwrap_or_default(),
-                wire: entry.map(|e| e.wire.to_string()).unwrap_or_default(),
+                endpoint: provider.map(|p| p.endpoint.clone()).unwrap_or_default(),
+                surface: provider.map(|p| p.surface.clone()).unwrap_or_default(),
+                wire: provider.map(|p| p.wire.clone()).unwrap_or_default(),
                 fallback,
             }
         })
@@ -148,24 +132,80 @@ pub fn get_route_labels(services: &ServicesConfig) -> Result<RouteLabels, Market
     })
 }
 
-pub fn get_route_labels_from_services() -> Result<RouteLabels, MarketplaceError> {
-    get_route_labels(ServicesBootstrap::get()?)
+// Why: what a route matches, as one line: its globs, or the requested name
+// an alias route answers to.
+#[must_use]
+pub fn matched_text(route: &GatewayRoute) -> String {
+    route.alias.as_ref().map_or_else(
+        || route.models.0.join(", "),
+        |alias| format!("{} → {}", alias.requested, alias.model),
+    )
 }
 
-fn provider_label(entry: &ProviderEntry) -> ProviderLabel {
+// Why: the providers a route lands on, in failover order: its pinned
+// deployments, else the catalog deployments of the first model it reaches.
+fn serving_providers(catalog: &ResolvedCatalog, route: &GatewayRoute) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut push = |id: &str| {
+        if !out.iter().any(|p| p == id) {
+            out.push(id.to_owned());
+        }
+    };
+    if route.deployments.is_empty() {
+        let model = route.alias.as_ref().map_or_else(
+            || {
+                catalog
+                    .models()
+                    .find(|m| route.matches_model(m.id.as_str()))
+                    .map(|m| m.id.as_str().to_owned())
+            },
+            |alias| Some(alias.model.as_str().to_owned()),
+        );
+        if let Some(model) = model {
+            for hop in catalog.deployments(&model) {
+                push(hop.provider.as_str());
+            }
+        }
+    } else {
+        for deployment in &route.deployments {
+            push(deployment.endpoint().provider.as_str());
+        }
+    }
+    out
+}
+
+// Why: a provider is advertised when any model it serves is offered to a
+// client family; one that only serves unadvertised models is a backend
+// dispatch target. The first endpoint stands for the provider on the page.
+fn provider_label(catalog: &ResolvedCatalog, entry: &ResolvedProvider) -> ProviderLabel {
+    let id = entry.id.as_str();
+    let endpoint = entry.endpoints.first().and_then(|endpoint| {
+        catalog
+            .endpoints()
+            .find(|e| e.provider.as_str() == id && e.id == *endpoint)
+    });
+    let served: Vec<_> = catalog
+        .models()
+        .filter(|model| {
+            catalog
+                .deployments(model.id.as_str())
+                .iter()
+                .any(|hop| hop.provider.as_str() == id)
+        })
+        .collect();
+    let advertised = served.iter().any(|model| model.is_advertised());
     ProviderLabel {
-        id: entry.name.as_str().to_owned(),
-        label: derive_provider_label(entry.name.as_str(), Some(entry)),
+        id: id.to_owned(),
+        label: derive_provider_label(id, Some(entry)),
         description: entry.description.clone(),
-        endpoint: entry.endpoint.clone(),
-        surface: entry.surface.as_tag().to_owned(),
-        wire: entry.wire.to_string(),
-        model_count: entry.models.len(),
-        advertised: entry.surface.is_advertised(),
-        models: entry
-            .models
+        endpoint: endpoint.map(|e| e.url.clone()).unwrap_or_default(),
+        surface: if advertised { "client" } else { "backend" }.to_owned(),
+        wire: endpoint.map(|e| e.wire.to_string()).unwrap_or_default(),
+        model_count: served.len(),
+        advertised,
+        models: served
             .iter()
-            .map(|m| m.id.as_str().to_owned())
+            .map(|model| model.id.as_str().to_owned())
             .collect(),
     }
 }
@@ -173,7 +213,7 @@ fn provider_label(entry: &ProviderEntry) -> ProviderLabel {
 // Why: The provider's display name, falling back to a known spelling of the id
 // and then to the id title-cased.
 #[must_use]
-pub fn derive_provider_label(id: &str, entry: Option<&ProviderEntry>) -> String {
+pub fn derive_provider_label(id: &str, entry: Option<&ResolvedProvider>) -> String {
     if let Some(name) = entry
         .and_then(|e| e.display_name.as_deref())
         .map(str::trim)
@@ -193,7 +233,7 @@ pub fn derive_provider_label(id: &str, entry: Option<&ProviderEntry>) -> String 
     }
 }
 
-// Why: A label for a route with no declared name: the model family the pattern
+// Why: A label for a route with no declared label: the model family its glob
 // names, then the provider it reaches.
 #[must_use]
 pub fn derive_route_label(model_pattern: &str, provider_label: &str) -> String {

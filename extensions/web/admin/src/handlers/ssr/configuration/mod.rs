@@ -20,16 +20,14 @@ use axum::extract::{Extension, Query, State};
 use axum::response::Response;
 use serde::Deserialize;
 use sqlx::PgPool;
-use systemprompt::config::ProfileBootstrap;
-use systemprompt::loader::ServicesBootstrap;
+use systemprompt_web_shared::HostContext;
 
 use self::retention::RetentionView;
 use self::view::{ConfigKpiView, ConfigRowView, ConfigurationPageData};
 use crate::error::{AdminError, AdminHtmlResult};
-use crate::handlers::ssr::ssr_sync::{DOCS_URL, EXPORT_ZIP_URL, empty_sources};
+use crate::handlers::ssr::ssr_sync::{DOCS_URL, EXPORT_ZIP_URL};
 use crate::handlers::ssr::sync_plane::HashView;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
-use crate::repositories::gateway_policies::declared::services_root;
 use crate::repositories::sync::provenance::active_bundle_files;
 use crate::repositories::sync::sources::build_sources;
 use crate::templates::AdminTemplateEngine;
@@ -102,6 +100,7 @@ fn kpis(all: &[ConfigRowView]) -> Vec<ConfigKpiView> {
 }
 
 pub(crate) async fn configuration_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -111,19 +110,13 @@ pub(crate) async fn configuration_page(
     if !user_ctx.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let (sources, sources_unreadable) = match build_sources() {
-        Ok(s) => (s, None),
-        Err(e) => (empty_sources(), Some(e.to_string())),
-    };
-    let profile = ProfileBootstrap::get().map_err(AdminError::internal)?;
-    let active_root = services_root()?;
+    let sources = build_sources(&host);
+    let profile = host.profile();
+    let active_root = host.services_dir();
     let baked_root = Path::new(&profile.paths.services);
-    // Why: discard-ok: an unreadable cache means every row reads as base
-    let bundles = active_bundle_files().unwrap_or_default();
-    let all = rows::build_rows(&pool, &active_root, baked_root, &bundles).await?;
-    // Why: discard-ok: an unreadable services tree leaves the messages window at
-    // core's default
-    let ai_history_days = ServicesBootstrap::get().map_or(30, |s| s.ai.history.retention_days);
+    let bundles = active_bundle_files(profile);
+    let all = rows::build_rows(&host, &pool, active_root, baked_root, &bundles).await?;
+    let ai_history_days = host.services().ai.history.retention_days;
     let retention: RetentionView =
         retention::retention_view(&pool, &profile.retention, ai_history_days).await?;
 
@@ -153,7 +146,7 @@ pub(crate) async fn configuration_page(
         composed_hash: sources.composed_hash.as_deref().and_then(HashView::of),
         provenance: sources.base.provenance,
         bundle_count: sources.bundles.len(),
-        sources_unreadable,
+        sources_unreadable: None,
         kpis,
         rows,
         retention,

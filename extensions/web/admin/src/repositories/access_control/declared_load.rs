@@ -17,8 +17,8 @@
 
 use std::path::Path;
 
-use systemprompt::loader::ConfigLoader;
-use systemprompt_security::authz::{EntityKind, RegisteredEntities};
+use systemprompt::manifest::ServicesConfig;
+use systemprompt_governance::authz::{EntityKind, RegisteredEntities};
 use systemprompt_web_shared::error::MarketplaceError;
 
 use super::declared::{DeclaredInputs, DeclaredSet, build_declared_set};
@@ -64,13 +64,12 @@ pub fn build_declared_from_doc(
 
 // Why: the marketplace ids the composed tree defines — the same root
 // `rules.yaml` is read from, so a kit's marketplace validates the moment its
-// bundle is active, without a restart. The loader's cache is keyed by root,
-// so this is a read of the composition, not a parse per request.
-pub fn marketplace_ids_from_services() -> Result<Vec<String>, MarketplaceError> {
-    let services = ConfigLoader::load()?;
-    Ok(services
+// bundle is active, without a restart.
+#[must_use]
+pub fn marketplace_ids_from_services(services: &ServicesConfig) -> Vec<String> {
+    services
         .marketplaces
         .keys()
         .map(|id| id.as_str().to_owned())
-        .collect())
+        .collect()
 }

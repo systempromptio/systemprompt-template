@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use systemprompt_security::authz::{DASHBOARD_SOURCE, YAML_SOURCE};
+use systemprompt_governance::authz::{CONSOLE_SOURCE_PREFIX, SERVICES_SOURCE};
 
 use super::view::{BandRulesView, PanelRuleView};
 use crate::repositories::access_control::rules::LedgerRuleRow;
@@ -32,8 +32,8 @@ fn rank(band: &str) -> usize {
 #[must_use]
 pub(super) fn source_words(source: &str) -> (String, &'static str) {
     match source {
-        YAML_SOURCE => ("code".to_owned(), "muted"),
-        DASHBOARD_SOURCE => ("console".to_owned(), "info"),
+        SERVICES_SOURCE => ("code".to_owned(), "muted"),
+        s if s.starts_with(CONSOLE_SOURCE_PREFIX) => ("console".to_owned(), "info"),
         s => s.strip_prefix("bundle:").map_or_else(
             || (s.to_owned(), "muted"),
             |kit| (format!("kit {kit}"), "muted"),

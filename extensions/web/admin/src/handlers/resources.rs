@@ -14,12 +14,14 @@ use crate::repositories;
 use crate::types::UserContext;
 
 use super::responses::AgentsListResponse;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn list_agents_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
 ) -> AdminResult<Response> {
-    let services_path = shared::get_services_path()?;
+    let services_path = shared::get_services_path(&host);
     let agents = repositories::config::agents::list_configured_agents(&services_path)
         .map_err(AdminError::internal)?;
     // Why: `admin`, not `is_console`. The unfiltered list includes
@@ -28,14 +30,15 @@ pub(crate) async fn list_agents_handler(
     if user_ctx.is_admin {
         return Ok(Json(AgentsListResponse { agents }).into_response());
     }
-    let access = crate::authz::catalog::CatalogAccess::load(&pool, &user_ctx.user_id).await?;
+    let access =
+        crate::authz::catalog::CatalogAccess::load(&host, &pool, &user_ctx.user_id).await?;
     let ids = agents
         .iter()
         .filter(|a| a.enabled)
         .map(|a| a.id.to_string())
         .collect::<Vec<_>>();
     let allowed = access
-        .allowed(systemprompt_security::authz::EntityKind::Agent, &ids)
+        .allowed(systemprompt_governance::authz::EntityKind::Agent, &ids)
         .await?;
     let filtered: Vec<_> = agents
         .into_iter()
@@ -44,8 +47,11 @@ pub(crate) async fn list_agents_handler(
     Ok(Json(AgentsListResponse { agents: filtered }).into_response())
 }
 
-pub(crate) async fn get_agent_handler(Path(agent_id): Path<String>) -> AdminResult<Response> {
-    let services_path = shared::get_services_path()?;
+pub(crate) async fn get_agent_handler(
+    Extension(host): Extension<HostContext>,
+    Path(agent_id): Path<String>,
+) -> AdminResult<Response> {
+    let services_path = shared::get_services_path(&host);
     let agent = repositories::config::agents::find_agent(&services_path, &AgentId::new(agent_id))
         .map_err(AdminError::internal)?
         .ok_or_else(|| AdminError::NotFound("Agent not found".to_owned()))?;

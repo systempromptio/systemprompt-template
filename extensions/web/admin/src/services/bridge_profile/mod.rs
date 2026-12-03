@@ -18,6 +18,7 @@ use assemble::{
     build_agents_block, build_bridge_profile_block, build_marketplaces, build_usage,
     load_usage_sections, read_tenant_id,
 };
+use systemprompt_web_shared::HostContext;
 // Why: re-exported because the profile page's on-demand connect-code endpoint
 // needs the gateway URL, which lives one module over.
 pub(crate) use assemble::read_config_strings;
@@ -178,6 +179,7 @@ pub(crate) async fn issue_bridge_connect(
 // fail — the bridge does the same so missing data renders as empty cards rather
 // than a page-level error.
 pub(crate) async fn build_bridge_profile_data(
+    host: &HostContext,
     pool: Arc<PgPool>,
     user_ctx: &UserContext,
 ) -> crate::error::AdminResult<BridgeProfilePageData> {
@@ -199,8 +201,8 @@ pub(crate) async fn build_bridge_profile_data(
         .flatten()
         .and_then(|env| env.idp_issuer.map(|_| "adfs".to_owned()));
 
-    let (jwt_issuer, gateway_url) = read_config_strings();
-    let bridge_profile = build_bridge_profile_block();
+    let (jwt_issuer, gateway_url) = read_config_strings(host.config());
+    let bridge_profile = build_bridge_profile_block(host);
     // Why: the page only offers the button; `issue_bridge_connect` answers it,
     // so no credential is assembled into page data.
     let bridge_connect_available = gateway_url.is_some();
@@ -209,7 +211,7 @@ pub(crate) async fn build_bridge_profile_data(
         email: user_ctx.email.as_str().to_owned(),
         display_name,
         user_id: user_ctx.user_id.clone(),
-        tenant_id: read_tenant_id(),
+        tenant_id: read_tenant_id(host.profile()),
         provider,
         roles: user_ctx.roles.clone(),
         jwt_issuer,
@@ -218,8 +220,8 @@ pub(crate) async fn build_bridge_profile_data(
     };
 
     let usage = build_usage(sections);
-    let mut agents = build_agents_block();
-    let access = crate::authz::catalog::CatalogAccess::load(&pool, &user_id).await?;
+    let mut agents = build_agents_block(host.profile());
+    let access = crate::authz::catalog::CatalogAccess::load(host, &pool, &user_id).await?;
     let ids = agents
         .items
         .iter()
@@ -227,16 +229,17 @@ pub(crate) async fn build_bridge_profile_data(
         .map(|a| a.id.clone())
         .collect::<Vec<_>>();
     let allowed = access
-        .allowed(systemprompt_security::authz::EntityKind::Agent, &ids)
+        .allowed(systemprompt_governance::authz::EntityKind::Agent, &ids)
         .await?;
     agents
         .items
         .retain(|a| a.enabled && allowed.contains(&a.id));
     agents.total = agents.items.len() as i64;
     agents.enabled = agents.total;
-    let marketplaces = build_marketplaces(&pool, &user_id, user_ctx.roles.clone()).await?;
+    let marketplaces = build_marketplaces(host, &pool, &user_id, user_ctx.roles.clone()).await?;
 
-    let connections = Some(super::connector_accounts::get_connections(&pool, &user_id).await?);
+    let connections =
+        Some(super::connector_accounts::get_connections(&host.services(), &pool, &user_id).await?);
     Ok(BridgeProfilePageData {
         connections,
         marketplaces_count: marketplaces.len(),

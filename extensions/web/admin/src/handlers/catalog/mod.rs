@@ -38,6 +38,7 @@ use super::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
 use entries::entry_columns;
 use sorting::{apply_direction, direction, matches, preserved_search, sort_headers};
+use systemprompt_web_shared::HostContext;
 use view::assignment_counts_by_type;
 use view_models::VisibilityInput;
 
@@ -77,6 +78,7 @@ async fn visibility_inputs(
 }
 
 pub(crate) async fn plugins_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -84,7 +86,7 @@ pub(crate) async fn plugins_page(
     axum::extract::Query(query): axum::extract::Query<CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
 
     let catalog = data::load_catalog(&path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_PLUGIN).await;
@@ -155,6 +157,7 @@ pub(crate) async fn plugins_page(
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
 pub(crate) async fn plugin_detail_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -163,7 +166,7 @@ pub(crate) async fn plugin_detail_page(
     axum::extract::Query(query): axum::extract::Query<view::PanelQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
 
     let catalog = data::load_catalog(&path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_PLUGIN).await;
@@ -172,6 +175,7 @@ pub(crate) async fn plugin_detail_page(
         .ok_or_else(|| AdminError::NotFound("No such plugin.".to_owned()))?;
     page.access = Some(
         access::panel(
+            &host,
             &pool,
             &user_ctx,
             (ENTITY_PLUGIN, plugin_id.as_str()),
@@ -189,6 +193,7 @@ pub(crate) async fn plugin_detail_page(
 }
 
 pub(crate) async fn skills_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -196,7 +201,7 @@ pub(crate) async fn skills_page(
     axum::extract::Query(query): axum::extract::Query<CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
 
     let catalog = data::load_catalog(&path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_SKILL).await;
@@ -257,6 +262,7 @@ pub(crate) async fn skills_page(
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
 pub(crate) async fn skill_detail_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -265,7 +271,7 @@ pub(crate) async fn skill_detail_page(
     axum::extract::Query(query): axum::extract::Query<view::PanelQuery>,
 ) -> AdminHtmlResult<Response> {
     admin_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
 
     let catalog = data::load_catalog(&path, &user_ctx.roles);
     let counts = assignment_counts_by_type(&pool, ENTITY_SKILL).await;
@@ -275,6 +281,7 @@ pub(crate) async fn skill_detail_page(
         .ok_or_else(|| AdminError::NotFound("No such skill.".to_owned()))?;
     page.access = Some(
         access::panel(
+            &host,
             &pool,
             &user_ctx,
             (ENTITY_SKILL, skill_id.as_str()),

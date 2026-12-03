@@ -35,7 +35,9 @@ use crate::repositories::analysis::skills::{
 };
 use crate::repositories::scope::ScopeRequest;
 
+use axum::Extension;
 use context::{SkillRead, build_context};
+use systemprompt_web_shared::HostContext;
 
 pub(super) const PAGE_SIZE: i64 = 25;
 // Why: the release figures are medians over every run read, so the page reads
@@ -144,6 +146,7 @@ impl SkillDetailQuery {
 }
 
 pub(crate) async fn skill_page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Path(skill): Path<String>,
@@ -165,7 +168,7 @@ pub(crate) async fn skill_page(
         end,
         subject_ids: scope.as_sql().map(<[String]>::to_vec),
     };
-    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path()?);
+    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path(&host));
     let run_filter = SkillRunFilter {
         marketplace: None,
         skill: Some(skill.skill.clone()),
@@ -181,7 +184,7 @@ pub(crate) async fn skill_page(
             PAGE_SIZE,
             query.page() * PAGE_SIZE
         ),
-        get_marketplace_audience(&pool, &index.marketplaces),
+        get_marketplace_audience(&host, &pool, &index.marketplaces),
         list_skill_runs(&pool, &window, &run_filter, RUNS_READ),
     );
     let (facts, daily, breakdown, (conversations, total), audience, runs) =
@@ -202,7 +205,7 @@ pub(crate) async fn skill_page(
             conversations: &conversations,
             runs: &runs,
             total,
-            can_judge: shell.user.is_console && !super::judge_mode::automatic(),
+            can_judge: shell.user.is_console && !super::judge_mode::automatic(host.profile()),
         },
     );
     Ok(crate::handlers::ssr::render_typed_page(

@@ -10,11 +10,9 @@
 use std::collections::BTreeMap;
 
 use sqlx::{PgPool, Postgres, Transaction};
-use systemprompt::config::ProfileBootstrap;
 use systemprompt::identifiers::MarketplaceId;
-use systemprompt::loader::ConfigLoader;
-use systemprompt::loader::services_root::ServicesRootBootstrap;
 use systemprompt::manifest::services::ServicesConfig;
+use systemprompt_web_shared::HostContext;
 use systemprompt_web_shared::error::MarketplaceError;
 
 use super::marketplace_hash::compute_marketplace_versions;
@@ -37,20 +35,17 @@ struct Owned {
     marketplace: Option<MarketplaceId>,
 }
 
-pub async fn record_service_sources(pool: &PgPool) -> Result<SourcesRecorded, MarketplaceError> {
-    let sources = build_sources().map_err(|e| MarketplaceError::Internal(e.to_string()))?;
-    let services = ConfigLoader::load().map_err(|e| MarketplaceError::Internal(e.to_string()))?;
+pub async fn record_service_sources(
+    host: &HostContext,
+    pool: &PgPool,
+) -> Result<SourcesRecorded, MarketplaceError> {
+    let sources = build_sources(host);
+    let services = host.services();
     let owned = owned_ids(&sources, &services);
     // Why: the composed root is what consumers are served, so it is what a
     // version hashes — the baked tree alone would miss every bundled
     // marketplace.
-    let root = ServicesRootBootstrap::active_root_or(
-        &ProfileBootstrap::get()
-            .map_err(|e| MarketplaceError::Internal(e.to_string()))?
-            .paths
-            .services,
-    );
-    let versions = compute_marketplace_versions(&root, &services, &sources);
+    let versions = compute_marketplace_versions(host.services_dir(), &services, &sources);
 
     let mut tx = pool.begin().await?;
     sqlx::query!("DELETE FROM service_owned_ids")

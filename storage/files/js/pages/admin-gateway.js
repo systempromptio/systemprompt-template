@@ -17,35 +17,78 @@ const setError = (message) => {
   if (el) el.textContent = message || '';
 };
 
+const list = (value) =>
+  (value || '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+
+const deploymentText = (d) => {
+  if (typeof d === 'string') return d;
+  return d.weight ? d.endpoint + '=' + d.weight : d.endpoint;
+};
+
+const deploymentOf = (text) => {
+  const [endpoint, weight] = text.split('=').map((v) => v.trim());
+  return weight ? { endpoint, weight: Number(weight) } : endpoint;
+};
+
+const jsonText = (value) => (value ? JSON.stringify(value) : '');
+
+const jsonField = (name, label) => {
+  const raw = form().elements[name].value.trim();
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(label + ' is not valid JSON.');
+  }
+};
+
 const openDialog = (index) => {
   const f = form();
   if (!f) return;
   const row = index === null ? null : document.querySelector('tr[data-route-index="' + index + '"]');
   f.dataset.index = index === null ? '' : String(index);
-  const d = row ? row.dataset : {};
-  f.elements.id.value = d.routeId || '';
-  f.elements.name.value = d.name || '';
-  f.elements.description.value = d.description || '';
-  f.elements.model_pattern.value = d.modelPattern || '';
-  f.elements.provider.value = d.provider || '';
-  f.elements.upstream_model.value = d.upstream || '';
+  const r = row && row.dataset.route ? JSON.parse(row.dataset.route) : {};
+  const models = Array.isArray(r.models) ? r.models : r.models ? [r.models] : [];
+  f.elements.id.value = r.id || '';
+  f.elements.label.value = r.label || '';
+  f.elements.description.value = r.description || '';
+  f.elements.models.value = models.join(', ');
+  f.elements.deployments.value = (r.deployments || []).map(deploymentText).join(', ');
+  f.elements.strategy.value = r.strategy || 'ordered';
+  f.elements.context_fallbacks.value = (r.context_fallbacks || []).join(', ');
+  f.elements.alias_requested.value = r.alias ? r.alias.requested : '';
+  f.elements.alias_model.value = r.alias ? r.alias.model : '';
+  f.elements.when.value = jsonText(r.when);
+  f.elements.requires.value = jsonText(r.requires);
   setError('');
   dialog()?.showModal();
 };
 
 const body = () => {
   const f = form();
-  const upstream = f.elements.upstream_model.value.trim();
-  const name = f.elements.name.value.trim();
+  const route = { id: f.elements.id.value.trim() };
+  const label = f.elements.label.value.trim();
   const description = f.elements.description.value.trim();
-  return {
-    id: f.elements.id.value.trim(),
-    name: name ? name : null,
-    description: description ? description : null,
-    model_pattern: f.elements.model_pattern.value.trim(),
-    provider: f.elements.provider.value.trim(),
-    upstream_model: upstream ? upstream : null,
-  };
+  const models = list(f.elements.models.value);
+  const deployments = list(f.elements.deployments.value).map(deploymentOf);
+  const contextFallbacks = list(f.elements.context_fallbacks.value);
+  const requested = f.elements.alias_requested.value.trim();
+  const target = f.elements.alias_model.value.trim();
+  const when = jsonField('when', 'When');
+  const requires = jsonField('requires', 'Requires');
+  if (label) route.label = label;
+  if (description) route.description = description;
+  if (models.length) route.models = models;
+  if (when) route.when = when;
+  if (requires) route.requires = requires;
+  if (deployments.length) route.deployments = deployments;
+  if (f.elements.strategy.value !== 'ordered') route.strategy = f.elements.strategy.value;
+  if (contextFallbacks.length) route.context_fallbacks = contextFallbacks;
+  if (requested || target) route.alias = { requested, model: target };
+  return route;
 };
 
 const saveRoute = async (event) => {
@@ -54,9 +97,10 @@ const saveRoute = async (event) => {
   const index = f.dataset.index;
   const path = index ? '/gateway/routes/' + encodeURIComponent(index) : '/gateway/routes';
   try {
+    const route = body();
     await apiFetch(path, {
       method: index ? 'PATCH' : 'POST',
-      body: JSON.stringify(body()),
+      body: JSON.stringify(route),
     });
     window.location.reload();
   } catch (err) {
@@ -67,7 +111,7 @@ const saveRoute = async (event) => {
 const deleteRoute = (index, routeId) => {
   showConfirmDialog(
     'Delete route ' + routeId,
-    'Requests matching this pattern will fall through to the next route that matches.',
+    'Requests this route matched dispatch through the next matching route, or the model\'s own deployments.',
     'Delete',
     async () => {
       try {
@@ -129,10 +173,9 @@ const probeCell = (text, mono) => {
 const probeRow = (r) => {
   const tr = document.createElement('tr');
   tr.append(
-    probeCell(r.name || r.id, false),
-    probeCell(r.model_pattern, true),
-    probeCell(r.provider, false),
-    probeCell(r.upstream_model || '—', true),
+    probeCell(r.label || r.id, false),
+    probeCell(r.models, true),
+    probeCell(r.deployments.length ? r.deployments.join(', ') : '—', true),
   );
   return tr;
 };
@@ -146,7 +189,7 @@ const renderProbe = (target, routes) => {
   table.className = 'sp-table__el sp-table__el--nested';
   const head = document.createElement('thead');
   const headRow = document.createElement('tr');
-  ['Route', 'Pattern', 'Provider', 'Upstream'].forEach((label) => {
+  ['Route', 'Models', 'Deployments'].forEach((label) => {
     const th = document.createElement('th');
     th.textContent = label;
     headRow.append(th);

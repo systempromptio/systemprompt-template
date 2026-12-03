@@ -2,111 +2,83 @@
 //! gateway/API so models/providers can be changed without application-layer
 //! rewrites."
 //!
-//! Two providers speaking different wire protocols sit behind the same
-//! external model name; which one serves it is decided by route order and the
-//! `upstream_model` rewrite, both plain configuration. Swapping the provider
+//! Two providers speaking different wire protocols serve models behind the
+//! same external model names; which one serves a name is decided by the
+//! model's deployments and any route that pins them, plus the per-deployment
+//! `upstream_model` rewrite — all plain configuration. Swapping the provider
 //! is therefore a config edit the client never sees — the register's low
 //! switching cost, demonstrated at the type level the loader enforces.
 
-use systemprompt::identifiers::ModelId;
-use systemprompt::manifest::services::ModelGovernance;
+use systemprompt::manifest::services::catalog::ModelRequest;
 use systemprompt::wire::WireProtocol;
-use systemprompt::wire::canonical::{CanonicalContent, CanonicalMessage, CanonicalRequest, Role};
 
-use crate::support::{config, model, provider, registry, route};
+use crate::support::{catalog, provider, services_yaml};
 
-fn request_for(model_name: &str) -> CanonicalRequest {
-    CanonicalRequest::new(
-        ModelId::new(model_name),
-        vec![CanonicalMessage {
-            role: Role::User,
-            content: vec![CanonicalContent::text("Summarize the report".to_owned())],
-        }],
-        256,
-    )
+const MODELS: &str = "  claude-large: { clients: [claude] }\n  oss-large: { clients: [openai] }\n";
+
+fn providers() -> Vec<crate::support::Provider<'static>> {
+    vec![
+        provider("anthropic-upstream", "anthropic"),
+        provider("openai-compatible", "openai-chat"),
+    ]
 }
 
 #[test]
-fn the_first_matching_route_decides_the_provider() {
-    let reg = registry(vec![
-        provider(
-            "anthropic-upstream",
-            WireProtocol::Anthropic,
-            ModelGovernance::default(),
-            vec![model("claude-large")],
-        ),
-        provider(
-            "openai-compatible",
-            WireProtocol::OpenAiChat,
-            ModelGovernance::default(),
-            vec![model("oss-large")],
-        ),
-    ]);
-    let cfg = config(vec![
-        route("primary", "claude-*", "anthropic-upstream"),
-        route("fallback", "*", "openai-compatible"),
-    ]);
+fn the_models_deployment_decides_the_provider() {
+    let catalog = catalog(&services_yaml(
+        &providers(),
+        MODELS,
+        "  claude-large: [anthropic-upstream/api]\n  oss-large: [openai-compatible/api]\n",
+        "    []\n",
+    ));
 
-    let resolved = cfg
-        .resolve_route(&reg, &request_for("claude-large"))
+    let target = catalog
+        .resolve(&ModelRequest::new("claude-large"))
         .expect("a claude request resolves");
-    assert_eq!(resolved.provider.as_str(), "anthropic-upstream");
-
-    let entry = resolved.resolve(&reg).expect("the provider is registered");
-    assert!(matches!(entry.wire, WireProtocol::Anthropic));
+    let hop = target.primary().expect("one deployment");
+    assert_eq!(hop.provider.as_str(), "anthropic-upstream");
+    assert!(matches!(hop.wire, WireProtocol::Anthropic));
+    assert_eq!(target.route, None, "dispatch needs no route");
 }
 
 #[test]
-fn reordering_routes_substitutes_the_provider_without_touching_the_client_name() {
-    let reg = registry(vec![
-        provider(
-            "anthropic-upstream",
-            WireProtocol::Anthropic,
-            ModelGovernance::default(),
-            vec![model("claude-large")],
-        ),
-        provider(
-            "openai-compatible",
-            WireProtocol::OpenAiChat,
-            ModelGovernance::default(),
-            vec![model("oss-large")],
-        ),
-    ]);
-    let mut redirect = route("redirect", "claude-*", "openai-compatible");
-    redirect.upstream_model = Some("oss-large".to_owned());
-    let cfg = config(vec![
-        redirect,
-        route("primary", "claude-*", "anthropic-upstream"),
-    ]);
+fn a_route_pinning_another_deployment_substitutes_the_provider_without_touching_the_client_name()
+{
+    let deployments = "  claude-large:\n    - anthropic-upstream/api\n    - { endpoint: openai-compatible/api, upstream_model: oss-large }\n  oss-large: [openai-compatible/api]\n";
+    let catalog = catalog(&services_yaml(
+        &providers(),
+        MODELS,
+        deployments,
+        "    - id: redirect\n      models: claude-*\n      deployments: [openai-compatible/api]\n",
+    ));
 
-    let resolved = cfg
-        .resolve_route(&reg, &request_for("claude-large"))
+    let target = catalog
+        .resolve(&ModelRequest::new("claude-large"))
         .expect("the request still resolves");
+    assert_eq!(target.requested, "claude-large");
+    assert_eq!(target.route.as_ref().map(|r| r.as_str()), Some("redirect"));
+    let hop = target.primary().expect("the pinned deployment");
     assert_eq!(
-        resolved.provider.as_str(),
+        hop.provider.as_str(),
         "openai-compatible",
-        "first match wins, so the redirect route captures the same external name"
+        "the route pins the model to the other provider"
     );
-    let entry = resolved.resolve(&reg).expect("the provider is registered");
     assert!(
-        matches!(entry.wire, WireProtocol::OpenAiChat),
+        matches!(hop.wire, WireProtocol::OpenAiChat),
         "the substituted provider speaks a different wire protocol entirely"
     );
+    assert_eq!(hop.upstream_model, "oss-large");
 }
 
 #[test]
 fn upstream_model_rewrites_the_name_only_when_declared() {
-    let mut rewriting = route("rewrite", "claude-*", "openai-compatible");
-    rewriting.upstream_model = Some("oss-large".to_owned());
-    assert_eq!(
-        rewriting.effective_upstream_model("claude-large"),
-        "oss-large"
-    );
+    let deployments = "  claude-large:\n    - anthropic-upstream/api\n    - { endpoint: openai-compatible/api, upstream_model: oss-large }\n  oss-large: [openai-compatible/api]\n";
+    let catalog = catalog(&services_yaml(&providers(), MODELS, deployments, "    []\n"));
+    let hops = catalog.deployments("claude-large");
 
-    let passthrough = route("passthrough", "claude-*", "anthropic-upstream");
     assert_eq!(
-        passthrough.effective_upstream_model("claude-large"),
-        "claude-large",
+        hops[0].upstream_model, "claude-large",
         "without a rewrite the requested name is forwarded as-is"
     );
+    assert_eq!(hops[1].upstream_model, "oss-large");
 }

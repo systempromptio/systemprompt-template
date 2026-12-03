@@ -3,7 +3,7 @@
 
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::policy::types::AccessScope;
+use systemprompt_governance::policy::types::AccessScope;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccountStanding {

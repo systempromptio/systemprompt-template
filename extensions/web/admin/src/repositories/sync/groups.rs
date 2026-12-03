@@ -11,6 +11,7 @@
 
 use async_trait::async_trait;
 use sqlx::PgPool;
+use systemprompt_web_shared::HostContext;
 
 use super::access_control::applied_from;
 use super::declaration::read_or_text;
@@ -30,12 +31,21 @@ use crate::repositories::config::groups_yaml_types::GroupsDoc;
 
 pub const PLANE_ID: &str = "groups";
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GroupsPlane;
+#[derive(Debug, Clone)]
+pub struct GroupsPlane {
+    host: HostContext,
+}
 
-fn declared_groups_from(from: DeclarationSource<'_>) -> AdminResult<GroupsDoc> {
+impl GroupsPlane {
+    #[must_use]
+    pub const fn new(host: HostContext) -> Self {
+        Self { host }
+    }
+}
+
+fn declared_groups_from(host: &HostContext, from: DeclarationSource<'_>) -> AdminResult<GroupsDoc> {
     // Why: no file declares nothing — the loader treats it the same way.
-    let Some(yaml) = read_or_text(from, GROUPS_FILE)? else {
+    let Some(yaml) = read_or_text(host.services_dir(), from, GROUPS_FILE)? else {
         return Ok(GroupsDoc::default());
     };
     parse_groups_doc(&yaml).map_err(|e| AdminError::invalid("groups.yaml could not be parsed", e))
@@ -79,7 +89,7 @@ impl SyncPlane for GroupsPlane {
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
         let in_db = usize::try_from(count_member_sets(pool).await?).unwrap_or(0);
-        let doc = match declared_groups_from(from) {
+        let doc = match declared_groups_from(&self.host, from) {
             Ok(d) => d,
             Err(e) => {
                 return Ok(PlaneDrift {
@@ -155,7 +165,7 @@ impl SyncPlane for GroupsPlane {
         actor: Actor<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let doc = declared_groups_from(from)?;
+        let doc = declared_groups_from(&self.host, from)?;
         let before = drift_now(pool, &doc).await?;
         let outcome = match mode {
             SyncMode::InsertOnly => {
@@ -182,7 +192,7 @@ impl SyncPlane for GroupsPlane {
                 declared_hash: &declared_hash(&doc),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
-                from: applied_from(),
+                from: applied_from(&self.host),
             },
         )
         .await?;

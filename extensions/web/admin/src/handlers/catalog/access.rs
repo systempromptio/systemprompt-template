@@ -7,8 +7,10 @@ use sqlx::PgPool;
 use super::view;
 use crate::handlers::ssr::entity_panel::{EntityAccessView, PanelRequest, build_entity_panel};
 use crate::types::{ENTITY_PLUGIN, ENTITY_SKILL, UserContext};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn panel(
+    host: &HostContext,
     pool: &PgPool,
     user_ctx: &UserContext,
     entity: (&str, &str),
@@ -20,6 +22,7 @@ pub(crate) async fn panel(
         _ => view::mcp_url(entity.1),
     };
     build_entity_panel(
+        host,
         pool,
         PanelRequest {
             entity_type: entity.0,

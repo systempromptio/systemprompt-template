@@ -31,7 +31,7 @@ async fn resolve_user_matrix_falls_back_to_the_default_for_an_unrecognised_entit
         vec![(unique("entity"), "A Drive".to_owned(), None)],
     )];
 
-    let matrix = resolve_user_matrix(&db.pool, &user, sections)
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(&db.pool), &db.pool, &user, sections)
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -76,7 +76,7 @@ async fn resolve_user_matrix_grades_every_row_of_every_section() {
         ),
     ];
 
-    let matrix = resolve_user_matrix(&db.pool, &user, sections)
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(&db.pool), &db.pool, &user, sections)
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -108,7 +108,7 @@ async fn filter_catalog_for_user_is_the_same_grading_as_resolve_user_matrix() {
     )
     .await;
 
-    let matrix = filter_catalog_for_user(&db.pool, &user, one_skill(&skill))
+    let matrix = filter_catalog_for_user(&crate::tempdb::host_for(&db.pool), &db.pool, &user, one_skill(&skill))
         .await
         .expect("filter catalog")
         .expect("user found");

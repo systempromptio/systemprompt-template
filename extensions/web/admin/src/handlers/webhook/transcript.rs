@@ -19,14 +19,17 @@ use crate::repositories::analytics::conversations::upsert_session_transcript;
 use crate::types::webhook::{TranscriptPayload, TranscriptQuery};
 
 use super::helpers::authenticate_webhook;
+use axum::Extension;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn track_transcript_event(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     headers: HeaderMap,
     Query(query): Query<TranscriptQuery>,
     Json(payload): Json<TranscriptPayload>,
 ) -> AdminResult<Response> {
-    let user_id = authenticate_webhook(&headers)?;
+    let user_id = authenticate_webhook(host.tokens().as_ref(), &headers)?;
 
     let session_id = payload
         .session_id

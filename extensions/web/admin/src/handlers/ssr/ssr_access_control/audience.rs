@@ -30,6 +30,7 @@ use crate::repositories::users::access_control::{
     role_subject,
 };
 use crate::types::Role;
+use systemprompt_web_shared::HostContext;
 
 pub(super) const AUDIENCE_URL: &str = "/admin/access-control?tab=audience";
 
@@ -249,6 +250,7 @@ fn row_groups(rows: Vec<AcAudienceRowView>) -> Vec<AcAudienceRowGroupView> {
 }
 
 pub(super) async fn grid(
+    host: &HostContext,
     pool: &PgPool,
     audience: Audience,
     sections: &[SectionInput],
@@ -258,7 +260,7 @@ pub(super) async fn grid(
     if audience.subjects.is_empty() || sections.is_empty() {
         return AudienceGridView::default();
     }
-    let resolved = resolve_subject_matrices(pool, &audience.subjects, sections)
+    let resolved = resolve_subject_matrices(host, pool, &audience.subjects, sections)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: audience grid failed"))
         .unwrap_or_default();

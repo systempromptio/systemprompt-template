@@ -18,8 +18,7 @@
 
 use async_trait::async_trait;
 use sqlx::PgPool;
-use systemprompt::config::ProfileBootstrap;
-use systemprompt::loader::services_root::ServicesRootBootstrap;
+use systemprompt_web_shared::HostContext;
 
 use super::access_control_rows::{awaiting_rows, rows};
 use super::plane::{
@@ -38,27 +37,36 @@ use crate::repositories::access_control::rules::{
     count_band_rules, list_band_rules, list_entity_defaults,
 };
 use crate::repositories::access_control::sync::{apply_sync, apply_sync_scoped};
-use crate::repositories::config::gateway::registered_routes_from_services;
+use crate::repositories::config::gateway::registered_routes_of;
 use crate::repositories::config::rules_yaml_loader::{RULES_FILE, parse_rules_doc};
 
 pub const PLANE_ID: &str = "access_control";
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct AccessControlPlane;
-
-pub async fn declared_now() -> AdminResult<DeclaredSet> {
-    declared_from(DeclarationSource::Disk).await
+#[derive(Debug, Clone)]
+pub struct AccessControlPlane {
+    host: HostContext,
 }
 
-pub async fn declared_from(from: DeclarationSource<'_>) -> AdminResult<DeclaredSet> {
-    let registered = registered_routes_from_services()?;
-    let marketplace_ids = marketplace_ids_from_services()
-        .map_err(|source| AdminError::invalid("services tree could not be composed", source))?;
+impl AccessControlPlane {
+    #[must_use]
+    pub const fn new(host: HostContext) -> Self {
+        Self { host }
+    }
+}
+
+pub async fn declared_now(host: &HostContext) -> AdminResult<DeclaredSet> {
+    declared_from(host, DeclarationSource::Disk).await
+}
+
+pub async fn declared_from(
+    host: &HostContext,
+    from: DeclarationSource<'_>,
+) -> AdminResult<DeclaredSet> {
+    let registered = registered_routes_of(&host.services_view().catalog);
+    let marketplace_ids = marketplace_ids_from_services(&host.services());
     let loaded = match from {
         DeclarationSource::Disk => {
-            let profile = ProfileBootstrap::get()?;
-            let services_path = ServicesRootBootstrap::active_root_or(&profile.paths.services);
-            load_declared_set(&services_path, &marketplace_ids, &registered).await
+            load_declared_set(host.services_dir(), &marketplace_ids, &registered).await
         },
         DeclarationSource::Text(text) => match parse_rules_doc(text) {
             Ok(doc) => build_declared_from_doc(&doc, &marketplace_ids, &registered),
@@ -75,12 +83,11 @@ pub async fn drift_now(pool: &PgPool, declared: &DeclaredSet) -> AdminResult<Dri
 }
 
 #[must_use]
-pub fn applied_from() -> AppliedFrom {
-    // Why: discard-ok: an unreadable profile or cache records no hashes
-    let sources = super::sources::build_sources().ok();
+pub fn applied_from(host: &HostContext) -> AppliedFrom {
+    let sources = super::sources::build_sources(host);
     AppliedFrom {
-        base_tree_hash: sources.as_ref().and_then(|s| s.base.tree_hash.clone()),
-        composed_hash: sources.and_then(|s| s.composed_hash),
+        base_tree_hash: sources.base.tree_hash,
+        composed_hash: sources.composed_hash,
     }
 }
 
@@ -156,7 +163,7 @@ impl AccessControlPlane {
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
-                from: applied_from(),
+                from: applied_from(&self.host),
             },
         )
         .await?;
@@ -196,7 +203,7 @@ impl SyncPlane for AccessControlPlane {
         from: DeclarationSource<'_>,
     ) -> AdminResult<PlaneDrift> {
         let in_db = usize::try_from(count_band_rules(pool).await?).unwrap_or(0);
-        let declared = match declared_from(from).await {
+        let declared = match declared_from(&self.host, from).await {
             Ok(d) => d,
             Err(e) => return Ok(unreadable_declaration(in_db, &e)),
         };
@@ -241,7 +248,7 @@ impl SyncPlane for AccessControlPlane {
         actor: Actor<'_>,
         scope: EntityScope<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let declared = declared_now().await?;
+        let declared = declared_now(&self.host).await?;
         let outcome = apply_sync_scoped(pool, &declared, mode, scope).await?;
         self.record(pool, &declared, mode, actor).await?;
         Ok(outcome)
@@ -254,7 +261,7 @@ impl SyncPlane for AccessControlPlane {
         actor: Actor<'_>,
         from: DeclarationSource<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let declared = declared_from(from).await?;
+        let declared = declared_from(&self.host, from).await?;
         let outcome = apply_sync(pool, &declared, mode).await?;
         self.record(pool, &declared, mode, actor).await?;
         Ok(outcome)
@@ -263,8 +270,10 @@ impl SyncPlane for AccessControlPlane {
     async fn export(&self, pool: &PgPool) -> AdminResult<Option<Export>> {
         let rules = list_band_rules(pool).await?;
         let entities = list_entity_defaults(pool).await?;
-        let owners_or_none_when_unreadable =
-            declared_now().await.map(|d| d.owners).unwrap_or_default();
+        let owners_or_none_when_unreadable = declared_now(&self.host)
+            .await
+            .map(|d| d.owners)
+            .unwrap_or_default();
         Ok(Some(Export {
             filename: "rules.yaml",
             content_type: "application/yaml; charset=utf-8",

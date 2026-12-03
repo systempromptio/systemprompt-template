@@ -25,8 +25,9 @@ use super::provider::{idp_descriptor, service_provider};
 use super::session::{SessionSubject, mint_session, session_cookie};
 use super::{
     AdfsDeps, AdfsError, FlowState, clear_state_cookie, login_error, read_state_cookie,
-    sanitize_redirect, use_https,
+    sanitize_redirect,
 };
+use systemprompt_web_shared::HostContext;
 
 // Why: an assertion presented twice inside its validity window is a replay,
 // whatever else is right about it. In-process is enough for a single
@@ -48,6 +49,7 @@ struct SuccessfulLogin {
 }
 
 pub(crate) async fn adfs_callback(
+    Extension(host): Extension<HostContext>,
     Extension(deps): Extension<AdfsDeps>,
     headers: HeaderMap,
     form: Result<Form<CallbackForm>, FormRejection>,
@@ -60,13 +62,14 @@ pub(crate) async fn adfs_callback(
     let Ok(Form(form)) = form else {
         return login_error("error");
     };
-    match run_callback(&deps, &headers, form).await {
-        Ok(login) => success_response(&login),
+    match run_callback(&host, &deps, &headers, form).await {
+        Ok(login) => success_response(&login, host.config().use_https),
         Err(reason) => login_error(reason),
     }
 }
 
 async fn run_callback(
+    host: &HostContext,
     deps: &AdfsDeps,
     headers: &HeaderMap,
     form: CallbackForm,
@@ -100,6 +103,7 @@ async fn run_callback(
     let resolved = resolve_identity(deps, &idp, &claims).await?;
 
     let (jwt, max_age) = mint_session(
+        host,
         &deps.session_service,
         &SessionSubject::from(&resolved),
         headers,
@@ -195,12 +199,12 @@ async fn verify_response(
 /// Build the cookie-setting redirect for a successful login: clear the spent
 /// state cookie and set the session `access_token`.
 // Why: lint-ok: http-error — builds the success redirect, not an error.
-fn success_response(login: &SuccessfulLogin) -> Response {
+fn success_response(login: &SuccessfulLogin, use_https: bool) -> Response {
     let mut out = HeaderMap::new();
-    if let Ok(val) = clear_state_cookie(use_https()).parse() {
+    if let Ok(val) = clear_state_cookie(use_https).parse() {
         out.append(SET_COOKIE, val);
     }
-    if let Ok(val) = session_cookie(&login.jwt, login.max_age).parse() {
+    if let Ok(val) = session_cookie(&login.jwt, login.max_age, use_https).parse() {
         out.append(SET_COOKIE, val);
     }
     (out, Redirect::to(&login.redirect_to)).into_response()

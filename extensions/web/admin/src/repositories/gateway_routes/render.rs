@@ -47,10 +47,12 @@ pub fn render_routes_export(file_yaml: &str, rows: &[RouteRow]) -> Result<String
     let gateway = gateway
         .as_mapping_mut()
         .ok_or_else(|| "gateway block is not a mapping".to_owned())?;
-    gateway.insert(
-        Value::from("routes"),
-        Value::Sequence(rows.iter().map(|r| route_to_yaml(&r.route)).collect()),
-    );
+    let routes = rows
+        .iter()
+        .map(|r| route_to_yaml(&r.route))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    gateway.insert(Value::from("routes"), Value::Sequence(routes));
     let body = serde_yaml::to_string(&doc).map_err(|e| e.to_string())?;
     Ok(format!("{}{body}", leading_comment_header(file_yaml)))
 }

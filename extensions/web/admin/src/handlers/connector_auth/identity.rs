@@ -6,26 +6,27 @@ use crate::authz::catalog::CatalogAccess;
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::users::queries::find_identity_envelope;
 use crate::services::identity_token;
-use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::HeaderMap;
 use axum::http::header::CACHE_CONTROL;
 use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
 use sqlx::PgPool;
 use std::sync::Arc;
-use systemprompt_security::authz::EntityKind;
+use systemprompt_governance::authz::EntityKind;
+use systemprompt_web_shared::HostContext;
 
 pub(super) async fn token(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(server): Path<String>,
     headers: HeaderMap,
 ) -> AdminResult<Response> {
-    require_broker(&headers)?;
-    let user = live_user(&pool, &headers, false).await?;
-    let services = systemprompt::loader::ServicesBootstrap::get().map_err(AdminError::internal)?;
-    let audience = identity_token::audience_for(services, &server)
+    require_broker(&host, &headers)?;
+    let user = live_user(&host, &pool, &headers, false).await?;
+    let audience = identity_token::audience_for(&host.services(), &server)
         .ok_or_else(|| AdminError::NotFound("No identity-backed MCP server by that id".into()))?;
-    let permitted = CatalogAccess::load(&pool, &user.user_id)
+    let permitted = CatalogAccess::load(&host, &pool, &user.user_id)
         .await?
         .allowed(EntityKind::McpServer, std::slice::from_ref(&server))
         .await?;
@@ -41,9 +42,14 @@ pub(super) async fn token(
         .display_name
         .filter(|n| !n.trim().is_empty())
         .unwrap_or(identity.username);
-    let issuer = systemprompt::manifest::Config::get()?.jwt_issuer.clone();
-    let claims = identity_token::claims(&issuer, &audience, &user.user_id, &identity.email, &name);
-    let access_token = identity_token::sign(&claims)?;
+    let claims = identity_token::claims(
+        &host.config().jwt_issuer,
+        &audience,
+        &user.user_id,
+        &identity.email,
+        &name,
+    );
+    let access_token = identity_token::sign(host.tokens().as_ref(), &claims)?;
     Ok((
         [(CACHE_CONTROL, "no-store")],
         Json(serde_json::json!({"access_token": access_token})),

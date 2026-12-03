@@ -17,6 +17,7 @@ use crate::repositories::users::usage::{ConversationSummary, RecentConversation}
 use crate::services::bridge_profile::{self, BridgeProfilePageData};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt_web_shared::HostContext;
 
 // Why: the bridge payload is a wire shape shared with the bridge GUI, so the
 // trail the console draws around it is added here rather than grown onto it.
@@ -75,12 +76,13 @@ fn side_call_note(summary: &ConversationSummary) -> Option<String> {
 }
 
 pub(crate) async fn profile_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
     State(pool): State<Arc<PgPool>>,
 ) -> AdminHtmlResult<Response> {
-    let data = bridge_profile::build_bridge_profile_data(pool, &user_ctx).await?;
+    let data = bridge_profile::build_bridge_profile_data(&host, pool, &user_ctx).await?;
     let conversations = &data.usage.conversations;
     let recent_conversations: Vec<_> = conversations.recent.iter().map(conversation_view).collect();
     let view = ProfilePageView {
@@ -106,10 +108,11 @@ pub(crate) async fn profile_page(
 // parameter to tamper with. Redeeming it yields a durable PAT signing in as
 // that user, so it is issued only on an explicit request.
 pub(crate) async fn issue_bridge_code(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     State(pool): State<Arc<PgPool>>,
 ) -> AdminResult<Response> {
-    let (_, gateway_url) = bridge_profile::read_config_strings();
+    let (_, gateway_url) = bridge_profile::read_config_strings(host.config());
     let block = bridge_profile::issue_bridge_connect(&pool, &user_ctx, gateway_url.as_deref())
         .await
         // Why: Unavailable, not Internal — the usual cause is no configured

@@ -1,33 +1,39 @@
 //! Route CRUD against the services YAML's `gateway.routes` sequence, and the
 //! whole-sequence replace the `gateway_routes` table uses to regenerate it.
+//!
+//! A route is core's `GatewayRoute`, validated by core's own
+//! `GatewayConfig::validate`, so the editor accepts exactly what the
+//! loader boots from.
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_yaml::Value;
+use systemprompt::manifest::services::GatewayConfigSpec;
 use systemprompt_web_shared::error::MarketplaceError;
 
 use crate::types::GatewayRouteView;
 
-use super::matching::synthesize_route_id;
 use super::yaml_io::{
     read_gateway_file, route_from_yaml, route_to_yaml, routes_seq_mut, write_gateway_file,
 };
 
-pub fn validate_route(route: &GatewayRouteView) -> Result<(), MarketplaceError> {
-    if route.model_pattern.trim().is_empty() {
-        return Err(MarketplaceError::BadRequest(
-            "model_pattern is required".into(),
-        ));
-    }
-    if route.provider.trim().is_empty() {
-        return Err(MarketplaceError::BadRequest("provider is required".into()));
-    }
-    Ok(())
+fn validate_set(routes: Vec<GatewayRouteView>) -> Result<(), MarketplaceError> {
+    let spec = GatewayConfigSpec {
+        routes,
+        ..GatewayConfigSpec::default()
+    };
+    spec.resolve()
+        .validate()
+        .map_err(|e| MarketplaceError::BadRequest(e.to_string()))
 }
 
-// Why: the form posts every field, so a cleared name arrives as `""`; the
-// file and the mirror should carry an absent name, not an empty one.
+pub fn validate_route(route: &GatewayRouteView) -> Result<(), MarketplaceError> {
+    validate_set(vec![route.clone()])
+}
+
+// Why: the form posts every field, so a cleared label arrives as `""`; the
+// file and the mirror should carry an absent label, not an empty one.
 pub fn normalise_metadata(route: &mut GatewayRouteView) {
     let clean = |v: &mut Option<String>| {
         *v = v
@@ -36,38 +42,51 @@ pub fn normalise_metadata(route: &mut GatewayRouteView) {
             .filter(|t| !t.is_empty())
             .map(str::to_owned);
     };
-    clean(&mut route.name);
+    clean(&mut route.label);
     clean(&mut route.description);
+}
+
+fn file_routes(doc: &mut Value) -> Result<Vec<GatewayRouteView>, MarketplaceError> {
+    routes_seq_mut(doc)?
+        .iter()
+        .map(|v| route_from_yaml(v).map_err(MarketplaceError::from))
+        .collect()
+}
+
+fn write_routes(
+    gateway_path: &Path,
+    mut doc: Value,
+    routes: &[GatewayRouteView],
+) -> Result<(), MarketplaceError> {
+    validate_set(routes.to_vec())?;
+    let values = routes
+        .iter()
+        .map(route_to_yaml)
+        .collect::<Result<Vec<_>, _>>()?;
+    let seq = routes_seq_mut(&mut doc)?;
+    seq.clear();
+    seq.extend(values);
+    write_gateway_file(gateway_path, &doc)
 }
 
 pub fn create_route(
     gateway_path: &Path,
     route: &GatewayRouteView,
 ) -> Result<usize, MarketplaceError> {
-    validate_route(route)?;
     let mut to_insert = route.clone();
     normalise_metadata(&mut to_insert);
-    if to_insert.id.trim().is_empty() {
-        to_insert.id = synthesize_route_id(&to_insert.model_pattern, &to_insert.provider);
-    }
+    validate_route(&to_insert)?;
     let mut doc = read_gateway_file(gateway_path)?;
-    let new_index = {
-        let routes = routes_seq_mut(&mut doc)?;
-        for existing in routes.iter() {
-            // Why: the effective id, not the literal `id:` key — a route that
-            // omits it still owns its synthesized id, and a create that reused
-            // it would mint two routes the ACL cannot tell apart.
-            if route_from_yaml(existing).is_some_and(|r| r.id == to_insert.id) {
-                return Err(MarketplaceError::BadRequest(format!(
-                    "route id `{}` already exists",
-                    to_insert.id
-                )));
-            }
-        }
-        routes.push(route_to_yaml(&to_insert));
-        routes.len() - 1
-    };
-    write_gateway_file(gateway_path, &doc)?;
+    let mut routes = file_routes(&mut doc)?;
+    if routes.iter().any(|r| r.id == to_insert.id) {
+        return Err(MarketplaceError::BadRequest(format!(
+            "route id `{}` already exists",
+            to_insert.id
+        )));
+    }
+    routes.push(to_insert);
+    let new_index = routes.len() - 1;
+    write_routes(gateway_path, doc, &routes)?;
     Ok(new_index)
 }
 
@@ -76,48 +95,16 @@ pub fn update_route(
     index: usize,
     route: &GatewayRouteView,
 ) -> Result<bool, MarketplaceError> {
-    validate_route(route)?;
+    let mut merged = route.clone();
+    normalise_metadata(&mut merged);
+    validate_route(&merged)?;
     let mut doc = read_gateway_file(gateway_path)?;
-    {
-        let routes = routes_seq_mut(&mut doc)?;
-        if index >= routes.len() {
-            return Ok(false);
-        }
-        let mut merged = route.clone();
-        normalise_metadata(&mut merged);
-        let had_explicit_id = routes[index]
-            .as_mapping()
-            .is_some_and(|m| m.contains_key(Value::from("id")));
-        if let Some(existing) = routes[index].as_mapping() {
-            // Why: an update body that omits pricing/when/requires must keep
-            // the on-disk blocks — the admin UI never round-trips them.
-            merged.pricing = merged
-                .pricing
-                .or_else(|| existing.get(Value::from("pricing")).cloned());
-            merged.when = merged
-                .when
-                .or_else(|| existing.get(Value::from("when")).cloned());
-            merged.requires = merged
-                .requires
-                .or_else(|| existing.get(Value::from("requires")).cloned());
-            if merged.fallbacks.is_empty()
-                && let Some(fallbacks) = existing.get(Value::from("fallbacks"))
-            {
-                merged.fallbacks = super::yaml_io::fallbacks_from_yaml(fallbacks);
-            }
-            merged.by_scope = merged
-                .by_scope
-                .or_else(|| existing.get(Value::from("by_scope")).cloned());
-        }
-        routes[index] = route_to_yaml(&merged);
-        // Why: an edit adds no field the operator did not write. A route that
-        // carried no `id:` keeps carrying none even when the edit changes the
-        // id it synthesizes to, which is what changing `provider` does.
-        if !had_explicit_id && let Some(map) = routes[index].as_mapping_mut() {
-            map.shift_remove(Value::from("id"));
-        }
-    }
-    write_gateway_file(gateway_path, &doc)?;
+    let mut routes = file_routes(&mut doc)?;
+    let Some(slot) = routes.get_mut(index) else {
+        return Ok(false);
+    };
+    *slot = merged;
+    write_routes(gateway_path, doc, &routes)?;
     Ok(true)
 }
 
@@ -175,14 +162,6 @@ pub fn replace_routes(
     gateway_path: &Path,
     routes: &[GatewayRouteView],
 ) -> Result<(), MarketplaceError> {
-    for route in routes {
-        validate_route(route)?;
-    }
-    let mut doc = read_gateway_file(gateway_path)?;
-    {
-        let seq = routes_seq_mut(&mut doc)?;
-        seq.clear();
-        seq.extend(routes.iter().map(route_to_yaml));
-    }
-    write_gateway_file(gateway_path, &doc)
+    let doc = read_gateway_file(gateway_path)?;
+    write_routes(gateway_path, doc, routes)
 }

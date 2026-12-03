@@ -12,16 +12,19 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use sqlx::PgPool;
 use std::sync::Arc;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn marketplace_context_middleware(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     mut request: Request,
     next: Next,
 ) -> Response {
     let result = async {
-        let path = crate::handlers::shared::get_services_path()?;
+        let path = crate::handlers::shared::get_services_path(&host);
         let plugins = crate::repositories::marketplace::plugins::list_plugins_for_user(
+            &host,
             &pool,
             &path,
             &user_ctx.user_id,
@@ -42,10 +45,11 @@ pub(crate) async fn marketplace_context_middleware(
             .into_response();
         },
     };
-    let site_url = systemprompt::manifest::Config::get().map_or_else(
-        |_| String::new(),
-        |c| c.api_external_url.trim_end_matches('/').to_owned(),
-    );
+    let site_url = host
+        .config()
+        .api_external_url
+        .trim_end_matches('/')
+        .to_owned();
 
     let ctx = MarketplaceContext {
         user_id: user_ctx.user_id.clone(),

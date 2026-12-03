@@ -14,13 +14,9 @@ includes:
   # Note: ../web/config.yaml is NOT included here — the web domain validator
   # reads it directly as WebConfigRaw (branding at top level). Including it
   # via the aggregator would require a `web:` wrapper, which is incompatible.
+  # The provider catalog (services/ai/{credentials,providers,models,
+  # deployments,gateway}.yaml) is read by convention and is never included.
   - ../ai/config.yaml
-  # Provider catalog and gateway routes. Core 0.44 reads both from the
-  # services tree; a profile still carrying `providers:` or `gateway:`
-  # fails to boot. The `../` is load-bearing: an include resolves relative
-  # to the directory of the file that lists it, which is services/config/.
-  - ../ai/providers.yaml
-  - ../ai/gateway.yaml
   - ../scheduler/config.yaml
 
   # Agents (flat, wrapped in `agents:` map)

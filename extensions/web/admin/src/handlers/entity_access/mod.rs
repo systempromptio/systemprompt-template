@@ -1,7 +1,7 @@
 //! Generic entity-access HTTP handlers backing the unified `/admin/access`
 //! matrix and per-entity inline panels (gateway routes, MCP servers, …).
 //!
-//! Wraps [`systemprompt_security::authz::AccessControlRepository`] with the
+//! Wraps [`systemprompt_governance::authz::AccessControlRepository`] with the
 //! same endpoint shape the gateway-specific handlers use, but parameterized on
 //! `entity_type`. Allowed values mirror the Postgres CHECK constraint on
 //! `access_control_rules.entity_type`.
@@ -18,19 +18,18 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use sqlx::PgPool;
 use systemprompt::identifiers::RuleId;
-use systemprompt_security::authz::{
-    Access, AccessRule, DASHBOARD_SOURCE, EntityRef, RuleType, UpsertRuleParams,
-};
+use systemprompt_governance::authz::{Access, AccessRule, EntityRef, RuleType, UpsertRuleParams};
 
 use crate::activity::RuleChange;
 use crate::error::{AdminError, AdminResult};
-use crate::repositories::config::gateway::registered_routes_from_services;
+use crate::repositories::config::gateway::registered_routes_of;
 use crate::types::UserContext;
 
 use support::{
     collect_entity_ids, parse_access, parse_subject, record_change, repo, rule_subject,
     validate_entity_type,
 };
+use systemprompt_web_shared::HostContext;
 use template::{Tally, TemplateSubject, clear_subject_rules, upsert_subject_rule};
 use types::{
     AllAccessQuery, ApplyTemplateBody, ApplyTemplateResponse, DefaultIncludedBody,
@@ -100,7 +99,7 @@ pub(crate) async fn upsert_entity_rule_handler(
             rule_value: &rule_value,
             access,
             justification,
-            source: DASHBOARD_SOURCE,
+            source: &crate::authz::console_source(&user_ctx.user_id),
         })
         .await
         .map_err(AdminError::internal)?;
@@ -175,12 +174,14 @@ pub(crate) async fn delete_entity_rule_handler(
 }
 
 pub(crate) async fn set_entity_default_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
+    Extension(user_ctx): Extension<UserContext>,
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(body): Json<DefaultIncludedBody>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&entity_type)?;
-    registered_routes_from_services()?.require(kind, &entity_id)?;
+    registered_routes_of(&host.services_view().catalog).require(kind, &entity_id)?;
     let entity = EntityRef::from_kind_and_id(kind, &entity_id)
         .map_err(|error| AdminError::Unprocessable(error.to_string()))?;
     repo(&pool)
@@ -188,7 +189,7 @@ pub(crate) async fn set_entity_default_handler(
             entity.kind(),
             entity.id_str(),
             body.default_included,
-            "admin:dashboard",
+            &crate::authz::console_source(&user_ctx.user_id),
         )
         .await
         .map_err(AdminError::internal)?;
@@ -203,11 +204,12 @@ pub(crate) async fn set_entity_default_handler(
 // Why: entity ids come from the profile's dispatchable routes (`gateway_route`)
 // or `services/mcp/*.yaml` (`mcp_server`), not from the database.
 pub(crate) async fn list_all_entity_access_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<AllAccessQuery>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&query.entity_type)?;
-    let entity_ids = collect_entity_ids(&query.entity_type)?;
+    let entity_ids = collect_entity_ids(&host, &query.entity_type)?;
     let r = repo(&pool);
     let bulk = r
         .list_rules_bulk(kind, &entity_ids)
@@ -240,7 +242,9 @@ pub(crate) async fn list_all_entity_access_handler(
 }
 
 pub(crate) async fn apply_template_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
+    Extension(user_ctx): Extension<UserContext>,
     Json(body): Json<ApplyTemplateBody>,
 ) -> AdminResult<Response> {
     let kind = validate_entity_type(&body.entity_type)?;
@@ -266,7 +270,7 @@ pub(crate) async fn apply_template_handler(
         ));
     }
 
-    let entity_ids = collect_entity_ids(&body.entity_type)?;
+    let entity_ids = collect_entity_ids(&host, &body.entity_type)?;
     let r = repo(&pool);
     let subject = TemplateSubject {
         kind,
@@ -274,6 +278,7 @@ pub(crate) async fn apply_template_handler(
         rule_value: &rule_value,
         justification,
     };
+    let source = crate::authz::console_source(&user_ctx.user_id);
     let mut tally = Tally::default();
 
     for eid in &entity_ids {
@@ -285,7 +290,7 @@ pub(crate) async fn apply_template_handler(
             } else {
                 Access::Allow
             };
-            tally += upsert_subject_rule(&r, &subject, eid, access).await;
+            tally += upsert_subject_rule(&r, &subject, eid, access, &source).await;
         }
     }
 

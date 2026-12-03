@@ -11,6 +11,7 @@ use crate::handlers::ssr::types::BreadcrumbView;
 use crate::services::bridge_profile;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Serialize)]
 struct ConnectPageView {
@@ -25,11 +26,12 @@ struct ConnectPageView {
 }
 
 pub(crate) async fn connect_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
 ) -> AdminHtmlResult<Response> {
-    let (_, gateway) = bridge_profile::read_config_strings();
+    let (_, gateway) = bridge_profile::read_config_strings(host.config());
     let view = ConnectPageView {
         page: "connect",
         title: "Connect a client",

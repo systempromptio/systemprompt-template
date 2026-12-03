@@ -17,6 +17,7 @@ use crate::repositories::analytics::conversations::{
 };
 use crate::repositories::users::enrolment::{UserCommitRow, UserDeviceRow};
 use crate::repositories::users::sessions::SigninSessionRow;
+use systemprompt_web_shared::HostContext;
 
 // Why: how many commits the Usage tab lists before deferring to the sessions
 // pages.
@@ -130,20 +131,11 @@ pub(super) struct AccessData {
 // enforcement webhook use, so a cell here is the decision the gateway makes.
 // The rule list is read a second time to find this person's own rule per
 // entity, which the resolved matrix reports only as "decided by user".
-pub(super) async fn load_access(pool: &PgPool, user_id: &UserId) -> AccessData {
-    let overview = super::access_overview::load(pool, user_id).await;
-    let Ok(services_path) = crate::handlers::shared::get_services_path() else {
-        tracing::warn!("services path unavailable; user access matrix skipped");
-        return AccessData {
-            overview,
-            rules_available: false,
-            matrix: None,
-            rules: Vec::new(),
-        };
-    };
-    let sections = crate::handlers::access_control::build_matrix_sections(&services_path);
+pub(super) async fn load_access(host: &HostContext, pool: &PgPool, user_id: &UserId) -> AccessData {
+    let overview = super::access_overview::load(host, pool, user_id).await;
+    let sections = crate::handlers::access_control::build_matrix_sections(host);
     let (matrix, rules) = tokio::join!(
-        repositories::users::access_control::resolve_user_matrix(pool, user_id, sections),
+        repositories::users::access_control::resolve_user_matrix(host, pool, user_id, sections),
         repositories::users::access_control::list_all_rules(pool),
     );
     AccessData {

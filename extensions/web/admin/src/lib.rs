@@ -42,6 +42,7 @@ use std::sync::Arc;
 use axum::routing::{get, post};
 use axum::{Extension, Router, middleware as axum_middleware};
 use sqlx::PgPool;
+use systemprompt_web_shared::HostContext;
 
 pub use handlers::adfs_auth::{
     ADFS_ACS_PATH, ADFS_METADATA_PATH, AdfsConfig, AdfsDeps, AdfsError, AssertionClaims, FlowState,
@@ -100,9 +101,9 @@ pub mod test_support {
 }
 
 pub fn hooks_webhook_router(
+    host: &HostContext,
     pool: Arc<PgPool>,
     session_service: Arc<systemprompt::oauth::SessionCreationService>,
-    rate_windows: systemprompt_security::policy::RateWindowRepository,
 ) -> Router {
     Router::new()
         .route(
@@ -116,32 +117,34 @@ pub fn hooks_webhook_router(
         .layer(Extension(event_hub::EventHub::default()))
         .layer(Extension(None::<Arc<systemprompt::ai::AiService>>))
         .layer(Extension(session_service))
-        .layer(Extension(rate_windows))
+        .layer(Extension(host.clone()))
         .with_state(pool)
 }
 
 // Why: the desktop bridge's identity endpoint. Mounted under `/api/public` and
 // authenticated by the caller's own bridge token, not by the admin session
 // cookie — the bridge has no cookie jar.
-pub fn bridge_identity_router(pool: Arc<PgPool>) -> Router {
+pub fn bridge_identity_router(host: &HostContext, pool: Arc<PgPool>) -> Router {
     Router::new()
         .route(
             "/bridge/whoami",
             get(handlers::bridge_whoami::bridge_whoami_handler),
         )
+        .layer(Extension(host.clone()))
         .with_state(pool)
 }
 
-pub fn share_manifest_router(pool: Arc<PgPool>) -> Router {
+pub fn share_manifest_router(host: &HostContext, pool: Arc<PgPool>) -> Router {
     Router::new()
         .route(
             "/share/manifest/{token}",
             get(handlers::share::public_manifest_handler),
         )
+        .layer(Extension(host.clone()))
         .with_state(pool)
 }
 
-pub fn secrets_router(pool: Arc<PgPool>) -> Router {
+pub fn secrets_router(host: &HostContext, pool: Arc<PgPool>) -> Router {
     Router::new()
         .route(
             "/api/v1/secrets/{plugin_id}/token",
@@ -159,10 +162,12 @@ pub fn secrets_router(pool: Arc<PgPool>) -> Router {
             "/admin/api/secrets/{plugin_id}/rotate",
             post(handlers::secrets::rotate_handler),
         )
+        .layer(Extension(host.clone()))
         .with_state(pool)
 }
 
 pub fn admin_router(
+    host: &HostContext,
     db: &systemprompt::database::DbPool,
     read_pool: Arc<PgPool>,
     write_pool: &Arc<PgPool>,
@@ -182,4 +187,5 @@ pub fn admin_router(
             read_pool,
             middleware::user_context_middleware,
         ))
+        .layer(Extension(host.clone()))
 }

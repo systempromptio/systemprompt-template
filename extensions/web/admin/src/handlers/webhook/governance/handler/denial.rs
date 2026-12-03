@@ -5,11 +5,11 @@ use std::sync::Arc;
 use axum::http::{HeaderMap, header};
 use systemprompt::identifiers::CallId;
 use systemprompt::traits::SessionAnalytics;
-use systemprompt_security::policy::{
+use systemprompt_governance::policy::{
     AuditOrigin, AuditTarget, ChainEntryOutcome, ChainEntryResult, DecisionAudit, record_decision,
 };
 
-use systemprompt_security::policy::types::AccessScope;
+use systemprompt_governance::policy::types::AccessScope;
 
 use super::super::types::AuthDenialParams;
 use super::authn::deny_for_auth_failure;

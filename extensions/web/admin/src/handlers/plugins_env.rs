@@ -8,7 +8,6 @@ use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
-use systemprompt::config::ProfileBootstrap;
 
 use systemprompt::identifiers::{PluginId, UserId};
 
@@ -17,8 +16,12 @@ use crate::repositories;
 use crate::types::UserQuery;
 
 use super::responses::PluginEnvResponse;
+use axum::Extension;
+use systemprompt::manifest::Profile;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn list_plugin_env_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(plugin_id): Path<PluginId>,
     headers: HeaderMap,
@@ -27,7 +30,7 @@ pub(crate) async fn list_plugin_env_handler(
     // Why: cookie absence is the "logged-out" branch, not an error — the
     // handler falls through to `resolve_principal` to honour the explicit
     // `user_id` query parameter.
-    let cookie_uid = super::extract_user_from_cookie(&headers)
+    let cookie_uid = super::extract_user_from_cookie(host.tokens().as_ref(), &headers)
         .ok()
         .map(|s| s.user_id);
     let Some(user_id) = resolve_principal(
@@ -44,7 +47,7 @@ pub(crate) async fn list_plugin_env_handler(
     // export of a bundle whose required secrets were never collected — a gate
     // failing open. A genuinely absent config is a different thing and still
     // answers `Ok(vec![])` below, so the no-configuration case is untouched.
-    let definitions = load_plugin_variable_defs(&plugin_id)?;
+    let definitions = load_plugin_variable_defs(host.profile(), &plugin_id)?;
 
     let stored =
         repositories::marketplace::plugin_env::list_plugin_env_vars(&pool, &user_id, &plugin_id)
@@ -81,10 +84,10 @@ pub fn resolve_principal(
 }
 
 fn load_plugin_variable_defs(
+    profile: &Profile,
     plugin_id: &PluginId,
 ) -> Result<Vec<PluginVariableDef>, systemprompt_web_shared::error::MarketplaceError> {
-    let services_path =
-        ProfileBootstrap::get().map(|p| std::path::PathBuf::from(&p.paths.services))?;
+    let services_path = std::path::PathBuf::from(&profile.paths.services);
     let config_path = services_path
         .join("plugins")
         .join(plugin_id.as_str())

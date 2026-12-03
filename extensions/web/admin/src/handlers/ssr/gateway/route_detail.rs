@@ -18,9 +18,11 @@ use crate::handlers::ssr::entity_panel::{EntityAccessView, PanelRequest, build_e
 use crate::handlers::ssr::page::Page;
 use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::BreadcrumbView;
-use crate::repositories::config::gateway::get_route_labels_from_services;
+use crate::repositories::config::gateway::get_route_labels;
 
 use super::ENTITY_GATEWAY_ROUTE;
+use axum::Extension;
+use systemprompt_web_shared::HostContext;
 
 pub(super) const ROUTES_URL: &str = "/admin/gateway/routes";
 
@@ -50,6 +52,7 @@ struct GatewayRoutePageData {
 
 pub(crate) async fn gateway_route_page(
     shell: Page,
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(route_id): Path<RouteId>,
     Query(query): Query<RouteQuery>,
@@ -57,7 +60,7 @@ pub(crate) async fn gateway_route_page(
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let labels = get_route_labels_from_services()
+    let labels = get_route_labels(host.services_view())
         .inspect_err(|e| tracing::warn!(error = %e, "gateway route: labels unavailable"))
         .unwrap_or_default();
     let route = labels
@@ -67,6 +70,7 @@ pub(crate) async fn gateway_route_page(
         .ok_or_else(|| AdminError::NotFound("No such gateway route.".to_owned()))?;
     let page_url = format!("{ROUTES_URL}/{}", urlencoding::encode(route_id.as_str()));
     let access = build_entity_panel(
+        &host,
         &pool,
         PanelRequest {
             entity_type: ENTITY_GATEWAY_ROUTE,
@@ -81,13 +85,10 @@ pub(crate) async fn gateway_route_page(
     let fact = |label: &'static str, value: String| RouteFactView { label, value };
     let mut facts = vec![
         fact("Route id", route.id.clone()),
-        fact("Model pattern", route.model_pattern.clone()),
+        fact("Models", route.models.clone()),
         fact("Provider", route.provider_label.clone()),
         fact("Endpoint", route.endpoint.clone()),
     ];
-    if let Some(upstream) = &route.upstream {
-        facts.push(fact("Upstream model", upstream.clone()));
-    }
     if let Some(fallback) = &route.fallback {
         facts.push(fact("Fallback", fallback.clone()));
     }

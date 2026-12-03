@@ -26,6 +26,8 @@ use crate::repositories::analysis::conversations::{
 use crate::repositories::scope::ScopeRequest;
 
 use super::query::{BASE_URL, ConversationAnalysisQuery};
+use axum::Extension;
+use systemprompt_web_shared::HostContext;
 
 pub(crate) const JUDGE_ALL_URL: &str = "/admin/analysis/conversations/judge";
 
@@ -69,6 +71,7 @@ fn params_from(form: &JudgeAllForm) -> Result<ConversationAnalysisQuery, AdminEr
 }
 
 pub(crate) async fn judge_all(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     headers: HeaderMap,
@@ -77,7 +80,7 @@ pub(crate) async fn judge_all(
     if !shell.user.is_console {
         return Err(AdminError::Forbidden("Console access required".into()).into());
     }
-    crate::handlers::shared::require_write_origin(&headers)?;
+    crate::handlers::shared::require_write_origin(&host, &headers)?;
     let params = params_from(&form)?;
     let request = ScopeRequest::from_query(
         &shell.user,

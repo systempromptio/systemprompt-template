@@ -63,7 +63,7 @@ fn a_good_archive_unpacks_and_classifies() {
     assert_eq!(m.release, "0.54.0");
     assert_eq!(m.planes[0].id, "gateway_policies");
 
-    let staged = classify(unpacked, &planes(), "ed").expect("classified");
+    let staged = classify(unpacked, &planes(&template_test_common::TestHost::repo_services().build()), "ed").expect("classified");
     assert_eq!(
         staged.planes.get("gateway_policies").map(String::as_str),
         Some("policies: []\n")
@@ -126,7 +126,7 @@ fn a_plane_file_that_is_not_text_is_refused_at_classification() {
         &[0xff, 0xfe, 0x00],
     )]))
     .expect("bytes unpack");
-    let err = classify(unpacked, &planes(), "ed").expect_err("not text");
+    let err = classify(unpacked, &planes(&template_test_common::TestHost::repo_services().build()), "ed").expect_err("not text");
     assert!(err.to_string().contains("not UTF-8"), "{err}");
 }
 

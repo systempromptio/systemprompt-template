@@ -14,7 +14,7 @@ use std::path::PathBuf;
 
 use systemprompt::loader::ConfigLoader;
 use systemprompt::manifest::services::ServicesConfig;
-use systemprompt_security::authz::{EntityKind, RegisteredEntities};
+use systemprompt_governance::authz::{EntityKind, RegisteredEntities};
 use systemprompt_web_admin::repositories::access_control::declared::{
     DeclaredInputs, DeclaredSet, build_declared_set,
 };
@@ -53,13 +53,22 @@ fn read(relative: &str) -> String {
 // compose fails this test with the composition error — not with a rules.yaml
 // error one page later.
 fn services() -> ServicesConfig {
-    ConfigLoader::load_from_path(&services_dir().join("config/config.yaml"))
+    ConfigLoader::load_from_path(&services_dir().join("config/config.yaml"), None)
         .unwrap_or_else(|e| panic!("services tree could not be composed: {e}"))
+}
+
+fn route_catalog() -> std::sync::Arc<systemprompt::manifest::services::ResolvedCatalog> {
+    std::sync::Arc::clone(
+        &template_test_common::TestHost::repo_services()
+            .build()
+            .services_view()
+            .catalog,
+    )
 }
 
 fn catalog(services: &ServicesConfig) -> RegisteredEntities {
     RegisteredEntities::new()
-        .with_kind(EntityKind::GatewayRoute, dispatchable_route_ids(services))
+        .with_kind(EntityKind::GatewayRoute, dispatchable_route_ids(&route_catalog()))
         .with_kind(EntityKind::Plugin, services.plugins.keys().cloned())
         .with_kind(EntityKind::Skill, services.skills.skills.keys().cloned())
         .with_kind(EntityKind::McpServer, services.mcp_servers.keys().cloned())
@@ -71,7 +80,7 @@ fn rules_doc() -> RulesDoc {
 
 fn declared() -> (ServicesConfig, DeclaredSet) {
     let services = services();
-    let routes = dispatchable_route_ids(&services);
+    let routes = dispatchable_route_ids(&route_catalog());
     let marketplaces: Vec<String> = services
         .marketplaces
         .keys()
@@ -225,7 +234,7 @@ fn no_export_carries_a_person() {
             entity_id: "systemprompt".to_owned(),
             rule_type: "user".to_owned(),
             rule_value: "someone@example.com".to_owned(),
-            access: systemprompt_security::authz::Access::Allow,
+            access: systemprompt_governance::authz::Access::Allow,
             justification: Some("override".to_owned()),
             source: "dashboard".to_owned(),
             valid_until: None,
@@ -236,7 +245,7 @@ fn no_export_carries_a_person() {
             entity_id: "systemprompt".to_owned(),
             rule_type: "group".to_owned(),
             rule_value: "engineering".to_owned(),
-            access: systemprompt_security::authz::Access::Allow,
+            access: systemprompt_governance::authz::Access::Allow,
             justification: Some("team".to_owned()),
             source: "yaml".to_owned(),
             valid_until: None,

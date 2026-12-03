@@ -31,6 +31,7 @@ use crate::types::{MarketplaceContext, UserContext};
 use context::{DetailKpiView, DetailTabView, UserDetailContext, UserHeaderView};
 
 use super::BASE_URL;
+use systemprompt_web_shared::HostContext;
 
 // Why: Conversations sits second, directly after Identity. What this person
 // has actually been asking the models is the question an operator opens an
@@ -56,6 +57,7 @@ pub(crate) struct DetailQuery {
     reason = "axum extractor list; the router decides the arity, not this signature"
 )]
 pub(crate) async fn user_detail_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -128,6 +130,7 @@ pub(crate) async fn user_detail_page(
     };
 
     let data = Box::pin(fill_tab(
+        &host,
         TabRead {
             pool: &pool,
             user_id: &user_id,
@@ -160,7 +163,11 @@ struct TabRead<'a> {
     viewer: &'a UserContext,
 }
 
-async fn fill_tab(read: TabRead<'_>, mut data: UserDetailContext) -> UserDetailContext {
+async fn fill_tab(
+    host: &HostContext,
+    read: TabRead<'_>,
+    mut data: UserDetailContext,
+) -> UserDetailContext {
     let TabRead {
         pool,
         user_id,
@@ -186,7 +193,7 @@ async fn fill_tab(read: TabRead<'_>, mut data: UserDetailContext) -> UserDetailC
         },
         "access" => {
             data.access = Some(view::access_tab(
-                load::load_access(pool, user_id).await,
+                load::load_access(host, pool, user_id).await,
                 user_id,
             ));
         },

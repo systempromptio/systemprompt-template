@@ -11,6 +11,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use systemprompt::identifiers::ClientId;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Deserialize)]
 struct Registration {
@@ -19,23 +20,23 @@ struct Registration {
     client_secret: String,
 }
 
-pub fn binding(provider: &Provider) -> AdminResult<String> {
+pub fn binding(host: &HostContext, provider: &Provider) -> AdminResult<String> {
     let settings = provider
-        .settings()
+        .settings(&host.services())
         .ok_or_else(|| AdminError::Unavailable("OAuth setup required".into()))?;
-    let bytes =
-        serde_json::to_vec(&(provider.endpoint(), settings)).map_err(AdminError::internal)?;
+    let bytes = serde_json::to_vec(&(provider.endpoint(&host.services()), settings))
+        .map_err(AdminError::internal)?;
     Ok(URL_SAFE_NO_PAD.encode(Sha256::digest(bytes)))
 }
 
-pub fn validate_grant(grant: &Grant) -> AdminResult<()> {
+pub fn validate_grant(host: &HostContext, grant: &Grant) -> AdminResult<()> {
     if matches!(grant.provider, Provider::Generic(_)) {
-        if grant.configuration_binding != binding(&grant.provider)? {
+        if grant.configuration_binding != binding(host, &grant.provider)? {
             return Err(AdminError::Unauthorized(
                 "Connector configuration changed; reconnect required".into(),
             ));
         }
-        trusted_endpoint(&grant.provider, &grant.token_endpoint)?;
+        trusted_endpoint(host, &grant.provider, &grant.token_endpoint)?;
     }
     Ok(())
 }
@@ -49,14 +50,19 @@ pub struct Consent<'a> {
     pub verifier: String,
 }
 
-pub async fn authorize(consent: Consent<'_>, provider: Provider) -> AdminResult<(String, Grant)> {
-    let callback = provider.callback()?;
-    authorize_with_client(consent, provider, &callback, &client()?).await
+pub async fn authorize(
+    host: &HostContext,
+    consent: Consent<'_>,
+    provider: Provider,
+) -> AdminResult<(String, Grant)> {
+    let callback = provider.callback(host.config());
+    authorize_with_client(host, consent, provider, &callback, &client()?).await
 }
 
 // Why: the callback and transport are injectable so the OAuth boundary can be
 // exercised against a local server in tests.
 pub async fn authorize_with_client(
+    host: &HostContext,
     consent: Consent<'_>,
     provider: Provider,
     callback: &str,
@@ -68,22 +74,22 @@ pub async fn authorize_with_client(
         verifier,
     } = consent;
     let settings = provider
-        .settings()
+        .settings(&host.services())
         .ok_or_else(|| AdminError::Unavailable("OAuth setup required".into()))?;
     if settings.adapter != "generic" {
         return Err(AdminError::Unavailable(
             "Unsupported connector adapter".into(),
         ));
     }
-    let meta = metadata(http, &provider).await?;
+    let meta = metadata(host, http, &provider).await?;
     let scope = settings.scopes.join(" ");
-    let (registration, method) = register_client(&provider, &meta, callback, http).await?;
+    let (registration, method) = register_client(host, &provider, &meta, callback, http).await?;
     if registration.client_id.as_str().is_empty() {
         return Err(AdminError::Unavailable(
             "OAuth client registration has no identifier".into(),
         ));
     }
-    let mut url = trusted_endpoint(&provider, &meta.authorization_endpoint)?;
+    let mut url = trusted_endpoint(host, &provider, &meta.authorization_endpoint)?;
     url.query_pairs_mut().extend_pairs([
         ("response_type", "code"),
         ("client_id", registration.client_id.as_str()),
@@ -96,14 +102,14 @@ pub async fn authorize_with_client(
                 .encode(Sha256::digest(verifier.as_bytes()))
                 .as_str(),
         ),
-        ("resource", provider.endpoint().as_str()),
+        ("resource", provider.endpoint(&host.services()).as_str()),
         ("scope", scope.as_str()),
     ]);
     url.query_pairs_mut()
         .extend_pairs(settings.authorization_params.iter());
     let grant = Grant {
         user: user.into(),
-        configuration_binding: binding(&provider)?,
+        configuration_binding: binding(host, &provider)?,
         authorization_issuer: meta.issuer,
         token_auth_method: method.into(),
         provider,
@@ -126,9 +132,13 @@ pub async fn authorize_with_client(
     Ok((url.into(), grant))
 }
 
-pub async fn validate_refresh(grant: &Grant, http: &reqwest::Client) -> AdminResult<()> {
-    validate_grant(grant)?;
-    let metadata = metadata(http, &grant.provider).await?;
+pub async fn validate_refresh(
+    host: &HostContext,
+    grant: &Grant,
+    http: &reqwest::Client,
+) -> AdminResult<()> {
+    validate_grant(host, grant)?;
+    let metadata = metadata(host, http, &grant.provider).await?;
     if (metadata.issuer.as_str(), metadata.token_endpoint.as_str())
         != (
             grant.authorization_issuer.as_str(),
@@ -143,20 +153,21 @@ pub async fn validate_refresh(grant: &Grant, http: &reqwest::Client) -> AdminRes
 }
 
 async fn register_client(
+    host: &HostContext,
     provider: &Provider,
     meta: &super::generic_discovery::AuthorizationMetadata,
     callback: &str,
     http: &reqwest::Client,
 ) -> AdminResult<(Registration, &'static str)> {
     let settings = provider
-        .settings()
+        .settings(&host.services())
         .ok_or_else(|| AdminError::Unavailable("OAuth setup required".into()))?;
     let scope = settings.scopes.join(" ");
     let registration = if let Some(key) = &settings.client_id_secret {
         let secret = settings
             .client_secret
             .as_deref()
-            .map(config::secret)
+            .map(|name| config::secret(host.secrets().as_ref(), name))
             .transpose()?
             .unwrap_or_default();
         let method = if secret.is_empty() {
@@ -172,7 +183,7 @@ async fn register_client(
         };
         (
             Registration {
-                client_id: ClientId::new(config::secret(key)?),
+                client_id: ClientId::new(config::secret(host.secrets().as_ref(), key)?),
                 client_secret: secret,
             },
             method,
@@ -182,7 +193,7 @@ async fn register_client(
             AdminError::Unavailable("Configure an OAuth client for this server".into())
         })?;
         let response = http
-            .post(trusted_endpoint(provider, endpoint)?)
+            .post(trusted_endpoint(host, provider, endpoint)?)
             .json(&serde_json::json!({
                 "client_name": "Systemprompt", "redirect_uris": [callback],
                 "grant_types": ["authorization_code", "refresh_token"], "response_types": ["code"],

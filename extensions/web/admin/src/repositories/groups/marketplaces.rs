@@ -13,8 +13,8 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use systemprompt::identifiers::MarketplaceId;
-use systemprompt_security::authz::{
+use systemprompt::identifiers::{MarketplaceId, UserId};
+use systemprompt_governance::authz::{
     Access, AccessControlRepository, EntityKind, RuleType, UpsertRuleParams,
 };
 use systemprompt_web_shared::GroupId;
@@ -49,9 +49,11 @@ pub async fn list_group_marketplace_ids(
 // the screen shows as absent.
 pub async fn set_group_marketplaces(
     pool: &PgPool,
+    actor: &UserId,
     group_id: &GroupId,
     marketplace_ids: &[MarketplaceId],
 ) -> AdminResult<Vec<MarketplaceId>> {
+    let source = crate::authz::console_source(actor);
     let rule_type = group_rule_type()?;
     let repo = AccessControlRepository::from_pool(Arc::new(pool.clone()));
 
@@ -60,13 +62,9 @@ pub async fn set_group_marketplaces(
         // has touched yet has no row to hang a grant on. `ensure_entity`
         // inserts one at `default_included = false` and never overwrites an
         // existing flag, so it anchors the grant without widening anything.
-        repo.ensure_entity(
-            EntityKind::Marketplace,
-            marketplace_id.as_str(),
-            JUSTIFICATION,
-        )
-        .await
-        .map_err(AdminError::internal)?;
+        repo.ensure_entity(EntityKind::Marketplace, marketplace_id.as_str(), &source)
+            .await
+            .map_err(AdminError::internal)?;
         repo.upsert_rule(UpsertRuleParams {
             entity_type: EntityKind::Marketplace,
             entity_id: marketplace_id.as_str(),
@@ -74,7 +72,7 @@ pub async fn set_group_marketplaces(
             rule_value: group_id.as_str(),
             access: Access::Allow,
             justification: Some(JUSTIFICATION),
-            source: systemprompt_security::authz::DASHBOARD_SOURCE,
+            source: &source,
         })
         .await
         .map_err(AdminError::internal)?;

@@ -1,5 +1,5 @@
 //! `POST /govern/authz` — extension webhook implementing
-//! [`systemprompt_security::authz::AuthzDecisionHook`] as an HTTP endpoint.
+//! [`systemprompt_governance::authz::AuthzDecisionHook`] as an HTTP endpoint.
 //!
 //! Core's gateway and MCP enforcement sites POST an [`AuthzRequest`] here;
 //! this handler loads the matching rules from `access_control_rules`, runs
@@ -14,21 +14,22 @@
 
 use std::sync::Arc;
 
-use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
 use sqlx::PgPool;
 use std::borrow::Cow;
-use systemprompt::identifiers::Actor;
+use systemprompt::identifiers::{Actor, ModelId, ProviderId};
+use systemprompt::manifest::ServicesConfig;
+use systemprompt_web_shared::HostContext;
 
-use systemprompt_security::authz::{
+use systemprompt_governance::authz::{
     AccessControlRepository, AccessRule, AuthzDecision, AuthzRequest, ChainSources, Decision,
-    DecisionTag, DenyReason, EntityRow, ParentChainIndex, ResolveBase,
+    DecisionFacts, DecisionTag, DenyReason, EntityRow, ParentChainIndex, ResolveBase,
 };
 
-use crate::authz::{dimensions, subject_attributes_for};
-use systemprompt_security::authz::{GovernanceDecisionRecord, insert_governance_decision};
+use systemprompt_governance::authz::{GovernanceDecisionRecord, insert_governance_decision};
 
 const POLICY_NAME: &str = "authz";
 
@@ -55,11 +56,10 @@ async fn audit_unavailable(pool: &PgPool, req: &AuthzRequest) {
     audit_decision(pool, req, &[], None, &decision).await;
 }
 
-async fn parent_index(repo: &AccessControlRepository) -> Result<ParentChainIndex, Response> {
-    let services = systemprompt::loader::ServicesBootstrap::get().map_err(|error| {
-        tracing::error!(%error, "authorization_unavailable: services");
-        unavailable()
-    })?;
+async fn parent_index(
+    repo: &AccessControlRepository,
+    services: &ServicesConfig,
+) -> Result<ParentChainIndex, Response> {
     ParentChainIndex::load(repo, Arc::new(ChainSources::from_services(services)))
         .await
         .map_err(|error| {
@@ -172,6 +172,7 @@ async fn audit_decision(
 
 pub(crate) async fn govern_authz(
     State(pool): State<Arc<PgPool>>,
+    Extension(host): Extension<HostContext>,
     Json(mut req): Json<AuthzRequest>,
 ) -> Response {
     // Why: lint-ok: http-error — a hook answers 200 with a decision; an error
@@ -186,7 +187,7 @@ pub(crate) async fn govern_authz(
         },
     };
 
-    let chains = match parent_index(&repo).await {
+    let chains = match parent_index(&repo, &host.services()).await {
         Ok(chains) => chains,
         Err(response) => {
             audit_unavailable(&pool, &req).await;
@@ -197,7 +198,7 @@ pub(crate) async fn govern_authz(
     // Why: resolved by lookup rather than read off the request, so a group
     // change or a revocation binds on the next call instead of waiting for the
     // caller's token to refresh.
-    let attributes = match subject_attributes_for(&pool, &req.user_id).await {
+    let attributes = match host.subjects().resolve_all(&req.user_id).await {
         Ok(attributes) => attributes,
         Err(error) => {
             tracing::error!(%error, user_id = %req.user_id, trace_id = %req.trace_id, "authorization_unavailable: attributes");
@@ -219,6 +220,8 @@ pub(crate) async fn govern_authz(
     };
 
     req.roles = identity.roles;
+    let model = req.context.gateway_invocation_model();
+    let provider = req.context.gateway_invocation_provider();
     let decision = chains.resolve(
         req.entity.kind(),
         req.entity.id_str(),
@@ -228,7 +231,12 @@ pub(crate) async fn govern_authz(
             user_roles: &req.roles,
             default_included: entity.as_ref().map(|e| e.default_included),
             attributes: &attributes,
-            dimensions: dimensions(&pool),
+            dimensions: host.subjects().dimensions(),
+            facts: DecisionFacts {
+                model: model.as_ref().map(ModelId::as_str),
+                provider: provider.as_ref().map(ProviderId::as_str),
+                folder_ancestors: &[],
+            },
         },
     );
 

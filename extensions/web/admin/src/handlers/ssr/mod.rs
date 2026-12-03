@@ -9,6 +9,7 @@ use crate::types::UserContext;
 use axum::Extension;
 use axum::extract::Query;
 use axum::response::{Html, IntoResponse, Redirect, Response};
+use systemprompt_web_shared::HostContext;
 
 
 pub(crate) mod analysis_urls;
@@ -129,6 +130,7 @@ pub(crate) async fn login_page(
     user_ctx: Option<Extension<UserContext>>,
     Extension(engine): Extension<AdminTemplateEngine>,
     Extension(sso_deps): Extension<crate::handlers::adfs_auth::AdfsDeps>,
+    Extension(host): Extension<HostContext>,
     Query(params): Query<LoginParams>,
 ) -> AdminHtmlResult<Response> {
     if let Some(Extension(user_ctx)) = user_ctx {
@@ -147,7 +149,7 @@ pub(crate) async fn login_page(
         shell: branding_context(&engine),
         redirect_encoded,
         sso_enabled: sso_deps.config.is_usable(),
-        dev_login_enabled: crate::handlers::dev_login::dev_login_enabled(),
+        dev_login_enabled: crate::handlers::dev_login::dev_login_enabled(host.profile()),
     };
     let html = engine.render("login", &ctx)?;
     Ok(Html(html).into_response())

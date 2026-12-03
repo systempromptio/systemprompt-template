@@ -37,8 +37,10 @@ use crate::repositories::analysis::skills::{
 };
 use crate::repositories::scope::ScopeRequest;
 
+use axum::Extension;
 use context::{SkillsPageInputs, SkillsRead, build_context};
 pub(crate) use rows::skill_row_view;
+use systemprompt_web_shared::HostContext;
 pub(crate) use views::SkillFactView;
 
 pub(super) const SPARK_DAYS: i64 = 14;
@@ -206,6 +208,7 @@ impl SkillsQuery {
 }
 
 pub(crate) async fn page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Query(query): Query<SkillsQuery>,
@@ -237,7 +240,7 @@ pub(crate) async fn page(
         offset: 0,
         skills: None,
     };
-    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path()?);
+    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path(&host));
     let (rows, adoption, audience) = tokio::join!(
         list_skill_facts(&pool, &window, &filter),
         async {
@@ -247,7 +250,7 @@ pub(crate) async fn page(
                 Ok(Vec::new())
             }
         },
-        get_marketplace_audience(&pool, &index.marketplaces),
+        get_marketplace_audience(&host, &pool, &index.marketplaces),
     );
     let (rows, adoption, audience) = (rows?, adoption?, audience?);
     let report_banner = crate::handlers::ssr::analysis::reports::banner::report_banner(

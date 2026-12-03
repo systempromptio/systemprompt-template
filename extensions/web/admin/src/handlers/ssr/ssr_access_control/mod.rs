@@ -29,13 +29,12 @@ use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::access_control::build_matrix_sections;
-use crate::handlers::shared;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories::access_control::drift::DriftReport;
 use crate::repositories::access_control::rules::{
     LedgerRuleRow, RULE_CAP, count_open_entities, list_ledger_rules,
 };
-use crate::repositories::config::gateway::{RouteLabels, get_route_labels_from_services};
+use crate::repositories::config::gateway::{RouteLabels, get_route_labels};
 use crate::repositories::sync::access_control::{declared_now, drift_now};
 use crate::repositories::sync::attention::access_attention;
 use crate::templates::AdminTemplateEngine;
@@ -43,6 +42,7 @@ use crate::types::{MarketplaceContext, UserContext};
 
 use entities::{AcQuery, BASE_URL, DOCS_URL, EntitiesInput, SYNC_URL};
 use person::PersonCheckView;
+use systemprompt_web_shared::HostContext;
 use view::{AccessControlPageData, AudienceGridView, DriftBannerView};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,8 +100,8 @@ struct TabBody {
 // Why: labels are a courtesy, not a gate — an unreadable gateway file still
 // leaves every route addressable by id, and is logged rather than 500ing
 // the audit page.
-fn route_labels() -> RouteLabels {
-    get_route_labels_from_services()
+fn route_labels(host: &HostContext) -> RouteLabels {
+    get_route_labels(host.services_view())
         .inspect_err(|e| tracing::warn!(error = %e, "access-control: route labels unavailable"))
         .unwrap_or_default()
 }
@@ -109,8 +109,11 @@ fn route_labels() -> RouteLabels {
 // Why: the file failing to load is reported on the page, not as a 500.
 // The rules that ARE enforced are still worth showing while the operator
 // fixes the declaration.
-async fn declared_drift(pool: &PgPool) -> (Option<DriftReport>, usize, Option<String>) {
-    match declared_now().await {
+async fn declared_drift(
+    host: &HostContext,
+    pool: &PgPool,
+) -> (Option<DriftReport>, usize, Option<String>) {
+    match declared_now(host).await {
         Ok(declared) => match drift_now(pool, &declared).await {
             Ok(drift) => (Some(drift), declared.rule_count(), None),
             Err(e) => (None, declared.rule_count(), Some(e.to_string())),
@@ -120,8 +123,8 @@ async fn declared_drift(pool: &PgPool) -> (Option<DriftReport>, usize, Option<St
 }
 
 async fn tab_body(
+    host: &HostContext,
     pool: &PgPool,
-    services_path: &std::path::Path,
     tab: AcTab,
     query: &AcQuery,
     ledger: &[LedgerRuleRow],
@@ -131,8 +134,8 @@ async fn tab_body(
         AcTab::Audience => {
             let audience = audience::audience(pool).await;
             body.audiences = audience.columns.len();
-            let sections = build_matrix_sections(services_path);
-            body.audience = audience::grid(pool, audience, &sections, query, ledger).await;
+            let sections = build_matrix_sections(host);
+            body.audience = audience::grid(host, pool, audience, &sections, query, ledger).await;
         },
         AcTab::Person => {
             body.person = Some(person::build(pool, query.q.as_deref()).await);
@@ -145,6 +148,7 @@ async fn tab_body(
 }
 
 pub(crate) async fn access_control_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -167,7 +171,6 @@ pub(crate) async fn access_control_page(
         let target = format!("/admin/users/{}?tab=access", urlencoding::encode(user));
         return Ok(Redirect::to(&target).into_response());
     }
-    let services_path = shared::get_services_path()?;
 
     let stats = data::load_stats(&pool).await;
     let ledger_rows = list_ledger_rules(&pool)
@@ -176,9 +179,9 @@ pub(crate) async fn access_control_page(
         .unwrap_or_default();
     let open_entities = count_open_entities(&pool).await?;
 
-    let (drift, declared_count, declared_unreadable) = declared_drift(&pool).await;
-    let body = tab_body(&pool, &services_path, tab, &query, &ledger_rows).await?;
-    let labels = route_labels();
+    let (drift, declared_count, declared_unreadable) = declared_drift(&host, &pool).await;
+    let body = tab_body(&host, &pool, tab, &query, &ledger_rows).await?;
+    let labels = route_labels(&host);
 
     let capped = i64::try_from(ledger_rows.len()).unwrap_or(i64::MAX) >= RULE_CAP;
     let entities = entities::build(

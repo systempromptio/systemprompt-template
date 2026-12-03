@@ -46,7 +46,8 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
     let db_pool = ctx.get::<DbPool>()?;
     let paths = ctx.get::<Arc<AppPaths>>()?.as_ref();
 
-    generate_llms_txt(DbPool::clone(db_pool), paths).await?;
+    let config = ctx.get::<Arc<systemprompt::manifest::Config>>()?;
+    generate_llms_txt(DbPool::clone(db_pool), config, paths).await?;
 
     let duration_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
 
@@ -57,11 +58,12 @@ async fn execute_inner(ctx: &JobContext) -> Result<JobResult, JobError> {
 
 systemprompt::traits::submit_job!(&LlmsTxtGenerationJob);
 
-pub(crate) async fn generate_llms_txt(db_pool: DbPool, paths: &AppPaths) -> Result<(), JobError> {
-    use systemprompt::manifest::Config;
+pub(crate) async fn generate_llms_txt(
+    db_pool: DbPool,
+    global_config: &systemprompt::manifest::Config,
+    paths: &AppPaths,
+) -> Result<(), JobError> {
     use tokio::fs;
-
-    let global_config = Config::get()?;
 
     let config_path = paths.system().content_config();
     let yaml_content = fs::read_to_string(&config_path).await?;

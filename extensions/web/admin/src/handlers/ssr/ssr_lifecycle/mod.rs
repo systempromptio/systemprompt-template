@@ -16,8 +16,7 @@ use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sqlx::PgPool;
-use systemprompt::config::{AppPaths, ProfileBootstrap};
-use systemprompt::loader::ServicesBootstrap;
+use systemprompt::config::AppPaths;
 
 use self::view::{ArchivePeriodView, LifecycleFindingView, MeasureView, build_view};
 use super::configuration::retention::{RetentionView, retention_view};
@@ -28,6 +27,7 @@ use crate::repositories::lifecycle::{
 };
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Serialize)]
 struct LifecyclePageData {
@@ -51,6 +51,7 @@ struct LifecyclePageData {
 }
 
 pub(crate) async fn lifecycle_page(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
@@ -59,8 +60,8 @@ pub(crate) async fn lifecycle_page(
     if !user_ctx.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let profile = ProfileBootstrap::get().map_err(AdminError::internal)?;
-    let ai_history_days = ServicesBootstrap::get().map_or(30, |s| s.ai.history.retention_days);
+    let profile = host.profile();
+    let ai_history_days = host.services().ai.history.retention_days;
     let retention = retention_view(&pool, &profile.retention, ai_history_days).await?;
     let measures = list_latest_retention_runs(&pool).await?;
     let archives = list_retention_archives(&pool).await?;
@@ -102,6 +103,7 @@ pub(crate) async fn lifecycle_page(
 // `manifest.json`) before any filesystem read, so the route can never be
 // steered outside the exports directory.
 pub(crate) async fn lifecycle_archive_download(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Path((tier, period, file)): Path<(String, String, String)>,
 ) -> AdminHtmlResult<Response> {
@@ -111,11 +113,11 @@ pub(crate) async fn lifecycle_archive_download(
     if !view::valid_tier(&tier) || !view::valid_period(&period) || !view::valid_file(&file) {
         return Err(AdminError::NotFound("No such archive".to_owned()).into());
     }
-    let profile = ProfileBootstrap::get().map_err(AdminError::internal)?;
+    let profile = host.profile();
     let paths = AppPaths::from_profile(
         &profile.paths,
         profile.path_resolution(),
-        systemprompt::loader::ServicesRootBootstrap::get().map(|root| root.path.as_path()),
+        Some(host.services_dir()),
     )
     .map_err(AdminError::internal)?;
     let path = paths

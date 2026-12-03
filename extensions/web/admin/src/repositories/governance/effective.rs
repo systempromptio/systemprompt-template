@@ -1,7 +1,7 @@
 //! Effective-permissions computation for the user-detail page.
 //!
 //! For a given user's roles, runs the pure
-//! [`systemprompt_security::authz::resolver::resolve`] resolver against every
+//! [`systemprompt_governance::authz::resolver::resolve`] resolver against every
 //! gateway route and every MCP server, returning per-entity Allow/Deny
 //! decisions with the rule that decided. The view layer renders these as
 //! collapsible sections under an "Effective Permissions" tab.
@@ -19,6 +19,7 @@ use crate::repositories::mcp::mcp_servers;
 use serde::Serialize;
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Serialize, Clone)]
 pub struct EntityDecision {
@@ -36,14 +37,17 @@ pub struct EffectivePermissions {
 
 // Why: lint-ok: unused-pub — the internal fork still calls this.
 pub async fn compute_effective_permissions(
+    host: &HostContext,
     pool: &PgPool,
     user_id: &UserId,
     _user_roles: &[String],
 ) -> Result<EffectivePermissions, sqlx::Error> {
-    let gateway_ids = collect_gateway_ids().map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
-    let mcp_ids = collect_mcp_ids().map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
+    let gateway_ids =
+        repositories::config::gateway::dispatchable_route_ids(&host.services_view().catalog);
+    let mcp_ids = collect_mcp_ids(host).map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
     let rows = |ids: Vec<String>| ids.into_iter().map(|id| (id.clone(), id, None)).collect();
     let matrix = repositories::users::access_control::resolve_user_matrix(
+        host,
         pool,
         user_id,
         vec![
@@ -79,16 +83,8 @@ pub async fn compute_effective_permissions(
     Ok(result)
 }
 
-fn collect_gateway_ids() -> Result<Vec<String>, AdminError> {
-    let services = systemprompt::loader::ServicesBootstrap::get()
-        .map_err(|e| AdminError::internal(e.to_string()))?;
-    Ok(repositories::config::gateway::dispatchable_route_ids(
-        services,
-    ))
-}
-
-fn collect_mcp_ids() -> Result<Vec<String>, AdminError> {
-    let services_path = shared::get_services_path()?;
+fn collect_mcp_ids(host: &HostContext) -> Result<Vec<String>, AdminError> {
+    let services_path = shared::get_services_path(host);
     let servers = mcp_servers::list_mcp_servers(&services_path)
         .map_err(|e| AdminError::internal(e.to_string()))?;
     Ok(servers

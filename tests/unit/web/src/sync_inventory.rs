@@ -48,7 +48,7 @@ fn ids_are_unique_and_projected_kinds_come_first() {
 
 #[test]
 fn every_registered_plane_is_a_projected_kind() {
-    for plane in planes() {
+    for plane in planes(&template_test_common::TestHost::repo_services().build()) {
         let kind = kind_for_path(plane.source_file())
             .unwrap_or_else(|| panic!("plane {} has no inventory kind", plane.id()));
         assert_eq!(

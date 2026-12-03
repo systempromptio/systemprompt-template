@@ -7,9 +7,8 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use systemprompt::security::authz::{
-    AccessControlRepository, AuthzError, DASHBOARD_SOURCE, EntityKind,
-};
+use systemprompt::governance::authz::{AccessControlRepository, AuthzError, EntityKind};
+use systemprompt::identifiers::UserId;
 
 use crate::types::access_control::{
     AccessControlRule, AccessControlRuleInput, AccessDecision, RuleType,
@@ -68,8 +67,6 @@ pub async fn list_rules_for_entity(
     .await
 }
 
-const SOURCE_LABEL: &str = "admin:dashboard";
-
 // Why: replaces the entity's rule set with `rules`, but as an upsert plus a
 // delete of what is absent rather than a wipe and re-insert. A row the file
 // already declared and the console left alone keeps its `yaml` source and its
@@ -77,6 +74,7 @@ const SOURCE_LABEL: &str = "admin:dashboard";
 // or added are stamped `dashboard`.
 pub async fn set_entity_rules(
     pool: &PgPool,
+    actor: &UserId,
     entity_type: EntityKind,
     entity_id: &str,
     rules: &[AccessControlRuleInput],
@@ -85,11 +83,12 @@ pub async fn set_entity_rules(
     // catalog row is committed before the rules are replaced. A failure between
     // the two leaves a catalog row with no grants — an entity that exists and
     // grants nothing, which is what an unruled entity already means here.
+    let source = crate::authz::console_source(actor);
     catalog(pool)
-        .ensure_entity(entity_type, entity_id, SOURCE_LABEL)
+        .ensure_entity(entity_type, entity_id, &source)
         .await?;
     let mut tx = pool.begin().await?;
-    replace_rules(&mut tx, entity_type.as_str(), entity_id, rules).await?;
+    replace_rules(&mut tx, entity_type.as_str(), entity_id, rules, &source).await?;
     tx.commit().await?;
     list_rules_for_entity(pool, entity_type.as_str(), entity_id)
         .await
@@ -98,18 +97,20 @@ pub async fn set_entity_rules(
 
 pub async fn bulk_set_rules(
     pool: &PgPool,
+    actor: &UserId,
     entities: &[(EntityKind, String)],
     rules: &[AccessControlRuleInput],
 ) -> Result<usize, AuthzError> {
+    let source = crate::authz::console_source(actor);
     let catalog = catalog(pool);
     for (entity_type, entity_id) in entities {
         catalog
-            .ensure_entity(*entity_type, entity_id, SOURCE_LABEL)
+            .ensure_entity(*entity_type, entity_id, &source)
             .await?;
     }
     let mut tx = pool.begin().await?;
     for (entity_type, entity_id) in entities {
-        replace_rules(&mut tx, entity_type.as_str(), entity_id, rules).await?;
+        replace_rules(&mut tx, entity_type.as_str(), entity_id, rules, &source).await?;
     }
     tx.commit().await?;
     Ok(entities.len())
@@ -120,6 +121,7 @@ async fn replace_rules(
     entity_type: &str,
     entity_id: &str,
     rules: &[AccessControlRuleInput],
+    source: &str,
 ) -> Result<(), sqlx::Error> {
     let mut kept_types: Vec<String> = Vec::with_capacity(rules.len());
     let mut kept_values: Vec<String> = Vec::with_capacity(rules.len());
@@ -151,7 +153,7 @@ async fn replace_rules(
             rule.rule_value,
             access_str,
             rule.justification.as_deref().map(str::trim).filter(|j| !j.is_empty()),
-            DASHBOARD_SOURCE,
+            source,
         )
         .execute(&mut **tx)
         .await?;

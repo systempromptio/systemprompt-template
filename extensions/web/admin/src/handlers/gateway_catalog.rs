@@ -17,11 +17,12 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sqlx::PgPool;
 
-use systemprompt::identifiers::{RouteId, UserId};
-use systemprompt_security::authz::EntityRef;
-use systemprompt_security::authz::resolver::ResolveInput;
+use systemprompt::identifiers::UserId;
+use systemprompt::models::authz::SubjectAttributeSource;
+use systemprompt_governance::authz::EntityRef;
+use systemprompt_governance::authz::resolver::ResolveInput;
+use systemprompt_web_shared::HostContext;
 
-use crate::authz::{dimensions, subject_attributes_for};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories;
 use crate::repositories::config::acl_detect;
@@ -32,9 +33,9 @@ use crate::types::{GatewayRouteView, UserContext};
 #[derive(Debug, Serialize)]
 pub(crate) struct CatalogEntry {
     pub id: String,
-    pub model_pattern: String,
-    pub provider: String,
-    pub upstream_model: Option<String>,
+    pub label: Option<String>,
+    pub models: String,
+    pub deployments: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -44,6 +45,7 @@ pub(crate) struct CatalogResponse {
 }
 
 pub(crate) async fn for_user_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Path(user_id): Path<String>,
@@ -53,9 +55,9 @@ pub(crate) async fn for_user_handler(
         return Err(AdminError::Forbidden("Forbidden".to_owned()));
     }
     // Why: the per-user catalog is what a client UI renders, so it lists only
-    // routes whose provider is advertised. A `surface: backend` provider is
-    // reachable through an upstream rewrite and never by name.
-    let routes = repositories::config::gateway::client_facing_routes_from_services()
+    // routes that reach an advertised model; a model with `clients: []` is a
+    // dispatch target and never named by a client.
+    let routes = repositories::config::gateway::client_facing_routes(host.services_view())
         .map_err(AdminError::internal)?;
 
     let user_roles = repositories::users::queries::find_user_access_profile(&pool, &user_id)
@@ -63,20 +65,28 @@ pub(crate) async fn for_user_handler(
         .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?
         .roles;
 
-    let routes = collect_allowed_routes(&pool, &routes, &user_id, &user_roles).await?;
+    let routes = collect_allowed_routes(
+        host.subjects().as_ref(),
+        &pool,
+        &routes,
+        &user_id,
+        &user_roles,
+    )
+    .await?;
     Ok(Json(CatalogResponse { user_id, routes }).into_response())
 }
 
 async fn collect_allowed_routes(
+    subjects: &dyn SubjectAttributeSource,
     pool: &PgPool,
     routes: &[GatewayRouteView],
     user_id: &UserId,
     user_roles: &[String],
 ) -> AdminResult<Vec<CatalogEntry>> {
-    let attributes = subject_attributes_for(pool, user_id).await?;
+    let attributes = subjects.resolve_all(user_id).await?;
     let mut allowed = Vec::with_capacity(routes.len());
     for route in routes {
-        let route_id = RouteId::new(route.id.clone());
+        let route_id = route.id.clone();
         let rules = gateway_acl::list_rules_for_route(pool, &route_id).await?;
         let default_included = gateway_acl::find_entity(pool, &route_id)
             .await
@@ -98,15 +108,19 @@ async fn collect_allowed_routes(
             default_included,
             parents: &[],
             attributes: &attributes,
-            dimensions: dimensions(pool),
+            dimensions: subjects.dimensions(),
         })
         .permits()
         {
             allowed.push(CatalogEntry {
-                id: route.id.clone(),
-                model_pattern: route.model_pattern.clone(),
-                provider: route.provider.clone(),
-                upstream_model: route.upstream_model.clone(),
+                id: route.id.as_str().to_owned(),
+                label: route.label.clone(),
+                models: repositories::config::gateway::matched_text(route),
+                deployments: route
+                    .deployments
+                    .iter()
+                    .map(|d| d.endpoint().to_string())
+                    .collect(),
             });
         }
     }
@@ -132,6 +146,7 @@ pub(crate) struct DetectResponse {
 // Why: detection is admin-triggered rather than scheduled, so decisions for
 // denied combinations only appear once someone runs it.
 pub(crate) async fn detect_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     axum::extract::Query(query): axum::extract::Query<DetectQuery>,
@@ -141,9 +156,15 @@ pub(crate) async fn detect_handler(
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden("Admin only".to_owned()));
     }
-    let routes = repositories::config::gateway::dispatchable_routes_from_services()
+    let routes = repositories::config::gateway::dispatchable_routes(host.services_view())
         .map_err(AdminError::internal)?;
-    let emitted = detect_after_the_fact(&pool, &routes, query.since_minutes).await?;
+    let emitted = detect_after_the_fact(
+        host.subjects().as_ref(),
+        &pool,
+        &routes,
+        query.since_minutes,
+    )
+    .await?;
     Ok(Json(DetectResponse {
         emitted,
         since_minutes: query.since_minutes,
@@ -156,14 +177,15 @@ struct AclDetectAudit<'a> {
     ai_request_id: &'a str,
     model: &'a str,
     matched_route_id: &'a str,
-    reason: &'a systemprompt_security::authz::DenyReason,
+    reason: &'a systemprompt_governance::authz::DenyReason,
 }
 
 pub(crate) async fn detect_after_the_fact(
+    subjects: &dyn SubjectAttributeSource,
     pool: &PgPool,
     routes: &[GatewayRouteView],
     since_minutes: i64,
-) -> Result<usize, sqlx::Error> {
+) -> AdminResult<usize> {
     let rows = acl_detect::list_recent_unrejected_requests(pool, since_minutes).await?;
 
     let mut emitted = 0usize;
@@ -178,8 +200,8 @@ pub(crate) async fn detect_after_the_fact(
             continue;
         };
         let user_roles = profile.roles;
-        let attributes = subject_attributes_for(pool, &UserId::new(&row.user_id)).await?;
-        let route_id = RouteId::new(route.id.clone());
+        let attributes = subjects.resolve_all(&UserId::new(&row.user_id)).await?;
+        let route_id = route.id.clone();
         let rules = gateway_acl::list_rules_for_route(pool, &route_id).await?;
         let default_included = gateway_acl::find_entity(pool, &route_id)
             .await?
@@ -194,7 +216,7 @@ pub(crate) async fn detect_after_the_fact(
             default_included,
             parents: &[],
             attributes: &attributes,
-            dimensions: dimensions(pool),
+            dimensions: subjects.dimensions(),
         }) {
             let decision_id = uuid::Uuid::new_v4().to_string();
             let reason_str = reason.to_string();
@@ -208,7 +230,7 @@ pub(crate) async fn detect_after_the_fact(
             let evaluated = serde_json::to_value(AclDetectAudit {
                 ai_request_id: &row.id,
                 model: &row.model,
-                matched_route_id: &route.id,
+                matched_route_id: route.id.as_str(),
                 reason: &reason,
             })
             .map_err(|error| sqlx::Error::Encode(Box::new(error)))?;

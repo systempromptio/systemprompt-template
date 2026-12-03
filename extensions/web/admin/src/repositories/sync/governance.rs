@@ -12,6 +12,7 @@
 
 use async_trait::async_trait;
 use sqlx::PgPool;
+use systemprompt_web_shared::HostContext;
 
 use super::access_control::applied_from;
 use super::plane::{
@@ -21,7 +22,7 @@ use super::plane::{
 use super::state::{Applied, record_applied, record_declared};
 use crate::error::AdminResult;
 use crate::repositories::governance_chain::declared::{
-    DeclaredChain, GOVERNANCE_FILE, declared_chain_now,
+    DeclaredChain, GOVERNANCE_FILE, load_declared_chain,
 };
 use crate::repositories::governance_chain::export::{
     ChainDrift, compute_chain_drift, render_chain_export, summarise_stage,
@@ -37,8 +38,17 @@ pub const RUNTIME_NOTE: &str = "Core builds the policy chain from services/gover
     at boot and never reads governance_chain. A change staged here is enforced only after the \
     file is exported, committed and the server restarted.";
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GovernancePlane;
+#[derive(Debug, Clone)]
+pub struct GovernancePlane {
+    host: HostContext,
+}
+
+impl GovernancePlane {
+    #[must_use]
+    pub const fn new(host: HostContext) -> Self {
+        Self { host }
+    }
+}
 
 fn row(kind: &'static str, id: &str, in_code: String, in_db: String) -> DriftRow {
     let (kind_label, kind_tone, insert_applies, overwrite_effect) = match kind {
@@ -136,7 +146,7 @@ impl SyncPlane for GovernancePlane {
 
     async fn drift(&self, pool: &PgPool) -> AdminResult<PlaneDrift> {
         let in_db = usize::try_from(count_chain_policies(pool).await?).unwrap_or(0);
-        let declared = match declared_chain_now() {
+        let declared = match load_declared_chain(self.host.services_dir()) {
             Ok(d) => d,
             Err(e) => {
                 return Ok(PlaneDrift {
@@ -195,7 +205,7 @@ impl SyncPlane for GovernancePlane {
         mode: SyncMode,
         actor: Actor<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let declared = declared_chain_now()?;
+        let declared = load_declared_chain(self.host.services_dir())?;
         let existing = list_chain_policies(pool).await?;
         let mut outcome = ApplyOutcome::default();
         if mode == SyncMode::Overwrite || find_chain_settings(pool).await?.is_none() {
@@ -234,7 +244,7 @@ impl SyncPlane for GovernancePlane {
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
-                from: applied_from(),
+                from: applied_from(&self.host),
             },
         )
         .await?;

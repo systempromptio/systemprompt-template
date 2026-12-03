@@ -30,12 +30,13 @@ use crate::handlers::ssr::pickable_users::list_pickable_users;
 use crate::handlers::ssr::ssr_helpers::render_typed_page;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
 use crate::repositories;
-use crate::repositories::config::gateway::{RouteLabels, get_route_labels_from_services};
+use crate::repositories::config::gateway::{RouteLabels, get_route_labels};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{GatewayConfigView, MarketplaceContext, UserContext};
 
 pub(crate) use route_detail::gateway_route_page;
 use rows::{kpis, load_surfaces, resolved_only, route_rows};
+use systemprompt_web_shared::HostContext;
 use view::GatewayPageData;
 
 const ENTITY_GATEWAY_ROUTE: &str = "gateway_route";
@@ -129,6 +130,7 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 }
 
 pub(crate) async fn gateway_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -137,17 +139,17 @@ pub(crate) async fn gateway_page(
 ) -> AdminHtmlResult<Response> {
     console_only(&user_ctx)?;
 
-    let (config, load_error) = match super::super::gateway_config_view(&pool).await {
+    let (config, load_error) = match super::super::gateway_config_view(&host, &pool).await {
         Ok(config) => (config, String::new()),
         Err(e) => (GatewayConfigView::default(), e.to_string()),
     };
     let (resolved, catalog_error) =
-        match repositories::config::gateway::dispatchable_routes_from_services() {
+        match repositories::config::gateway::dispatchable_routes(host.services_view()) {
             Ok(routes) => (routes, String::new()),
             Err(e) => (Vec::new(), e.to_string()),
         };
 
-    let labels: RouteLabels = get_route_labels_from_services()
+    let labels: RouteLabels = get_route_labels(host.services_view())
         .inspect_err(|e| tracing::warn!(error = %e, "gateway: route labels unavailable"))
         .unwrap_or_default();
     let surfaces = load_surfaces(&labels);
@@ -158,7 +160,7 @@ pub(crate) async fn gateway_page(
     .await
     .inspect_err(|e| tracing::warn!(error = %e, "gateway: route rule listing failed"))
     .unwrap_or_default();
-    let dispatchable: Vec<String> = resolved.iter().map(|r| r.id.clone()).collect();
+    let dispatchable: Vec<String> = resolved.iter().map(|r| r.id.as_str().to_owned()).collect();
 
     let tab = GatewayTab::parse(query.tab.as_deref());
     let routes = route_rows(&config, &surfaces, &grants, &dispatchable, &labels);

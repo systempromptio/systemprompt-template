@@ -35,6 +35,7 @@ use crate::repositories::analysis::reports::{
 use crate::services::analysis_report::generate_report;
 
 use form::{ReportRequestForm, queue, regenerate_form, resolve};
+use systemprompt_web_shared::HostContext;
 use view::{
     RecommendationView, ReportPageContext, ReportsPageContext, ThemeView, assessment_icon,
     report_row, scope_label, severity_icon, status_tone, tiles,
@@ -76,12 +77,13 @@ fn require_console(shell: &Page) -> Result<(), AdminError> {
 }
 
 pub(crate) async fn page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
 ) -> AdminHtmlResult<Response> {
     require_console(&shell)?;
     let rows = list_reports(&pool, HISTORY_LIMIT).await?;
-    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path()?);
+    let index = InventoryIndex::build(&crate::handlers::shared::get_services_path(&host));
     let context = ReportsPageContext {
         page: "analysis-reports",
         title: "Reports",
@@ -232,6 +234,7 @@ pub(crate) async fn report_page(
 // its own task, and the reader is sent to the report page, whose loading
 // widget polls `/status` until the model has answered.
 async fn start(
+    host: &HostContext,
     pool: &Arc<PgPool>,
     ai: Option<Arc<AiService>>,
     shell: &Page,
@@ -241,6 +244,7 @@ async fn start(
     let queued = queue(pool, &shell.user, resolved).await?;
     let row = load_report(pool, &queued.id).await?;
     tokio::spawn(generate_report(
+        host.services_view().clone(),
         Arc::clone(pool),
         ai,
         shell.user.user_id.clone(),
@@ -258,6 +262,7 @@ fn report_redirect(id: &str) -> Redirect {
 // Why: `POST /admin/analysis/reports` — write one report now. The digest is
 // computed at this moment, so the report answers the record as it stood.
 pub(crate) async fn create(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Extension(ai): Extension<Option<Arc<AiService>>>,
@@ -265,12 +270,13 @@ pub(crate) async fn create(
     Form(form): Form<ReportRequestForm>,
 ) -> AdminHtmlResult<Redirect> {
     require_console(&shell)?;
-    crate::handlers::shared::require_write_origin(&headers)?;
-    let id = start(&pool, ai, &shell, &form).await?;
+    crate::handlers::shared::require_write_origin(&host, &headers)?;
+    let id = start(&host, &pool, ai, &shell, &form).await?;
     Ok(report_redirect(&id))
 }
 
 pub(crate) async fn regenerate(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Extension(ai): Extension<Option<Arc<AiService>>>,
@@ -278,9 +284,9 @@ pub(crate) async fn regenerate(
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
     require_console(&shell)?;
-    crate::handlers::shared::require_write_origin(&headers)?;
+    crate::handlers::shared::require_write_origin(&host, &headers)?;
     let row = load_report(&pool, &id).await?;
-    let new_id = start(&pool, ai, &shell, &regenerate_form(&row)).await?;
+    let new_id = start(&host, &pool, ai, &shell, &regenerate_form(&row)).await?;
     Ok(report_redirect(&new_id))
 }
 

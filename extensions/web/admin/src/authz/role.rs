@@ -15,7 +15,7 @@ use async_trait::async_trait;
 use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{
+use systemprompt_governance::authz::{
     AuthzError, ROLE_PRECEDENCE, RuleType, SubjectAttributeProvider, SubjectDimension,
 };
 

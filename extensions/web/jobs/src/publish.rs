@@ -9,7 +9,9 @@ use std::sync::Arc;
 
 use systemprompt::config::AppPaths;
 use systemprompt::database::DbPool;
-use systemprompt::generator::{generate_feed, organize_dist_assets, prerender_pages};
+use systemprompt::extension::ExtensionContext;
+use systemprompt::generator::{PrerenderEnv, generate_feed, organize_dist_assets, prerender_pages};
+use systemprompt::manifest::Config;
 use systemprompt::traits::{Job, JobContext, JobResult};
 
 use super::{
@@ -104,12 +106,12 @@ impl PublishPipelineJob {
 
     async fn run_page_prerender(
         &self,
-        paths: &AppPaths,
+        env: PrerenderEnv<'_>,
         db_pool: &DbPool,
         stats: &mut PipelineStats,
     ) {
         let content_repo = systemprompt::content::ContentRepository::new(db_pool);
-        match prerender_pages(Arc::clone(db_pool), content_repo, paths).await {
+        match prerender_pages(Arc::clone(db_pool), content_repo, env).await {
             Ok(results) => {
                 tracing::debug!(page_count = results.len(), "Page prerendering completed");
                 stats.record_success();
@@ -147,9 +149,15 @@ impl PublishPipelineJob {
         }
     }
 
-    async fn run_feed(&self, paths: &AppPaths, db_pool: &DbPool, stats: &mut PipelineStats) {
+    async fn run_feed(
+        &self,
+        config: &Config,
+        paths: &AppPaths,
+        db_pool: &DbPool,
+        stats: &mut PipelineStats,
+    ) {
         let content_repo = systemprompt::content::ContentRepository::new(db_pool);
-        match generate_feed(content_repo, paths).await {
+        match generate_feed(content_repo, config, paths).await {
             Ok(()) => {
                 tracing::debug!("RSS feed generation completed");
                 stats.record_success();
@@ -181,6 +189,7 @@ impl PublishPipelineJob {
     async fn run_derived_files(
         &self,
         ctx: &JobContext,
+        config: &Config,
         paths: &AppPaths,
         db_pool: &DbPool,
         stats: &mut PipelineStats,
@@ -188,7 +197,7 @@ impl PublishPipelineJob {
         self.run_sitemap(ctx, stats).await;
         self.run_llms_txt(ctx, stats).await;
         self.run_robots_txt(ctx, stats).await;
-        self.run_feed(paths, db_pool, stats).await;
+        self.run_feed(config, paths, db_pool, stats).await;
     }
 
     async fn run_asset_organization(&self, paths: &AppPaths, stats: &mut PipelineStats) {
@@ -246,8 +255,19 @@ impl PublishPipelineJob {
         self.run_bundle_admin_css(paths, &mut stats).await;
         self.run_asset_copy(paths, &mut stats).await;
         self.run_prerender(ctx, &mut stats).await;
-        self.run_page_prerender(paths, db_pool, &mut stats).await;
-        self.run_derived_files(ctx, paths, db_pool, &mut stats)
+        let config = ctx.get::<Arc<Config>>()?;
+        let extensions = ctx.get::<Arc<dyn ExtensionContext>>()?;
+        self.run_page_prerender(
+            PrerenderEnv {
+                config,
+                paths,
+                extensions: extensions.as_ref(),
+            },
+            db_pool,
+            &mut stats,
+        )
+        .await;
+        self.run_derived_files(ctx, config, paths, db_pool, &mut stats)
             .await;
         stats.record_success();
         self.run_asset_organization(paths, &mut stats).await;

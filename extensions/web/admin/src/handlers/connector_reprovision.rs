@@ -20,6 +20,7 @@ use crate::error::{AdminError, AdminResult};
 use crate::repositories::users::{connector_accounts, connector_credentials};
 use crate::services::connector_oauth::Provider;
 use crate::types::UserContext;
+use systemprompt_web_shared::HostContext;
 
 const PROVIDER_REPROVISIONED: &str = "provider_reprovisioned";
 
@@ -32,6 +33,7 @@ pub(crate) struct ReprovisionResponse {
 }
 
 pub(crate) async fn reprovision_connector_handler(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     State(pool): State<Arc<PgPool>>,
     Path(provider): Path<String>,
@@ -40,7 +42,7 @@ pub(crate) async fn reprovision_connector_handler(
         return Err(AdminError::Forbidden("Admin access required".to_owned()));
     }
     let provider = Provider::try_from(provider).map_err(AdminError::BadRequest)?;
-    if !provider.configured() || !provider.requires_auth() {
+    if !provider.configured(&host.services()) || !provider.requires_auth(&host.services()) {
         return Err(AdminError::NotFound(
             "No authenticated connector with this id".to_owned(),
         ));

@@ -21,12 +21,14 @@ pub mod config;
 pub mod config_errors;
 pub mod error;
 pub mod format;
+pub mod host;
 pub mod ids;
 pub mod models;
 pub mod pagination;
 pub mod registry;
 mod utils;
 
+pub use host::HostContext;
 pub use ids::{GroupId, MarketplaceId, PluginId, ProjectId, RankTier, TierLevel, TraceId, UserId};
 
 pub use utils::html_escape;

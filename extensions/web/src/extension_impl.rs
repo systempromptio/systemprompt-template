@@ -14,7 +14,8 @@ use systemprompt_users as _;
 use systemprompt::extension::prelude::*;
 use systemprompt::traits::Job;
 
-use crate::SkillsPagePrerenderer;
+use crate::{OrgUrlExtender, SkillsPagePrerenderer};
+use systemprompt_web_shared::HostContext;
 use crate::assets::web_assets;
 use crate::homepage::{HomepagePageDataProvider, HomepagePrerenderer};
 use crate::navigation::NavigationPageDataProvider;
@@ -32,17 +33,18 @@ impl Extension for WebExtension {
         }
     }
 
-    fn page_data_providers(&self) -> Vec<Arc<dyn PageDataProvider>> {
+    fn page_data_providers(&self, ctx: &dyn ExtensionContext) -> Vec<Arc<dyn PageDataProvider>> {
+        let host = HostContext::from_extension(ctx);
         let mut providers: Vec<Arc<dyn PageDataProvider>> = vec![];
 
-        if let Some(nav_config) = Self::navigation_config() {
-            let branding = config_loader::branding_config();
+        if let Some(nav_config) = Self::navigation_config(&host) {
+            let branding = config_loader::branding_config(&host);
             providers.push(Arc::new(
                 NavigationPageDataProvider::new(nav_config).with_branding(branding),
             ));
         }
 
-        if let Some(homepage_config) = Self::homepage_config() {
+        if let Some(homepage_config) = Self::homepage_config(&host) {
             providers.push(Arc::new(HomepagePageDataProvider::new(homepage_config)));
         }
 
@@ -50,30 +52,41 @@ impl Extension for WebExtension {
         providers
     }
 
-    fn content_data_providers(&self) -> Vec<Arc<dyn ContentDataProvider>> {
+    fn content_data_providers(
+        &self,
+        _ctx: &dyn ExtensionContext,
+    ) -> Vec<Arc<dyn ContentDataProvider>> {
         crate::shared::registry::content_data_providers()
     }
 
-    fn page_prerenderers(&self) -> Vec<Arc<dyn PagePrerenderer>> {
+    fn page_prerenderers(&self, ctx: &dyn ExtensionContext) -> Vec<Arc<dyn PagePrerenderer>> {
+        let host = HostContext::from_extension(ctx);
         let mut prerenderers: Vec<Arc<dyn PagePrerenderer>> = vec![];
 
-        if let Some(config) = Self::homepage_config() {
+        if let Some(config) = Self::homepage_config(&host) {
             prerenderers.push(Arc::new(HomepagePrerenderer::new(config)));
         }
 
-        if let Some(config) = Self::skills_page_config() {
+        if let Some(config) = Self::skills_page_config(&host) {
             prerenderers.push(Arc::new(SkillsPagePrerenderer::new(config)));
         }
 
         prerenderers
     }
 
-    fn component_renderers(&self) -> Vec<Arc<dyn ComponentRenderer>> {
+    fn component_renderers(&self, _ctx: &dyn ExtensionContext) -> Vec<Arc<dyn ComponentRenderer>> {
         crate::shared::registry::component_renderers()
     }
 
-    fn template_data_extenders(&self) -> Vec<Arc<dyn TemplateDataExtender>> {
-        crate::shared::registry::template_data_extenders()
+    fn template_data_extenders(
+        &self,
+        ctx: &dyn ExtensionContext,
+    ) -> Vec<Arc<dyn TemplateDataExtender>> {
+        let mut extenders = crate::shared::registry::template_data_extenders();
+        extenders.push(Arc::new(OrgUrlExtender::new(
+            &ctx.app_config().api_external_url,
+        )));
+        extenders
     }
 
     fn schemas(&self) -> Vec<SchemaDefinition> {

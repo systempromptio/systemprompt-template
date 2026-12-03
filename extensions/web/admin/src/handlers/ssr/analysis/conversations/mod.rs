@@ -47,11 +47,14 @@ use crate::repositories::analysis::conversations::{
 use crate::repositories::scope::ScopeRequest;
 
 use crate::handlers::ssr::list_view::DEFAULT_PAGE_SIZE;
+use axum::Extension;
 use context::{ConversationsPageInputs, build_context};
 pub(crate) use judge_all::judge_all;
 use query::{BASE_URL, ConversationAnalysisQuery};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Query(params): Query<ConversationAnalysisQuery>,
@@ -119,7 +122,7 @@ pub(crate) async fn page(
             scope_filter,
             report_banner,
             can_judge: shell.user.is_console,
-            manual_judge: !crate::handlers::ssr::analysis::judge_mode::automatic(),
+            manual_judge: !crate::handlers::ssr::analysis::judge_mode::automatic(host.profile()),
         },
     );
     Ok(crate::handlers::ssr::render_typed_page(

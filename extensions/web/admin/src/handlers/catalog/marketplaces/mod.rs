@@ -33,6 +33,7 @@ use self::view::{
 use super::super::ssr::ssr_helpers::render_typed_page;
 use super::view::{PanelQuery, mcp_url, plugin_url, skill_url};
 use crate::handlers::ssr::types::BreadcrumbView;
+use systemprompt_web_shared::HostContext;
 
 // Why: the two views the listing offers. Links, not script, so a matrix an
 // operator wants to send someone is a URL.
@@ -67,6 +68,7 @@ fn console_only(user_ctx: &UserContext) -> AdminHtmlResult<()> {
 }
 
 pub(crate) async fn marketplaces_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -74,9 +76,9 @@ pub(crate) async fn marketplaces_page(
     Query(query): Query<super::CatalogListQuery>,
 ) -> AdminHtmlResult<Response> {
     console_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
     let manifests = data::load_manifests(&pool, &path).await;
-    let audience = data::audience_matrix(&pool, &manifests, &known_roles()).await;
+    let audience = data::audience_matrix(&host, &pool, &manifests, &known_roles()).await;
     let grants = data::group_grants(&pool).await;
     let plugin_catalog = crate::repositories::marketplace::plugins::list_plugin_catalog(&path)
         .inspect_err(|e| tracing::warn!(error = %e, "marketplaces: plugin catalog failed"))
@@ -88,6 +90,7 @@ pub(crate) async fn marketplaces_page(
         grants: &grants,
         plugin_catalog: &plugin_catalog,
         versions: &versions,
+        sources: &crate::repositories::sync::sources::build_sources(&host),
     });
 
     // Why: two views rather than two tables stacked. The estate-wide matrix is
@@ -168,6 +171,7 @@ pub(super) fn skills_of(
 }
 
 pub(crate) async fn marketplace_detail_page(
+    Extension(host): Extension<HostContext>,
     shell: Page,
     State(pool): State<Arc<PgPool>>,
     Path(marketplace_id): Path<MarketplaceId>,
@@ -179,7 +183,7 @@ pub(crate) async fn marketplace_detail_page(
         marketplace: mkt_ctx,
     } = shell;
     console_only(&user_ctx)?;
-    let path = shared::get_services_path()?;
+    let path = shared::get_services_path(&host);
     let manifests = data::load_manifests(&pool, &path).await;
     let manifest = manifests
         .iter()
@@ -189,6 +193,7 @@ pub(crate) async fn marketplace_detail_page(
 
     let page_url = view::marketplace_url(marketplace_id.as_str());
     let access = build_entity_panel(
+        &host,
         &pool,
         PanelRequest {
             entity_type: data::MARKETPLACE_ENTITY,

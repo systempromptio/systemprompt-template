@@ -26,6 +26,7 @@ use crate::repositories::sync::plane::DeclarationSource;
 use crate::repositories::sync::registry::planes;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt_web_shared::HostContext;
 
 fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
     let clean = cards.iter().filter(|c| c.is_clean).count();
@@ -58,6 +59,7 @@ fn kpis(cards: &[PlaneCardView], other: usize) -> Vec<PreviewKpiView> {
 }
 
 pub(crate) async fn import_preview_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -76,7 +78,7 @@ pub(crate) async fn import_preview_page(
     let apply_url = format!("/api/public/admin/sync/import/{}/apply", stage.id);
     let mut cards = Vec::new();
     let mut absent = Vec::new();
-    for plane in planes() {
+    for plane in planes(&host) {
         match stage.planes.get(plane.id()) {
             Some(text) => {
                 let opts = PlaneCardOpts {

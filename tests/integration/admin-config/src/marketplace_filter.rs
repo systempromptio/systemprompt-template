@@ -17,7 +17,7 @@ use systemprompt::marketplace::{
 use systemprompt::models::bridge::manifest::{
     AgentEntry, ArtifactEntry, HookEntry, ManagedMcpServer, PluginEntry, SkillEntry,
 };
-use systemprompt_security::authz::{
+use systemprompt_governance::authz::{
     Access, AccessControlRepository, EntityKind, RuleType, UpsertRuleParams,
 };
 use systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter;
@@ -91,11 +91,10 @@ struct Harness {
 impl Harness {
     async fn create_or_skip() -> Option<Self> {
         let db = TempDb::create().await?;
-        let database: systemprompt::database::DbPool = Arc::new(Database::from_pools(
-            Arc::clone(&db.pool),
-            Some(Arc::clone(&db.pool)),
-        ));
-        let filter = TemplateMarketplaceFilter::from_db(&database).expect("build filter");
+        let host = template_test_common::TestHost::repo_services()
+            .subjects_from(Arc::clone(&db.pool))
+            .build();
+        let filter = crate::fixtures::template_filter(&db.pool, &host);
         let repo = AccessControlRepository::from_pool(Arc::clone(&db.pool));
         Some(Self { db, filter, repo })
     }
@@ -116,7 +115,7 @@ impl Harness {
                 rule_value: role,
                 access,
                 justification: None,
-                source: systemprompt_security::authz::DASHBOARD_SOURCE,
+                source: "console:admin",
             })
             .await
             .expect("upsert rule");
@@ -460,7 +459,7 @@ async fn a_group_rule_admits_only_members_of_that_group() {
             rule_value: &group,
             access: Access::Allow,
             justification: None,
-            source: systemprompt_security::authz::DASHBOARD_SOURCE,
+            source: "console:admin",
         })
         .await
         .expect("upsert group rule");

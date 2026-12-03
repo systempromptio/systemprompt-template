@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use axum::{Extension, Json};
 use serde::Deserialize;
-use systemprompt::config::{AppPaths, ProfileBootstrap};
+use systemprompt::config::AppPaths;
 use systemprompt::identifiers::{
     ManagedReconciliationId, ManagedResourceId, ManagedSourceId, ResourceRevisionId,
     SourceSnapshotId, WithdrawalProposalId,
@@ -19,6 +19,7 @@ use systemprompt::marketplace::managed::{
     ConflictDecision, GitSyncRequest, NewResource, NewRevision, ReconciliationRequest,
     RevisionFiles, RevisionManifest, SnapshotProvenance, SourceSpec,
 };
+use systemprompt_web_shared::HostContext;
 
 mod publication;
 pub(crate) use publication::*;
@@ -31,12 +32,13 @@ pub(crate) struct CreateSource {
 }
 
 pub(crate) async fn create_source(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     headers: HeaderMap,
     Json(input): Json<CreateSource>,
 ) -> AdminResult<(StatusCode, Json<ManagedSourceId>)> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     let id = state
         .repository
         .register_source(&state.owner, &input.name, &input.specification)
@@ -53,13 +55,14 @@ pub(crate) async fn source(
 }
 
 pub(crate) async fn capture_snapshot(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedSourceId>,
     headers: HeaderMap,
     Json(input): Json<SnapshotProvenance>,
 ) -> AdminResult<(StatusCode, Json<SourceSnapshotId>)> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     Ok((
         StatusCode::CREATED,
         Json(
@@ -72,13 +75,14 @@ pub(crate) async fn capture_snapshot(
 }
 
 pub(crate) async fn sync_git(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedSourceId>,
     headers: HeaderMap,
     Json(input): Json<GitSyncRequest>,
 ) -> AdminResult<Json<systemprompt::marketplace::managed::GitSyncResult>> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     if input.source_id != id {
         return Err(AdminError::Conflict(
             "Source path and body differ".to_owned(),
@@ -87,25 +91,27 @@ pub(crate) async fn sync_git(
     Ok(Json(
         systemprompt::system::managed::git_sources::GitSourceOrchestrator::new(
             state.repository.clone(),
-            scratch_root()?,
+            scratch_root(&host)?,
+            Arc::clone(host.secrets()),
         )
         .synchronize(&state.owner, &input)
         .await?,
     ))
 }
 
-fn scratch_root() -> AdminResult<std::path::PathBuf> {
-    let profile = ProfileBootstrap::get().map_err(AdminError::internal)?;
+fn scratch_root(host: &HostContext) -> AdminResult<std::path::PathBuf> {
+    let profile = host.profile();
     let paths = AppPaths::from_profile(
         &profile.paths,
         profile.path_resolution(),
-        systemprompt::loader::ServicesRootBootstrap::get().map(|root| root.path.as_path()),
+        Some(host.services_dir()),
     )
     .map_err(AdminError::internal)?;
     Ok(paths.storage().scratch().to_path_buf())
 }
 
 pub(crate) async fn begin_reconciliation(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     headers: HeaderMap,
@@ -114,7 +120,7 @@ pub(crate) async fn begin_reconciliation(
     StatusCode,
     Json<systemprompt::marketplace::managed::ReconciliationRecord>,
 )> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     Ok((
         StatusCode::CREATED,
         Json(
@@ -135,13 +141,14 @@ pub(crate) struct ResolveConflict {
 }
 
 pub(crate) async fn resolve_conflict(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedReconciliationId>,
     headers: HeaderMap,
     Json(input): Json<ResolveConflict>,
 ) -> AdminResult<StatusCode> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     state
         .repository
         .resolve_reconciliation_conflict(
@@ -164,13 +171,14 @@ pub(crate) struct CompleteReconciliation {
 }
 
 pub(crate) async fn complete_reconciliation(
+    Extension(host): Extension<HostContext>,
     Extension(user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<ManagedReconciliationId>,
     headers: HeaderMap,
     Json(input): Json<CompleteReconciliation>,
 ) -> AdminResult<StatusCode> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     state
         .repository
         .complete_reconciliation(&state.owner, &user.user_id, &id, &input.revision_id)
@@ -197,13 +205,14 @@ pub(crate) struct DecideWithdrawal {
 }
 
 pub(crate) async fn decide_withdrawal(
+    Extension(host): Extension<HostContext>,
     Extension(user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     Path(id): Path<WithdrawalProposalId>,
     headers: HeaderMap,
     Json(input): Json<DecideWithdrawal>,
 ) -> AdminResult<StatusCode> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     state
         .repository
         .decide_withdrawal_proposal(&state.owner, &user.user_id, &id, input.approved)
@@ -212,12 +221,13 @@ pub(crate) async fn decide_withdrawal(
 }
 
 pub(crate) async fn bind_resource(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     headers: HeaderMap,
     Json(input): Json<NewResource>,
 ) -> AdminResult<(StatusCode, Json<ManagedResourceId>)> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     Ok((
         StatusCode::CREATED,
         Json(state.repository.bind_resource(&state.owner, &input).await?),
@@ -225,12 +235,13 @@ pub(crate) async fn bind_resource(
 }
 
 pub(crate) async fn create_revision(
+    Extension(host): Extension<HostContext>,
     Extension(_user): Extension<UserContext>,
     Extension(state): Extension<Arc<ManagedState>>,
     headers: HeaderMap,
     Json(input): Json<NewRevision>,
 ) -> AdminResult<(StatusCode, Json<ResourceRevisionId>)> {
-    require_write_origin(&headers)?;
+    require_write_origin(&host, &headers)?;
     Ok((
         StatusCode::CREATED,
         Json(

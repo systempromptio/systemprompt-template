@@ -18,6 +18,8 @@ use crate::handlers::ssr::types::BreadcrumbView;
 use crate::services::connector_accounts::{Connection, get_connections};
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt::manifest::ServicesConfig;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Default, Serialize)]
 struct ConnectorsSummary {
@@ -129,14 +131,14 @@ fn summarise(connections: &[Connection]) -> ConnectorsSummary {
     summary
 }
 
-fn group(connections: &[Connection]) -> Vec<GroupView> {
+fn group(services: &ServicesConfig, connections: &[Connection]) -> Vec<GroupView> {
     GROUPS
         .iter()
         .map(|(key, title, note)| {
             let cards: Vec<_> = connections
                 .iter()
                 .filter(|c| group_key(c) == *key)
-                .map(card)
+                .map(|c| card(services, c))
                 .collect();
             GroupView {
                 key,
@@ -151,12 +153,14 @@ fn group(connections: &[Connection]) -> Vec<GroupView> {
 }
 
 pub(crate) async fn connectors_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
     State(pool): State<Arc<PgPool>>,
 ) -> AdminHtmlResult<Response> {
-    let snapshot = get_connections(&pool, &user_ctx.user_id).await?;
+    let services = host.services();
+    let snapshot = get_connections(&services, &pool, &user_ctx.user_id).await?;
     let connections = snapshot.connections;
     let view = ConnectorsPageView {
         page: "connectors",
@@ -165,7 +169,7 @@ pub(crate) async fn connectors_page(
         user_id: user_ctx.user_id.clone(),
         summary: summarise(&connections),
         has_connectors: !connections.is_empty(),
-        groups: group(&connections),
+        groups: group(&services, &connections),
         breadcrumbs: vec![
             BreadcrumbView::link("Account", "/admin/profile"),
             BreadcrumbView::current("Connectors"),

@@ -4,11 +4,11 @@ use anyhow::{Context, Result};
 use std::env;
 use std::sync::Arc;
 use std::time::Duration;
-use systemprompt::config::{ProfileBootstrap, SecretsBootstrap, try_init_config};
+use systemprompt::config::{LoadedProfile, SecretsService};
+use systemprompt::loader::BootContext;
 use systemprompt::identifiers::McpServerId;
 use systemprompt::system::AppContext;
-use systemprompt_mcp_agent::SystempromptServer;
-use tokio::net::TcpListener;
+use systemprompt_mcp_agent::{CliLocation, SystempromptServer, SystempromptServerParts};
 
 const DEFAULT_SERVICE_ID: &str = "systemprompt";
 const DEFAULT_PORT: u16 = 5010;
@@ -40,13 +40,12 @@ fn startup_timeout() -> Duration {
 }
 
 async fn init_context() -> Result<Arc<AppContext>> {
-    ProfileBootstrap::init().context("Failed to initialize profile")?;
-    SecretsBootstrap::init()
+    let profile = LoadedProfile::from_env().context("Failed to initialize profile")?;
+    let secrets = SecretsService::load(Arc::clone(&profile))
         .await
         .context("Failed to initialize secrets")?;
-    try_init_config(None).context("Failed to initialize configuration")?;
     Ok(Arc::new(
-        AppContext::new()
+        AppContext::new(BootContext::new(profile, secrets))
             .await
             .context("Failed to initialize application context")?,
     ))
@@ -56,12 +55,13 @@ async fn init_context() -> Result<Arc<AppContext>> {
 async fn main() -> Result<()> {
     systemprompt::logging::init_console_logging();
 
-    let addr = format!("0.0.0.0:{}", port());
+    let port = port();
+    let addr = format!("127.0.0.1:{port}");
     // Why: the supervisor judges this process by pid liveness and its port. The
     // port is claimed before the slow profile/secrets/database bring-up so a
     // clash fails at once, and the bring-up itself is bounded so a hang exits
     // non-zero instead of lingering alive with nothing listening.
-    let listener = TcpListener::bind(&addr)
+    let listener = systemprompt::mcp::bind_loopback(port)
         .await
         .with_context(|| format!("Failed to bind {addr}"))?;
     let timeout = startup_timeout();
@@ -87,19 +87,29 @@ async fn main() -> Result<()> {
         )
         .context("Invalid MCP_SERVICE_ID")?;
 
-    let server = SystempromptServer::new(
-        Arc::clone(ctx.db_pool()),
-        service_id.clone(),
-        Arc::clone(ctx.authz_hook()),
-        ctx.artifact_ingest_arc(),
-    );
+    let requires_oauth = ctx
+        .services_state()
+        .view()
+        .config()
+        .mcp_servers
+        .get(service_id.as_str())
+        .is_some_and(|deployment| deployment.oauth.required);
+
+    let server = SystempromptServer::new(SystempromptServerParts {
+        db_pool: Arc::clone(ctx.db_pool()),
+        service_id: service_id.clone(),
+        authz_hook: Arc::clone(ctx.authz_hook()),
+        artifact_ingest: ctx.artifact_ingest_arc(),
+        tool_call_intents: ctx.tool_call_intents(),
+        services: ctx.services_state().view(),
+        cli: CliLocation::from_profile(ctx.profile()),
+    });
     let router = systemprompt::mcp::create_router(
         server,
         Arc::clone(ctx.mcp_session_repository()),
-        systemprompt::mcp::McpHttpConfig {
-            server_id: Some(service_id.clone()),
-            ..systemprompt::mcp::McpHttpConfig::default()
-        },
+        systemprompt::mcp::McpHttpConfig::default(),
+        systemprompt::mcp::middleware::HopVerifier::new(ctx.token_authority(), service_id.clone())
+            .requiring_hop(requires_oauth),
     );
 
     tracing::info!(

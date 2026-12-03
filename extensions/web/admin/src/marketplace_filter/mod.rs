@@ -12,21 +12,29 @@
 use std::sync::Arc;
 
 use sqlx::PgPool;
-use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
+use systemprompt::manifest::services::ServicesView;
 use systemprompt::marketplace::{
-    KeepSetsSubject, MarketplaceCandidate, MarketplaceFilter, MarketplaceFilterError, keep_sets,
-    register_marketplace_filter,
+    KeepSetsSubject, MarketplaceCandidate, MarketplaceFactoryContext, MarketplaceFilter,
+    MarketplaceFilterError, keep_sets, register_marketplace_filter,
 };
-use systemprompt_security::authz::AccessControlRepository;
+use systemprompt::models::authz::SubjectAttributeSource;
+use systemprompt_governance::authz::AccessControlRepository;
 
-use crate::authz::{dimensions, subject_attributes_for};
 use crate::repositories::users::queries::find_user_access_profile;
 
-#[derive(Debug)]
 pub struct TemplateMarketplaceFilter {
     pool: Arc<PgPool>,
     repo: AccessControlRepository,
+    services: ServicesView,
+    subjects: Arc<dyn SubjectAttributeSource>,
+}
+
+impl std::fmt::Debug for TemplateMarketplaceFilter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("TemplateMarketplaceFilter")
+            .finish_non_exhaustive()
+    }
 }
 
 impl TemplateMarketplaceFilter {
@@ -34,15 +42,26 @@ impl TemplateMarketplaceFilter {
         clippy::unnecessary_wraps,
         reason = "core's registered marketplace-filter factory requires a fallible signature"
     )]
-    pub fn from_db(db: &DbPool) -> Result<Arc<dyn MarketplaceFilter>, MarketplaceFilterError> {
-        let pool = db.pool();
-        Ok(Arc::new(Self::from_pool(pool)))
+    pub fn from_context(
+        ctx: &MarketplaceFactoryContext,
+    ) -> Result<Arc<dyn MarketplaceFilter>, MarketplaceFilterError> {
+        Ok(Arc::new(Self::new(
+            ctx.db.pool(),
+            ctx.services.clone(),
+            Arc::new(ctx.subjects.clone()),
+        )))
     }
 
-    pub(crate) fn from_pool(pool: Arc<PgPool>) -> Self {
+    pub(crate) fn new(
+        pool: Arc<PgPool>,
+        services: ServicesView,
+        subjects: Arc<dyn SubjectAttributeSource>,
+    ) -> Self {
         Self {
             repo: AccessControlRepository::from_pool(Arc::clone(&pool)),
             pool,
+            services,
+            subjects,
         }
     }
 
@@ -65,7 +84,9 @@ impl MarketplaceFilter for TemplateMarketplaceFilter {
         mut candidate: MarketplaceCandidate,
     ) -> Result<MarketplaceCandidate, MarketplaceFilterError> {
         let roles = self.user_roles(user_id).await?;
-        let attributes = subject_attributes_for(self.pool.as_ref(), user_id)
+        let attributes = self
+            .subjects
+            .resolve_all(user_id)
             .await
             .map_err(|e| MarketplaceFilterError::Backend(Box::new(e)))?;
         let mut keep = keep_sets(
@@ -75,7 +96,7 @@ impl MarketplaceFilter for TemplateMarketplaceFilter {
                 user_id,
                 roles: &roles,
                 attributes: &attributes,
-                dimensions: dimensions(self.pool.as_ref()),
+                dimensions: self.subjects.dimensions(),
             },
         )
         .await?;
@@ -84,9 +105,13 @@ impl MarketplaceFilter for TemplateMarketplaceFilter {
         // server access control admitted is still withheld until the person's
         // connection to it is ready — visibly, so a missing server on a bridge
         // is traceable to the sub-condition that failed.
-        let connections = crate::services::connector_accounts::get_connections(&self.pool, user_id)
-            .await
-            .map_err(|e| MarketplaceFilterError::Backend(Box::new(e)))?;
+        let connections = crate::services::connector_accounts::get_connections(
+            &self.services.config(),
+            &self.pool,
+            user_id,
+        )
+        .await
+        .map_err(|e| MarketplaceFilterError::Backend(Box::new(e)))?;
         let diagnostics = &mut candidate.diagnostics;
         keep.mcp_servers.retain(|id| {
             let Some(connection) = connections
@@ -127,4 +152,4 @@ impl MarketplaceFilter for TemplateMarketplaceFilter {
     }
 }
 
-register_marketplace_filter!(TemplateMarketplaceFilter::from_db, priority = 100);
+register_marketplace_filter!(TemplateMarketplaceFilter::from_context, priority = 100);

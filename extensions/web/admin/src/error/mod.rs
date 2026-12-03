@@ -209,10 +209,10 @@ impl From<systemprompt::oauth::OauthError> for AdminError {
     }
 }
 
-impl From<systemprompt::security::authz::AuthzError> for AdminError {
-    fn from(value: systemprompt::security::authz::AuthzError) -> Self {
+impl From<systemprompt::governance::authz::AuthzError> for AdminError {
+    fn from(value: systemprompt::governance::authz::AuthzError) -> Self {
         match value {
-            systemprompt::security::authz::AuthzError::Validation(msg) => Self::BadRequest(msg),
+            systemprompt::governance::authz::AuthzError::Validation(msg) => Self::BadRequest(msg),
             other => Self::Internal(Box::new(other)),
         }
     }
@@ -224,8 +224,14 @@ impl From<systemprompt::models::errors::GlobalConfigError> for AdminError {
     }
 }
 
-impl From<systemprompt::config::ProfileBootstrapError> for AdminError {
-    fn from(value: systemprompt::config::ProfileBootstrapError) -> Self {
+impl From<systemprompt::models::authz::RuleTypeError> for AdminError {
+    fn from(value: systemprompt::models::authz::RuleTypeError) -> Self {
+        Self::invalid("rule type", value)
+    }
+}
+
+impl From<systemprompt::models::authz::SubjectSourceError> for AdminError {
+    fn from(value: systemprompt::models::authz::SubjectSourceError) -> Self {
         Self::Internal(Box::new(value))
     }
 }

@@ -13,6 +13,7 @@
 
 use async_trait::async_trait;
 use sqlx::PgPool;
+use systemprompt_web_shared::HostContext;
 
 use super::access_control::applied_from;
 use super::plane::{
@@ -37,8 +38,17 @@ pub const RUNTIME_NOTE: &str = "Core boots its dispatcher from services/ai/gatew
     never reads this table. Every console write and every apply regenerates the file from the \
     rows, so a change here is dispatched at the next restart.";
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct GatewayRoutesPlane;
+#[derive(Debug, Clone)]
+pub struct GatewayRoutesPlane {
+    host: HostContext,
+}
+
+impl GatewayRoutesPlane {
+    #[must_use]
+    pub const fn new(host: HostContext) -> Self {
+        Self { host }
+    }
+}
 
 fn row(kind: &'static str, id: &str, in_code: String, in_db: String, dashboard: bool) -> DriftRow {
     let (kind_label, kind_tone, insert_applies, overwrite_effect) = match (kind, dashboard) {
@@ -141,7 +151,6 @@ async fn write_declared(
             &RouteWrite {
                 route: &d.route,
                 position: i32::try_from(position).unwrap_or(i32::MAX),
-                explicit_id: d.explicit_id,
                 source: SOURCE_CODE,
             },
         )
@@ -154,9 +163,9 @@ async fn write_declared(
     }
     if mode == SyncMode::Overwrite {
         for r in &existing {
-            if declared.find(&r.route.id).is_none() {
+            if declared.find(r.route.id.as_str()).is_none() {
                 outcome.deleted +=
-                    usize::try_from(delete_gateway_route(pool, &r.route.id).await?).unwrap_or(0);
+                    usize::try_from(delete_gateway_route(pool, r.route.id.as_str()).await?).unwrap_or(0);
             }
         }
     }
@@ -187,7 +196,7 @@ impl SyncPlane for GatewayRoutesPlane {
 
     async fn drift(&self, pool: &PgPool) -> AdminResult<PlaneDrift> {
         let in_db = usize::try_from(count_gateway_routes(pool).await?).unwrap_or(0);
-        let declared = match declared_routes_now() {
+        let declared = match declared_routes_now(self.host.profile()) {
             Ok(d) => d,
             Err(e) => {
                 return Ok(PlaneDrift {
@@ -245,14 +254,14 @@ impl SyncPlane for GatewayRoutesPlane {
         mode: SyncMode,
         actor: Actor<'_>,
     ) -> AdminResult<ApplyOutcome> {
-        let declared = declared_routes_now()?;
+        let declared = declared_routes_now(self.host.profile())?;
         let outcome = write_declared(pool, &declared, mode).await?;
         // Why: the boot seed came from the file, so the file already says
         // what the rows say; rewriting it would only strip its inline
         // comments. A person's apply may have kept console rows the file
         // lacks, and those must reach the file core boots from.
         if matches!(actor, Actor::User(_)) {
-            regenerate_gateway_file(pool, &gateway_file_path()?).await?;
+            regenerate_gateway_file(pool, &gateway_file_path(self.host.profile())).await?;
         }
         record_applied(
             pool,
@@ -261,7 +270,7 @@ impl SyncPlane for GatewayRoutesPlane {
                 declared_hash: &declared.declared_hash(),
                 mode: actor.recorded_mode(mode),
                 actor: actor.as_str(),
-                from: applied_from(),
+                from: applied_from(&self.host),
             },
         )
         .await?;
@@ -270,7 +279,7 @@ impl SyncPlane for GatewayRoutesPlane {
 
     async fn export(&self, pool: &PgPool) -> AdminResult<Option<Export>> {
         let rows = list_gateway_routes(pool).await?;
-        let file = std::fs::read_to_string(gateway_file_path()?)
+        let file = std::fs::read_to_string(gateway_file_path(self.host.profile()))
             .map_err(|e| crate::error::AdminError::invalid("gateway.yaml could not be read", e))?;
         let body = render_routes_export(&file, &rows).map_err(|e| {
             crate::error::AdminError::invalid("gateway.yaml could not be rendered", e)

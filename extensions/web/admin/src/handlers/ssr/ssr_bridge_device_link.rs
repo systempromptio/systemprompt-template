@@ -24,7 +24,7 @@ use crate::templates::AdminTemplateEngine;
 use crate::types::UserContext;
 
 use super::ssr_helpers::branding_context;
-use systemprompt_web_shared::BrandingConfig;
+use systemprompt_web_shared::{BrandingConfig, HostContext};
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct DeviceLinkQuery {
@@ -93,6 +93,7 @@ pub(crate) async fn device_link_page(
 }
 
 pub(crate) async fn device_link_approve(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
     State(pool): State<Arc<PgPool>>,
@@ -113,7 +114,7 @@ pub(crate) async fn device_link_approve(
         let login_command = format!(
             "{BRIDGE_BINARY} login --code {code}{gateway}",
             code = issued.code,
-            gateway = gateway_suffix()
+            gateway = gateway_suffix(host.config())
         );
         return render_code_page(
             &engine,
@@ -171,10 +172,10 @@ fn render_code_page(
 
 // Why: `--gateway` is only worth printing when the server knows its own
 // external URL; a wrong one is worse than the CLI's configured default.
-fn gateway_suffix() -> String {
-    systemprompt::manifest::Config::get().map_or_else(
-        |_| String::new(),
-        |c| format!(" --gateway {}", c.api_external_url.trim_end_matches('/')),
+fn gateway_suffix(config: &systemprompt::manifest::Config) -> String {
+    format!(
+        " --gateway {}",
+        config.api_external_url.trim_end_matches('/')
     )
 }
 

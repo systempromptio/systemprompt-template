@@ -10,7 +10,7 @@
 use std::path::Path;
 
 use sqlx::PgPool;
-use systemprompt_security::authz::{DASHBOARD_SOURCE, RegisteredEntities};
+use systemprompt_governance::authz::RegisteredEntities;
 use systemprompt_web_admin::repositories::access_control::declared::{
     DeclaredInputs, build_declared_set,
 };
@@ -26,6 +26,7 @@ use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules
 use crate::fixtures::{insert_acl_entity, unique, write_services_file};
 use crate::tempdb::TempDb;
 
+const DASHBOARD_SOURCE: &str = "console:admin";
 const RULES: &str = "access-control/rules.yaml";
 
 fn rules_yaml(server: &str, groups: &str) -> String {

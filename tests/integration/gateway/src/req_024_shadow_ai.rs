@@ -2,76 +2,75 @@
 //! can be detected and, where policy requires, blocked or escalated through
 //! the governed platform."
 //!
-//! The gateway's exposure decision (`GatewayConfig::is_model_exposed`) is the
-//! blocking half: with `allow_unlisted_models: false` a model that is neither
-//! routed nor in any provider catalog is refused, so traffic to an
-//! un-governed model cannot pass through the platform. The tests also
-//! document the opt-in open posture — `allow_unlisted_models: true` plus a
-//! `default_provider` — so the closed default is visibly a choice, not an
-//! accident.
+//! The gateway's exposure decision is the catalog: a requested model resolves
+//! only when it is a catalog model, or an alias route names a catalog model
+//! for it. Anything else is refused as `UnknownModel`, so traffic to an
+//! un-governed model cannot pass through the platform. A route's globs narrow
+//! policy; they never expose a model the catalog does not declare.
 
-use systemprompt::identifiers::ProviderId;
-use systemprompt::manifest::services::ModelGovernance;
-use systemprompt::wire::WireProtocol;
+use systemprompt::manifest::services::catalog::{ModelRequest, ResolveError};
 
-use crate::support::{config, model, provider, registry, route};
+use crate::support::{catalog, provider, resolve, services_yaml};
 
-fn one_provider_registry() -> systemprompt::manifest::services::ProviderRegistry {
-    registry(vec![provider(
-        "governed-provider",
-        WireProtocol::Anthropic,
-        ModelGovernance::default(),
-        vec![model("governed-model")],
-    )])
+const MODELS: &str = "  governed-model: { clients: [claude] }\n";
+const DEPLOYMENTS: &str = "  governed-model: [governed-provider/api]\n";
+
+fn yaml(routes: &str) -> String {
+    services_yaml(
+        &[provider("governed-provider", "anthropic")],
+        MODELS,
+        DEPLOYMENTS,
+        routes,
+    )
 }
 
 #[test]
-fn an_unlisted_model_is_not_exposed_under_the_closed_posture() {
-    let reg = one_provider_registry();
-    let cfg = config(vec![route("governed", "governed-*", "governed-provider")]);
+fn an_unlisted_model_is_refused() {
+    let catalog = catalog(&yaml("    - id: governed\n      models: governed-*\n"));
 
     assert!(
-        !cfg.is_model_exposed(&reg, "shadow-model"),
-        "a model with no route and no catalog entry is refused"
+        matches!(
+            catalog.resolve(&ModelRequest::new("shadow-model")),
+            Err(ResolveError::UnknownModel { .. })
+        ),
+        "a model with no catalog entry is refused"
     );
 }
 
 #[test]
-fn routed_and_cataloged_models_are_exposed() {
-    let reg = one_provider_registry();
-    let cfg = config(vec![route("governed", "governed-*", "governed-provider")]);
+fn only_catalog_models_are_exposed_and_a_route_glob_exposes_nothing_more() {
+    let catalog = catalog(&yaml("    - id: governed\n      models: governed-*\n"));
 
+    assert!(catalog.resolve(&ModelRequest::new("governed-model")).is_ok());
     assert!(
-        cfg.is_model_exposed(&reg, "governed-anything"),
-        "a route pattern match exposes the model"
-    );
-    assert!(
-        cfg.is_model_exposed(&reg, "governed-model"),
-        "a provider catalog entry exposes the model even without its own route"
-    );
-}
-
-#[test]
-fn allow_unlisted_models_with_a_default_provider_opens_the_allowlist() {
-    let reg = one_provider_registry();
-    let mut cfg = config(vec![]);
-    cfg.allow_unlisted_models = true;
-    cfg.default_provider = Some(ProviderId::new("governed-provider"));
-
-    assert!(
-        cfg.is_model_exposed(&reg, "shadow-model"),
-        "the open posture forwards unlisted models to the default provider"
+        matches!(
+            catalog.resolve(&ModelRequest::new("governed-anything")),
+            Err(ResolveError::UnknownModel { .. })
+        ),
+        "a route glob that matches a name outside the catalog does not expose it"
     );
 }
 
 #[test]
-fn allow_unlisted_models_without_a_default_provider_still_refuses() {
-    let reg = one_provider_registry();
-    let mut cfg = config(vec![]);
-    cfg.allow_unlisted_models = true;
+fn an_alias_route_exposes_a_second_name_for_a_catalog_model_only() {
+    let catalog = catalog(&yaml(
+        "    - id: shadow-alias\n      alias: { requested: shadow-model, model: governed-model }\n",
+    ));
 
+    let target = catalog
+        .resolve(&ModelRequest::new("shadow-model"))
+        .expect("the alias resolves");
+    assert_eq!(target.model.id.as_str(), "governed-model");
+    assert_eq!(target.route.as_ref().map(|r| r.as_str()), Some("shadow-alias"));
+}
+
+#[test]
+fn an_alias_onto_a_model_outside_the_catalog_is_refused_at_load() {
     assert!(
-        !cfg.is_model_exposed(&reg, "shadow-model"),
-        "the flag alone opens nothing — there is nowhere to send the traffic"
+        resolve(&yaml(
+            "    - id: shadow-alias\n      alias: { requested: shadow-model, model: ungoverned }\n",
+        ))
+        .is_err(),
+        "an alias cannot route traffic to a model the catalog does not govern"
     );
 }

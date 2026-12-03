@@ -29,6 +29,7 @@ use crate::repositories::observability::{find_declared_export, list_export_state
 use crate::routes::managed_state::ManagedState;
 use crate::templates::AdminTemplateEngine;
 use crate::types::{MarketplaceContext, UserContext};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) const PAGE_URL: &str = "/admin/system/observability";
 const DOCS_URL: &str = "/documentation/enterprise-audit-observability";
@@ -90,6 +91,7 @@ struct ObservabilityPageData {
 }
 
 pub(crate) async fn observability_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -99,7 +101,7 @@ pub(crate) async fn observability_page(
     if !user_ctx.is_console {
         return Err(AdminError::Forbidden("Admin access required.".to_owned()).into());
     }
-    let config = find_declared_export()?;
+    let config = find_declared_export(host.profile());
     let states = list_export_states(&state.otlp_export).await?;
     let page = ObservabilityPageData {
         page: "system-observability",
@@ -135,11 +137,15 @@ fn redirect(outcome: &str, detail: &str) -> Redirect {
     ))
 }
 
-fn write_gate(user_ctx: &UserContext, headers: &HeaderMap) -> AdminHtmlResult<()> {
+fn write_gate(
+    host: &HostContext,
+    user_ctx: &UserContext,
+    headers: &HeaderMap,
+) -> AdminHtmlResult<()> {
     if !user_ctx.is_admin {
         return Err(AdminError::Forbidden("Administrator access required".to_owned()).into());
     }
-    require_write_origin(headers)?;
+    require_write_origin(host, headers)?;
     Ok(())
 }
 
@@ -153,19 +159,18 @@ fn configured_or_redirect(config: Option<OtlpExportConfig>) -> Result<OtlpExport
 }
 
 pub(crate) async fn export_now(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     State(pool): State<Arc<PgPool>>,
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
-    write_gate(&user_ctx, &headers)?;
-    let config = match configured_or_redirect(find_declared_export()?) {
+    write_gate(&host, &user_ctx, &headers)?;
+    let config = match configured_or_redirect(find_declared_export(host.profile())) {
         Ok(config) => config,
         Err(redirect) => return Ok(redirect),
     };
-    let instance_id = systemprompt::manifest::Config::get()
-        .ok()
-        .map(|c| c.instance_id.clone());
-    let report = systemprompt::scheduler::otlp_export_now(&pool, &config, instance_id.as_ref())
+    let instance_id = host.config().instance_id.clone();
+    let report = systemprompt::scheduler::otlp_export_now(&pool, &config, Some(&instance_id))
         .await
         .map_err(AdminError::internal)?;
     tracing::info!(
@@ -194,11 +199,12 @@ pub(crate) async fn export_now(
 }
 
 pub(crate) async fn test_connection(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     headers: HeaderMap,
 ) -> AdminHtmlResult<Redirect> {
-    write_gate(&user_ctx, &headers)?;
-    let config = match configured_or_redirect(find_declared_export()?) {
+    write_gate(&host, &user_ctx, &headers)?;
+    let config = match configured_or_redirect(find_declared_export(host.profile())) {
         Ok(config) => config,
         Err(redirect) => return Ok(redirect),
     };

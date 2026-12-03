@@ -5,11 +5,13 @@
 //! decided in one place ([`skip`]) rather than five times over with four of
 //! them getting it wrong.
 
+pub mod host;
 pub mod orphans;
 pub mod paths;
 pub mod skip;
 pub mod tempdb;
 
+pub use host::{TestExtensionContext, TestHost, write_services_tree};
 pub use paths::{repo_path, repo_root};
 pub use skip::{ci, skip_or_panic};
 pub use tempdb::TempDb;

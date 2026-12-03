@@ -10,6 +10,7 @@ use super::manifest::{ExportedPlane, build_manifest, render_manifest};
 use super::{MANIFEST_FILE, TREE_PREFIX};
 use crate::error::{AdminError, AdminResult};
 use crate::repositories::sync::registry::planes;
+use systemprompt_web_shared::HostContext;
 
 /// A finished export, ready to send as an attachment.
 #[derive(Debug, Clone)]
@@ -24,10 +25,14 @@ fn zip_error(e: zip::result::ZipError) -> AdminError {
     AdminError::invalid("archive could not be written", e)
 }
 
-pub async fn build_export_zip(pool: &PgPool, actor: &str) -> AdminResult<ExportZip> {
+pub async fn build_export_zip(
+    host: &HostContext,
+    pool: &PgPool,
+    actor: &str,
+) -> AdminResult<ExportZip> {
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
     let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    let registry = planes();
+    let registry = planes(host);
     let mut exported = Vec::new();
     let mut rows = 0usize;
     for plane in &registry {
@@ -47,7 +52,7 @@ pub async fn build_export_zip(pool: &PgPool, actor: &str) -> AdminResult<ExportZ
             row_count: export.row_count,
         });
     }
-    let manifest = build_manifest(pool, actor, &exported).await?;
+    let manifest = build_manifest(host, pool, actor, &exported).await?;
     writer
         .start_file(MANIFEST_FILE, options)
         .map_err(zip_error)?;

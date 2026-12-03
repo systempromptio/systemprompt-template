@@ -21,6 +21,7 @@ use crate::repositories::users::access_control::{
 };
 
 use super::view::{AudienceCellView, AudienceColumnView, AudienceMatrixView, AudienceRowView};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) const MARKETPLACE_ENTITY: &str = "marketplace";
 
@@ -78,6 +79,7 @@ fn cells_of(sections: Vec<MatrixSection>) -> Vec<AudienceCellView> {
 // here; the role rows are the baseline that a group row either widens or
 // leaves alone.
 pub(super) async fn audience_matrix(
+    host: &HostContext,
     pool: &PgPool,
     manifests: &[MarketplaceConfigSummary],
     roles: &[String],
@@ -98,7 +100,7 @@ pub(super) async fn audience_matrix(
         labels.push((role.clone(), "role"));
     }
 
-    let resolved = resolve_subject_matrices(pool, &subjects, &section_input(manifests))
+    let resolved = resolve_subject_matrices(host, pool, &subjects, &section_input(manifests))
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "audience matrix failed to resolve"))
         .unwrap_or_default();

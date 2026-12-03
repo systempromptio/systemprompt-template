@@ -9,7 +9,7 @@
 
 pub mod view;
 
-use systemprompt::config::ProfileBootstrap;
+use systemprompt::manifest::Profile;
 use systemprompt::manifest::profile::OtlpExportConfig;
 use systemprompt::scheduler::{OtlpExportState, OtlpExportStateRepository};
 
@@ -18,8 +18,9 @@ use crate::error::AdminError;
 // Why: the `observability.otlp` block of the active profile; `None` is a
 // profile that declares no collector, which is a state the page names, not
 // an error.
-pub fn find_declared_export() -> Result<Option<OtlpExportConfig>, AdminError> {
-    Ok(ProfileBootstrap::get()?.observability.otlp().cloned())
+#[must_use]
+pub fn find_declared_export(profile: &Profile) -> Option<OtlpExportConfig> {
+    profile.observability.otlp().cloned()
 }
 
 pub async fn list_export_states(

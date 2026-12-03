@@ -3,6 +3,7 @@
 use chacha20poly1305::aead::rand_core::RngCore;
 use chacha20poly1305::aead::{Aead, KeyInit, OsRng};
 use chacha20poly1305::{ChaCha20Poly1305, Nonce};
+use systemprompt::traits::{SecretStore, SecretStoreError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SecretCryptoError {
@@ -12,6 +13,8 @@ pub enum SecretCryptoError {
     DecryptionFailed(String),
     #[error("Master key not configured")]
     MasterKeyMissing,
+    #[error("Master key unavailable: {0}")]
+    MasterKeyUnavailable(#[source] SecretStoreError),
     #[error("Invalid key material")]
     InvalidKeyMaterial,
     #[error("Database error: {0}")]
@@ -56,17 +59,14 @@ pub fn decrypt(
         .map_err(|e| SecretCryptoError::DecryptionFailed(e.to_string()))
 }
 
-pub fn load_master_key() -> Result<[u8; 32], SecretCryptoError> {
-    // Why: both `.ok()` carve-outs are missing-is-normal; an exhausted chain
-    // becomes `MasterKeyMissing` rather than surfacing either lookup error.
-    let hex_key = std::env::var("ENCRYPTION_MASTER_KEY")
-        .ok()
-        .or_else(|| {
-            systemprompt::config::SecretsBootstrap::get()
-                .ok()
-                .and_then(|s| s.get("encryption_master_key").cloned())
-        })
-        .ok_or(SecretCryptoError::MasterKeyMissing)?;
+pub fn load_master_key(secrets: &dyn SecretStore) -> Result<[u8; 32], SecretCryptoError> {
+    // Why: the variable is missing-is-normal; without it the key is the
+    // deployment's provisioned `encryption_master_key`.
+    let Ok(hex_key) = std::env::var("ENCRYPTION_MASTER_KEY") else {
+        return secrets
+            .encryption_master_key()
+            .map_err(SecretCryptoError::MasterKeyUnavailable);
+    };
 
     let bytes = hex::decode(hex_key.trim()).map_err(|e| {
         tracing::warn!(error = %e, "Master key is not valid hex");

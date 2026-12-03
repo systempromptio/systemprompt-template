@@ -9,10 +9,9 @@ use systemprompt::identifiers::UserId;
 
 use systemprompt::analytics::SessionAnalyticsBuilder;
 use systemprompt::identifiers::SessionSource;
-use systemprompt::manifest::Config;
-use systemprompt::models::auth::{AuthenticatedUser, Permission};
+use systemprompt::models::auth::{AuthenticatedUser, Permission, UserJwtRequest};
 use systemprompt::oauth::SessionCreationService;
-use systemprompt::oauth::services::{JwtConfig, JwtSigningParams, generate_jwt};
+use systemprompt_web_shared::HostContext;
 
 use super::secure_flag;
 use crate::repositories::dev_login::DevLoginUser;
@@ -51,10 +50,10 @@ impl From<DevLoginUser> for SessionSubject {
     }
 }
 
-pub(crate) fn session_cookie(jwt: &str, max_age: i64) -> String {
+pub(crate) fn session_cookie(jwt: &str, max_age: i64, use_https: bool) -> String {
     format!(
         "access_token={jwt}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}{}",
-        secure_flag()
+        secure_flag(use_https)
     )
 }
 
@@ -75,6 +74,7 @@ pub fn permissions_for_roles(roles: &[String]) -> Vec<Permission> {
 }
 
 pub(crate) async fn mint_session(
+    host: &HostContext,
     session_service: &SessionCreationService,
     subject: &SessionSubject,
     headers: &HeaderMap,
@@ -88,7 +88,7 @@ pub(crate) async fn mint_session(
         .await
         .map_err(|e| e.to_string())?;
 
-    let cfg = Config::get().map_err(|e| e.to_string())?;
+    let cfg = host.config();
     let permissions = permissions_for_roles(&subject.roles);
     let user = AuthenticatedUser::new_with_roles(
         subject.user_id.clone(),
@@ -98,23 +98,26 @@ pub(crate) async fn mint_session(
         subject.roles.clone(),
     );
 
-    let jwt_config = JwtConfig {
-        permissions,
-        audience: cfg.jwt_audiences.clone(),
-        expires_in: chrono::Duration::seconds(cfg.jwt_access_token_expiration),
-        resource: None,
-        plugin_id: None,
-        // Why: a browser session is minted for a person, not for a registered
-        // OAuth client, so there is no client to name.
-        client_id: None,
-        purpose: None,
-    };
-    let signing = JwtSigningParams {
-        issuer: &cfg.jwt_issuer,
-    };
-    let jti = systemprompt::identifiers::AccessTokenId::generate();
-    let token =
-        generate_jwt(&user, jwt_config, jti, &session_id, &signing).map_err(|e| e.to_string())?;
+    let token = host
+        .tokens()
+        .mint_user_jwt(&UserJwtRequest {
+            user,
+            session_id,
+            jti: systemprompt::identifiers::AccessTokenId::generate(),
+            permissions,
+            audience: cfg.jwt_audiences.clone(),
+            ttl: chrono::Duration::seconds(cfg.jwt_access_token_expiration),
+            // Why: a browser session is minted for a person, not for a
+            // registered OAuth client, so there is no client to name.
+            client_id: None,
+            purpose: None,
+            plugin_id: None,
+            interaction: None,
+            // Why: this mint is the first-party web login that sets the
+            // session cookie, which core requires to be marked as such.
+            browser_session: true,
+        })
+        .map_err(|e| e.to_string())?;
 
     Ok((token, cfg.jwt_access_token_expiration))
 }

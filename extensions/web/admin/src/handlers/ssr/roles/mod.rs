@@ -23,10 +23,9 @@ use sqlx::PgPool;
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::access_control::build_matrix_sections;
-use crate::handlers::shared;
 use crate::handlers::ssr::list_view::PageWindow;
 use crate::handlers::ssr::types::{BreadcrumbView, TabLinkView};
-use crate::repositories::config::gateway::get_route_labels_from_services;
+use crate::repositories::config::gateway::get_route_labels;
 use crate::repositories::roles::{entitlements, members};
 use crate::templates::AdminTemplateEngine;
 use crate::types::role::{ROLES_PLATFORM, has_any};
@@ -34,6 +33,7 @@ use crate::types::{MarketplaceContext, Role, UserContext};
 
 use crate::handlers::ssr::list_view::DEFAULT_PAGE_SIZE;
 use data::RolesQuery;
+use systemprompt_web_shared::HostContext;
 use view::{HeaderFactView, RolesPageData};
 
 const ENTITLEMENTS_URL: &str = "/admin/roles?tab=entitlements";
@@ -58,6 +58,7 @@ fn tabs(on_entitlements: bool, members: usize, entitlements: usize) -> Vec<TabLi
 }
 
 pub(crate) async fn roles_page(
+    Extension(host): Extension<HostContext>,
     Extension(user_ctx): Extension<UserContext>,
     Extension(mkt_ctx): Extension<MarketplaceContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
@@ -98,7 +99,7 @@ pub(crate) async fn roles_page(
     );
 
     let on_entitlements = query.on_entitlements();
-    let entitlement_groups = entitlement_groups(on_entitlements, &entitlement_rows);
+    let entitlement_groups = entitlement_groups(&host, on_entitlements, &entitlement_rows);
 
     let page = RolesPageData {
         page: "roles",
@@ -137,18 +138,17 @@ pub(crate) async fn roles_page(
 // Why: labels and the catalog are only read for the tab that groups by
 // them; the members tab never names an entity.
 fn entitlement_groups(
+    host: &HostContext,
     on_entitlements: bool,
     entitlement_rows: &[entitlements::RoleEntitlementRow],
 ) -> Vec<entitlements_view::RoleEntitlementGroupView> {
     if !on_entitlements {
         return Vec::new();
     }
-    let labels = get_route_labels_from_services()
+    let labels = get_route_labels(host.services_view())
         .inspect_err(|e| tracing::warn!(error = %e, "roles: route labels unavailable"))
         .unwrap_or_default();
-    let sections = shared::get_services_path()
-        .map(|p| build_matrix_sections(&p))
-        .unwrap_or_default();
+    let sections = build_matrix_sections(host);
     entitlements_view::groups(
         rows::entitlement_views(entitlement_rows, &labels),
         &sections,

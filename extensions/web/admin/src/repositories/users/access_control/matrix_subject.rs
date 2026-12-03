@@ -14,12 +14,12 @@
 
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{RuleType, SubjectAttributes};
+use systemprompt_governance::authz::{RuleType, SubjectAttributes};
 
 use super::matrix::{
     MatrixSection, SectionInput, resolution_inputs, resolve_sections_for, sections_with,
 };
-use crate::authz::subject_attributes_for;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Clone)]
 pub struct MatrixSubject {
@@ -65,24 +65,30 @@ pub fn role_subject(role: &str) -> MatrixSubject {
 // Why: The real subject behind a signed-in account: its own id, roles, and
 // every registered dimension's values gathered from the database.
 pub async fn user_subject(
-    pool: &PgPool,
+    host: &HostContext,
     user_id: &UserId,
     roles: Vec<String>,
 ) -> Result<MatrixSubject, sqlx::Error> {
+    let attributes = host
+        .subjects()
+        .resolve_all(user_id)
+        .await
+        .map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
     Ok(MatrixSubject {
         id: user_id.clone(),
         roles,
-        attributes: subject_attributes_for(pool, user_id).await?,
+        attributes,
     })
 }
 
 // Why: Resolve one subject against the supplied entity sections.
 pub async fn resolve_subject_matrix(
+    host: &HostContext,
     pool: &PgPool,
     subject: &MatrixSubject,
     sections: Vec<SectionInput>,
 ) -> Result<Vec<MatrixSection>, sqlx::Error> {
-    resolve_sections_for(pool, subject, sections).await
+    resolve_sections_for(host, pool, subject, sections).await
 }
 
 // Why: Resolve many subjects against the same sections, reading the rule table
@@ -90,12 +96,13 @@ pub async fn resolve_subject_matrix(
 // the same question of every group and every role, so the single-subject call
 // in a loop would re-read both tables for each row.
 pub async fn resolve_subject_matrices(
+    host: &HostContext,
     pool: &PgPool,
     subjects: &[MatrixSubject],
     sections: &[SectionInput],
 ) -> Result<Vec<Vec<MatrixSection>>, sqlx::Error> {
-    let inputs = resolution_inputs(pool).await?;
-    let dimensions = crate::authz::dimensions(pool);
+    let inputs = resolution_inputs(host, pool).await?;
+    let dimensions = host.subjects().dimensions();
     Ok(subjects
         .iter()
         .map(|subject| sections_with(&inputs, dimensions, subject, sections.to_vec()))

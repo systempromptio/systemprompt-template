@@ -13,21 +13,18 @@
 use std::path::Path;
 
 use serde::Serialize;
-use systemprompt::config::ProfileBootstrap;
-use systemprompt::loader::ConfigLoader;
 use systemprompt::loader::bundle::{BundleCache, cache_root};
-use systemprompt::loader::services_root::{
-    ActiveServicesRoot, ServicesProvenance, ServicesRootBootstrap,
-};
+use systemprompt::manifest::ServicesConfig;
 use systemprompt::manifest::profile::{Profile, ServicesSource};
 use systemprompt::manifest::services::bundle::{
     BundleOwnership, ServicesBundleManifest, ServicesBundleState,
 };
+use systemprompt::manifest::services::root::{ActiveServicesRoot, ServicesProvenance};
+use systemprompt_web_shared::HostContext;
 
 use super::source_badges::{BadgeInputs, SourceBadge, source_badges};
 use super::tree_hash::base_tree_hash;
 
-use crate::error::AdminResult;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct BaseSourceView {
@@ -77,9 +74,10 @@ pub struct SourcesView {
     pub refresh_hint: String,
 }
 
-pub fn build_sources() -> AdminResult<SourcesView> {
-    let profile = ProfileBootstrap::get()?;
-    let active = ServicesRootBootstrap::get();
+#[must_use]
+pub fn build_sources(host: &HostContext) -> SourcesView {
+    let profile = host.profile();
+    let active = Some(host.services_root());
     let cache = BundleCache::new(cache_root(profile));
     let state = cache.read_state();
     let (provenance, provenance_error, composed_hash) = provenance_of(active);
@@ -87,7 +85,7 @@ pub fn build_sources() -> AdminResult<SourcesView> {
     let restart_pending = !state.composed_hash.is_empty()
         && state.last_reconciled_hash.as_deref() != Some(state.composed_hash.as_str());
 
-    let composed_marketplaces_declaring_access = marketplaces_declaring_access();
+    let composed_marketplaces_declaring_access = marketplaces_declaring_access(&host.services());
 
     let bundles = profile
         .services
@@ -104,7 +102,7 @@ pub fn build_sources() -> AdminResult<SourcesView> {
         })
         .collect();
 
-    Ok(SourcesView {
+    SourcesView {
         base: BaseSourceView {
             version: env!("CARGO_PKG_VERSION"),
             tree_hash: base_tree_hash(Path::new(&profile.paths.services)),
@@ -124,7 +122,7 @@ pub fn build_sources() -> AdminResult<SourcesView> {
             .map(|s| s.trim().to_owned())
             .unwrap_or_default(),
         refresh_hint: refresh_hint(profile),
-    })
+    }
 }
 
 fn provenance_of(
@@ -208,7 +206,7 @@ fn bundle_view(
         following_tag,
         active_digest: active.map(|a| a.digest.clone()),
         version: active.map(|a| a.version.clone()),
-        content_hash: active.map(|a| a.content_hash.clone()),
+        content_hash: active.map(|a| a.content_hash.as_str().to_owned()),
         fetched_at: active.map(|a| a.fetched_at.to_rfc3339()),
         owns,
         badges,
@@ -240,18 +238,13 @@ fn owns_view(manifest: &ServicesBundleManifest) -> OwnsView {
 // it. Core still ingests it at reconcile (source `bundle:<name>`), so the
 // panel names it and the access-control drift shows those rows as bundle
 // orphans that an overwrite deletes.
-fn marketplaces_declaring_access() -> Vec<String> {
-    ConfigLoader::load().map_or_else(
-        |_| Vec::new(),
-        |services| {
-            services
-                .marketplaces
-                .iter()
-                .filter(|(_, m)| m.access.declares_rules() || m.access.default_included)
-                .map(|(id, _)| id.as_str().to_owned())
-                .collect()
-        },
-    )
+fn marketplaces_declaring_access(services: &ServicesConfig) -> Vec<String> {
+    services
+        .marketplaces
+        .iter()
+        .filter(|(_, m)| m.access.declares_rules() || m.access.default_included)
+        .map(|(id, _)| id.as_str().to_owned())
+        .collect()
 }
 
 fn refresh_hint(profile: &Profile) -> String {

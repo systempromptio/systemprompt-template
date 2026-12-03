@@ -12,6 +12,7 @@ use crate::repositories::sync::inventory::{CONFIG_KINDS, ConfigKind};
 use crate::repositories::sync::provenance::{BundleFiles, source_for_path};
 use crate::repositories::sync::registry::planes;
 use crate::repositories::sync::tree_hash::subtree_hash;
+use systemprompt_web_shared::HostContext;
 
 fn projected_state(card: &PlaneCardView) -> (&'static str, &'static str, String) {
     if card.applied.is_none() {
@@ -109,19 +110,20 @@ fn served_row(
 
 // Why: every row, projected kinds first, in inventory order.
 pub(super) async fn build_rows(
+    host: &HostContext,
     pool: &PgPool,
     active_root: &Path,
     baked_root: &Path,
     bundles: &[BundleFiles],
 ) -> AdminResult<Vec<ConfigRowView>> {
-    let registry = planes();
+    let registry = planes(host);
     let mut rows = Vec::with_capacity(CONFIG_KINDS.len());
     for kind in CONFIG_KINDS {
         // Why: a plane is the authority on its own kind; the inventory only
         // knows the kind exists. A registered plane the inventory does not
         // list is added below so a new plane shows up with no page change.
         if let Some(plane_id) = kind.plane {
-            if let Some(card) = plane_card_by_id(pool, plane_id, "").await? {
+            if let Some(card) = plane_card_by_id(host, pool, plane_id, "").await? {
                 rows.push(projected_row(kind, &card));
             }
             continue;
@@ -132,7 +134,7 @@ pub(super) async fn build_rows(
         if CONFIG_KINDS.iter().any(|k| k.plane == Some(plane.id())) {
             continue;
         }
-        if let Some(card) = plane_card_by_id(pool, plane.id(), "").await? {
+        if let Some(card) = plane_card_by_id(host, pool, plane.id(), "").await? {
             let kind = ConfigKind {
                 id: plane.id(),
                 label: plane.label(),

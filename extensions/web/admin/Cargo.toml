@@ -17,6 +17,7 @@ systemprompt-web-shared = { workspace = true }
 # Audit: uses ai, identifiers, models, oauth, security — requires `full`.
 systemprompt = { workspace = true, features = ["full"] }
 systemprompt-security = { workspace = true }
+systemprompt-governance = { workspace = true }
 
 # Database
 sqlx = { workspace = true }

@@ -3,10 +3,10 @@
 
 use super::models::matrix_url;
 use super::view::{GatewayKpiView, GatewayRouteRow, ProviderOptionView, ResolvedOnlyRow};
-use crate::repositories::config::gateway::{RouteLabels, derive_route_label};
+use crate::repositories::config::gateway::{RouteLabels, derive_route_label, matched_text};
 use crate::types::{GatewayConfigView, GatewayRouteView};
 
-fn yaml_summary(value: Option<&serde_yaml::Value>) -> String {
+fn yaml_summary<T: serde::Serialize>(value: Option<&T>) -> String {
     let Some(value) = value else {
         return String::new();
     };
@@ -62,46 +62,81 @@ pub(super) fn route_rows(
         .iter()
         .enumerate()
         .map(|(index, route)| {
-            let (surface, surface_tone) = surfaces.surface_of(&route.provider);
+            let provider = route
+                .deployments
+                .first()
+                .map(|d| d.endpoint().provider.as_str().to_owned())
+                .unwrap_or_default();
+            let (surface, surface_tone) = if provider.is_empty() {
+                ("catalog".to_owned(), "ok")
+            } else {
+                surfaces.surface_of(&provider)
+            };
             // Why: the table reads the DB rows, which a console save updates
             // at once; the label resolver reads the booted services and lags
-            // a restart behind. A name on the row wins so an edit shows.
+            // a restart behind. A label on the row wins so an edit shows.
             let provider_label = labels
-                .find_provider(&route.provider)
-                .map_or_else(|| route.provider.clone(), |p| p.label.clone());
+                .find_provider(&provider)
+                .map_or_else(|| provider.clone(), |p| p.label.clone());
+            let models = matched_text(route);
             let label = route
-                .name
+                .label
                 .as_deref()
                 .map(str::trim)
                 .filter(|n| !n.is_empty())
                 .map_or_else(
-                    || derive_route_label(&route.model_pattern, &provider_label),
+                    || derive_route_label(&models, &provider_label),
                     str::to_owned,
                 );
+            let id = route.id.as_str().to_owned();
             GatewayRouteRow {
                 index,
                 surface,
                 surface_tone,
-                name: route.name.clone().unwrap_or_default(),
+                name: route.label.clone().unwrap_or_default(),
                 description: route.description.clone().unwrap_or_default(),
                 label,
                 provider_label,
-                upstream_model: route.upstream_model.clone().unwrap_or_default(),
+                deployments: deployments_text(route),
+                strategy: if route.strategy.is_ordered() {
+                    String::new()
+                } else {
+                    yaml_summary(Some(&route.strategy))
+                },
+                context_fallbacks: route
+                    .context_fallbacks
+                    .iter()
+                    .map(|m| m.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
                 requires: yaml_summary(route.requires.as_ref()),
                 when: yaml_summary(route.when.as_ref()),
-                has_pricing: route.pricing.is_some(),
-                header_count: route.extra_headers.len(),
-                grants: grants.get(&route.id).copied().unwrap_or(0),
-                dispatchable: dispatchable.contains(&route.id),
+                route_json: serde_json::to_string(route)
+                    .inspect_err(|e| tracing::warn!(error = %e, "gateway: route render failed"))
+                    .unwrap_or_default(),
+                grants: grants.get(&id).copied().unwrap_or(0),
+                dispatchable: dispatchable.contains(&id),
                 is_first: index == 0,
                 is_last: index == last,
-                matrix_url: matrix_url(&route.id),
-                id: route.id.clone(),
-                model_pattern: route.model_pattern.clone(),
-                provider: route.provider.clone(),
+                matrix_url: matrix_url(&id),
+                id,
+                models,
+                provider,
             }
         })
         .collect()
+}
+
+fn deployments_text(route: &GatewayRouteView) -> String {
+    route
+        .deployments
+        .iter()
+        .map(|d| match d.weight() {
+            Some(weight) => format!("{}={weight}", d.endpoint()),
+            None => d.endpoint().to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub(super) fn resolved_only(
@@ -111,14 +146,13 @@ pub(super) fn resolved_only(
 ) -> Vec<ResolvedOnlyRow> {
     resolved
         .iter()
-        .filter(|r| !declared.iter().any(|d| d.id == r.id))
+        .filter(|r| !declared.iter().any(|d| d.id == r.id.as_str()))
         .map(|r| ResolvedOnlyRow {
-            matrix_url: matrix_url(&r.id),
-            label: labels.label_of(&r.id),
-            id: r.id.clone(),
-            model_pattern: r.model_pattern.clone(),
-            provider: r.provider.clone(),
-            upstream_model: r.upstream_model.clone().unwrap_or_default(),
+            matrix_url: matrix_url(r.id.as_str()),
+            label: labels.label_of(r.id.as_str()),
+            id: r.id.as_str().to_owned(),
+            models: matched_text(r),
+            deployments: deployments_text(r),
         })
         .collect()
 }
@@ -155,7 +189,7 @@ pub(super) fn kpis(
         GatewayKpiView {
             label: "Unknown provider",
             value: unknown.to_string(),
-            note: "routes naming a provider the registry lacks".to_owned(),
+            note: "routes pinning a provider the catalog lacks".to_owned(),
             tone: if unknown > 0 { "err" } else { "ok" },
         },
         GatewayKpiView {

@@ -1,8 +1,8 @@
 //! Applying an access template: one subject written for, or cleared from,
 //! every entity of a kind, with the outcome tallied per entity.
 
-use systemprompt_security::authz::{
-    Access, AccessControlRepository, DASHBOARD_SOURCE, EntityKind, RuleType, UpsertRuleParams,
+use systemprompt_governance::authz::{
+    Access, AccessControlRepository, EntityKind, RuleType, UpsertRuleParams,
 };
 
 // Why: the subject a template writes for, the same for every entity it
@@ -55,6 +55,7 @@ pub(super) async fn upsert_subject_rule(
     subject: &TemplateSubject<'_>,
     entity_id: &str,
     access: Access,
+    source: &str,
 ) -> Tally {
     match r
         .upsert_rule(UpsertRuleParams {
@@ -64,7 +65,7 @@ pub(super) async fn upsert_subject_rule(
             rule_value: subject.rule_value,
             access,
             justification: subject.justification,
-            source: DASHBOARD_SOURCE,
+            source,
         })
         .await
     {

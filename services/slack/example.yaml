@@ -15,7 +15,7 @@
 # default_included=false — a role that is not listed is denied.
 #
 # Bot scopes needed: commands, chat:write, users:read, and — only if
-# link_by_workspace_email is on — users:read.email.
+# authz.link.link_by_email is on — users:read.email.
 
 slack_apps:
   example:
@@ -30,4 +30,5 @@ slack_apps:
       # Attaches a sender to the account that already owns their *confirmed*
       # Slack email, instead of minting a role-less user on first contact.
       # Leave off unless the app holds users:read.email.
-      link_by_workspace_email: false
+      link:
+        link_by_email: false

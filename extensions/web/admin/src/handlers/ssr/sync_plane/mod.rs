@@ -19,6 +19,7 @@ use crate::handlers::ssr::types::TabLinkView;
 use crate::repositories::sync::plane::{DeclarationSource, SyncPlane};
 use crate::repositories::sync::registry::find_plane;
 use crate::repositories::sync::state::{SyncStateRow, find_sync_state};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) const SYNC_TAB: &str = "sync";
 
@@ -97,11 +98,12 @@ pub(crate) async fn plane_card(
 // Why: the owner-page case — disk declaration, the plane's own apply, export
 // offered.
 pub(crate) async fn plane_card_by_id(
+    host: &HostContext,
     pool: &PgPool,
     plane_id: &str,
     entity_filter: &str,
 ) -> AdminResult<Option<PlaneCardView>> {
-    let Some(plane) = find_plane(plane_id) else {
+    let Some(plane) = find_plane(host, plane_id) else {
         return Ok(None);
     };
     let opts = PlaneCardOpts {

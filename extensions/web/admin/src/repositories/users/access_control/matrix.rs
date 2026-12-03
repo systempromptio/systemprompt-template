@@ -1,7 +1,7 @@
 //! Per-user access matrix: the effective grant for every catalog entity.
 //!
-//! This calls the same [`systemprompt_security::authz::resolver::resolve`] that
-//! `POST /govern/authz` calls, over the same rules and the same subject
+//! This calls the same [`systemprompt_governance::authz::resolver::resolve`]
+//! that `POST /govern/authz` calls, over the same rules and the same subject
 //! dimensions, so a cell here and a decision at the enforcement point cannot
 //! disagree. Every subject dimension this extension declares (see
 //! [`crate::authz`]) takes part, exactly as at the enforcement point.
@@ -14,12 +14,12 @@ use std::collections::HashMap;
 use super::matrix_resolution::{MatrixCell, resolve_effective_with};
 use super::matrix_subject::{MatrixSubject, user_subject};
 use super::rules::list_all_rules;
-use crate::authz::dimensions;
 use crate::types::access_control::AccessControlRule;
 use serde::Serialize;
 use sqlx::PgPool;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::SubjectDimension;
+use systemprompt_governance::authz::SubjectDimension;
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Serialize)]
 pub struct UserMatrix {
@@ -66,14 +66,16 @@ pub struct MatrixSource {
 pub type SectionInput = (String, String, Vec<(String, String, Option<String>)>);
 
 pub async fn filter_catalog_for_user(
+    host: &HostContext,
     pool: &PgPool,
     user_id: &UserId,
     sections_in: Vec<SectionInput>,
 ) -> Result<Option<UserMatrix>, sqlx::Error> {
-    resolve_user_matrix(pool, user_id, sections_in).await
+    resolve_user_matrix(host, pool, user_id, sections_in).await
 }
 
 pub async fn resolve_user_matrix(
+    host: &HostContext,
     pool: &PgPool,
     user_id: &UserId,
     sections_in: Vec<SectionInput>,
@@ -83,8 +85,8 @@ pub async fn resolve_user_matrix(
     };
     // Why: the same lookup the enforcement webhook performs, so the matrix and
     // the decision see identical subject values.
-    let subject = user_subject(pool, user_id, user.roles.clone()).await?;
-    let sections = resolve_sections_for(pool, &subject, sections_in).await?;
+    let subject = user_subject(host, user_id, user.roles.clone()).await?;
+    let sections = resolve_sections_for(host, pool, &subject, sections_in).await?;
     Ok(Some(UserMatrix { user, sections }))
 }
 
@@ -92,6 +94,7 @@ pub async fn resolve_user_matrix(
 // role. The subject abstraction is what lets the audience matrix ask the
 // question of a group without inventing a second resolver.
 pub(super) async fn resolve_sections_for(
+    host: &HostContext,
     pool: &PgPool,
     subject: &MatrixSubject,
     sections_in: Vec<SectionInput>,
@@ -99,10 +102,10 @@ pub(super) async fn resolve_sections_for(
     if sections_in.is_empty() {
         return Ok(Vec::new());
     }
-    let inputs = resolution_inputs(pool).await?;
+    let inputs = resolution_inputs(host, pool).await?;
     Ok(sections_with(
         &inputs,
-        dimensions(pool),
+        host.subjects().dimensions(),
         subject,
         sections_in,
     ))
@@ -115,17 +118,19 @@ pub(super) async fn resolve_sections_for(
 pub(super) struct ResolutionInputs {
     pub(super) rules: Vec<AccessControlRule>,
     pub(super) defaults: HashMap<(String, String), bool>,
-    pub(super) chains: systemprompt_security::authz::ParentChainIndex,
+    pub(super) chains: systemprompt_governance::authz::ParentChainIndex,
 }
 
-pub(super) async fn resolution_inputs(pool: &PgPool) -> Result<ResolutionInputs, sqlx::Error> {
-    use systemprompt_security::authz::{AccessControlRepository, ChainSources, ParentChainIndex};
-    let services = systemprompt::loader::ServicesBootstrap::get()
-        .map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
+pub(super) async fn resolution_inputs(
+    host: &HostContext,
+    pool: &PgPool,
+) -> Result<ResolutionInputs, sqlx::Error> {
+    use systemprompt_governance::authz::{AccessControlRepository, ChainSources, ParentChainIndex};
+    let services = host.services();
     let repo = AccessControlRepository::from_pool(std::sync::Arc::new(pool.clone()));
     let chains = ParentChainIndex::load(
         &repo,
-        std::sync::Arc::new(ChainSources::from_services(services)),
+        std::sync::Arc::new(ChainSources::from_services(&services)),
     )
     .await
     .map_err(|e| sqlx::Error::Protocol(e.to_string()))?;

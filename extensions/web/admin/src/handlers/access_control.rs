@@ -8,18 +8,19 @@ use axum::extract::{Extension, Path, Query, State};
 use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sqlx::PgPool;
+use systemprompt::governance::authz::{EntityKind, RegisteredEntities};
 use systemprompt::identifiers::UserId;
-use systemprompt::security::authz::{EntityKind, RegisteredEntities};
 
 use crate::activity::{self, ActivityEntity, NewActivity};
 use crate::error::{AdminError, AdminResult};
 use crate::handlers::shared;
 use crate::repositories;
-use crate::repositories::config::gateway::registered_routes_from_services;
+use crate::repositories::config::gateway::registered_routes_of;
 use crate::types::UserContext;
 use crate::types::access_control::{
     AccessControlQuery, AccessControlRule, BulkAssignRequest, UpdateEntityRulesRequest,
 };
+use systemprompt_web_shared::HostContext;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct RulesResponse {
@@ -46,18 +47,24 @@ pub(crate) async fn list_access_rules_handler(
 }
 
 pub(crate) async fn update_entity_rules_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Extension(user_ctx): Extension<UserContext>,
     Path((entity_type, entity_id)): Path<(String, String)>,
     Json(body): Json<UpdateEntityRulesRequest>,
 ) -> AdminResult<Response> {
     let kind = editable_entity_kind(&entity_type)?;
-    registered_routes_from_services()?.require(kind, &entity_id)?;
+    registered_routes_of(&host.services_view().catalog).require(kind, &entity_id)?;
     require_band_justification(&body.rules)?;
 
-    let rules =
-        repositories::users::access_control::set_entity_rules(&pool, kind, &entity_id, &body.rules)
-            .await?;
+    let rules = repositories::users::access_control::set_entity_rules(
+        &pool,
+        &user_ctx.user_id,
+        kind,
+        &entity_id,
+        &body.rules,
+    )
+    .await?;
 
     if entity_type == "gateway_route" {
         let uid = user_ctx.user_id.clone();
@@ -75,12 +82,14 @@ pub(crate) async fn update_entity_rules_handler(
 }
 
 pub(crate) async fn bulk_assign_handler(
+    Extension(host): Extension<HostContext>,
+    Extension(user_ctx): Extension<UserContext>,
     State(pool): State<Arc<PgPool>>,
     Json(body): Json<BulkAssignRequest>,
 ) -> AdminResult<Response> {
     // Why: every entity is checked before any is written, so a bad id in the
     // batch rejects the whole request rather than half-applying it.
-    let registered = registered_routes_from_services()?;
+    let registered = registered_routes_of(&host.services_view().catalog);
     let entities = body
         .entities
         .iter()
@@ -89,8 +98,13 @@ pub(crate) async fn bulk_assign_handler(
 
     require_band_justification(&body.rules)?;
     let rules_per_entity = body.rules.len();
-    let updated_count =
-        repositories::users::access_control::bulk_set_rules(&pool, &entities, &body.rules).await?;
+    let updated_count = repositories::users::access_control::bulk_set_rules(
+        &pool,
+        &user_ctx.user_id,
+        &entities,
+        &body.rules,
+    )
+    .await?;
     Ok(Json(BulkAssignResponse {
         updated_count,
         rules_per_entity,
@@ -151,30 +165,30 @@ fn registered_entity(
 }
 
 pub(crate) async fn user_matrix_handler(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     Path(user_id): Path<String>,
 ) -> AdminResult<Response> {
-    let services_path = shared::get_services_path()?;
-
-    let sections = build_matrix_sections(&services_path);
+    let sections = build_matrix_sections(&host);
 
     let user_id = UserId::new(user_id);
     let matrix =
-        repositories::users::access_control::resolve_user_matrix(&pool, &user_id, sections)
+        repositories::users::access_control::resolve_user_matrix(&host, &pool, &user_id, sections)
             .await?
             .ok_or_else(|| AdminError::NotFound("User not found".to_owned()))?;
     Ok(Json(matrix).into_response())
 }
 
 pub(crate) fn build_matrix_sections(
-    services_path: &std::path::Path,
+    host: &HostContext,
 ) -> Vec<repositories::users::access_control::SectionInput> {
+    let services_path = shared::get_services_path(host);
     // Why: each source is best-effort — a config that fails to load is skipped
     // so the matrix renders whatever resolved instead of failing the whole view.
     let mut sections: Vec<repositories::users::access_control::SectionInput> = Vec::new();
 
     let marketplace_rows: Vec<(String, String, Option<String>)> =
-        crate::services::marketplaces::load_marketplaces()
+        crate::services::marketplaces::load_marketplaces(&host.services())
             .into_iter()
             .map(|m| (m.id.to_string(), m.name, Some(m.description)))
             .collect();
@@ -186,7 +200,7 @@ pub(crate) fn build_matrix_sections(
         ));
     }
 
-    match repositories::config::gateway::get_route_labels_from_services() {
+    match repositories::config::gateway::get_route_labels(host.services_view()) {
         Err(e) => {
             // Why: skipping the section keeps the rest of the matrix rendering,
             // but a dropped gateway section is indistinguishable from a
@@ -206,7 +220,7 @@ pub(crate) fn build_matrix_sections(
         },
     }
 
-    push_catalog_sections(services_path, &mut sections);
+    push_catalog_sections(&services_path, &mut sections);
     sections
 }
 

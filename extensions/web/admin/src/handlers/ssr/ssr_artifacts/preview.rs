@@ -9,14 +9,16 @@
 
 use std::sync::Arc;
 
-use axum::extract::{Path, State};
+use axum::extract::{Extension, Path, State};
 use axum::http::{HeaderValue, header};
 use axum::response::{Html, IntoResponse, Response};
 use sqlx::PgPool;
 use systemprompt::extension::FrameOptionsOverride;
 use systemprompt::identifiers::{ArtifactId, ContextId};
 use systemprompt::manifest::profile::FrameOptions;
-use systemprompt::mcp::services::ui_renderer::{RenderTarget, artifact_ui_resource};
+use systemprompt::mcp::services::ui_renderer::{
+    RenderTarget, UiRendererRegistry, artifact_ui_resource,
+};
 
 use crate::error::{AdminError, AdminHtmlResult};
 use crate::handlers::ssr::page::Page;
@@ -25,6 +27,7 @@ use crate::repositories::analytics::artifacts::find_artifact;
 pub(crate) async fn artifact_preview(
     shell: Page,
     State(pool): State<Arc<PgPool>>,
+    Extension(renderers): Extension<Arc<UiRendererRegistry>>,
     Path(artifact_id): Path<ArtifactId>,
 ) -> AdminHtmlResult<Response> {
     if !shell.user.is_console {
@@ -49,7 +52,7 @@ pub(crate) async fn artifact_preview(
         context_id,
         title: detail.artifact_title.clone(),
     };
-    let html = match artifact_ui_resource(&target) {
+    let html = match artifact_ui_resource(&renderers, &target) {
         Ok(resource) => resource.html,
         Err(error) => {
             tracing::debug!(%error, artifact_id = %artifact_id, "artifact has no UI renderer; previewing as JSON");

@@ -1,9 +1,12 @@
 //! Session cookie issue and clear for the public content surface.
 
-use axum::Json;
+use std::sync::Arc;
+
+use axum::{Extension, Json};
 use axum::http::HeaderMap;
 use axum::http::header::SET_COOKIE;
 use serde::Deserialize;
+use systemprompt::manifest::Config;
 
 use crate::api::OkResponse;
 
@@ -14,14 +17,9 @@ pub struct SetSessionRequest {
     pub refresh_token: Option<String>,
 }
 
-fn is_secure_context() -> bool {
-    // Why: discard-ok: unreadable config keeps the cookie `Secure` (closed side).
-    systemprompt::manifest::Config::get().map_or(true, |c| c.use_https)
-}
-
-fn build_session_cookies(body: &SetSessionRequest) -> HeaderMap {
+fn build_session_cookies(body: &SetSessionRequest, secure: bool) -> HeaderMap {
     let max_age = body.expires_in.unwrap_or(3600);
-    let secure_flag = if is_secure_context() { "; Secure" } else { "" };
+    let secure_flag = if secure { "; Secure" } else { "" };
     let access_cookie = format!(
         "access_token={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}{}",
         body.access_token, max_age, secure_flag
@@ -45,8 +43,8 @@ fn build_session_cookies(body: &SetSessionRequest) -> HeaderMap {
     headers
 }
 
-fn build_clear_cookies() -> HeaderMap {
-    let secure_flag = if is_secure_context() { "; Secure" } else { "" };
+fn build_clear_cookies(secure: bool) -> HeaderMap {
+    let secure_flag = if secure { "; Secure" } else { "" };
     let access_cookie =
         format!("access_token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{secure_flag}");
     let refresh_cookie = format!(
@@ -65,16 +63,18 @@ fn build_clear_cookies() -> HeaderMap {
 }
 
 pub async fn set_session(
-    _req_headers: HeaderMap,
+    Extension(config): Extension<Arc<Config>>,
     Json(body): Json<SetSessionRequest>,
 ) -> (HeaderMap, Json<OkResponse>) {
     std::future::ready(()).await;
-    let headers = build_session_cookies(&body);
+    let headers = build_session_cookies(&body, config.use_https);
     (headers, Json(OkResponse { ok: true }))
 }
 
-pub async fn clear_session() -> (HeaderMap, Json<OkResponse>) {
+pub async fn clear_session(
+    Extension(config): Extension<Arc<Config>>,
+) -> (HeaderMap, Json<OkResponse>) {
     std::future::ready(()).await;
-    let headers = build_clear_cookies();
+    let headers = build_clear_cookies(config.use_https);
     (headers, Json(OkResponse { ok: true }))
 }

@@ -3,7 +3,7 @@
 //!
 //! The matrix does not implement its own precedence: it loads the rules and
 //! the catalog defaults, gathers the subject's dimension values, and hands all
-//! of it to the same `systemprompt_security::authz::resolver::resolve` the
+//! of it to the same `systemprompt_governance::authz::resolver::resolve` the
 //! enforcement webhook calls. These tests therefore assert on the *reported
 //! layer* as much as on allow/deny, because the layer is what proves which band
 //! decided and that the extension dimensions (department, organization) reached
@@ -46,7 +46,7 @@ async fn set_default_included(pool: &PgPool, entity_type: &str, entity_id: &str,
 }
 
 pub async fn grade(pool: &PgPool, user: &UserId, entity_id: &str) -> MatrixRow {
-    let matrix = resolve_user_matrix(pool, user, one_skill(entity_id))
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(pool), pool, user, one_skill(entity_id))
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -61,7 +61,7 @@ async fn resolve_user_matrix_returns_none_for_an_unknown_user() {
         return;
     };
 
-    let matrix = resolve_user_matrix(&db.pool, &UserId::new(unique("nobody")), Vec::new())
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(&db.pool), &db.pool, &UserId::new(unique("nobody")), Vec::new())
         .await
         .expect("resolve matrix");
 
@@ -78,7 +78,7 @@ async fn resolve_user_matrix_reports_identity_and_membership() {
     let user = insert_user(&db.pool, &unique("user"), &email).await;
     set_department(&db.pool, &user, "Platform").await;
 
-    let matrix = resolve_user_matrix(&db.pool, &user, Vec::new())
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(&db.pool), &db.pool, &user, Vec::new())
         .await
         .expect("resolve matrix")
         .expect("user found");
@@ -102,7 +102,7 @@ async fn resolve_user_matrix_reports_unassigned_membership_without_a_profile() {
     };
     let user = insert_user(&db.pool, &unique("user"), &unclaimed_email("nodept")).await;
 
-    let matrix = resolve_user_matrix(&db.pool, &user, Vec::new())
+    let matrix = resolve_user_matrix(&crate::tempdb::host_for(&db.pool), &db.pool, &user, Vec::new())
         .await
         .expect("resolve matrix")
         .expect("user found");

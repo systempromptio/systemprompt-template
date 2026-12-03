@@ -6,11 +6,11 @@
 use axum::http::HeaderMap;
 use axum::response::Response;
 use systemprompt::identifiers::{ClientId, UserId};
-use systemprompt::models::auth::JwtAudience;
+use systemprompt::models::auth::{JwtAudience, TokenAuthority};
 use systemprompt::oauth::OauthError;
-use systemprompt_security::authz::{Decision, DenyReason};
+use systemprompt_governance::authz::{Decision, DenyReason};
 
-use crate::handlers::webhook::helpers::{extract_bearer_token, get_jwt_issuer};
+use crate::handlers::webhook::helpers::extract_bearer_token;
 
 use super::super::types::AuthDenialParams;
 use super::{build_response, spawn_auth_denial};
@@ -42,6 +42,8 @@ pub(super) fn deny_for_auth_failure(reason: &str) -> Decision {
 // rejected token into an allowed tool call, so it stays a pre-built
 // [`Response`].
 pub(super) fn authenticate_request(
+    tokens: &dyn TokenAuthority,
+    issuer: &str,
     headers: &HeaderMap,
     denial_params: &AuthDenialParams<'_>,
 ) -> Result<Principal, Box<Response>> {
@@ -54,23 +56,10 @@ pub(super) fn authenticate_request(
         )));
     };
 
-    let jwt_issuer = match get_jwt_issuer() {
-        Ok(v) => v,
-        Err(e) => {
-            tracing::error!(error = %e, "Failed to load JWT config");
-            let reason = "Internal configuration error — tool call blocked";
-            spawn_auth_denial(denial_params, reason);
-            return Err(Box::new(build_response(
-                &deny_for_auth_failure(reason),
-                denial_params.hook_event_name,
-            )));
-        },
-    };
-
     let expected_aud = "hook|plugin|api";
     let claims = systemprompt::oauth::validate_jwt_token(
+        tokens,
         token,
-        &jwt_issuer,
         &[
             JwtAudience::Resource("hook".to_owned()),
             JwtAudience::Resource("plugin".to_owned()),
@@ -78,7 +67,7 @@ pub(super) fn authenticate_request(
         ],
     )
     .map_err(|e| {
-        log_jwt_failure(&e, expected_aud, &jwt_issuer);
+        log_jwt_failure(&e, expected_aud, issuer);
         let reason = "Invalid or expired token — tool call blocked";
         spawn_auth_denial(denial_params, reason);
         Box::new(build_response(
@@ -88,8 +77,8 @@ pub(super) fn authenticate_request(
     })?;
 
     Ok(Principal {
-        user_id: UserId::new(&claims.sub),
-        client_id: claims.client_id,
+        user_id: UserId::new(&claims.registered.sub),
+        client_id: claims.custom.client_id,
     })
 }
 

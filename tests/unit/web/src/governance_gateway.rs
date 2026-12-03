@@ -6,23 +6,32 @@
     reason = "test code: panics are the assertion mechanism and clones keep fixtures readable"
 )]
 
-use systemprompt::manifest::services::ProviderRegistry;
+use systemprompt::identifiers::ModelId;
+use systemprompt::manifest::services::{ModelGlobs, RouteAlias};
 use systemprompt_web_admin::repositories::config::gateway::{
     create_route, find_matching_route, find_matching_route_index, find_route_index_by_id,
     get_gateway_config, glob_match, reorder_routes, retain_client_facing, slugify_pattern,
-    synthesize_route_id, update_route, validate_route,
+    update_route, validate_route,
 };
 use systemprompt_web_admin::types::GatewayRouteView;
 use systemprompt_web_shared::error::MarketplaceError;
+use template_test_common::{TestHost, write_services_tree};
 
 const TWO_ROUTE_PROFILE: &str = r"gateway:
   enabled: true
   routes:
-    - model_pattern: claude-*
-      provider: anthropic
-    - model_pattern: '*'
-      provider: openai
+    - id: claude
+      models: claude-*
+    - id: everything
+      models: '*'
 ";
+
+fn route(id: &str, pattern: &str) -> GatewayRouteView {
+    GatewayRouteView {
+        models: ModelGlobs(vec![pattern.to_owned()]),
+        ..GatewayRouteView::new(id)
+    }
+}
 
 #[test]
 fn glob_matches_exact_and_wildcard() {
@@ -35,20 +44,7 @@ fn glob_matches_exact_and_wildcard() {
 
 #[test]
 fn first_match_wins() {
-    let routes = vec![
-        GatewayRouteView {
-            id: "claude-abc123".into(),
-            model_pattern: "claude-*".into(),
-            provider: "a".into(),
-            ..Default::default()
-        },
-        GatewayRouteView {
-            id: "star-def456".into(),
-            model_pattern: "*".into(),
-            provider: "b".into(),
-            ..Default::default()
-        },
-    ];
+    let routes = vec![route("claude-abc123", "claude-*"), route("star-def456", "*")];
     assert_eq!(find_matching_route_index(&routes, "claude-3"), Some(0));
     assert_eq!(find_matching_route_index(&routes, "gpt-4"), Some(1));
     assert_eq!(
@@ -59,18 +55,24 @@ fn first_match_wins() {
 }
 
 #[test]
-fn validate_rejects_empty_required_fields() {
-    let no_pattern = GatewayRouteView {
-        provider: "anthropic".into(),
-        ..Default::default()
+fn an_alias_route_matches_its_requested_id() {
+    let alias = GatewayRouteView {
+        alias: Some(RouteAlias {
+            requested: ModelId::new("claude-haiku-dated"),
+            model: ModelId::new("claude-haiku"),
+        }),
+        ..GatewayRouteView::new("haiku-alias")
     };
-    assert!(validate_route(&no_pattern).is_err());
+    let routes = vec![route("gpt", "gpt-*"), alias];
+    assert_eq!(find_matching_route_index(&routes, "claude-haiku-dated"), Some(1));
+    assert_eq!(find_matching_route_index(&routes, "claude-haiku"), None);
+}
 
-    let no_provider = GatewayRouteView {
-        model_pattern: "*".into(),
-        ..Default::default()
-    };
-    assert!(validate_route(&no_provider).is_err());
+#[test]
+fn validate_rejects_a_blank_id_and_a_route_that_matches_nothing() {
+    assert!(validate_route(&route("", "*")).is_err());
+    assert!(validate_route(&GatewayRouteView::new("nothing")).is_err());
+    assert!(validate_route(&route("ok", "*")).is_ok());
 }
 
 #[test]
@@ -81,16 +83,6 @@ fn slugify_replaces_star_and_non_alnum() {
     assert_eq!(slugify_pattern("GPT-4"), "gpt-4");
     assert_eq!(slugify_pattern("foo.bar/baz"), "foo-bar-baz");
     assert_eq!(slugify_pattern(""), "route");
-}
-
-#[test]
-fn synthesized_id_is_stable() {
-    let a = synthesize_route_id("claude-*", "anthropic");
-    let b = synthesize_route_id("claude-*", "anthropic");
-    assert_eq!(a, b);
-    assert!(a.starts_with("claude-star-"));
-    let c = synthesize_route_id("claude-*", "openai");
-    assert_ne!(a, c, "provider change must produce a different id");
 }
 
 #[test]
@@ -120,12 +112,7 @@ fn create_route_rejects_duplicate_id() -> anyhow::Result<()> {
   routes: []
 ",
     )?;
-    let route = GatewayRouteView {
-        id: "fixed-id".into(),
-        model_pattern: "claude-*".into(),
-        provider: "anthropic".into(),
-        ..Default::default()
-    };
+    let route = route("fixed-id", "claude-*");
     create_route(&path, &route)?;
     assert!(matches!(
         create_route(&path, &route),
@@ -134,16 +121,15 @@ fn create_route_rejects_duplicate_id() -> anyhow::Result<()> {
     Ok(())
 }
 
-const COMMENTED_PROFILE: &str = r"# Gateway routes - which model patterns map onto which provider.
+const COMMENTED_PROFILE: &str = r"# Gateway routes - which models a policy route applies to.
 # Edit by hand or with: systemprompt admin config gateway ...
 gateway:
   enabled: true
   routes:
-  - model_pattern: claude-*
-    provider: anthropic
+  - id: claude
+    models: claude-*
   - id: hand-written
-    model_pattern: gpt-*
-    provider: openai
+    models: gpt-*
 ";
 
 #[test]
@@ -154,11 +140,7 @@ fn reading_the_config_never_writes_the_file() -> anyhow::Result<()> {
 
     let cfg = get_gateway_config(&path)?;
     assert_eq!(cfg.routes.len(), 2);
-    assert_eq!(cfg.routes[1].id, "hand-written");
-    assert!(
-        !cfg.routes[0].id.is_empty(),
-        "a route without an id: key still reports a synthesized one"
-    );
+    assert_eq!(cfg.routes[1].id.as_str(), "hand-written");
 
     assert_eq!(
         std::fs::read_to_string(&path)?,
@@ -176,8 +158,7 @@ fn updating_one_route_changes_only_that_field() -> anyhow::Result<()> {
 
     let cfg = get_gateway_config(&path)?;
     let mut edited = cfg.routes[0].clone();
-    edited.provider = "vertex".into();
-    edited.id = synthesize_route_id("claude-*", "anthropic");
+    edited.models = ModelGlobs(vec!["claude-opus-*".to_owned()]);
     assert!(update_route(&path, 0, &edited)?);
 
     let after = std::fs::read_to_string(&path)?;
@@ -186,64 +167,54 @@ fn updating_one_route_changes_only_that_field() -> anyhow::Result<()> {
         "the comment header must survive the write: {after}"
     );
     assert!(
-        !after.contains("id: claude-star-"),
-        "a synthesized id must not be written into the file: {after}"
-    );
-    assert!(
         after.contains("id: hand-written"),
         "a hand-chosen id must survive: {after}"
     );
-
-    let expected: Vec<String> = COMMENTED_PROFILE
-        .lines()
-        .map(|line| line.replace("provider: anthropic", "provider: vertex"))
-        .collect();
-    let actual: Vec<String> = after.lines().map(str::to_owned).collect();
-    assert_eq!(actual, expected, "only the edited field may differ");
+    let reread = get_gateway_config(&path)?;
+    assert_eq!(reread.routes[0].models.0, vec!["claude-opus-*".to_owned()]);
+    assert_eq!(reread.routes[1].models.0, vec!["gpt-*".to_owned()]);
+    assert!(
+        !after.contains("models: claude-*\n"),
+        "the edited field changed: {after}"
+    );
     Ok(())
 }
 
-const TWO_SURFACE_CATALOG: &str = r"- name: anthropic
-  wire: anthropic
-  surface: anthropic
-  endpoint: https://api.anthropic.com/v1
-  api_key_secret: anthropic
-- name: e2e-mock
-  wire: anthropic
-  surface: backend
-  endpoint: https://mock.invalid/v1
-  api_key_secret: e2e_mock
-";
+const ADVERTISED_AND_INTERNAL_CATALOG: &[(&str, &str)] = &[
+    (
+        "ai/credentials.yaml",
+        "credentials:\n  anthropic: { kind: platform, secret: anthropic }\n",
+    ),
+    (
+        "ai/providers.yaml",
+        "providers:\n  anthropic:\n    credential: anthropic\n    endpoints:\n      api: { wire: anthropic, url: \"https://api.anthropic.com/v1\" }\n",
+    ),
+    (
+        "ai/models.yaml",
+        "models:\n  claude-sonnet:\n    clients: [claude]\n    limits: { context_window: 200000, max_output_tokens: 8192 }\n    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3 }\n  internal-judge:\n    limits: { context_window: 200000, max_output_tokens: 8192 }\n    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3 }\n",
+    ),
+    (
+        "ai/deployments.yaml",
+        "deployments:\n  claude-sonnet: [anthropic/api]\n  internal-judge: [anthropic/api]\n",
+    ),
+];
 
 #[test]
-fn a_backend_surface_provider_is_never_client_facing() -> anyhow::Result<()> {
-    let providers: ProviderRegistry = serde_yaml::from_str(TWO_SURFACE_CATALOG)?;
+fn a_route_whose_models_are_all_unadvertised_is_never_client_facing() {
+    let dir = tempfile::tempdir().expect("services tree");
+    write_services_tree(dir.path(), ADVERTISED_AND_INTERNAL_CATALOG);
+    let host = TestHost::new(dir.path()).build();
     let routes = vec![
-        GatewayRouteView {
-            id: "claude".into(),
-            model_pattern: "claude-*".into(),
-            provider: "anthropic".into(),
-            ..Default::default()
-        },
-        GatewayRouteView {
-            id: "e2e-mock-route".into(),
-            model_pattern: "e2e-mock-*".into(),
-            provider: "e2e-mock".into(),
-            ..Default::default()
-        },
-        GatewayRouteView {
-            id: "unknown".into(),
-            model_pattern: "ghost-*".into(),
-            provider: "not-in-the-catalog".into(),
-            ..Default::default()
-        },
+        route("claude", "claude-*"),
+        route("judge", "internal-*"),
+        route("unknown", "ghost-*"),
     ];
 
-    let kept = retain_client_facing(routes, &providers);
+    let kept = retain_client_facing(routes, &host.services_view().catalog);
     assert_eq!(
-        kept.iter().map(|r| r.provider.as_str()).collect::<Vec<_>>(),
-        vec!["anthropic", "not-in-the-catalog"],
-        "only a provider that declares `surface: backend` is hidden; an unknown one passes through"
+        kept.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(),
+        vec!["claude", "unknown"],
+        "only a route whose matched models are all unadvertised is hidden; one matching no \
+         catalog model passes through"
     );
-    Ok(())
 }

@@ -7,7 +7,7 @@
 //! scope themselves to entity ids they minted, because a deployment may carry
 //! grants written by the governance bootstrap.
 
-use systemprompt_security::authz::EntityKind;
+use systemprompt_governance::authz::EntityKind;
 use systemprompt_web_admin::repositories::users::access_control::{
     bulk_set_rules, list_all_rules, list_rules_for_entity, set_entity_rules,
 };
@@ -17,6 +17,10 @@ use systemprompt_web_admin::types::access_control::{
 
 use crate::fixtures::{AclRuleSpec, insert_acl_rule, unique};
 use crate::tempdb::TempDb;
+
+fn actor() -> systemprompt::identifiers::UserId {
+    systemprompt::identifiers::UserId::new("console-admin")
+}
 
 fn allow_user(user_id: &str) -> AccessControlRuleInput {
     AccessControlRuleInput {
@@ -145,7 +149,7 @@ async fn set_entity_rules_creates_the_catalog_row_the_foreign_key_needs() {
     };
     let entity = unique("skill");
 
-    let written = set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[allow_user("alice")])
+    let written = set_entity_rules(&db.pool, &actor(), EntityKind::Skill, &entity, &[allow_user("alice")])
         .await
         .expect("set rules");
 
@@ -169,7 +173,7 @@ async fn set_entity_rules_replaces_the_previous_grants_rather_than_adding_to_the
     };
     let entity = unique("skill");
     set_entity_rules(
-        &db.pool,
+        &db.pool, &actor(),
         EntityKind::Skill,
         &entity,
         &[allow_user("alice"), allow_user("bob")],
@@ -178,7 +182,7 @@ async fn set_entity_rules_replaces_the_previous_grants_rather_than_adding_to_the
     .expect("set initial rules");
 
     set_entity_rules(
-        &db.pool,
+        &db.pool, &actor(),
         EntityKind::Skill,
         &entity,
         &[deny_role("contractor")],
@@ -202,11 +206,11 @@ async fn set_entity_rules_with_an_empty_set_clears_every_grant() {
         return;
     };
     let entity = unique("skill");
-    set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[allow_user("alice")])
+    set_entity_rules(&db.pool, &actor(), EntityKind::Skill, &entity, &[allow_user("alice")])
         .await
         .expect("set initial rules");
 
-    let written = set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[])
+    let written = set_entity_rules(&db.pool, &actor(), EntityKind::Skill, &entity, &[])
         .await
         .expect("clear rules");
 
@@ -233,7 +237,7 @@ async fn set_entity_rules_accepts_an_extension_rule_type() {
         justification: Some("test: department allowed".to_owned()),
     };
 
-    set_entity_rules(&db.pool, EntityKind::Skill, &entity, &[input])
+    set_entity_rules(&db.pool, &actor(), EntityKind::Skill, &entity, &[input])
         .await
         .expect("set department rule");
 
@@ -257,7 +261,7 @@ async fn bulk_set_rules_applies_the_same_grants_to_every_entity() {
     ];
 
     let count = bulk_set_rules(
-        &db.pool,
+        &db.pool, &actor(),
         &entities,
         &[allow_user("alice"), deny_role("temp")],
     )
@@ -287,7 +291,7 @@ async fn bulk_set_rules_replaces_grants_that_were_already_there() {
     .await;
     let entities = vec![(EntityKind::Skill, entity.clone())];
 
-    bulk_set_rules(&db.pool, &entities, &[allow_user("fresh")])
+    bulk_set_rules(&db.pool, &actor(), &entities, &[allow_user("fresh")])
         .await
         .expect("bulk set");
 
@@ -305,7 +309,7 @@ async fn bulk_set_rules_over_no_entities_writes_nothing() {
         return;
     };
 
-    let count = bulk_set_rules(&db.pool, &[], &[allow_user("alice")])
+    let count = bulk_set_rules(&db.pool, &actor(), &[], &[allow_user("alice")])
         .await
         .expect("bulk set");
 

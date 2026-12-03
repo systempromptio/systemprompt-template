@@ -1,6 +1,7 @@
 //! The drift engine: code versus database, classified.
 
-use systemprompt_security::authz::{Access, DASHBOARD_SOURCE, RegisteredEntities};
+use systemprompt_governance::authz::{Access, RegisteredEntities};
+use systemprompt_web_admin::repositories::access_control::sync::RULES_SOURCE;
 use systemprompt_web_admin::repositories::access_control::declared::{
     DeclaredInputs, DeclaredSet, build_declared_set,
 };
@@ -8,6 +9,8 @@ use systemprompt_web_admin::repositories::access_control::drift::{
     BandRuleRow, EntityDefaultRow, EntityState, OrphanOrigin, compute_drift,
 };
 use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules_doc;
+
+const CONSOLE_SOURCE: &str = "console:admin";
 
 fn declared() -> DeclaredSet {
     let doc = parse_rules_doc(
@@ -55,7 +58,7 @@ fn entity(entity_id: &str, open: bool) -> EntityDefaultRow {
         entity_type: "mcp_server".to_owned(),
         entity_id: entity_id.to_owned(),
         default_included: open,
-        source: "yaml".to_owned(),
+        source: RULES_SOURCE.to_owned(),
     }
 }
 
@@ -64,14 +67,14 @@ fn identical_state_is_clean() {
     let drift = compute_drift(
         &declared(),
         &[
-            row("atlassian", "role", "admin", Access::Allow, "pilot", "yaml"),
+            row("atlassian", "role", "admin", Access::Allow, "pilot", RULES_SOURCE),
             row(
                 "atlassian",
                 "group",
                 "india-devs",
                 Access::Allow,
                 "pilot",
-                "yaml",
+                RULES_SOURCE,
             ),
         ],
         &[entity("atlassian", false)],
@@ -84,14 +87,14 @@ fn missing_changed_and_orphan_rows_are_each_classified() {
     let drift = compute_drift(
         &declared(),
         &[
-            row("atlassian", "role", "admin", Access::Deny, "pilot", "yaml"),
+            row("atlassian", "role", "admin", Access::Deny, "pilot", RULES_SOURCE),
             row(
                 "atlassian",
                 "group",
                 "uk",
                 Access::Allow,
                 "hand",
-                DASHBOARD_SOURCE,
+                CONSOLE_SOURCE,
             ),
             row(
                 "atlassian",
@@ -99,7 +102,7 @@ fn missing_changed_and_orphan_rows_are_each_classified() {
                 "storefront",
                 Access::Allow,
                 "old",
-                "yaml",
+                RULES_SOURCE,
             ),
             row(
                 "github",
@@ -107,7 +110,7 @@ fn missing_changed_and_orphan_rows_are_each_classified() {
                 "uk",
                 Access::Allow,
                 "hand",
-                DASHBOARD_SOURCE,
+                CONSOLE_SOURCE,
             ),
         ],
         &[entity("atlassian", true)],
@@ -150,16 +153,16 @@ fn code_written_rows_on_a_dropped_entity_are_retired_but_bundle_rows_are_kept() 
     let drift = compute_drift(
         &declared(),
         &[
-            row("atlassian", "role", "admin", Access::Allow, "pilot", "yaml"),
+            row("atlassian", "role", "admin", Access::Allow, "pilot", RULES_SOURCE),
             row(
                 "atlassian",
                 "group",
                 "india-devs",
                 Access::Allow,
                 "pilot",
-                "yaml",
+                RULES_SOURCE,
             ),
-            row("github", "group", "uk", Access::Allow, "gone", "yaml"),
+            row("github", "group", "uk", Access::Allow, "gone", RULES_SOURCE),
             row(
                 "github",
                 "role",
@@ -190,8 +193,8 @@ fn code_written_rows_on_a_dropped_entity_are_retired_but_bundle_rows_are_kept() 
             .find(|o| o.row.source == source)
             .expect("orphan")
     };
-    assert_eq!(by_source("yaml").origin, OrphanOrigin::Code);
-    assert!(by_source("yaml").retire);
+    assert_eq!(by_source(RULES_SOURCE).origin, OrphanOrigin::Code);
+    assert!(by_source(RULES_SOURCE).retire);
     assert_eq!(by_source("bundle:sfnext").origin, OrphanOrigin::Bundle);
     assert!(!by_source("bundle:sfnext").retire);
 }
@@ -207,7 +210,7 @@ fn a_different_justification_alone_is_drift_and_user_rows_are_invisible() {
                 "admin",
                 Access::Allow,
                 "something else",
-                "yaml",
+                RULES_SOURCE,
             ),
             row(
                 "atlassian",
@@ -215,7 +218,7 @@ fn a_different_justification_alone_is_drift_and_user_rows_are_invisible() {
                 "india-devs",
                 Access::Allow,
                 "pilot",
-                "yaml",
+                RULES_SOURCE,
             ),
             row(
                 "atlassian",
@@ -223,7 +226,7 @@ fn a_different_justification_alone_is_drift_and_user_rows_are_invisible() {
                 "someone",
                 Access::Deny,
                 "",
-                DASHBOARD_SOURCE,
+                CONSOLE_SOURCE,
             ),
         ],
         &[entity("atlassian", false)],
@@ -257,14 +260,14 @@ fn unknown_means_the_declaration_could_not_be_compared_and_nothing_else() {
     let in_step = compute_drift(
         &declared(),
         &[
-            row("atlassian", "role", "admin", Access::Allow, "pilot", "yaml"),
+            row("atlassian", "role", "admin", Access::Allow, "pilot", RULES_SOURCE),
             row(
                 "atlassian",
                 "group",
                 "india-devs",
                 Access::Allow,
                 "pilot",
-                "yaml",
+                RULES_SOURCE,
             ),
         ],
         &[entity("atlassian", false)],

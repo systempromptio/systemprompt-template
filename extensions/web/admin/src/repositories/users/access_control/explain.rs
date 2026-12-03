@@ -11,13 +11,14 @@
 
 use serde::Serialize;
 use systemprompt::identifiers::UserId;
-use systemprompt_security::authz::{
+use systemprompt_governance::authz::{
     ParentChainIndex, RuleType, SubjectAttributes, SubjectDimension,
 };
 
 use super::matrix_resolution::{MatrixCell, resolve_effective_with};
 use super::matrix_subject::MatrixSubject;
 use crate::types::access_control::AccessControlRule;
+use systemprompt_web_shared::HostContext;
 
 // Why: never a real account id — `explain:` is not a legal prefix for an
 // email or a directory id — so a user-band rule cannot fire for a band
@@ -186,6 +187,7 @@ pub fn explain(input: &ExplainInput<'_>) -> Explanation {
 // Why: `None` when the account does not exist — the panel says so rather
 // than explaining a subject nobody holds.
 pub async fn explain_for_user(
+    host: &HostContext,
     pool: &sqlx::PgPool,
     user_id: &UserId,
     entity_type: &str,
@@ -194,8 +196,8 @@ pub async fn explain_for_user(
     let Some(user) = super::matrix::find_user_for_matrix(pool, user_id).await? else {
         return Ok(None);
     };
-    let subject = super::matrix_subject::user_subject(pool, user_id, user.roles).await?;
-    let inputs = super::matrix::resolution_inputs(pool).await?;
+    let subject = super::matrix_subject::user_subject(host, user_id, user.roles).await?;
+    let inputs = super::matrix::resolution_inputs(host, pool).await?;
     let default_open = inputs
         .defaults
         .get(&(entity_type.to_owned(), entity_id.to_owned()))
@@ -206,7 +208,7 @@ pub async fn explain_for_user(
         entity_type,
         entity_id,
         subject: &subject,
-        dimensions: crate::authz::dimensions(pool),
+        dimensions: host.subjects().dimensions(),
         default_open,
         chains: &inputs.chains,
     })))

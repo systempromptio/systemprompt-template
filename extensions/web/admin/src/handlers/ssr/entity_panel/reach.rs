@@ -16,10 +16,12 @@ use crate::repositories::users::access_control::{
     role_subject,
 };
 use crate::types::access_control::AccessDecision;
+use systemprompt_web_shared::HostContext;
 
 const RESOLVED_BANDS: [&str; 3] = ["group", "project", "role"];
 
 pub(super) async fn resolved_reach(
+    host: &HostContext,
     pool: &PgPool,
     entity: (&str, &str),
     subjects: &SubjectOptions,
@@ -40,7 +42,7 @@ pub(super) async fn resolved_reach(
         entity.0.to_owned(),
         vec![(entity.1.to_owned(), entity.1.to_owned(), None)],
     );
-    let resolved = resolve_subject_matrices(pool, &only, &[section])
+    let resolved = resolve_subject_matrices(host, pool, &only, &[section])
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: reach failed to resolve"))
         .unwrap_or_default();

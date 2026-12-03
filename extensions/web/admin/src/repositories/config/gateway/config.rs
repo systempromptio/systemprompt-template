@@ -13,11 +13,8 @@ use super::yaml_io::{ensure_gateway_mut, read_gateway_file, route_from_yaml, wri
 const DEFAULT_AUTH_SCHEME: &str = "bearer";
 const DEFAULT_INFERENCE_PATH_PREFIX: &str = "/v1";
 
-// Why: a read never writes. This used to backfill synthesized route ids into
-// the file, so merely opening the gateway page rewrote it — dropping its
-// comments and adding fields nobody typed. Ids missing from the file are
-// synthesized in memory by `route_from_yaml`, deterministically, which is all
-// the callers ever needed.
+// Why: a read never writes; opening the gateway page must not rewrite the
+// operator's file.
 pub fn get_gateway_config(gateway_path: &Path) -> Result<GatewayConfigView, MarketplaceError> {
     let doc = read_gateway_file(gateway_path)?;
     // Why: an absent catalog is an error, never an empty list. Every surface
@@ -47,7 +44,8 @@ pub fn get_gateway_config(gateway_path: &Path) -> Result<GatewayConfigView, Mark
     let routes = gateway
         .get("routes")
         .and_then(Value::as_sequence)
-        .map(|seq| seq.iter().filter_map(route_from_yaml).collect())
+        .map(|seq| seq.iter().map(route_from_yaml).collect::<Result<Vec<_>, _>>())
+        .transpose()?
         .unwrap_or_default();
 
     Ok(GatewayConfigView {

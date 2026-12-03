@@ -7,20 +7,47 @@
 //! subject dimension in the ladder. A denial is 403: no amount of retrying
 //! buys a model the caller is not entitled to.
 
+use std::sync::Arc;
+
 use sqlx::PgPool;
 use systemprompt::extension::{
-    GatewayDenyReason, GatewayGuardRequest, GatewayRequestGuard, register_gateway_guard,
+    ExtensionContext, GatewayDenyReason, GatewayGuardRequest, GatewayRequestGuard,
+    register_gateway_guard,
 };
 use systemprompt::identifiers::{RouteId, UserId};
+use systemprompt::models::authz::{SubjectAttributeSource, SubjectSourceError};
 use systemprompt::traits::DatabaseHandle;
-use systemprompt_security::authz::resolver::{ResolveInput, resolve};
-use systemprompt_security::authz::{Decision, EntityRef};
+use systemprompt_governance::authz::resolver::{ResolveInput, resolve};
+use systemprompt_governance::authz::{Decision, EntityRef};
 
-use crate::authz;
 use crate::repositories::config::gateway_acl;
 
-#[derive(Debug, Clone, Copy, Default)]
-pub struct RouteEntitlementGuard;
+#[derive(Clone)]
+pub struct RouteEntitlementGuard {
+    subjects: Arc<dyn SubjectAttributeSource>,
+}
+
+impl std::fmt::Debug for RouteEntitlementGuard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RouteEntitlementGuard")
+            .finish_non_exhaustive()
+    }
+}
+
+impl RouteEntitlementGuard {
+    #[must_use]
+    pub fn new(subjects: Arc<dyn SubjectAttributeSource>) -> Self {
+        Self { subjects }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+enum RouteResolutionError {
+    #[error("route authorization lookup failed: {0}")]
+    Database(#[from] sqlx::Error),
+    #[error("subject attributes unavailable: {0}")]
+    Subjects(#[from] SubjectSourceError),
+}
 
 #[async_trait::async_trait]
 impl GatewayRequestGuard for RouteEntitlementGuard {
@@ -43,7 +70,7 @@ impl GatewayRequestGuard for RouteEntitlementGuard {
         let pool = database.pool();
         let user_id = UserId::new(request.user_id.to_owned());
         let route_id = RouteId::new(route_id);
-        let decision = resolve_route(pool.as_ref(), &route_id, &user_id)
+        let decision = resolve_route(self.subjects.as_ref(), pool.as_ref(), &route_id, &user_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, %user_id, %route_id, "authorization_unavailable");
@@ -68,10 +95,11 @@ impl GatewayRequestGuard for RouteEntitlementGuard {
 }
 
 async fn resolve_route(
+    subjects: &dyn SubjectAttributeSource,
     pool: &PgPool,
     route_id: &RouteId,
     user_id: &UserId,
-) -> Result<Decision, sqlx::Error> {
+) -> Result<Decision, RouteResolutionError> {
     let entity = gateway_acl::find_entity(pool, route_id)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, %route_id, "route entity lookup failed"))?;
@@ -79,7 +107,7 @@ async fn resolve_route(
         .await
         .inspect_err(|e| tracing::warn!(error = %e, %route_id, "route rule lookup failed"))?;
     let user_roles = load_roles(pool, user_id).await?;
-    let attributes = authz::subject_attributes_for(pool, user_id).await?;
+    let attributes = subjects.resolve_all(user_id).await?;
 
     let entity_ref = EntityRef::GatewayRoute(route_id.clone());
 
@@ -91,7 +119,7 @@ async fn resolve_route(
         default_included: entity.map(|e| e.default_included),
         parents: &[],
         attributes: &attributes,
-        dimensions: authz::dimensions(pool),
+        dimensions: subjects.dimensions(),
     }))
 }
 
@@ -105,4 +133,8 @@ async fn load_roles(pool: &PgPool, user_id: &UserId) -> Result<Vec<String>, sqlx
     Ok(identity.roles)
 }
 
-register_gateway_guard!(RouteEntitlementGuard);
+register_gateway_guard!(
+    factory = |ctx: &dyn ExtensionContext| {
+        Arc::new(RouteEntitlementGuard::new(ctx.subject_attributes()))
+    }
+);

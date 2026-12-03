@@ -26,6 +26,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Serialize;
 use sqlx::PgPool;
 use systemprompt::identifiers::{Email, UserId};
+use systemprompt_web_shared::HostContext;
 
 use super::handlers::extract_user_from_cookie;
 use super::types::{
@@ -49,11 +50,12 @@ struct AuthMeResponse {
 pub(crate) use super::marketplace_context::marketplace_context_middleware;
 
 pub(crate) async fn user_context_middleware(
+    Extension(host): Extension<HostContext>,
     State(pool): State<Arc<PgPool>>,
     mut request: Request,
     next: Next,
 ) -> Response {
-    let cookie = extract_user_from_cookie(request.headers());
+    let cookie = extract_user_from_cookie(host.tokens().as_ref(), request.headers());
     let pat = cookie
         .is_err()
         .then(|| pat::pat_request(&request))

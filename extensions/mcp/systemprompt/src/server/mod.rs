@@ -28,11 +28,29 @@ use systemprompt::mcp::{
     build_resource_template_list_result, build_tool_list_result, parse_artifact_resource_uri,
     read_artifact_resource, read_artifact_viewer_resource,
 };
-use systemprompt::security::authz::SharedAuthzHook;
+use systemprompt::governance::authz::SharedAuthzHook;
+use systemprompt::manifest::services::ServicesView;
+use systemprompt::mcp::services::ui_renderer::UiRendererRegistry;
+use systemprompt::mcp::services::ui_renderer::registry::create_default_registry;
+use systemprompt::traits::DynToolCallIntentClaims;
 use systemprompt_mcp_shared::record_mcp_access;
+
+use crate::cli::CliLocation;
 
 use systemprompt::mcp::client_profile_from_peer;
 use tool::{authenticate_tool_request, dispatch_tool};
+
+/// What the `systemprompt` MCP server is built from.
+#[expect(missing_debug_implementations, reason = "carries a dyn intent-claims handle without Debug")]
+pub struct SystempromptServerParts {
+    pub db_pool: DbPool,
+    pub service_id: McpServerId,
+    pub authz_hook: SharedAuthzHook,
+    pub artifact_ingest: Arc<ArtifactIngest>,
+    pub tool_call_intents: DynToolCallIntentClaims,
+    pub services: ServicesView,
+    pub cli: CliLocation,
+}
 
 #[derive(Clone, Debug)]
 pub struct SystempromptServer {
@@ -41,21 +59,26 @@ pub struct SystempromptServer {
     executor: McpToolExecutor,
     authz_hook: SharedAuthzHook,
     artifact_ingest: Arc<ArtifactIngest>,
+    services: ServicesView,
+    renderers: Arc<UiRendererRegistry>,
+    cli: Arc<CliLocation>,
 }
 
 impl SystempromptServer {
-    pub fn new(
-        db_pool: DbPool,
-        service_id: McpServerId,
-        authz_hook: SharedAuthzHook,
-        artifact_ingest: Arc<ArtifactIngest>,
-    ) -> Self {
+    pub fn new(parts: SystempromptServerParts) -> Self {
+        let SystempromptServerParts {
+            db_pool,
+            service_id,
+            authz_hook,
+            artifact_ingest,
+            tool_call_intents,
+            services,
+            cli,
+        } = parts;
         let tool_usage_repo = Arc::new(ToolUsageRepository::new(&db_pool));
         let executor = McpToolExecutor::new(
             tool_usage_repo,
-            Arc::new(systemprompt::ai::repository::AiRequestRepository::new(
-                &db_pool,
-            )),
+            tool_call_intents,
             Arc::clone(&artifact_ingest),
             service_id.clone(),
         );
@@ -66,6 +89,9 @@ impl SystempromptServer {
             executor,
             authz_hook,
             artifact_ingest,
+            services,
+            renderers: Arc::new(create_default_registry()),
+            cli: Arc::new(cli),
         }
     }
 }
@@ -154,6 +180,7 @@ impl ServerHandler for SystempromptServer {
             self.service_id.as_str(),
             &ctx,
             &self.authz_hook,
+            &self.services.config(),
         )
         .await?;
 
@@ -167,7 +194,6 @@ impl ServerHandler for SystempromptServer {
         .await;
 
         let client = client_profile_from_peer(&ctx);
-        let cli = crate::cli::CliLocation::from_profile()?;
         dispatch_tool(
             &tool::Dispatch {
                 service_id: self.service_id.as_str(),
@@ -176,7 +202,7 @@ impl ServerHandler for SystempromptServer {
                 request: &request,
                 request_context: &request_context,
                 client: &client,
-                cli: &cli,
+                cli: &self.cli,
                 ingest: &self.artifact_ingest,
             },
             &tool_name,
@@ -213,7 +239,7 @@ impl ServerHandler for SystempromptServer {
     ) -> Result<ReadResourceResponse, McpError> {
         if parse_artifact_resource_uri(&request.uri).is_some() {
             let repo = McpArtifactRepository::new(&self.db_pool);
-            return read_artifact_resource(&request, &self.service_id, &repo)
+            return read_artifact_resource(&request, &self.service_id, &repo, &self.renderers)
                 .await
                 .map(Into::into);
         }

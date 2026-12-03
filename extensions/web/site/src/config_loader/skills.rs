@@ -4,18 +4,12 @@ use std::sync::Arc;
 
 use crate::skills_page::{SkillEntry, SkillsPageConfig};
 
-use super::{ConfigError, load_app_paths};
+use super::ConfigError;
 
-pub(crate) fn load_skills_page_config() -> Result<Option<Arc<SkillsPageConfig>>, ConfigError> {
-    let paths = match load_app_paths() {
-        Ok(p) => p,
-        Err(e) => {
-            tracing::debug!(error = %e, "AppPaths not available for skills page config");
-            return Ok(None);
-        },
-    };
-
-    let skills_dir = paths.system().services().join("skills");
+pub(crate) fn load_skills_page_config(
+    services_dir: &std::path::Path,
+) -> Result<Option<Arc<SkillsPageConfig>>, ConfigError> {
+    let skills_dir = services_dir.join("skills");
 
     let Some(entries) = read_skills_dir(&skills_dir)? else {
         return Ok(None);

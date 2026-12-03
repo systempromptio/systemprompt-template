@@ -38,6 +38,7 @@ fn validate(
             enable_link_tracking: true,
         },
         base,
+        &base.join("services"),
     )
 }
 
@@ -201,23 +202,32 @@ fn a_valid_source_survives_alongside_a_broken_one_being_rejected() {
 }
 
 // A `./`-prefixed path is the one form that is resolved against the profile's
-// `services/` directory rather than the config file's own directory. No
-// profile is bootstrapped in a test process, so this exercises the documented
-// fallback: the literal `./services` relative to the working directory. The
+// `services/` directory rather than the config file's own directory. The
 // source is disabled so the assertion is about the resolved path alone and
 // does not depend on that directory existing.
 #[test]
 fn a_dot_slash_services_path_resolves_against_the_profile_services_dir() {
     let temp = tempfile::tempdir().expect("tempdir");
+    let services = tempfile::tempdir().expect("services dir");
     let mut src = source("guides", "./services/content/guides");
     src.enabled = false;
 
-    let config = validate(vec![src], temp.path()).expect("a disabled source always validates");
+    let config = BlogConfigValidated::validate(
+        BlogConfigRaw {
+            content_sources: vec![src],
+            base_url: "https://example.com".to_owned(),
+            enable_link_tracking: true,
+        },
+        temp.path(),
+        services.path(),
+    )
+    .expect("a disabled source always validates");
 
     let resolved = config.all_sources()[0].path();
-    assert!(
-        resolved.ends_with("content/guides"),
-        "the `./services/` prefix is stripped and rejoined onto the services dir: {resolved:?}"
+    assert_eq!(
+        resolved,
+        services.path().join("content/guides"),
+        "the `./services/` prefix is stripped and rejoined onto the services dir"
     );
     assert!(
         !resolved.starts_with(temp.path()),
@@ -229,7 +239,7 @@ fn a_dot_slash_services_path_resolves_against_the_profile_services_dir() {
 fn load_from_file_reports_a_file_that_cannot_be_read() {
     let temp = tempfile::tempdir().expect("tempdir");
 
-    let errors = BlogConfigValidated::load_from_file(&temp.path().join("absent.yaml"))
+    let errors = BlogConfigValidated::load_from_file(&temp.path().join("absent.yaml"), temp.path())
         .expect_err("a missing file is an error at this level");
     assert_eq!(errors.errors.len(), 1);
     assert_eq!(errors.errors[0].field, "_file");
@@ -249,7 +259,7 @@ fn load_from_file_reports_yaml_that_does_not_parse() {
     fs::write(&path, "content_sources: [\n").expect("broken yaml");
 
     let errors =
-        BlogConfigValidated::load_from_file(&path).expect_err("unbalanced YAML does not parse");
+        BlogConfigValidated::load_from_file(&path, temp.path()).expect_err("unbalanced YAML does not parse");
     assert_eq!(errors.errors.len(), 1);
     assert_eq!(errors.errors[0].field, "_parse");
     assert!(
@@ -275,7 +285,7 @@ fn load_from_file_resolves_source_paths_against_the_files_directory() {
     )
     .expect("config file");
 
-    let config = BlogConfigValidated::load_from_file(&path).expect("the fixture config validates");
+    let config = BlogConfigValidated::load_from_file(&path, temp.path()).expect("the fixture config validates");
 
     assert_eq!(config.base_url().as_str(), "https://example.com/");
     assert!(
@@ -294,7 +304,7 @@ fn a_config_file_with_only_defaults_still_loads() {
     let path = temp.path().join("content.yaml");
     fs::write(&path, "{}\n").expect("empty config");
 
-    let config = BlogConfigValidated::load_from_file(&path).expect("every field has a default");
+    let config = BlogConfigValidated::load_from_file(&path, temp.path()).expect("every field has a default");
 
     assert!(config.all_sources().is_empty());
     assert_eq!(config.base_url().as_str(), "https://example.com/");

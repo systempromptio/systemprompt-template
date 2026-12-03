@@ -13,7 +13,7 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use systemprompt::ai::{AiMessage, AiRequest, AiService, StructuredOutputOptions};
 use systemprompt::identifiers::{Actor, AgentName, ContextId, SessionId, TraceId, UserId};
-use systemprompt::loader::ConfigLoader;
+use systemprompt::manifest::services::ServicesView;
 use systemprompt::models::execution::context::RequestContext;
 
 use crate::error::{AdminError, AdminResult};
@@ -41,30 +41,37 @@ pub(crate) struct ReportModel {
 impl ReportModel {
     // Why: the judge's model, so every AI reading of the record is written
     // by the same model: the `conversation_judge` scheduler entry's
-    // parameters, else the default provider's default model.
-    pub(crate) fn configured() -> AdminResult<Self> {
-        let services = ConfigLoader::load().map_err(AdminError::internal)?;
-        let judge = services
+    // parameters, else the catalog's `gateway.default_model` served by its
+    // first enabled deployment.
+    pub(crate) fn configured(services: &ServicesView) -> AdminResult<Self> {
+        let config = services.config();
+        let judge = config
             .scheduler
             .as_ref()
             .and_then(|s| s.jobs.iter().find(|j| j.name == "conversation_judge"));
-        let provider = judge
-            .and_then(|j| j.parameters.get("provider").cloned())
-            .filter(|p| !p.is_empty())
-            .unwrap_or_else(|| services.ai.default_provider.clone());
-        let model = judge
-            .and_then(|j| j.parameters.get("model").cloned())
-            .filter(|m| !m.is_empty())
+        let parameter = |key: &str| {
+            judge
+                .and_then(|j| j.parameters.get(key).cloned())
+                .filter(|v| !v.is_empty())
+        };
+        let model = parameter("model")
             .or_else(|| {
                 services
-                    .ai
-                    .providers
-                    .get(&provider)
-                    .map(|p| p.default_model.clone())
-                    .filter(|m| !m.is_empty())
+                    .catalog
+                    .default_model()
+                    .map(|m| m.as_str().to_owned())
+            })
+            .ok_or_else(|| AdminError::internal("no default model is configured"))?;
+        let provider = parameter("provider")
+            .or_else(|| {
+                services
+                    .catalog
+                    .enabled_hops(&model)
+                    .next()
+                    .map(|hop| hop.provider.as_str().to_owned())
             })
             .ok_or_else(|| {
-                AdminError::internal(format!("no model is configured for provider {provider}"))
+                AdminError::internal(format!("no enabled provider serves model {model}"))
             })?;
         Ok(Self { provider, model })
     }
@@ -147,6 +154,7 @@ async fn call_model(
 // as generated or as failed with the reason the page shows. Runs on a
 // spawned task, so every outcome is recorded rather than returned.
 pub(crate) async fn generate_report(
+    services: ServicesView,
     pool: Arc<PgPool>,
     ai: Option<Arc<AiService>>,
     requested_by: UserId,
@@ -157,7 +165,7 @@ pub(crate) async fn generate_report(
         None => Err(AdminError::internal(
             "no AI provider is configured on this instance, so a report cannot be written",
         )),
-        Some(ai) => match ReportModel::configured() {
+        Some(ai) => match ReportModel::configured(&services) {
             Err(error) => Err(error),
             Ok(model) => {
                 let grant = Grant {

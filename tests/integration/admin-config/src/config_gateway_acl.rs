@@ -2,11 +2,15 @@
 //! access-control repository.
 
 use systemprompt::identifiers::RouteId;
-use systemprompt_security::authz::{Access, EntityKind, RuleType};
+use systemprompt_governance::authz::{Access, EntityKind, RuleType};
 use systemprompt_web_admin::repositories::config::gateway_acl;
 
 use crate::fixtures::{count_rows, insert_acl_entity, unique};
 use crate::tempdb::TempDb;
+
+fn actor() -> systemprompt::identifiers::UserId {
+    systemprompt::identifiers::UserId::new("console-admin")
+}
 
 fn route_id(prefix: &str) -> RouteId {
     RouteId::new(unique(prefix))
@@ -42,7 +46,7 @@ async fn upsert_rule_then_list_rules_for_route_round_trips() {
     .await;
 
     let created =
-        gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
+        gateway_acl::upsert_rule(&db.pool, &actor(), &route, RuleType::ROLE, "admin", Access::Allow)
             .await
             .expect("upsert rule");
     assert_eq!(created.rule_value, "admin");
@@ -71,10 +75,10 @@ async fn upsert_rule_updates_access_in_place_rather_than_duplicating() {
     )
     .await;
 
-    let first = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
+    let first = gateway_acl::upsert_rule(&db.pool, &actor(), &route, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("first upsert");
-    let second = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Deny)
+    let second = gateway_acl::upsert_rule(&db.pool, &actor(), &route, RuleType::ROLE, "admin", Access::Deny)
         .await
         .expect("second upsert");
 
@@ -95,7 +99,7 @@ async fn upsert_rule_fails_without_a_catalog_entity() {
     };
 
     let result = gateway_acl::upsert_rule(
-        &db.pool,
+        &db.pool, &actor(),
         &route_id("route"),
         RuleType::ROLE,
         "admin",
@@ -128,13 +132,13 @@ async fn list_rules_bulk_groups_rules_by_route() {
         )
         .await;
     }
-    gateway_acl::upsert_rule(&db.pool, &route_a, RuleType::ROLE, "admin", Access::Allow)
+    gateway_acl::upsert_rule(&db.pool, &actor(), &route_a, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("rule on a");
-    gateway_acl::upsert_rule(&db.pool, &route_a, RuleType::ROLE, "user", Access::Deny)
+    gateway_acl::upsert_rule(&db.pool, &actor(), &route_a, RuleType::ROLE, "user", Access::Deny)
         .await
         .expect("second rule on a");
-    gateway_acl::upsert_rule(&db.pool, &route_b, RuleType::ROLE, "admin", Access::Allow)
+    gateway_acl::upsert_rule(&db.pool, &actor(), &route_b, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("rule on b");
 
@@ -171,7 +175,7 @@ async fn delete_rule_reports_whether_a_row_was_removed() {
         false,
     )
     .await;
-    let rule = gateway_acl::upsert_rule(&db.pool, &route, RuleType::ROLE, "admin", Access::Allow)
+    let rule = gateway_acl::upsert_rule(&db.pool, &actor(), &route, RuleType::ROLE, "admin", Access::Allow)
         .await
         .expect("upsert rule");
 

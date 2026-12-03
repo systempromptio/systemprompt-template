@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use systemprompt_web_shared::HostContext;
+
 use systemprompt::database::{Database, DbPool};
 use systemprompt::extension::prelude::ExtensionContext;
 use systemprompt::oauth::SessionCreationService;
@@ -36,7 +38,10 @@ impl DbHandles {
     }
 }
 
-pub(crate) fn build_session_service(db: &DbHandles) -> Arc<SessionCreationService> {
+pub(crate) fn build_session_service(
+    db: &DbHandles,
+    host: &HostContext,
+) -> Arc<SessionCreationService> {
     let dbpool = Arc::clone(&db.db);
     let user_repo = systemprompt::users::UserRepository::new(&dbpool);
     let user = UserService::new(Arc::new(user_repo));
@@ -44,5 +49,7 @@ pub(crate) fn build_session_service(db: &DbHandles) -> Arc<SessionCreationServic
     Arc::new(SessionCreationService::new(
         Arc::new(sessions),
         Arc::new(user),
+        Arc::clone(host.tokens()),
+        Arc::clone(host.config_arc()),
     ))
 }

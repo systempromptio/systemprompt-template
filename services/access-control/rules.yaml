@@ -1,7 +1,7 @@
 # Access control — the one declarative source of entitlement on this instance.
 #
 # Every entity a signed-in person can be allowed or refused — marketplaces,
-# plugins, skills, agents, MCP servers, gateway routes — is declared here and
+# plugins, skills, agents, MCP servers, models, gateway routes — is declared here and
 # nowhere else. The runtime enforces the DATABASE (`access_control_rules` +
 # `access_control_entities`); this file is what the database is expected to
 # contain. On boot the server SEEDS an empty database from this file and
@@ -21,10 +21,9 @@
 # Shape:
 #   entities:
 #     - entity: <kind>/<id>       kind ∈ marketplace | plugin | skill | mcp_server |
-#                                 agent | gateway_route | hook
-#                                 (gateway_route and hook take only the glob `*`,
-#                                 expanded against the live catalog: route ids are
-#                                 generated, never hand-written)
+#                                 agent | gateway_route | hook | model | provider
+#                                 (gateway_route, hook and model also take a `*`
+#                                 glob, matched against the live catalog)
 #       owner: bundle:<name>     OPTIONAL — the entity arrives in a remote services
 #                                 bundle (deploy/kit/known-kits.json), not this tree;
 #                                 it may be absent until that bundle is active and is
@@ -126,12 +125,20 @@ entities:
     allow:
       role: [user]
 
-  # ─── Model routes ─────────────────────────────────────────────────────────
+  # ─── Models and routes ────────────────────────────────────────────────────
+  # A request no declared route matches is decided on its `model/<id>`
+  # entity; a request an alias route matches is decided on the route.
+  - entity: model/*
+    default: open
+    why: >-
+      Every catalog model is reachable by every signed-in role. Usage is
+      shaped by governance and quotas, not by entitlement.
+    allow:
+      role: [user, admin]
   - entity: gateway_route/*
     default: open
     why: >-
-      Every model route is reachable by every signed-in role. Usage is shaped
-      by governance and quotas, not by entitlement. Route ids are generated
-      (slug + fnv1a6), so only the glob is ever written here.
+      Every gateway route is reachable by every signed-in role. Usage is shaped
+      by governance and quotas, not by entitlement.
     allow:
       role: [user, admin]

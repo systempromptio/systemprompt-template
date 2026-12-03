@@ -31,8 +31,10 @@ use sqlx::PgPool;
 use std::sync::Arc;
 use systemprompt::ai::AiService;
 use systemprompt::identifiers::{PluginId, SessionId, UserId};
+use systemprompt_web_shared::HostContext;
 
 pub(crate) async fn handle_hook_track(
+    Extension(host): Extension<HostContext>,
     Extension(event_hub): Extension<EventHub>,
     Extension(ai_service): Extension<Option<Arc<AiService>>>,
     State(pool): State<Arc<PgPool>>,
@@ -41,7 +43,7 @@ pub(crate) async fn handle_hook_track(
     // events by `HookEventPayload::from_value` after the raw copy is retained
     Json(mut raw): Json<serde_json::Value>,
 ) -> AdminResult<Response> {
-    let (user_id, plugin_id, jwt_token) = extract_and_validate_jwt(&headers)?;
+    let (user_id, plugin_id, jwt_token) = extract_and_validate_jwt(host.tokens(), &headers)?;
     tracing::trace!(payload = %helpers::sanitize_metadata(&raw), "Hook track received payload");
     if let Some(event_id) = headers
         .get("x-ingestion-event-id")

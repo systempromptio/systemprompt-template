@@ -149,15 +149,7 @@ async fn ensure_template(admin: &PgPool, base: &str, template: &str) {
         );
         let database = Database::from_pools(Arc::clone(&pool), Some(Arc::clone(&pool)));
         let _ = std::hint::black_box(systemprompt_content::ContentExtension);
-        let _ = systemprompt::extension::runtime_config::set_injected_extensions(
-            systemprompt::extension::runtime_config::InjectedExtensions {
-                extensions: vec![
-                    Arc::new(systemprompt_content::ContentExtension),
-                    Arc::new(systemprompt_marketplace::ManagedResourcesExtension),
-                ],
-                ..Default::default()
-            },
-        );
+        let _ = std::hint::black_box(systemprompt_marketplace::ManagedResourcesExtension);
         let registry = ExtensionRegistry::discover().expect("discover extension registrations");
         assert!(
             !registry.is_empty(),

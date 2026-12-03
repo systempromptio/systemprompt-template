@@ -29,21 +29,7 @@ pub async fn insert_user(pool: &PgPool, id: &str) {
     insert_user_with_roles(pool, id, &["user".to_owned()]).await;
 }
 
-// Why: the connection snapshot reads the services tree, so the first user a
-// suite inserts also installs an empty one when nothing else has.
 pub async fn insert_user_with_roles(pool: &PgPool, id: &str, roles: &[String]) {
-    static SERVICES: std::sync::Once = std::sync::Once::new();
-    SERVICES.call_once(|| {
-        if systemprompt::loader::ServicesBootstrap::is_initialized() {
-            return;
-        }
-        let directory = tempfile::tempdir().expect("services fixture");
-        let path = directory.path().join("config.yaml");
-        std::fs::write(&path, "{}").expect("write services fixture");
-        systemprompt::loader::ServicesBootstrap::init_from_path(&path)
-            .expect("install services fixture");
-    });
-
     sqlx::query(
         "INSERT INTO users (id, name, email, display_name, status, email_verified, roles)
          VALUES ($1, $2, $2, $3, 'active', TRUE, $4)",
@@ -201,4 +187,26 @@ pub fn write_services_file(dir: &std::path::Path, rel: &str, contents: &str) {
         std::fs::create_dir_all(parent).expect("create services subdirectory");
     }
     std::fs::write(path, contents).expect("write services file");
+}
+
+pub fn template_filter(
+    pool: &std::sync::Arc<PgPool>,
+    host: &systemprompt_web_shared::HostContext,
+) -> std::sync::Arc<dyn systemprompt::marketplace::MarketplaceFilter> {
+    let subjects = systemprompt::models::authz::SubjectSourceHandle::default();
+    subjects
+        .bind(std::sync::Arc::clone(host.subjects()))
+        .expect("bind the subject source");
+    systemprompt_web_admin::marketplace_filter::TemplateMarketplaceFilter::from_context(
+        &systemprompt::marketplace::MarketplaceFactoryContext {
+            db: std::sync::Arc::new(systemprompt::database::Database::from_pools(
+                std::sync::Arc::clone(pool),
+                Some(std::sync::Arc::clone(pool)),
+            )),
+            services: host.services_view().clone(),
+            subjects,
+            secrets: std::sync::Arc::clone(host.secrets()),
+        },
+    )
+    .expect("build the marketplace filter")
 }

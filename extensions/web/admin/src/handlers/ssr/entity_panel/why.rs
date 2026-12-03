@@ -11,6 +11,7 @@ use systemprompt::identifiers::UserId;
 use super::view::{WhyBandView, WhyView};
 use crate::repositories;
 use crate::repositories::users::access_control::explain::{Explanation, explain_for_user};
+use systemprompt_web_shared::HostContext;
 
 async fn find_person(pool: &PgPool, query: &str) -> Option<(UserId, String)> {
     let wanted = query.trim().to_lowercase();
@@ -68,7 +69,12 @@ fn bands_of(explanation: &Explanation) -> Vec<WhyBandView> {
         .collect()
 }
 
-pub(super) async fn why(pool: &PgPool, query: &str, entity: (&str, &str)) -> WhyView {
+pub(super) async fn why(
+    host: &HostContext,
+    pool: &PgPool,
+    query: &str,
+    entity: (&str, &str),
+) -> WhyView {
     let mut view = WhyView {
         query: query.to_owned(),
         found: false,
@@ -81,7 +87,7 @@ pub(super) async fn why(pool: &PgPool, query: &str, entity: (&str, &str)) -> Why
     let Some((user_id, label)) = find_person(pool, query).await else {
         return view;
     };
-    let explained = explain_for_user(pool, &user_id, entity.0, entity.1)
+    let explained = explain_for_user(host, pool, &user_id, entity.0, entity.1)
         .await
         .inspect_err(|e| tracing::warn!(error = %e, "entity panel: explanation failed"))
         .ok()

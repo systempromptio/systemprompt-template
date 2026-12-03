@@ -19,6 +19,7 @@ systemprompt-web-content = { workspace = true }
 systemprompt-web-extension = { workspace = true }
 systemprompt-web-shared = { workspace = true }
 systemprompt-security = { workspace = true }
+systemprompt-governance = { workspace = true }
 
 axum = { workspace = true }
 tower = { workspace = true }

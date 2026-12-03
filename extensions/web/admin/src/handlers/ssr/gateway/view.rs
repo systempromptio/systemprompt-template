@@ -4,8 +4,8 @@
 //! `gateway.routes:` sequence in `services/ai/gateway.yaml`, in file order,
 //! addressed by index — that index is what the edit, delete and reorder
 //! endpoints take, so it is the page's primary key. **Resolved** routes are
-//! what the dispatcher will actually match, which includes the synthesized
-//! catch-all the file never lists. A route present in one and not the other is
+//! what core resolved at boot, which lags a console edit until the next
+//! restart. A route present in one and not the other is
 //! the fact this page exists to show.
 
 use serde::Serialize;
@@ -25,15 +25,18 @@ pub(super) struct GatewayRouteRow {
     // provider — the same string access control shows for this route.
     pub label: String,
     pub provider_label: String,
-    pub model_pattern: String,
+    pub models: String,
+    pub deployments: String,
+    pub strategy: String,
+    pub context_fallbacks: String,
     pub provider: String,
-    pub upstream_model: String,
     pub surface: String,
     pub surface_tone: &'static str,
     pub requires: String,
     pub when: String,
-    pub has_pricing: bool,
-    pub header_count: usize,
+    // Why: the whole route as core's JSON, which the edit dialog loads and
+    // posts back so a save never drops a field the form does not render.
+    pub route_json: String,
     pub grants: i64,
     pub dispatchable: bool,
     pub is_first: bool,
@@ -46,9 +49,8 @@ pub(super) struct GatewayRouteRow {
 pub(super) struct ResolvedOnlyRow {
     pub id: String,
     pub label: String,
-    pub model_pattern: String,
-    pub provider: String,
-    pub upstream_model: String,
+    pub models: String,
+    pub deployments: String,
     pub matrix_url: String,
 }
 

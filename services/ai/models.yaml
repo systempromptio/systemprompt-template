@@ -1,0 +1,248 @@
+# Models: which models this deployment exposes, at what price, with what
+# capabilities and limits. Each model is defined once; where it is served is
+# deployments.yaml.
+#
+# `clients` is the client family a model is advertised to (claude, openai,
+# gemini); `capabilities` lists only the flags that differ from the defaults.
+# Pricing is per million tokens, and `cache_read_per_million` is mandatory on
+# every token-priced model.
+#
+# `max_thinking_budget` under `limits` marks a reasoning model. On the
+# openai-chat wire the gateway then sends the model's own output cap instead
+# of the caller's `max_tokens`, so hidden reasoning cannot starve the visible
+# answer; on the gemini wire it bounds the thinking budget.
+
+models:
+  # -- anthropic -------------------------------------------------------------
+  claude-opus-5-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 4.0, output_per_million: 20.0, cache_read_per_million: 0.2, cache_write_per_million: 5.0 }
+  claude-sonnet-4-6:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3, cache_write_per_million: 3.75 }
+  claude-opus-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 5.0, output_per_million: 25.0, cache_read_per_million: 0.5, cache_write_per_million: 6.25 }
+  claude-sonnet-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3, cache_write_per_million: 3.75 }
+  claude-fable-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 10.0, output_per_million: 50.0, cache_read_per_million: 1.0, cache_write_per_million: 12.5 }
+  claude-opus-4-8:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 5.0, output_per_million: 25.0, cache_read_per_million: 0.5, cache_write_per_million: 6.25 }
+  claude-opus-4-7:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 5.0, output_per_million: 25.0, cache_read_per_million: 0.5, cache_write_per_million: 6.25 }
+  claude-opus-4-6:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 5.0, output_per_million: 25.0, cache_read_per_million: 0.5, cache_write_per_million: 6.25 }
+  claude-haiku-4-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 64000 }
+    pricing: { input_per_million: 1.0, output_per_million: 5.0, cache_read_per_million: 0.1, cache_write_per_million: 1.25 }
+  claude-opus-4-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 64000 }
+    pricing: { input_per_million: 5.0, output_per_million: 25.0, cache_read_per_million: 0.5, cache_write_per_million: 6.25 }
+  claude-sonnet-4-5:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 64000 }
+    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3, cache_write_per_million: 3.75 }
+  claude-opus-4-1-20250805:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 32000 }
+    pricing: { input_per_million: 15.0, output_per_million: 75.0, cache_read_per_million: 1.5, cache_write_per_million: 18.75 }
+  claude-sonnet-4-20250514:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 64000 }
+    pricing: { input_per_million: 3.0, output_per_million: 15.0, cache_read_per_million: 0.3, cache_write_per_million: 3.75 }
+  claude-opus-4-20250514:
+    clients: [claude]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 32000 }
+    pricing: { input_per_million: 15.0, output_per_million: 75.0, cache_read_per_million: 1.5, cache_write_per_million: 18.75 }
+  # -- openai ----------------------------------------------------------------
+  gpt-4.1:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 32768 }
+    pricing: { input_per_million: 2.0, output_per_million: 8.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4.1-mini:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 32768 }
+    pricing: { input_per_million: 0.4, output_per_million: 1.6, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4.1-nano:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 32768 }
+    pricing: { input_per_million: 0.1, output_per_million: 0.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-5:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 400000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 1.25, output_per_million: 10.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-5.1:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 400000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 1.25, output_per_million: 10.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-5-mini:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 400000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 0.25, output_per_million: 2.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-5-nano:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 400000, max_output_tokens: 128000 }
+    pricing: { input_per_million: 0.05, output_per_million: 0.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  o4-mini:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 100000 }
+    pricing: { input_per_million: 1.1, output_per_million: 4.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  o3:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 100000 }
+    pricing: { input_per_million: 10.0, output_per_million: 40.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  o3-mini:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 100000 }
+    pricing: { input_per_million: 1.1, output_per_million: 4.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4o:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 128000, max_output_tokens: 16384 }
+    pricing: { input_per_million: 2.5, output_per_million: 10.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4o-mini:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 128000, max_output_tokens: 16384 }
+    pricing: { input_per_million: 0.15, output_per_million: 0.6, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4-turbo:
+    clients: [openai]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 128000, max_output_tokens: 4096 }
+    pricing: { input_per_million: 10.0, output_per_million: 30.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-4:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 8192, max_output_tokens: 4096 }
+    pricing: { input_per_million: 10.0, output_per_million: 30.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-3.5-turbo:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 16385, max_output_tokens: 4096 }
+    pricing: { input_per_million: 0.5, output_per_million: 1.5, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  o1:
+    clients: [openai]
+    capabilities: { streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 200000, max_output_tokens: 100000 }
+    pricing: { input_per_million: 15.0, output_per_million: 60.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gpt-image-1:
+    clients: [openai]
+    capabilities: { image_generation: true }
+    limits: { context_window: 0, max_output_tokens: 0 }
+    pricing: { input_per_million: 0.0, output_per_million: 0.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0, per_image_cents: 4.0 }
+  gpt-image-1-mini:
+    clients: [openai]
+    capabilities: { image_generation: true }
+    limits: { context_window: 0, max_output_tokens: 0 }
+    pricing: { input_per_million: 0.0, output_per_million: 0.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0, per_image_cents: 4.0 }
+  # -- gemini ----------------------------------------------------------------
+  gemini-3.1-flash-lite-preview:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.25, output_per_million: 1.5, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-3.1-pro-preview:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 32768 }
+    pricing: { input_per_million: 2.0, output_per_million: 12.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-3.5-flash:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 1.5, output_per_million: 9.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-3.1-flash-image-preview:
+    clients: [gemini]
+    capabilities: { vision: true, image_generation: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536 }
+    pricing: { input_per_million: 0.5, output_per_million: 3.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0, per_image_cents: 4.0 }
+  gemini-3-flash-preview:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.5, output_per_million: 3.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-3-pro-image-preview:
+    clients: [gemini]
+    capabilities: { vision: true, image_generation: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536 }
+    pricing: { input_per_million: 2.0, output_per_million: 12.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0, per_image_cents: 4.0 }
+  gemini-pro-latest:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 32768 }
+    pricing: { input_per_million: 2.0, output_per_million: 12.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-flash-latest:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 1.5, output_per_million: 9.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.5-flash-lite:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.1, output_per_million: 0.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.5-flash:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.3, output_per_million: 2.5, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.5-pro:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 65536, max_thinking_budget: 32768 }
+    pricing: { input_per_million: 1.25, output_per_million: 10.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.0-flash:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 8192, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.1, output_per_million: 0.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.0-flash-lite:
+    clients: [gemini]
+    capabilities: { vision: true, streaming: true, tools: true, structured_output: true, system_prompts: true }
+    limits: { context_window: 1000000, max_output_tokens: 8192, max_thinking_budget: 24576 }
+    pricing: { input_per_million: 0.1, output_per_million: 0.4, cache_read_per_million: 0.0, cache_write_per_million: 0.0 }
+  gemini-2.5-flash-image:
+    clients: [gemini]
+    capabilities: { image_generation: true }
+    limits: { context_window: 0, max_output_tokens: 0 }
+    pricing: { input_per_million: 0.0, output_per_million: 0.0, cache_read_per_million: 0.0, cache_write_per_million: 0.0, per_image_cents: 4.0 }

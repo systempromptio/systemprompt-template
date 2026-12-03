@@ -2,7 +2,8 @@
 //! "keep the database" decision that holds only for the diff it was taken on.
 
 use chrono::Utc;
-use systemprompt_security::authz::{Access, DASHBOARD_SOURCE, RegisteredEntities};
+use systemprompt_governance::authz::{Access, RegisteredEntities};
+use systemprompt_web_admin::repositories::access_control::sync::RULES_SOURCE;
 use systemprompt_web_admin::repositories::access_control::declared::{
     DeclaredInputs, DeclaredSet, build_declared_set,
 };
@@ -15,6 +16,8 @@ use systemprompt_web_admin::repositories::access_control::review::{
 use systemprompt_web_admin::repositories::config::rules_yaml_loader::parse_rules_doc;
 use systemprompt_web_admin::repositories::sync::attention::split_reviews;
 use systemprompt_web_admin::repositories::sync::history::KeptReview;
+
+const CONSOLE_SOURCE: &str = "console:admin";
 
 fn declared() -> DeclaredSet {
     let doc = parse_rules_doc(
@@ -51,7 +54,7 @@ fn entity(entity_id: &str) -> EntityDefaultRow {
         entity_type: "mcp_server".to_owned(),
         entity_id: entity_id.to_owned(),
         default_included: false,
-        source: "yaml".to_owned(),
+        source: RULES_SOURCE.to_owned(),
     }
 }
 
@@ -74,7 +77,7 @@ fn an_entity_never_applied_is_new_in_code_and_not_live() {
 
 #[test]
 fn a_live_entity_missing_a_declared_rule_reads_as_removed_in_console() {
-    let rules = [row("atlassian", "role", "admin", Access::Allow, "yaml")];
+    let rules = [row("atlassian", "role", "admin", Access::Allow, RULES_SOURCE)];
     let entities = [entity("atlassian"), entity("jira")];
     let reviews = review_entities(&compute_drift(&declared(), &rules, &entities));
     let atlassian = find(&reviews, "atlassian");
@@ -87,10 +90,10 @@ fn a_live_entity_missing_a_declared_rule_reads_as_removed_in_console() {
 #[test]
 fn a_disagreeing_row_is_changed_in_code_and_a_console_extra_is_only_in_console() {
     let rules = [
-        row("atlassian", "role", "admin", Access::Deny, "yaml"),
-        row("atlassian", "group", "india-devs", Access::Allow, "yaml"),
-        row("jira", "role", "admin", Access::Allow, "yaml"),
-        row("github", "group", "uk", Access::Allow, DASHBOARD_SOURCE),
+        row("atlassian", "role", "admin", Access::Deny, RULES_SOURCE),
+        row("atlassian", "group", "india-devs", Access::Allow, RULES_SOURCE),
+        row("jira", "role", "admin", Access::Allow, RULES_SOURCE),
+        row("github", "group", "uk", Access::Allow, CONSOLE_SOURCE),
     ];
     let entities = [entity("atlassian"), entity("jira"), entity("github")];
     let reviews = review_entities(&compute_drift(&declared(), &rules, &entities));
@@ -107,9 +110,9 @@ fn a_disagreeing_row_is_changed_in_code_and_a_console_extra_is_only_in_console()
 #[test]
 fn a_bundle_row_on_an_ungoverned_entity_is_never_reviewed() {
     let rules = [
-        row("atlassian", "role", "admin", Access::Allow, "yaml"),
-        row("atlassian", "group", "india-devs", Access::Allow, "yaml"),
-        row("jira", "role", "admin", Access::Allow, "yaml"),
+        row("atlassian", "role", "admin", Access::Allow, RULES_SOURCE),
+        row("atlassian", "group", "india-devs", Access::Allow, RULES_SOURCE),
+        row("jira", "role", "admin", Access::Allow, RULES_SOURCE),
         row("kitsrv", "group", "uk", Access::Allow, "bundle:sfnext"),
     ];
     let entities = [entity("atlassian"), entity("jira")];
@@ -143,7 +146,7 @@ fn the_fingerprint_is_stable_and_moves_with_the_diff() {
     let a = review_entities(&compute_drift(&declared(), &[], &[]));
     let b = review_entities(&compute_drift(&declared(), &[], &[]));
     assert_eq!(find(&a, "jira").fingerprint, find(&b, "jira").fingerprint);
-    let rules = [row("jira", "group", "uk", Access::Allow, DASHBOARD_SOURCE)];
+    let rules = [row("jira", "group", "uk", Access::Allow, CONSOLE_SOURCE)];
     let c = review_entities(&compute_drift(&declared(), &rules, &[]));
     assert_ne!(find(&a, "jira").fingerprint, find(&c, "jira").fingerprint);
 }
