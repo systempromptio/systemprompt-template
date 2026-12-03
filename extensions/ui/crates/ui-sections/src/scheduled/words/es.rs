@@ -72,5 +72,32 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanCredentials => "Gestionar credenciales",
         ScheduledSay::CanRuns => "El historial de ejecuciones",
         ScheduledSay::CanZone => "Elegir una zona horaria",
+        ScheduledSay::CanUnscheduled => "Una tarea sin programación periódica",
+        ScheduledSay::CanModel => "Elegir un modelo",
+        ScheduledSay::CanIo => "Las entradas y salidas",
+        ScheduledSay::CanStartPaused => "Crear una tarea que empieza en pausa",
+        ScheduledSay::InstanceSignIn => {
+            "La instancia ya no acepta este inicio de sesión. Vuelve a iniciar sesión."
+        },
+        ScheduledSay::InstanceForbidden => "La instancia no te permite hacer esto.",
+        ScheduledSay::InstancePolicy => {
+            "Una política de la instancia lo ha rechazado. Consulta a tu administrador."
+        },
+        ScheduledSay::InstanceGone => {
+            "La instancia ya no tiene esto. La lista se ha vuelto a leer."
+        },
+        ScheduledSay::InstanceLimit => "Un límite de la instancia lo ha rechazado.",
+        ScheduledSay::InstanceTooOld => {
+            "Esta aplicación es más antigua de lo que acepta la instancia. Actualízala."
+        },
+        ScheduledSay::InstanceNetwork => {
+            "No se pudo conectar con la instancia. Comprueba la conexión e inténtalo de nuevo."
+        },
+        ScheduledSay::InstanceStatus => {
+            "La instancia respondió con un error ({{status}}). Inténtalo de nuevo."
+        },
+        ScheduledSay::InstanceAnswer => {
+            "La instancia respondió de una forma que esta aplicación no entiende. Inténtalo de nuevo."
+        },
     }
 }

@@ -3,6 +3,7 @@
 // Run with:
 //   PHONE_PICTURES=/some/dir cargo test --locked -p systemprompt-ui-phone \
 //     --test phone pictures -- --ignored
+// PHONE_PICTURES_ONLY=schedule draws only the scenes whose name holds that.
 
 use systemprompt_ui_phone::components::theme::rune::App;
 use systemprompt_ui_phone::entry::spec;
@@ -17,7 +18,8 @@ fn pictures() {
         std::env::var("PHONE_PICTURES").unwrap_or_else(|_| "target/phone-pictures".to_owned());
     std::fs::create_dir_all(&dir).expect("a picture folder");
     let size = format!("{}x{}", COMPACT.0, COMPACT.1);
-    for (name, scene) in scenes::ALL {
+    let only = std::env::var("PHONE_PICTURES_ONLY").unwrap_or_default();
+    for (name, scene) in scenes::ALL.iter().filter(|(name, _)| name.contains(&only)) {
         for theme in ["dark", "light"] {
             let path = format!("{dir}/{name}-{theme}.png");
             let state = scene();

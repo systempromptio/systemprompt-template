@@ -20,6 +20,7 @@ mod open;
 mod remote;
 mod remote_faults;
 mod runs;
+pub mod scheduled;
 mod sink;
 
 use std::future::Future;
@@ -68,7 +69,6 @@ pub enum Update {
     SignInUnavailable(String),
     // Why: the address was refused before any connection (plain HTTP).
     CleartextRefused(String),
-    // Why: the session ended; the sign-in starts again.
     SignedOut,
     Failed(String),
 }

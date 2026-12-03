@@ -156,12 +156,10 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
         },
         Intent::ChatStop => surface(inner, |s| s.conversation.as_ref())?.stop().await,
         Intent::ChatRetry => surface(inner, |s| s.conversation.as_ref())?.retry().await,
-        intent @ (Intent::FilterRuns(_)
-        | Intent::StartRun { .. }
-        | Intent::CreateSchedule { .. }
-        | Intent::PauseSchedule(_)
-        | Intent::ResumeSchedule(_)
-        | Intent::RunScheduleNow(_)) => super::runs::act(inner, intent).await,
+        intent @ (Intent::FilterRuns(_) | Intent::StartRun { .. }) => {
+            super::runs::act(inner, intent).await
+        },
+        Intent::Schedule(call) => super::scheduled::act(inner, call).await,
         Intent::Library(intent) => super::library::run(inner, intent).await,
         intent => library(inner, intent).await,
     }
@@ -253,7 +251,9 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
             surface(inner, |s| s.history.as_ref())?.refresh().await?;
             listed
         },
-        Screen::StartRun | Screen::NewSchedule => open::agents(inner).await,
+        Screen::StartRun | Screen::NewSchedule | Screen::ScheduleCredentials => {
+            open::agents(inner).await
+        },
         Screen::SignIn
         | Screen::Approval(_)
         | Screen::Preferences

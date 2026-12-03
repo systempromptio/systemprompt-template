@@ -188,6 +188,8 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
             // every class's floor, so the size class leaves it unchanged.
             .font(TextRole::PageTitle.style(t, SizeClass::Regular))
             .color(k.c.text_base)
+            .wrap()
+            .w_full()
             .a11y_hidden(),
     );
     if let Some(description) = &d.description {

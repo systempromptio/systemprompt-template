@@ -16,13 +16,14 @@ mod poll;
 pub mod remote;
 mod remote_join;
 mod runs;
+pub mod scheduled;
 pub mod sessions;
 pub mod settings;
 
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::{CallId, ContextId, ScheduledJobId};
+use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
@@ -64,15 +65,7 @@ pub enum Intent {
         prompt: String,
         repository: Option<(String, String)>,
     },
-    CreateSchedule {
-        name: String,
-        agent: String,
-        prompt: String,
-        cron: String,
-    },
-    PauseSchedule(ScheduledJobId),
-    ResumeSchedule(ScheduledJobId),
-    RunScheduleNow(ScheduledJobId),
+    Schedule(crate::live::scheduled::ScheduleCall),
     StartChat(String),
     OpenChat(ContextId),
     ChatSend(String),
@@ -129,8 +122,9 @@ pub struct PhoneState {
     pub steer: TextEdit,
     pub confirm_cancel: bool,
     pub start_draft: crate::model::StartDraft,
-    pub schedules: crate::model::SchedulesModel,
-    pub schedule_draft: crate::model::ScheduleDraft,
+    // Why: the Scheduled section, and what the phone holds to serve it.
+    pub scheduled: systemprompt_ui_sections::scheduled::ScheduledState,
+    pub(crate) scheduled_source: scheduled::ScheduledSource,
     pub chat: ChatModel,
     pub composer: TextEdit,
     // Why: the recogniser is listening for the composer (the mic reads Stop).
@@ -202,8 +196,8 @@ impl PhoneState {
             steer: TextEdit::new(""),
             confirm_cancel: false,
             start_draft: crate::model::StartDraft::default(),
-            schedules: crate::model::SchedulesModel::default(),
-            schedule_draft: crate::model::ScheduleDraft::default(),
+            scheduled: systemprompt_ui_sections::scheduled::ScheduledState::default(),
+            scheduled_source: scheduled::ScheduledSource::default(),
             chat: ChatModel::default(),
             composer: TextEdit::new(""),
             listening: false,

@@ -180,9 +180,6 @@ impl PhoneState {
         if self.start_draft.agent.is_none() {
             self.start_draft.agent = agents.first().cloned();
         }
-        if self.schedule_draft.agent.is_none() {
-            self.schedule_draft.agent = agents.first().cloned();
-        }
         self.chat.agents = agents;
     }
 

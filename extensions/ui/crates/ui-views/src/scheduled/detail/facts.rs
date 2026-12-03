@@ -19,8 +19,18 @@ pub const ENABLED_SWITCH_KEY: &str = "scheduled-enabled";
 
 type Cx = (SizeClass, Locale);
 
-fn fact(t: &Tokens, key: &str, (label, value): (&str, String), size: SizeClass) -> El {
-    col()
+// Why: a fact the host has no value for is left out, not drawn as a
+// label over nothing.
+fn fact(
+    t: &Tokens,
+    key: &str,
+    (label, value): (&str, String),
+    size: SizeClass,
+) -> Option<El> {
+    if value.trim().is_empty() {
+        return None;
+    }
+    let drawn = col()
         .key(format!("scheduled-fact-{key}"))
         .role("group")
         .label(format!("{label}: {value}"))
@@ -32,7 +42,8 @@ fn fact(t: &Tokens, key: &str, (label, value): (&str, String), size: SizeClass) 
                 .wrap()
                 .w_full()
                 .a11y_hidden(),
-        )
+        );
+    Some(drawn)
 }
 
 pub(crate) fn enabled<S: 'static>(
@@ -67,7 +78,7 @@ pub(crate) fn facts(t: &Tokens, model: &ScheduledDetail, (size, l): Cx) -> El {
         .key("scheduled-facts")
         .w_full()
         .gap(t.layout.space.md)
-        .child(fact(
+        .children(fact(
             t,
             "schedule",
             (
@@ -76,25 +87,25 @@ pub(crate) fn facts(t: &Tokens, model: &ScheduledDetail, (size, l): Cx) -> El {
             ),
             size,
         ))
-        .child(fact(
+        .children(fact(
             t,
             "prompt",
             (word(l, W::Prompt), model.prompt.clone()),
             size,
         ))
-        .child(fact(
+        .children(fact(
             t,
             "agent",
             (word(l, W::Agent), model.agent.clone()),
             size,
         ))
-        .child(fact(
+        .children(fact(
             t,
             "model",
             (word(l, W::Model), model.model.clone()),
             size,
         ))
-        .child(fact(
+        .children(fact(
             t,
             "credentials",
             (word(l, W::Credentials), credentials),
