@@ -1,12 +1,13 @@
 // The C ABI of extensions/ui/hosts/ios (crate systemprompt-ui-ios), as the
 // Swift shell calls it. Hand-written to match src/abi.rs, src/abi_text.rs,
-// src/abi_out.rs, src/phone.rs, src/bridge.rs and src/spike.rs; every call is
-// made on the main thread.
+// src/abi_out.rs, src/abi_phone.rs, src/phone.rs, src/facts.rs, src/bridge.rs,
+// src/files.rs and src/spike.rs; every call is made on the main thread.
 
 #ifndef RUNE_HOST_H
 #define RUNE_HOST_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef struct SpHost SpHost;
@@ -67,7 +68,7 @@ void sp_ui_phone_presence(SpHost *host, bool foreground);
 
 // What the phone asked of the device since the last call: 1 the push token,
 // 2 a pairing scan, 4 start dictation, 8 stop dictation, 16 the notification
-// permission, 32 the system's notification settings.
+// permission, 32 the system's notification settings, 64 a file to pick.
 uint32_t sp_ui_phone_take_requests(void);
 // The theme the phone draws in: -1 follows the system, 0 light, 1 dark.
 int8_t sp_ui_phone_theme(void);
@@ -83,6 +84,16 @@ void sp_ui_phone_dictation(uint8_t kind, const char *text);
 // 0 granted, 1 not asked yet, 2 denied.
 void sp_ui_phone_push_permission(uint8_t permission);
 void sp_ui_phone_open_route(const char *route);
+// The largest file a pick may hand over, in bytes; asked before any is read.
+uint64_t sp_ui_phone_file_limit(void);
+// A picked file: its name, its MIME type (empty when unknown) and its bytes.
+void sp_ui_phone_file_picked(const char *name, const char *mime, const uint8_t *bytes, size_t len);
+// The pick ended with no file: 0 the picker was closed, 1 the file is over
+// the limit, 2 it could not be read.
+void sp_ui_phone_file_pick_ended(uint8_t reason);
+// The text the phone copied since the last call, for the pasteboard; null
+// when there is none.
+char *sp_ui_phone_take_copy(SpHost *host);
 char *sp_ui_last_error(void);
 void sp_ui_string_free(char *text);
 void sp_ui_host_free(SpHost *host);
@@ -109,5 +120,20 @@ void sp_ui_set_keyboard_inset(SpHost *host, float points);
 void sp_ui_set_keyboard_motion(SpHost *host, double duration, int64_t curve);
 uint32_t sp_ui_take_haptics(SpHost *host, uint8_t *out, uint32_t capacity);
 char *sp_ui_take_urls(SpHost *host);
+
+// The web pane over the Drive's page slot after a frame. state: 0 none
+// (remove the pane), 1 hidden (keep its page loaded), 2 shown at frame, in
+// the surface's points. document changes when another page is to be loaded.
+typedef struct SpPane {
+    uint8_t state;
+    uint64_t document;
+    SpRect frame;
+    float opacity;
+} SpPane;
+
+void sp_ui_pane(SpHost *host, SpPane *out);
+// The document the pane loads: the rendered page with its content security
+// policy as the first meta of its head. Null when there is no page.
+char *sp_ui_pane_document(SpHost *host);
 
 #endif

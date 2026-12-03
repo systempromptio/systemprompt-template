@@ -57,7 +57,7 @@ fn head(t: &Tokens, (size, l): Cx) -> El {
             .key(format!("governance-col-{key}"))
             .role("columnheader")
             .label(words.to_owned())
-            .font(t.kit.ty.small_medium)
+            .font(typography::TextRole::Meta.style(t, size))
             .color(c.text_muted)
             .truncate()
     };
@@ -79,13 +79,14 @@ fn head(t: &Tokens, (size, l): Cx) -> El {
 
 fn line<S: 'static>(
     t: &Tokens,
-    d: &GovernorDecision,
+    decision: &GovernorDecision,
     (size, l): Cx,
     selected: bool,
     send: Dispatch<S>,
 ) -> El {
+    let d = decision;
     let s = &t.layout.space;
-    let c = &t.kit.c;
+    let ink = &t.kit.c;
     let none = s.none;
     let key = format!("decision-{}", d.id.as_str());
     let outcome = strings::decided(l, d.rule.action);
@@ -130,11 +131,14 @@ fn line<S: 'static>(
         .py(s.xxs)
         .gap(s.sm)
         .center_y()
-        .border_sides([none, none, edge(t), none], c.border_muted)
-        .hover_fill(c.hover)
+        .border_sides([none, none, edge(t), none], ink.border_muted)
+        .hover_fill(ink.hover)
         .on_press(move |state: &mut S| send(state, GovernanceIntent::OpenDecision(id.clone())))
         .child(fixed(
-            row().key(format!("{key}-outcome")).child(chip).a11y_hidden(),
+            row()
+                .key(format!("{key}-outcome"))
+                .child(chip)
+                .a11y_hidden(),
             OUTCOME_COLUMN,
         ))
         .child(flexible(call_cell, CALL_SHARE, t))

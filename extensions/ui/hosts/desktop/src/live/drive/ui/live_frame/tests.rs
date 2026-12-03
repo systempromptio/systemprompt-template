@@ -21,6 +21,8 @@ use super::router::{DENIED, LIMIT, UNDECLARED};
 use super::seam::{CallAnswer, LivePageSeam, LiveProblem, SeamFuture, carry};
 use super::{CALL_LIMIT, LiveConsent, intent, opened, page};
 
+const VIEWER: &str = "user-me";
+
 struct FakeSeam {
     states: BTreeMap<String, ConsentState>,
     calls: Mutex<Vec<CallRequest>>,
@@ -43,7 +45,7 @@ fn permissions(states: BTreeMap<String, ConsentState>) -> LivePagePermissions {
         revision: None,
         writer: false,
         viewer: LivePageViewer {
-            id: UserId::new("user-me"),
+            id: UserId::new(VIEWER),
             name: "Me".to_owned(),
             email: None,
             owner: false,

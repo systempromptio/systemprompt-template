@@ -14,18 +14,11 @@ systemprompt_ui_components::catalogue_keys! {
         NewChat,
         ChatNotOffered,
         NoAgent,
-        Message,
-        Ask,
         Listening,
         Search,
         SearchSessions,
         Sessions,
-        Today,
-        Yesterday,
-        Earlier,
         Recent,
-        NoSessions,
-        NoMatches,
         Settings,
         SignedIn,
         Synced,
@@ -37,6 +30,9 @@ systemprompt_ui_components::catalogue_keys! {
         NeedsYou,
         Waiting,
         Notices,
+        Inbox,
+        Notification,
+        Request,
     }
 }
 

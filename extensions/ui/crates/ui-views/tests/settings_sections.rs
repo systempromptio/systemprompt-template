@@ -110,8 +110,14 @@ fn the_open_page_wears_the_one_nav_selection() {
         app.section = Some(SettingsSection::Appearance);
         let t = app.tokens();
         let rt = run(app, view, REGULAR, dark);
-        assert_eq!(find(&rt, "section-appearance").fill, t.colors.interaction_selected);
-        assert_ne!(find(&rt, "section-account").fill, t.colors.interaction_selected);
+        assert_eq!(
+            find(&rt, "section-appearance").fill,
+            t.colors.interaction_selected
+        );
+        assert_ne!(
+            find(&rt, "section-account").fill,
+            t.colors.interaction_selected
+        );
     }
 }
 

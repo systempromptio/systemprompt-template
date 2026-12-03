@@ -134,8 +134,15 @@ pub(crate) fn tool<S: 'static>(
             .shrink()
             .min_w(s.none)
             .a11y_hidden();
+        // Why: on a phone the column is too narrow to cut a path and keep
+        // its tail legible, so the subject wraps there; wider it is cut at
+        // its head.
         if !refused {
-            line = line.child(el.truncate_head());
+            line = line.child(if size.is_compact() {
+                el.wrap()
+            } else {
+                el.truncate_head()
+            });
         }
     }
     line = line.child(row().grow(1.0).min_w(s.none));

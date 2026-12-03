@@ -3,49 +3,47 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod brain;
+pub(crate) mod drive;
+pub(crate) mod governance;
 pub(crate) mod scheduled;
 
-use chrono::TimeDelta;
 use systemprompt_identifiers::CallId;
+use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
-    ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, SessionRow, SignInStage,
-    Suggestion, Tone,
+    EventLine, ListPhase, SignInStage, Suggestion, Tone,
 };
-use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::approvals::model::{
     Decision, RecentApproval, RecentOutcome, Widening,
 };
+use systemprompt_ui_sections::conversation::model::{SessionKind, SessionRow, SessionStanding};
+use systemprompt_ui_sections::conversation::transcript::Turn;
 use systemprompt_ui_sections::notifications::model::NoticeDay;
 use systemprompt_ui_sections::notifications::{NoticesProblem, PushStanding};
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection};
 
 use crate::support::{
-    COMPACT, approval, context, minutes_ago, notice, now, phone, run_row, signed_in,
-    with_approvals, with_inbox,
+    COMPACT, approval, context, mine, minutes_ago, notice, open, open_chat, phone, reply, row_of,
+    run_row, session_row, signed_in, tools, with_agents, with_approvals, with_inbox, with_sessions,
 };
 
 const REPLY: &str = "The stream drops because `stream.ts` only reconnects on an **error** event.\n\n```ts\nconst QUIET_MS = 25_000\n```\n\nTreat silence as failure and reconnect with backoff.";
 
-fn session(n: u8, title: &str, tone: Tone, minutes: i64) -> SessionRow {
+fn session(n: u8, title: &str, standing: SessionStanding, minutes: i64) -> SessionRow {
     SessionRow {
-        id: context(n),
-        title: title.to_owned(),
-        mode: "Chat".to_owned(),
-        tone,
-        run: false,
-        updated_at: minutes_ago(minutes),
-        agent: "builder".to_owned(),
+        standing,
+        ..session_row(n, title, "builder", minutes)
     }
 }
 
 pub(crate) fn home() -> PhoneState {
     let (mut state, _) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned(), "writer".to_owned()];
+    with_agents(&mut state, &["builder", "writer"]);
     state.home.suggestions = vec![
         Suggestion {
             destination: Destination::Approvals,
@@ -76,7 +74,13 @@ pub(crate) fn home() -> PhoneState {
         &mut state,
         vec![
             notice("n1", "Run finished", "Fix the build finished", 3, true),
-            notice("n2", "Mentioned you", "ada: can you look at this", 80, false),
+            notice(
+                "n2",
+                "Mentioned you",
+                "ada: can you look at this",
+                80,
+                false,
+            ),
             notice(
                 "n3",
                 "Schedule ran",
@@ -88,15 +92,29 @@ pub(crate) fn home() -> PhoneState {
         ],
     );
     state.runs.rows = vec![run_row(1, 2)];
-    state.sessions = vec![
-        session(
-            3,
-            "Fix flaky reconnect in the event stream",
-            Tone::Waiting,
-            30,
-        ),
-        session(4, "Sidebar shows stale session titles", Tone::Good, 60 * 20),
-        session(5, "Migrate config loader", Tone::Neutral, 60 * 50),
+    let running = SessionRow {
+        kind: SessionKind::Run,
+        ..session(1, "Fix the build 1", SessionStanding::Running, 2)
+    };
+    let waiting = SessionStanding::Waiting;
+    with_sessions(
+        &mut state,
+        vec![
+            running,
+            session(3, "Fix flaky reconnect in the event stream", waiting, 30),
+            session(
+                4,
+                "Sidebar shows stale session titles",
+                SessionStanding::Done,
+                60 * 20,
+            ),
+            session(5, "Migrate config loader", SessionStanding::Idle, 60 * 50),
+        ],
+    );
+    state.conversation.suggestions = vec![
+        "Summarise what changed since yesterday".to_owned(),
+        "Find the flaky tests".to_owned(),
+        "Draft the release notes".to_owned(),
     ];
     state
 }
@@ -104,7 +122,7 @@ pub(crate) fn home() -> PhoneState {
 // A phone just signed in: nothing waits and nothing is recent.
 pub(crate) fn home_empty() -> PhoneState {
     let (mut state, _) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
+    with_agents(&mut state, &["builder"]);
     state
 }
 
@@ -112,7 +130,7 @@ pub(crate) fn home_empty() -> PhoneState {
 pub(crate) fn home_no_chat() -> PhoneState {
     let mut state = home();
     state.admitted.chat = false;
-    state.chat.agents.clear();
+    with_agents(&mut state, &[]);
     state
 }
 
@@ -124,7 +142,7 @@ pub(crate) fn drawer() -> PhoneState {
 
 pub(crate) fn drawer_search() -> PhoneState {
     let mut state = drawer();
-    state.search = TextEdit::new("sidebar");
+    state.conversation.search = TextEdit::new("sidebar");
     state
 }
 
@@ -150,54 +168,66 @@ pub(crate) fn launch() -> PhoneState {
 
 pub(crate) fn conversation() -> PhoneState {
     let mut state = home();
-    state.routes.reset(Screen::Chat);
-    state.chat.open = true;
-    "builder".clone_into(&mut state.chat.agent);
-    state.chat.phase = ListPhase::Content;
-    state.chat.lines = vec![
-        ChatLine::Me {
-            text: "The event stream drops after the laptop sleeps. Can you find out why?"
-                .to_owned(),
-            at: Some(minutes_ago(3)),
-        },
-        ChatLine::Tool {
-            name: "read".to_owned(),
-            finished: true,
-        },
-        ChatLine::Tool {
-            name: "grep".to_owned(),
-            finished: true,
-        },
-        ChatLine::Agent {
-            text: REPLY.to_owned(),
-            complete: true,
-        },
-        ChatLine::Me {
-            text: "Fix it".to_owned(),
-            at: Some(minutes_ago(1)),
-        },
-        ChatLine::Agent {
-            text: "Editing `stream.ts` now".to_owned(),
-            complete: false,
-        },
-    ];
-    state.chat.streaming = true;
-    state.chat.held = vec![HeldCard {
-        id: CallId::new("c9"),
-        tool: "edit".to_owned(),
-        summary: "Edit src/stream.ts".to_owned(),
-        expires_at: now() + TimeDelta::minutes(20),
-    }];
+    state.routes.reset(Screen::Home);
+    state.routes.push(Screen::Chat);
+    open_chat(
+        &mut state,
+        vec![
+            mine(
+                "The event stream drops after the laptop sleeps. Can you find out why?",
+                3,
+            ),
+            tools(&["read", "grep"]),
+            reply(REPLY, true),
+            mine("Fix it", 1),
+            reply("Editing `stream.ts` now", false),
+        ],
+    );
+    let chat = open(&mut state);
+    chat.conversation = Some(row_of(3));
+    "Fix flaky reconnect in the event stream".clone_into(&mut chat.title);
+    chat.turn = Turn::Streaming;
+    chat.held = vec![approval("c9", 10)];
+    state
+}
+
+// The tool calls of the first reply disclosed.
+pub(crate) fn conversation_tools() -> PhoneState {
+    let mut state = listening();
+    state.listening = false;
+    state.conversation.tools_open = vec![1];
     state
 }
 
 // A finished reply and the mic listening for the next message.
 pub(crate) fn listening() -> PhoneState {
     let mut state = conversation();
-    state.chat.lines.truncate(4);
-    state.chat.streaming = false;
-    state.chat.held.clear();
+    let chat = open(&mut state);
+    chat.lines.truncate(3);
+    chat.turn = Turn::Idle;
+    chat.held.clear();
     state.listening = true;
+    state
+}
+
+// The reader scrolled up while a reply streams: the way back to the newest.
+pub(crate) fn conversation_reading() -> PhoneState {
+    let mut state = conversation();
+    state.conversation.follow =
+        systemprompt_ui_sections::conversation::Follow::Reading { unseen: true };
+    state
+}
+
+pub(crate) fn agent_sheet() -> PhoneState {
+    let mut state = home();
+    state.conversation.sheet = Some(systemprompt_ui_sections::conversation::ComposerSheet::Agents);
+    state
+}
+
+pub(crate) fn message_sheet() -> PhoneState {
+    let mut state = listening();
+    state.listening = false;
+    state.conversation.message_menu = Some(2);
     state
 }
 
@@ -326,44 +356,6 @@ pub(crate) fn notice_detail() -> PhoneState {
     state
 }
 
-pub(crate) fn documents() -> PhoneState {
-    let mut state = home();
-    state.routes.reset(Screen::Documents);
-    state.documents.phase = ListPhase::Content;
-    state.documents.rows = vec![
-        DocRow {
-            id: "f1".to_owned(),
-            name: "Plans".to_owned(),
-            folder: true,
-            updated_at: None,
-        },
-        DocRow {
-            id: "d1".to_owned(),
-            name: "Roadmap".to_owned(),
-            folder: false,
-            updated_at: Some(minutes_ago(60)),
-        },
-    ];
-    state
-}
-
-pub(crate) fn document() -> PhoneState {
-    let mut state = documents();
-    state.routes.push(Screen::Document("d1".to_owned()));
-    "d1".clone_into(&mut state.document.id);
-    "Roadmap".clone_into(&mut state.document.name);
-    state.document.path = Some("Plans/Roadmap.md".to_owned());
-    state.document.phase = ListPhase::Content;
-    state.document.comments = vec![CommentLine {
-        id: "c1".to_owned(),
-        author: "ada".to_owned(),
-        body: "Looks good".to_owned(),
-        at: Some(minutes_ago(5)),
-        resolved: false,
-    }];
-    state
-}
-
 pub(crate) fn preferences() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Preferences);
@@ -459,6 +451,10 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("remote-pair", remote_pair),
     ("chat", conversation),
     ("listening", listening),
+    ("chat-tools", conversation_tools),
+    ("chat-reading", conversation_reading),
+    ("chat-agent-sheet", agent_sheet),
+    ("chat-message-sheet", message_sheet),
     ("agents", agents),
     ("approvals", approvals),
     ("approvals-empty", approvals_empty),
@@ -476,16 +472,60 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("schedule", scheduled::schedule),
     ("schedule-delete", scheduled::schedule_delete),
     ("new-schedule", scheduled::new_schedule),
+    ("edit-schedule", scheduled::edit_schedule),
+    ("schedules-failing", scheduled::schedules_failing),
+    ("new-schedule-zone", scheduled::new_schedule_zone),
     ("new-schedule-blank", scheduled::new_schedule_blank),
     ("new-schedule-cron", scheduled::new_schedule_cron),
     ("new-schedule-refused", scheduled::new_schedule_refused),
+    ("brain", brain::brain),
+    ("brain-loading", brain::brain_loading),
+    ("brain-more", brain::brain_more),
+    ("brain-empty", brain::brain_empty),
+    ("brain-disabled", brain::brain_disabled),
+    ("brain-failed", brain::brain_failed),
+    ("brain-stale", brain::brain_stale),
+    ("brain-filter", brain::brain_filter),
+    ("brain-review", brain::brain_review),
+    ("brain-review-empty", brain::brain_review_empty),
+    ("brain-fact", brain::brain_fact),
+    ("brain-fact-dispute", brain::brain_fact_dispute),
+    ("brain-fact-edit", brain::brain_fact_edit),
+    ("brain-fact-erase", brain::brain_fact_erase),
+    ("brain-enter", brain::brain_enter),
+    ("governance", governance::governance),
+    ("governance-loading", governance::governance_loading),
+    ("governance-more", governance::governance_more),
+    ("governance-empty", governance::governance_empty),
+    ("governance-denied", governance::governance_denied),
+    ("governance-filter", governance::governance_filter),
+    ("governance-decision", governance::governance_decision),
+    ("governance-withheld", governance::governance_withheld),
+    ("governance-failed", governance::governance_failed),
+    ("governance-stale", governance::governance_stale),
     ("inbox", inbox),
     ("inbox-empty", inbox_empty),
     ("inbox-push-ask", inbox_push_ask),
     ("inbox-push-failed", inbox_push_failed),
     ("notice", notice_detail),
-    ("documents", documents),
-    ("document", document),
+    ("drive", drive::drive),
+    ("drive-loading", drive::drive_loading),
+    ("drive-empty", drive::drive_empty),
+    ("drive-error", drive::drive_error),
+    ("drive-folder", drive::drive_folder),
+    ("drive-menu", drive::drive_menu),
+    ("drive-create", drive::drive_create),
+    ("drive-rename", drive::drive_rename),
+    ("drive-trash", drive::drive_trash),
+    ("drive-refused", drive::drive_refused),
+    ("drive-markdown", drive::drive_markdown),
+    ("drive-text", drive::drive_text),
+    ("drive-page", drive::drive_page),
+    ("drive-document-loading", drive::drive_document_loading),
+    ("drive-no-preview", drive::drive_no_preview),
+    ("drive-comments", drive::drive_comments),
+    ("drive-revisions", drive::drive_revisions),
+    ("drive-share", drive::drive_share),
     ("preferences", preferences),
     ("appearance", appearance),
     ("account", account),

@@ -7,10 +7,15 @@
 //! Nothing is drawn as done before the instance says so.
 
 mod actions;
+mod brain;
 mod browse;
+pub mod conversation;
+pub mod drive;
+pub mod drive_device;
+pub mod governance;
 mod host;
+mod intent;
 pub mod knowledge;
-pub mod library;
 pub mod overlay;
 mod poll;
 pub mod remote;
@@ -18,7 +23,6 @@ mod remote_join;
 mod runs;
 pub mod scheduled;
 mod sections;
-pub mod sessions;
 pub mod settings;
 mod settings_facts;
 mod settings_port;
@@ -26,76 +30,21 @@ mod settings_port;
 use std::sync::Arc;
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Live, TextEdit, Waker};
-use systemprompt_ui_sections::approvals::{ApprovalsState, Verdict};
+use systemprompt_ui_sections::approvals::ApprovalsState;
+use systemprompt_ui_sections::conversation::ConversationState;
 use systemprompt_ui_sections::notifications::NotificationsState;
 
 use crate::live::Client;
 use crate::model::{
-    Admitted, ChatModel, Connection, DocumentModel, DocumentsModel, HomeModel, PreferencesModel,
-    RunDetailModel, RunsModel, SessionRow, SignInStage,
+    Admitted, Connection, HomeModel, PreferencesModel, RunDetailModel, RunsModel, SignInStage,
 };
 use crate::platform::{DevicePlatform, MemoryPlatform};
 use crate::route::{RouteStack, Screen};
 
-/// What a press asks the client to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Intent {
-    SubmitAddress(String),
-    ChooseBrowser,
-    ChoosePairing,
-    PairingCode(String),
-    BrowserReturned(String),
-    SignInBack,
-    TrustKey,
-    Refresh(Screen),
-    OpenApproval(CallId),
-    CloseApproval,
-    Decide {
-        id: CallId,
-        verdict: Verdict,
-        reason: Option<String>,
-    },
-    OpenRun(ContextId),
-    CloseRun,
-    CancelRun,
-    SteerRun(String),
-    MoreRuns,
-    FilterRuns(crate::model::RunScope),
-    StartRun {
-        agent: String,
-        prompt: String,
-        repository: Option<(String, String)>,
-    },
-    Schedule(crate::live::scheduled::ScheduleCall),
-    StartChat(String),
-    OpenChat(ContextId),
-    ChatSend(String),
-    ChatStop,
-    ChatRetry,
-    MarkRead(String),
-    MarkAllRead,
-    MoreInbox,
-    RevokePush,
-    OpenDocument(String),
-    Comment(String),
-    SetTheme(crate::model::ThemeWord),
-    SetNotifications(bool),
-    PushToken(String),
-    SignOut,
-    SyncNow,
-    OpenFolder(Option<String>),
-    MoreDocuments,
-    ResolveComment(String),
-    ReopenComment(String),
-    FilterHistory(Option<String>),
-    MoreHistory,
-    Library(library::LibraryIntent),
-    Knowledge(knowledge::PhoneKnowledgeIntent),
-}
+pub use intent::Intent;
 
 /// The phone's whole state.
 pub struct PhoneState {
@@ -118,10 +67,19 @@ pub struct PhoneState {
     pub camera: crate::model::Camera,
     pub push_permission: Option<crate::platform::PushPermission>,
     pub home: HomeModel,
-    pub sessions: Vec<SessionRow>,
-    // Why: the drawer's session search.
-    pub search: TextEdit,
-    pub history: crate::model::HistoryModel,
+    // Why: Conversation as its section holds it (the sessions, the open
+    // transcript, the composer); this phone is its host.
+    pub conversation: ConversationState,
+    // Why: the agent the past conversations are narrowed to.
+    pub history_agent: Option<String>,
+    pub chat_connection: Connection,
+    // Why: above 0 while the transcript is scrolled away from its newest
+    // line; the scroll view sets it as it moves.
+    pub(crate) away: Live<f32>,
+    // Why: what the section last heard of it, so only a change is told.
+    pub(crate) was_away: bool,
+    // Why: text on its way to the clipboard at the next poll.
+    pub(crate) copying: Option<String>,
     // Why: Approvals as its section holds it; this phone is its host.
     pub approvals: ApprovalsState,
     pub runs: RunsModel,
@@ -132,19 +90,17 @@ pub struct PhoneState {
     // Why: the Scheduled section, and what the phone holds to serve it.
     pub scheduled: systemprompt_ui_sections::scheduled::ScheduledState,
     pub(crate) scheduled_source: scheduled::ScheduledSource,
-    pub chat: ChatModel,
-    pub composer: TextEdit,
     // Why: the recogniser is listening for the composer (the mic reads Stop).
     pub listening: bool,
     pub(crate) late_words: host::LateWords,
     // Why: the inbox as its section holds it; this phone is its host.
     pub notifications: NotificationsState,
     pub(crate) heard: sections::Heard,
-    pub documents: DocumentsModel,
-    // Why: the folders opened from the top (id, name), the last one shown.
-    pub folders: Vec<(String, String)>,
-    pub document: DocumentModel,
-    pub library: library::LibraryState,
+    pub drive: systemprompt_ui_sections::drive::DriveState,
+    pub(crate) drive_picking: Option<drive::Picking>,
+    pub governance: systemprompt_ui_sections::governance::GovernanceState,
+    // Why: the Brain as its section holds it; this phone is its host.
+    pub brain: systemprompt_ui_sections::brain::BrainState,
     pub knowledge: knowledge::PhoneKnowledgeState,
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
@@ -194,9 +150,15 @@ impl PhoneState {
             camera: crate::model::Camera::default(),
             push_permission: None,
             home: HomeModel::default(),
-            sessions: Vec::new(),
-            search: TextEdit::new(""),
-            history: crate::model::HistoryModel::default(),
+            conversation: ConversationState {
+                serves: conversation::serves(),
+                ..ConversationState::default()
+            },
+            history_agent: None,
+            chat_connection: Connection::Online,
+            away: Live::new(0.0),
+            was_away: false,
+            copying: None,
             approvals: ApprovalsState::default(),
             runs: RunsModel::default(),
             run: RunDetailModel::default(),
@@ -209,16 +171,14 @@ impl PhoneState {
                 ..Default::default()
             },
             scheduled_source: scheduled::ScheduledSource::default(),
-            chat: ChatModel::default(),
-            composer: TextEdit::new(""),
             listening: false,
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
-            documents: DocumentsModel::default(),
-            folders: Vec::new(),
-            document: DocumentModel::default(),
-            library: library::LibraryState::default(),
+            drive: systemprompt_ui_sections::drive::DriveState::default(),
+            drive_picking: None,
+            governance: systemprompt_ui_sections::governance::GovernanceState::default(),
+            brain: systemprompt_ui_sections::brain::BrainState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),

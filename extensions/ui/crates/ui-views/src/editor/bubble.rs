@@ -1,18 +1,50 @@
 //! The bubble over a selection: bold, italic, the link (and removing it)
-//! and Comment. Where the reader may only comment, Comment alone shows.
+//! and Comment, as icon buttons. Where the reader may only comment, Comment
+//! alone shows.
 
+use systemprompt_ui_components::glyphs as g;
+use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::popover::Placement;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
-use super::float::float;
+use super::bindings::shortcut;
+use super::float::float_in;
 use super::model::{EditorChrome, InlineMark};
-use super::toolbar::{toggled, tool};
 use super::words::ChromeWords as W;
 use super::{EditorIntent, EditorParts, Send};
+use crate::drive::touch_target;
 
 pub(super) const BUBBLE_KEY: &str = "editor-bubble";
+
+fn button<S: 'static>(
+    t: &Tokens,
+    (key, icon, label): (&str, &'static Icon, &str),
+    (on, size): (Option<bool>, SizeClass),
+    (send, intent): (Send<S>, EditorIntent),
+) -> El {
+    let mut props =
+        IconButtonProps::new(key.to_owned(), icon, label.to_owned()).kind(IconButtonKind::Ghost);
+    if let Some(on) = on {
+        props = props.pressed(on);
+    }
+    if let Some(keys) = shortcut(&intent) {
+        props = props.shortcut(keys);
+    }
+    let pressed = on == Some(true);
+    let el = props
+        .view(t, move |state: &mut S| send(state, intent.clone()))
+        .min_h(touch_target(t, size));
+    if pressed {
+        el.fill(t.colors.interaction_selected)
+            .radius(t.layout.control_radius)
+    } else {
+        el
+    }
+}
 
 pub(super) fn bubble<S: 'static>(
     t: &Tokens,
@@ -20,11 +52,10 @@ pub(super) fn bubble<S: 'static>(
     parts: EditorParts<'_>,
     send: Send<S>,
     layer: &mut Vec<El>,
-) {
-    let Some(at) = parts.bubble.spot() else {
-        return;
-    };
-    let (locale, size) = (c.locale, parts.size);
+) -> Option<El> {
+    let at = parts.bubble.spot()?;
+    let locale = c.locale;
+    let size = parts.size;
     let mut tools = row()
         .role("toolbar")
         .label(W::Bubble.text(locale))
@@ -32,47 +63,50 @@ pub(super) fn bubble<S: 'static>(
         .padding(t.layout.space.xxs)
         .center_y();
     if c.access.editable() {
-        for mark in [InlineMark::Bold, InlineMark::Italic] {
-            tools = tools.child(tool(
+        for (mark, icon) in [
+            (InlineMark::Bold, &g::BOLD),
+            (InlineMark::Italic, &g::ITALIC),
+        ] {
+            tools = tools.child(button(
                 t,
                 (
                     &format!("bubble-{}", mark.slug()),
+                    icon,
                     mark.word().text(locale),
-                    toggled(c.marks.has(mark)),
                 ),
-                (false, size),
+                (Some(c.marks.has(mark)), size),
                 (send, EditorIntent::ToggleMark(mark)),
             ));
         }
-        tools = tools.child(tool(
+        tools = tools.child(button(
             t,
-            (
-                "bubble-link",
-                W::Link.text(locale),
-                toggled(c.link.is_some()),
-            ),
-            (false, size),
+            ("bubble-link", &g::LINK, W::Link.text(locale)),
+            (Some(c.link.is_some()), size),
             (send, EditorIntent::EditLink),
         ));
         if c.link.is_some() {
-            tools = tools.child(tool(
+            tools = tools.child(button(
                 t,
-                ("bubble-unlink", W::RemoveLink.text(locale), toggled(false)),
-                (false, size),
+                (
+                    "bubble-unlink",
+                    &kit_glyphs::CLOSE,
+                    W::RemoveLink.text(locale),
+                ),
+                (None, size),
                 (send, EditorIntent::RemoveLink),
             ));
         }
     }
-    let comment = tool(
+    let comment = button(
         t,
-        ("bubble-comment", W::Comment.text(locale), toggled(true)),
-        (false, size),
+        ("bubble-comment", &g::COMMENT, W::Comment.text(locale)),
+        (None, size),
         (send, EditorIntent::Comment),
     );
-    float(
+    Some(float_in(
         t,
         (BUBBLE_KEY, at, Placement::TopStart),
         tools.child(comment),
         layer,
-    );
+    ))
 }

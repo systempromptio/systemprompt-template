@@ -13,6 +13,7 @@ use super::account::fact;
 use super::layout::card;
 use super::strings::Words;
 use super::{SettingsHost, SettingsIntent, SettingsModel};
+use crate::governance::touch_height;
 
 pub(super) fn about<S: 'static>(
     t: &Tokens,
@@ -27,30 +28,28 @@ pub(super) fn about<S: 'static>(
         .glyph(&glyphs::COPY)
         .view(t, move |st: &mut S| {
             send(st, SettingsIntent::CopyDiagnostics);
-        });
-    col()
-        .key("about")
-        .w_full()
-        .child(card(
-            t,
-            "about",
-            None,
-            vec![
-                fact(
-                    (t, l),
-                    "fact-version",
-                    Words::Version.text(l),
-                    &a.version,
-                    size,
-                ),
-                fact((t, l), "fact-build", Words::Build.text(l), &a.build, size),
-                fact((t, l), "fact-core", Words::Core.text(l), &a.core, size),
-                row()
-                    .key("about-actions")
-                    .w_full()
-                    .py(t.layout.space.sm)
-                    .center_y()
-                    .child(copy),
-            ],
-        ))
+        })
+        .min_h(touch_height(t, size));
+    col().key("about").w_full().child(card(
+        t,
+        "about",
+        None,
+        vec![
+            fact(
+                (t, l),
+                "fact-version",
+                Words::Version.text(l),
+                &a.version,
+                size,
+            ),
+            fact((t, l), "fact-build", Words::Build.text(l), &a.build, size),
+            fact((t, l), "fact-core", Words::Core.text(l), &a.core, size),
+            row()
+                .key("about-actions")
+                .w_full()
+                .py(t.layout.space.sm)
+                .center_y()
+                .child(copy),
+        ],
+    ))
 }

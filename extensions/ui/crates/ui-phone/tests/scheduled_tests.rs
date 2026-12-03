@@ -7,7 +7,9 @@ use systemprompt_mobile::{FeatureFault, FeaturePhase, ScheduleOutcome, ScheduleS
 use systemprompt_ui_phone::bind::scheduled::five_fields;
 use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::live::scheduled::{Awaited, Route, ScheduleCall, route};
+use systemprompt_ui_phone::live::scheduled::{
+    Awaited, Purpose, Route, ScheduleBody, ScheduleCall, route,
+};
 use systemprompt_ui_phone::view::BACK_KEY;
 use systemprompt_ui_phone::{Destination, HapticKind, Intent, PhoneState, Screen};
 use systemprompt_ui_sections::scheduled::form::{
@@ -27,11 +29,11 @@ use crate::support::{COMPACT, has, run, settle, signed_in, tap, words};
 const MADE: &str = "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6a7b";
 
 // Every intent the phone has queued or handed on.
-fn asked(state: &PhoneState) -> Vec<Intent> {
+pub(crate) fn asked(state: &PhoneState) -> Vec<Intent> {
     state.sent.iter().chain(&state.outbox).cloned().collect()
 }
 
-fn calls(state: &PhoneState) -> Vec<ScheduleCall> {
+pub(crate) fn calls(state: &PhoneState) -> Vec<ScheduleCall> {
     asked(state)
         .into_iter()
         .filter_map(|intent| match intent {
@@ -42,7 +44,7 @@ fn calls(state: &PhoneState) -> Vec<ScheduleCall> {
 }
 
 // The client showing a call in flight, then reporting what it came to.
-fn report(state: &mut PhoneState, flying: Option<&str>, change: ScheduleOutcome) {
+pub(crate) fn report(state: &mut PhoneState, flying: Option<&str>, change: ScheduleOutcome) {
     let mut busy = snapshot(three());
     busy.changing = vec![flying.map(job)];
     hear(state, busy);
@@ -51,7 +53,7 @@ fn report(state: &mut PhoneState, flying: Option<&str>, change: ScheduleOutcome)
     hear(state, done);
 }
 
-fn notice(state: &PhoneState) -> Option<(NoticeTitle, ScheduledProblem)> {
+pub(crate) fn notice(state: &PhoneState) -> Option<(NoticeTitle, ScheduledProblem)> {
     state.scheduled.notice.map(|n| (n.title, n.problem))
 }
 
@@ -193,10 +195,10 @@ fn the_form_is_pushed_with_the_phones_agents_and_a_save_creates_the_schedule() {
     assert_eq!(
         offered,
         state
-            .chat
+            .conversation
             .agents
             .iter()
-            .map(String::as_str)
+            .map(|agent| agent.name.as_str())
             .collect::<Vec<_>>()
     );
     assert!(form.choices.agent_required && form.agent.is_some());
@@ -205,15 +207,15 @@ fn the_form_is_pushed_with_the_phones_agents_and_a_save_creates_the_schedule() {
     form_dispatch(&mut state, RoutineFormIntent::Save);
     let sent = calls(&state);
     let [
-        ScheduleCall::Create {
+        ScheduleCall::Create(ScheduleBody {
             name, cron, agent, ..
-        },
+        }),
     ] = sent.as_slice()
     else {
         panic!("one create, not {sent:?}");
     };
     assert_eq!(name, "Weekday triage");
-    assert_eq!(Some(agent), state.chat.agents.first());
+    assert_eq!(Some(agent), state.agent_names().first());
     assert!(cron.ends_with("9 * * 1-5"), "{cron}");
     let mut busy = snapshot(three());
     busy.changing = vec![None];
@@ -297,9 +299,18 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
     assert_eq!(route(ScheduledRequest::Read), Route::Read);
     assert_eq!(route(ScheduledRequest::Sync), Route::Refresh);
     assert_eq!(route(ScheduledRequest::Compose(None)), Route::Compose);
+    let opens = |purpose: Purpose| {
+        Route::Call(
+            ScheduleCall::Open(job(NIGHTLY)),
+            Awaited::Open {
+                id: job(NIGHTLY),
+                purpose,
+            },
+        )
+    };
     assert_eq!(
         route(ScheduledRequest::Compose(Some(id.clone()))),
-        withheld(Asked::Compose, Capability::Edit)
+        opens(Purpose::Edit)
     );
     assert_eq!(
         route(ScheduledRequest::SetEnabled {
@@ -320,7 +331,13 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
             ticket,
             id: id.clone()
         }),
-        withheld(Asked::Edit(ticket), Capability::Delete)
+        Route::Call(
+            ScheduleCall::Delete(job(NIGHTLY)),
+            Awaited::Edit {
+                ticket,
+                id: job(NIGHTLY)
+            }
+        )
     );
     assert_eq!(
         route(ScheduledRequest::Duplicate {
@@ -328,15 +345,43 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
             id: id.clone(),
             name: "copy".to_owned()
         }),
-        withheld(Asked::Edit(ticket), Capability::Duplicate)
+        opens(Purpose::Duplicate {
+            ticket,
+            name: "copy".to_owned()
+        })
     );
+    let mut switched_off = draft(cron("UTC"));
+    switched_off.enabled = false;
     assert_eq!(
         route(ScheduledRequest::Save {
             ticket,
             editing: Some(id.clone()),
-            draft: draft(cron("UTC"))
+            draft: switched_off
         }),
-        withheld(Asked::Edit(ticket), Capability::Edit)
+        Route::Call(
+            ScheduleCall::Update(
+                job(NIGHTLY),
+                ScheduleBody {
+                    name: "n".to_owned(),
+                    agent: "builder".to_owned(),
+                    prompt: "p".to_owned(),
+                    cron: "0 6 * * *".to_owned(),
+                }
+            ),
+            Awaited::Update {
+                ticket,
+                id: job(NIGHTLY),
+                enabled: false
+            }
+        ),
+        "an update keeps the pause, so a draft switched off is carried"
+    );
+    assert_eq!(
+        route(ScheduledRequest::MoveHere {
+            ticket,
+            id: id.clone()
+        }),
+        withheld(Asked::Edit(ticket), Capability::MoveHere)
     );
     assert_eq!(
         route(ScheduledRequest::Save {
@@ -370,16 +415,19 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
 #[test]
 fn a_withheld_change_is_put_back_and_the_page_names_what_is_withheld() {
     let mut state = schedules();
-    state.scheduled_intent(ScheduledIntent::AskDelete(at(NIGHTLY)));
-    state.scheduled_intent(ScheduledIntent::ConfirmDelete);
+    state.scheduled_intent(ScheduledIntent::MoveHere(at(NIGHTLY)));
     assert_eq!(calls(&state), Vec::new());
-    assert_eq!(state.scheduled.shown().len(), 3, "the row is back");
+    assert_eq!(
+        state.scheduled.shown().len(),
+        3,
+        "the rows are as they were"
+    );
     assert_eq!(
         notice(&state),
         Some((
             NoticeTitle::NotChanged,
             ScheduledProblem::Withheld {
-                capability: Capability::Delete
+                capability: Capability::MoveHere
             }
         ))
     );
@@ -387,7 +435,7 @@ fn a_withheld_change_is_put_back_and_the_page_names_what_is_withheld() {
     settle(&mut rt);
     let shown = words(&rt);
     assert!(
-        shown.contains("Deleting a task is not available on this device yet."),
+        shown.contains("Moving a task to this device is not available on this device yet."),
         "{shown}"
     );
 }

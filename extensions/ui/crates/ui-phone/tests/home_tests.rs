@@ -9,7 +9,9 @@ use systemprompt_ui_phone::view::{BACK_KEY, TOGGLE_KEY};
 use systemprompt_ui_phone::{Intent, Screen};
 
 use crate::scenes;
-use crate::support::{COMPACT, context, find, has, run, settle, signed_in, tap};
+use crate::support::{
+    COMPACT, context, find, has, row_of, run, settle, signed_in, tap, with_agents,
+};
 
 #[test]
 fn what_needs_you_and_the_recents_sit_above_the_greeting_and_the_composer_at_the_foot() {
@@ -61,7 +63,7 @@ fn the_composer_stays_and_says_why_when_chat_is_not_offered_or_no_agent_is_liste
         label.contains("No agent is available to talk to yet."),
         "{label}"
     );
-    rt.update(|s, _| s.set_agents(vec!["builder".to_owned()]));
+    rt.update(|s, _| with_agents(s, &["builder"]));
     rt.frame(1.0 / 60.0);
     assert!(
         find(&rt, "composer").focusable,
@@ -72,15 +74,19 @@ fn the_composer_stays_and_says_why_when_chat_is_not_offered_or_no_agent_is_liste
 #[test]
 fn the_first_send_pushes_the_conversation_over_home_and_back_returns() {
     let (mut state, _) = signed_in(COMPACT);
-    state.chat.agents = vec!["builder".to_owned()];
-    state.composer = TextEdit::new("Fix the build");
+    with_agents(&mut state, &["builder"]);
+    state.conversation.draft = TextEdit::new("Fix the build");
     let mut rt = run(state, COMPACT, false);
     tap(&mut rt, "send");
     settle(&mut rt);
     assert_eq!(rt.state.routes.root(), &Screen::Home);
     assert_eq!(rt.state.routes.top(), &Screen::Chat);
-    assert!(rt.state.chat.open, "the conversation is open at once");
-    assert_eq!(rt.state.chat.agent, "builder");
+    let open = rt.state.conversation.open.as_ref();
+    assert_eq!(
+        open.map(|open| open.agent.as_str()),
+        Some("builder"),
+        "the conversation is open at once"
+    );
     assert!(has(&rt, BACK_KEY) && !has(&rt, TOGGLE_KEY));
     assert!(
         has(&rt, "session:header:new"),
@@ -105,7 +111,7 @@ fn a_recent_row_opens_its_conversation_over_home() {
     assert_eq!(rt.state.routes.root(), &Screen::Home);
     assert_eq!(rt.state.routes.top(), &Screen::Chat);
     assert!(rt.state.sent.contains(&Intent::OpenChat(context(3))));
-    assert_eq!(rt.state.chat.session, Some(context(3)));
+    assert!(rt.state.conversation.is_open(&row_of(3)));
     assert!(has(&rt, &format!("session:header:{}", context(3))));
     assert!(
         !has(&rt, &format!("session:row:{}", context(3))),
@@ -132,9 +138,9 @@ fn a_form_opened_before_the_agents_arrive_takes_the_first_when_they_do() {
         state.outbox.contains(&Intent::Refresh(Screen::StartRun)),
         "the form asks for the directory again"
     );
-    state.set_agents(vec!["builder".to_owned(), "writer".to_owned()]);
+    with_agents(&mut state, &["builder", "writer"]);
     assert_eq!(state.start_draft.agent.as_deref(), Some("builder"));
-    assert_eq!(state.chat.agents.len(), 2);
+    assert_eq!(state.conversation.agents.len(), 2);
 }
 
 #[test]

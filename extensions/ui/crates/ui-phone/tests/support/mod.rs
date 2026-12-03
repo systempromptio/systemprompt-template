@@ -11,16 +11,20 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
 use systemprompt_identifiers::{CallId, ContextId};
+use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::{Env, Runtime};
 use systemprompt_ui_phone::entry::install_theme;
-use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::model::{Admitted, ListPhase, RunRow, Tone};
+use systemprompt_ui_phone::{MemoryPlatform, PhoneState, Screen, view};
 use systemprompt_ui_sections::approvals::model::WaitingApproval;
 use systemprompt_ui_sections::approvals::{Queue, QueueStanding};
+use systemprompt_ui_sections::conversation::model::{
+    AgentChoice, Day, Line, SessionKind, SessionRow, SessionStanding, ToolCall, ToolStanding,
+};
+use systemprompt_ui_sections::conversation::transcript::{Transcript, TranscriptLoad};
 use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, Subject};
 use systemprompt_ui_sections::notifications::{Feed, FeedStanding};
 use systemprompt_ui_sections::row::RowRef;
-use systemprompt_ui_phone::{MemoryPlatform, PhoneState, Screen, view};
 pub(crate) use systemprompt_ui_tour::probe::{TOUCH, assert_labelled, assert_touch, find, has};
 
 pub(crate) const COMPACT: (f32, f32) = (390.0, 844.0);
@@ -153,4 +157,80 @@ pub(crate) fn with_approvals(state: &mut PhoneState, rows: Vec<WaitingApproval>)
         recent: Vec::new(),
         standing: QueueStanding::Live,
     });
+}
+
+pub(crate) fn with_agents(state: &mut PhoneState, names: &[&str]) {
+    let agents = names.iter().map(|name| AgentChoice {
+        name: (*name).to_owned(),
+        description: format!("What {name} is for."),
+    });
+    state.set_agents(agents.collect());
+}
+
+pub(crate) fn row_of(n: u8) -> RowRef {
+    RowRef(context(n).to_string())
+}
+
+// A session last touched `minutes` ago; the fixtures' now is 09:00, so the
+// day follows from the minutes.
+pub(crate) fn session_row(n: u8, title: &str, agent: &str, minutes: i64) -> SessionRow {
+    let day = match minutes {
+        m if m <= 9 * 60 => Day::Today,
+        m if m <= 33 * 60 => Day::Yesterday,
+        _ => Day::Earlier,
+    };
+    SessionRow {
+        id: row_of(n),
+        title: title.to_owned(),
+        agent: agent.to_owned(),
+        kind: SessionKind::Chat,
+        standing: SessionStanding::Done,
+        day,
+        updated: Elapsed::from_seconds(minutes.unsigned_abs() * 60),
+    }
+}
+
+pub(crate) fn with_sessions(state: &mut PhoneState, rows: Vec<SessionRow>) {
+    state.conversation.sessions.rows = Some(rows);
+}
+
+pub(crate) fn mine(text: &str, minutes: i64) -> Line {
+    Line::Mine {
+        text: text.to_owned(),
+        at: Some(systemprompt_ui_phone::clock::absolute(minutes_ago(minutes))),
+    }
+}
+
+pub(crate) fn reply(text: &str, complete: bool) -> Line {
+    Line::Reply {
+        text: text.to_owned(),
+        complete,
+    }
+}
+
+pub(crate) fn tools(names: &[&str]) -> Line {
+    let calls = names.iter().map(|name| ToolCall {
+        name: (*name).to_owned(),
+        detail: String::new(),
+        standing: ToolStanding::Done,
+    });
+    Line::Tools(calls.collect())
+}
+
+// A conversation with builder, read and on screen.
+pub(crate) fn open_chat(state: &mut PhoneState, lines: Vec<Line>) {
+    state.conversation.open = Some(Transcript {
+        agent: "builder".to_owned(),
+        load: TranscriptLoad::Ready,
+        lines,
+        ..Transcript::default()
+    });
+}
+
+pub(crate) fn open(state: &mut PhoneState) -> &mut Transcript {
+    state
+        .conversation
+        .open
+        .as_mut()
+        .expect("an open conversation")
 }

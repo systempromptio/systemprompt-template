@@ -1,11 +1,11 @@
 // The document tabs beside a chat: each tab shows its document, closes on
-// its own button and moves through the drag list's menu; past the pane's
+// its own button and moves on Alt and an arrow; past the pane's
 // width the rest wait in the overflow menu, and the selected tab stays.
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::drag_list::DragState;
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, KeyEvent, Mods, col};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{DocTab, DocTabs, TabHost, TabIntent, doc_tabs};
 use systemprompt_ui_views::transcript::RowRef;
@@ -78,11 +78,19 @@ fn a_tab_shows_its_document_and_closes_on_its_button() {
 }
 
 #[test]
-fn the_move_menu_reorders_the_tabs() {
-    let mut host = host(2, 0);
-    host.tabs.drag.open_menu(1);
-    let mut rt = run(host, view, false);
-    click(&mut rt, "doc-tabs-1-earlier");
+fn alt_and_an_arrow_move_the_focused_tab() {
+    let mut rt = run(host(2, 0), view, false);
+    rt.update(|_, tx| tx.focus("doc-tab-d1".to_owned(), true));
+    rt.frame(0.0);
+    let alt = Mods {
+        alt: true,
+        ..Mods::default()
+    };
+    rt.key(KeyEvent {
+        key: Key::Left,
+        mods: alt,
+    });
+    rt.frame(0.0);
     rt.update(|h, _| assert_eq!(h.moves, [(1, 0)]));
 }
 

@@ -8,7 +8,7 @@ use systemprompt_mobile::{
     FeatureFault, FeaturePhase, RunSchedulesSnapshot, ScheduleOutcome, SchedulePauseReason,
     ScheduleState, ScheduleSummary, WorkspaceSource,
 };
-use systemprompt_models::sessions::ScheduleCadence;
+use systemprompt_models::sessions::{ScheduleCadence, ScheduleDetail};
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::{Destination, PhoneState, bind};
@@ -42,6 +42,7 @@ pub(crate) fn summary(id: &str, name: &str, cron: &str, state: ScheduleState) ->
         state,
         next_fire_at: Some(now() + TimeDelta::hours(21)),
         last_fired_at: Some(minutes_ago(180)),
+        consecutive_failures: 0,
         created_at: minutes_ago(60 * 24),
     }
 }
@@ -54,6 +55,7 @@ pub(crate) fn snapshot(schedules: Vec<ScheduleSummary>) -> RunSchedulesSnapshot 
             FeaturePhase::Content
         },
         schedules,
+        opened: None,
         changing: Vec::new(),
         last_change: None,
         refreshed_at: Some(now()),
@@ -85,6 +87,22 @@ pub(crate) fn three() -> Vec<ScheduleSummary> {
             },
         ),
     ]
+}
+
+pub(crate) const PROMPT: &str =
+    "Check every dependency for a newer release and open one pull request.";
+
+// The client holding one schedule read in full, as an open leaves it.
+pub(crate) fn opened_snapshot(id: &str) -> RunSchedulesSnapshot {
+    let mut held = snapshot(three());
+    held.opened = three()
+        .into_iter()
+        .find(|summary| summary.id == job(id))
+        .map(|summary| ScheduleDetail {
+            summary,
+            prompt: PROMPT.to_owned(),
+        });
+    held
 }
 
 pub(crate) fn hear(state: &mut PhoneState, heard: RunSchedulesSnapshot) {
@@ -155,6 +173,32 @@ pub(crate) fn schedule() -> PhoneState {
 pub(crate) fn schedule_delete() -> PhoneState {
     let mut state = schedule();
     state.scheduled_intent(ScheduledIntent::AskDelete(at(NIGHTLY)));
+    state
+}
+
+// Edit pressed on a schedule's page, and the client has read it in full.
+pub(crate) fn edit_schedule() -> PhoneState {
+    let mut state = schedule();
+    state.scheduled_intent(ScheduledIntent::Edit(at(NIGHTLY)));
+    hear(&mut state, opened_snapshot(NIGHTLY));
+    state
+}
+
+// Three fires in a row that started no run, on a schedule still active.
+pub(crate) fn schedules_failing() -> PhoneState {
+    let mut state = opened();
+    let mut failing = three();
+    failing[0].consecutive_failures = 3;
+    hear(&mut state, snapshot(failing));
+    state
+}
+
+// The form's zone picker with a search typed.
+pub(crate) fn new_schedule_zone() -> PhoneState {
+    let mut state = form(RoutineTrigger::Daily);
+    if let Some(form) = state.scheduled().form.as_mut() {
+        form.zone_picker.search = TextEdit::new("ams");
+    }
     state
 }
 

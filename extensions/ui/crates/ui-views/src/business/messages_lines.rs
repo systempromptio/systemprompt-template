@@ -10,6 +10,7 @@ use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
@@ -120,7 +121,7 @@ fn line<S: 'static>(
             .px(s.sm)
             .py(s.xs)
             .radius(t.layout.control_radius)
-            .fill(t.kit.c.layer_01);
+            .fill(surface::fill(t, Elevation::Flat));
     }
     let face = if m.grouped {
         row()

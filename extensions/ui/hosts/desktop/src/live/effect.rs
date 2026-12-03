@@ -125,6 +125,9 @@ pub enum Effect {
     },
     // Why: what the signed-in instance's discovery says it admits.
     Discover(String),
+    // Why: the discovery asked again after a probe stated nothing; the
+    // number is the attempt, which sets the wait before it.
+    DiscoverAgain(String, u32),
     SyncNow,
     ListSessions(PathBuf),
     // Why: the system's folder dialog, for the project the sessions belong to.

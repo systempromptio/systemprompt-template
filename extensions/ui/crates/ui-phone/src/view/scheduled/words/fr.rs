@@ -8,6 +8,7 @@ pub(super) const fn text(key: ScheduledPhoneWords) -> &'static str {
         ScheduledPhoneWords::Schedules => "Planifications",
         ScheduledPhoneWords::Schedule => "Planification",
         ScheduledPhoneWords::NewSchedule => "Nouvelle planification",
+        ScheduledPhoneWords::EditSchedule => "Modifier la planification",
         ScheduledPhoneWords::Credentials => "Identifiants",
         ScheduledPhoneWords::You => "Vous",
         ScheduledPhoneWords::Started => "{{name}} a lancé une exécution",

@@ -2,13 +2,14 @@
 //! confirm step, a haptic) and the intent queued for the client.
 
 use systemprompt_identifiers::ContextId;
-use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
-use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_components::theme::rune::TextEdit;
+use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
+use systemprompt_ui_sections::brain::{self, BrainIntent};
+use systemprompt_ui_sections::governance::{self, GovernanceIntent};
+use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_sections::settings::SettingsIntent;
 
 use super::{Intent, PhoneState};
-use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
 #[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
@@ -41,7 +42,12 @@ impl PhoneState {
             self.settings_intent(SettingsIntent::CloseSheet);
             return true;
         }
-        if self.scheduled_back() {
+        if self.scheduled_back()
+            || self.drive_back()
+            || self.governance_back()
+            || self.brain_back()
+            || self.conversation_back()
+        {
             return true;
         }
         let leaving = self.routes.top().clone();
@@ -51,8 +57,11 @@ impl PhoneState {
         match leaving {
             Screen::Approval(_) => self.approvals_intent(ApprovalsIntent::Close),
             Screen::Notice(_) => self.notice_intent(NotificationIntent::CloseOpening),
+            Screen::Decision(_) => self.governance_intent(GovernanceIntent::Close),
+            Screen::Fact(_) => self.brain_intent(BrainIntent::Close),
             Screen::Run(_) => self.send(Intent::CloseRun),
             Screen::Setting(_) => self.follow_settings_route(),
+            Screen::Chat => self.new_chat(),
             _ => {},
         }
         true
@@ -77,11 +86,15 @@ impl PhoneState {
         match screen {
             Screen::Inbox => notifications::enter(self, self.locale),
             Screen::Approvals => approvals::enter(self, self.locale),
+            Screen::Governance => governance::enter(self, self.locale),
+            Screen::Brain => brain::enter(self, self.locale),
             screen => {
-                let schedules = screen == Screen::Schedules;
+                let entered = screen.clone();
                 self.send(Intent::Refresh(screen));
-                if schedules {
-                    self.enter_schedules();
+                match entered {
+                    Screen::Schedules => self.enter_schedules(),
+                    Screen::Documents => self.enter_drive(),
+                    _ => {},
                 }
             },
         }
@@ -110,16 +123,6 @@ impl PhoneState {
         }
     }
 
-    // Why: sends the composer's text; the draft stays until the instance has
-    // taken it, so a failed send keeps it.
-    pub fn chat_send(&mut self) {
-        if let Some(text) = take_text(&mut self.composer) {
-            self.end_dictation();
-            self.platform.haptic(HapticKind::Commit);
-            self.send(Intent::ChatSend(text));
-        }
-    }
-
     pub fn submit_address(&mut self) {
         if let Some(address) = take_text(&mut self.address) {
             self.send(Intent::SubmitAddress(address));
@@ -129,18 +132,6 @@ impl PhoneState {
     pub fn submit_pairing(&mut self) {
         if let Some(code) = take_text(&mut self.pairing) {
             self.send(Intent::PairingCode(code));
-        }
-    }
-
-    pub fn open_document(&mut self, id: String) {
-        self.routes.push(Screen::Document(id.clone()));
-        self.send(Intent::OpenDocument(id));
-    }
-
-    // Why: posts the comment; a refused one keeps its draft.
-    pub fn post_comment(&mut self) {
-        if let Some(body) = take_text(&mut self.comment) {
-            self.send(Intent::Comment(body));
         }
     }
 }

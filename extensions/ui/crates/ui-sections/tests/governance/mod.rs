@@ -6,7 +6,7 @@ mod intents;
 
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt_ui_sections::governance::{
-    Asked, Decision, GovernanceAnswer, GovernanceIntent, GovernancePort, GovernanceProblem,
+    Asked, DecisionRow, GovernanceAnswer, GovernanceIntent, GovernancePort, GovernanceProblem,
     GovernanceRead, GovernanceRequest, GovernanceState, Outcome, RuleSource, answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
@@ -40,7 +40,7 @@ impl GovernancePort for Fake {
 
 impl Fake {
     // A section whose first read answered with these decisions.
-    pub(crate) fn read(decisions: Vec<Decision>, more: bool) -> Self {
+    pub(crate) fn read(decisions: Vec<DecisionRow>, more: bool) -> Self {
         let mut fake = Self::default();
         fake.hear(GovernanceAnswer::Read(Box::new(read(decisions, more))));
         fake
@@ -71,11 +71,13 @@ pub(crate) fn at(id: &str) -> RowRef {
 }
 
 pub(crate) fn noon() -> DateTime<Utc> {
-    Utc.timestamp_opt(1_780_000_000, 0).single().unwrap_or_default()
+    Utc.timestamp_opt(1_780_000_000, 0)
+        .single()
+        .unwrap_or_default()
 }
 
-pub(crate) fn decision(id: &str, tool: &str, outcome: Outcome, session: &str) -> Decision {
-    Decision {
+pub(crate) fn decision(id: &str, tool: &str, outcome: Outcome, session: &str) -> DecisionRow {
+    DecisionRow {
         id: at(id),
         tool: tool.to_owned(),
         subject: format!("src/{id}.rs"),
@@ -89,7 +91,7 @@ pub(crate) fn decision(id: &str, tool: &str, outcome: Outcome, session: &str) ->
     }
 }
 
-pub(crate) fn read(decisions: Vec<Decision>, more: bool) -> GovernanceRead {
+pub(crate) fn read(decisions: Vec<DecisionRow>, more: bool) -> GovernanceRead {
     GovernanceRead {
         rules: Vec::new(),
         decisions,
@@ -98,7 +100,7 @@ pub(crate) fn read(decisions: Vec<Decision>, more: bool) -> GovernanceRead {
     }
 }
 
-pub(crate) fn three() -> Vec<Decision> {
+pub(crate) fn three() -> Vec<DecisionRow> {
     vec![
         decision("a", "Read", Outcome::Allowed, "one"),
         decision("b", "Bash", Outcome::Denied, "one"),

@@ -2,6 +2,7 @@
 //! shape the transcript's uses. An intent on one thread or heading takes
 //! the focused row.
 
+use systemprompt_ui_components::drawer_tabs::DrawerTab;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::words::WorkspaceWords as W;
@@ -49,6 +50,29 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CloseMore, W::CmdCloseMore.text(locale)),
         palette(WorkspaceIntent::OpenInDrive, W::CmdOpenInDrive.text(locale)),
         palette(WorkspaceIntent::Download, W::CmdDownload.text(locale)),
+        palette(WorkspaceIntent::ToggleNameMenu, W::CmdNameMenu.text(locale)),
+        palette(
+            WorkspaceIntent::OpenTab(DrawerTab::Info),
+            W::CmdOpenInfo.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::OpenTab(DrawerTab::Comments),
+            W::CmdOpenComments.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::OpenTab(DrawerTab::Versions),
+            W::CmdOpenVersions.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::OpenTab(DrawerTab::Proposals),
+            W::CmdOpenProposals.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::OpenTab(DrawerTab::LinkedChats),
+            W::CmdOpenChats.text(locale),
+        ),
+        palette(WorkspaceIntent::Rename, W::CmdRename.text(locale)),
+        palette(WorkspaceIntent::Move, W::CmdMove.text(locale)),
         chord(WorkspaceIntent::PreviousPage, "PageUp"),
         palette(WorkspaceIntent::PreviousPage, W::CmdPrevious.text(locale)),
         chord(WorkspaceIntent::NextPage, "PageDown"),
@@ -64,6 +88,7 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CancelReply, W::CmdCancelReply.text(locale)),
         palette(WorkspaceIntent::Resolve, W::CmdResolve.text(locale)),
         palette(WorkspaceIntent::Reopen, W::CmdReopen.text(locale)),
+        palette(WorkspaceIntent::Restore, W::CmdRestore.text(locale)),
         palette(
             WorkspaceIntent::ShowOpenComments,
             W::CmdShowOpen.text(locale),

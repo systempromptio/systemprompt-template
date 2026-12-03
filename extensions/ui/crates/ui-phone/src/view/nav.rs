@@ -7,21 +7,20 @@
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::glyphs as sp_glyphs;
-use systemprompt_ui_components::grouped::{self, GroupedRow, glyphs};
+use systemprompt_ui_components::grouped::{GroupedRow, glyphs};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, Haptic, Icon, Tx, col, el, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
-use systemprompt_ui_components::typography::meta;
+
+use systemprompt_ui_views::conversation::session_list as session_rows;
 
 use super::Ctx;
-use super::session_row::session_row;
+use super::chat::{is_current, send};
 use super::words::ShellWords as W;
-use crate::model::Tone;
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
-use crate::state::sessions::{self, Day};
 
 pub(super) const SEARCH_KEY: &str = "session-search";
 
@@ -32,6 +31,8 @@ pub(super) const fn label(destination: Destination) -> &'static str {
         Destination::Inbox => "Inbox",
         Destination::Runs => "Runs",
         Destination::Schedules => "Schedules",
+        Destination::Governance => "Governance",
+        Destination::Brain => super::brain::TITLE,
         Destination::Documents => "Documents",
         Destination::Preferences => "Settings",
     }
@@ -44,6 +45,8 @@ pub(super) fn glyph(destination: Destination) -> &'static Icon {
         Destination::Inbox => &sp_glyphs::INBOX,
         Destination::Runs => &glyphs::PLAY,
         Destination::Schedules => &sp_glyphs::REFRESH,
+        Destination::Governance => &sp_glyphs::INSTANCE,
+        Destination::Brain => &kit_glyphs::SPARKLE,
         Destination::Documents => &kit_glyphs::FILE_TEXT,
         Destination::Preferences => &sp_glyphs::GEAR,
     }
@@ -56,16 +59,10 @@ pub(super) fn count(s: &PhoneState, destination: Destination) -> usize {
         Destination::Inbox => s.unread_notices(),
         Destination::Runs
         | Destination::Schedules
+        | Destination::Governance
+        | Destination::Brain
         | Destination::Documents
         | Destination::Preferences => 0,
-    }
-}
-
-const fn day_words(day: Day) -> W {
-    match day {
-        Day::Today => W::Today,
-        Day::Yesterday => W::Yesterday,
-        Day::Earlier => W::Earlier,
     }
 }
 
@@ -111,7 +108,9 @@ fn search(c: &Ctx<'_>, s: &PhoneState) -> El {
         .placeholder(W::Search.text(s.locale))
         .leading_icon(&kit_glyphs::SEARCH)
         .input_key(SEARCH_KEY)
-        .view(c.t, &s.search, |s: &mut PhoneState| &mut s.search);
+        .view(c.t, &s.conversation.search, |s: &mut PhoneState| {
+            &mut s.conversation.search
+        });
     col()
         .key("session-search-box")
         .w_full()
@@ -120,43 +119,21 @@ fn search(c: &Ctx<'_>, s: &PhoneState) -> El {
         .child(super::touch(field, c).items_center().justify_center())
 }
 
+// Why: the Conversation section's list as the shared view draws it: the
+// sessions a search keeps by day, what an empty list says, and the way to
+// older and archived ones where the phone serves them.
 fn session_list(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let t = c.t;
-    let sp = &t.layout.space;
-    let all = sessions::listed(s);
-    let none_yet = all.is_empty();
-    let groups = sessions::grouped(sessions::matching(all, &s.search.text), c.now);
-    let mut list = ScrollArea::new("sessions").label(W::Sessions.text(s.locale));
-    if groups.is_empty() {
-        let words = if none_yet {
-            W::NoSessions
-        } else {
-            W::NoMatches
-        };
-        list = list.child(
-            meta(t, c.size, words.text(s.locale))
-                .key("sessions-empty")
-                .role("status")
-                .label(words.text(s.locale))
-                .color(t.phone.text_tertiary)
-                .px(sp.md)
-                .py(sp.sm),
-        );
-    }
-    let mut pulsed = false;
-    for (day, rows) in groups {
-        list = list.child(
-            grouped::section_label(t, day.key(), day_words(day).text(s.locale))
-                .pt(sp.md)
-                .pb(sp.xxs),
-        );
-        for row in rows {
-            let pulse = row.tone == Tone::Active && !pulsed;
-            pulsed |= pulse;
-            list = list.child(session_row(c, s, "session", row, pulse).build(t));
-        }
-    }
-    list.build(t)
+    let rows = session_rows(
+        c.t,
+        &s.conversation,
+        (c.size, send),
+        |row| is_current(s, row),
+        c.reduced,
+    );
+    ScrollArea::new("sessions")
+        .label(W::Sessions.text(s.locale))
+        .children(rows)
+        .build(c.t)
 }
 
 fn destination_row(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El {

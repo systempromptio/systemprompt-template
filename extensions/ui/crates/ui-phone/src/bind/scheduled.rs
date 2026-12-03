@@ -9,18 +9,22 @@
 //! zero of six is dropped.
 
 use chrono::{DateTime, Utc};
+use systemprompt_identifiers::ScheduledJobId;
 use systemprompt_mobile::{FeatureFault, FeaturePhase, RunSchedulesSnapshot, ScheduleOutcome};
-use systemprompt_models::sessions::{SchedulePauseReason, ScheduleState, ScheduleSummary};
+use systemprompt_models::sessions::{
+    ScheduleDetail, SchedulePauseReason, ScheduleState, ScheduleSummary,
+};
 use systemprompt_ui_components::locale::Elapsed;
 use systemprompt_ui_sections::row::RowRef;
+use systemprompt_ui_sections::scheduled::form::{FormLocation, RoutineDraft, RoutineWhen};
 use systemprompt_ui_sections::scheduled::model::{
-    CronSchedule, LastRun, RoutinePlace, RoutineRow, RoutineState, Until,
+    CronSchedule, LastRun, RoutinePlace, RoutineRow, RoutineRunState, RoutineState, Until,
 };
 use systemprompt_ui_sections::scheduled::{
     Asked, InstanceFault, RoutineFacts, ScheduledAnswer, ScheduledProblem,
 };
 
-use crate::live::scheduled::{Awaited, ZONE, job_id, row_ref};
+use crate::live::scheduled::{Awaited, Purpose, ZONE, job_id, row_ref};
 
 #[must_use]
 pub fn five_fields(cron: &str) -> String {
@@ -64,12 +68,14 @@ fn row(summary: &ScheduleSummary, now: DateTime<Utc>, owner: &str) -> RoutineRow
             cron: five_fields(&summary.cadence.cron),
             zone: ZONE.to_owned(),
         }),
-        // Why: the client says when a schedule last fired, not how that run
-        // ended, so the row says when and no state.
+        // Why: the client says when a schedule last fired and how many
+        // fires in a row started no session, not how the last run ended: a
+        // fire that failed is said, any other says when and no state.
         last: summary.last_fired_at.map(|at| LastRun {
-            state: None,
+            state: (summary.consecutive_failures > 0).then_some(RoutineRunState::Failed),
             ago: since(now, at),
         }),
+        failures: summary.consecutive_failures,
         next: summary.next_fire_at.map(|at| until(now, at)),
         unread: false,
         elsewhere: false,
@@ -85,17 +91,43 @@ pub fn rows(snapshot: &RunSchedulesSnapshot, now: DateTime<Utc>, owner: &str) ->
         .collect()
 }
 
-// Why: what the client holds of one schedule beyond its row: its agent. The
-// prompt, the runs and the history are not in the client's summary.
+// Why: what the client holds of one schedule beyond its row: its agent,
+// and its prompt while the client has that schedule opened. The runs and
+// the history are not the client's to list.
 #[must_use]
 pub fn facts(snapshot: &RunSchedulesSnapshot, at: &RowRef) -> Option<RoutineFacts> {
     let id = job_id(at);
     let summary = snapshot.schedules.iter().find(|s| s.id == id)?;
+    let prompt = snapshot
+        .opened
+        .as_ref()
+        .filter(|detail| detail.summary.id == id)
+        .map(|detail| detail.prompt.clone());
     Some(RoutineFacts {
         id: at.clone(),
         agent: summary.agent.to_string(),
+        prompt: prompt.unwrap_or_default(),
         ..RoutineFacts::default()
     })
+}
+
+// Why: a schedule read in full as the form reads a routine: it runs on the
+// instance, in UTC, and is on unless paused.
+#[must_use]
+pub fn draft(detail: &ScheduleDetail) -> RoutineDraft {
+    let summary = &detail.summary;
+    RoutineDraft {
+        name: summary.name.clone(),
+        prompt: detail.prompt.clone(),
+        agent: Some(summary.agent.to_string()),
+        when: RoutineWhen::Cron {
+            cron: five_fields(&summary.cadence.cron),
+            zone: ZONE.to_owned(),
+        },
+        location: FormLocation::Cloud,
+        enabled: summary.state == ScheduleState::Active,
+        ..RoutineDraft::default()
+    }
 }
 
 #[must_use]
@@ -147,25 +179,45 @@ pub fn reading(
     }
 }
 
+const fn subject(awaited: &Awaited) -> Option<&ScheduledJobId> {
+    match awaited {
+        Awaited::Save { .. } => None,
+        Awaited::Edit { id, .. }
+        | Awaited::Update { id, .. }
+        | Awaited::Open { id, .. }
+        | Awaited::Run(id) => Some(id),
+    }
+}
+
+// Why: a change is a request's own when it names the schedule the request
+// was for; a create's names none until it is saved.
 fn concerns(awaited: &Awaited, change: &ScheduleOutcome) -> bool {
-    match (awaited, change) {
-        (Awaited::Save { .. }, ScheduleOutcome::Saved { .. }) => true,
-        (Awaited::Save { .. }, ScheduleOutcome::Refused { schedule, .. }) => schedule.is_none(),
-        (Awaited::Save { .. }, ScheduleOutcome::Fired { .. }) => false,
+    match (subject(awaited), change) {
+        (None, ScheduleOutcome::Saved { .. }) => true,
+        (None, ScheduleOutcome::Fired { .. } | ScheduleOutcome::Deleted { .. }) => false,
         (
-            Awaited::Edit { id, .. } | Awaited::Run(id),
-            ScheduleOutcome::Saved { schedule } | ScheduleOutcome::Fired { schedule, .. },
+            Some(id),
+            ScheduleOutcome::Saved { schedule }
+            | ScheduleOutcome::Deleted { schedule }
+            | ScheduleOutcome::Fired { schedule, .. },
         ) => schedule == id,
-        (
-            Awaited::Edit { id, .. } | Awaited::Run(id),
-            ScheduleOutcome::Refused { schedule, .. },
-        ) => schedule.as_ref() == Some(id),
+        (subject, ScheduleOutcome::Refused { schedule, .. }) => schedule.as_ref() == subject,
     }
 }
 
 fn refused(awaited: &Awaited, fault: InstanceFault) -> ScheduledAnswer {
     let asked = match awaited {
-        Awaited::Edit { ticket, .. } | Awaited::Save { ticket } => Asked::Edit(*ticket),
+        Awaited::Edit { ticket, .. }
+        | Awaited::Save { ticket }
+        | Awaited::Update { ticket, .. }
+        | Awaited::Open {
+            purpose: Purpose::Duplicate { ticket, .. },
+            ..
+        } => Asked::Edit(*ticket),
+        Awaited::Open {
+            purpose: Purpose::Edit,
+            ..
+        } => Asked::Compose,
         Awaited::Run(id) => Asked::Run(row_ref(id)),
     };
     ScheduledAnswer::Refused {
@@ -177,7 +229,9 @@ fn refused(awaited: &Awaited, fault: InstanceFault) -> ScheduledAnswer {
 // Why: the answer to a request the client has finished, from the change it
 // last reported. A change that is another request's (this one's was
 // reported over) is taken as kept, the next read showing what holds; a
-// create's cannot be, since only its own report names the schedule made.
+// create's cannot be, since only its own report names the schedule made,
+// and an open is answered here only when the client holds no schedule
+// opened for it.
 #[must_use]
 pub fn outcome(awaited: &Awaited, change: Option<&ScheduleOutcome>) -> ScheduledAnswer {
     let own = change.filter(|change| concerns(awaited, change));
@@ -192,7 +246,12 @@ pub fn outcome(awaited: &Awaited, change: Option<&ScheduleOutcome>) -> Scheduled
             ticket: *ticket,
             id: row_ref(schedule),
         },
-        (Awaited::Save { .. }, None) => refused(awaited, InstanceFault::Answer(None)),
+        (Awaited::Save { .. }, None | Some(ScheduleOutcome::Deleted { .. }))
+        | (Awaited::Open { .. }, _) => refused(awaited, InstanceFault::Answer(None)),
+        (Awaited::Update { ticket, id, .. }, _) => ScheduledAnswer::Saved {
+            ticket: *ticket,
+            id: row_ref(id),
+        },
         (Awaited::Edit { ticket, .. }, _) => ScheduledAnswer::Kept(*ticket),
         (Awaited::Run(id), _) => ScheduledAnswer::Launched(row_ref(id)),
     }

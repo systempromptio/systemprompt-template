@@ -13,6 +13,7 @@ systemprompt_ui_components::catalogue_keys! {
         Schedules,
         Schedule,
         NewSchedule,
+        EditSchedule,
         Credentials,
         You,
         Started,

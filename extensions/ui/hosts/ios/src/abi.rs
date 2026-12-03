@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use systemprompt_ui_components::theme::rune::{AppSpec, TouchPhase, Waker};
 
-use crate::host::{self, Config, Driver, Input};
+use crate::host::{self, Config, Driver, Input, Probe};
 
 systemprompt_ui_components::opaque_debug!(SpHost);
 
@@ -22,6 +22,9 @@ pub struct SpHost {
     // Why: the phone's mobile core, told when the app goes to and from the
     // background; none for the spike.
     pub(crate) app: Option<Arc<systemprompt_mobile::App>>,
+    // Why: the phone's device, whose copied text the shell takes for the
+    // pasteboard; none for the spike.
+    pub(crate) device: Option<Arc<crate::phone::IosDevice>>,
 }
 
 #[repr(C)]
@@ -92,6 +95,7 @@ pub(crate) unsafe fn create<S: 'static>(
     config: *const SpHostConfig,
     spec: &AppSpec<S>,
     state: S,
+    probe: Option<Probe<S>>,
 ) -> *mut SpHost {
     // SAFETY: the caller passes a valid config or null.
     let Some(config) = (unsafe { config.as_ref() }) else {
@@ -115,8 +119,12 @@ pub(crate) unsafe fn create<S: 'static>(
         wake,
     };
     // SAFETY: the caller upholds `host::mount`'s contract.
-    match unsafe { host::mount(mount, spec, state) } {
-        Ok(driver) => Box::into_raw(Box::new(SpHost { driver, app: None })),
+    match unsafe { host::mount(mount, spec, state, probe) } {
+        Ok(driver) => Box::into_raw(Box::new(SpHost {
+            driver,
+            app: None,
+            device: None,
+        })),
         Err(error) => {
             LAST_ERROR.with(|slot| *slot.borrow_mut() = Some(error));
             std::ptr::null_mut()

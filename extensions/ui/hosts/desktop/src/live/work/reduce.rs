@@ -254,6 +254,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                 app.work.forget(&artifact);
             }
         },
+        WorkEvent::PersonHeld(held) => super::review::person_held(app, held),
         WorkEvent::FormSent { artifact, result } => {
             if let Some(drafted) = app.work.drafts.get_mut(&artifact) {
                 drafted.draft.set_submitting(false);

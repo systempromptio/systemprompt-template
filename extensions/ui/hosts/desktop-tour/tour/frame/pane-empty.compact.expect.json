@@ -4,7 +4,7 @@
   "nodes": [
     {
       "key": "work-empty",
-      "role": "label",
+      "role": "status",
       "label": "Open a document, a fact, a decision or a change and it shows here beside the conversation.",
       "states": {
         "disabled": false,
@@ -37,11 +37,6 @@
       "label": "Working pane"
     },
     {
-      "key": "work-empty-actions",
-      "role": "list",
-      "label": "Open in the working pane"
-    },
-    {
       "key": "work-empty-drive",
       "role": "button",
       "label": "Open Drive"
@@ -60,6 +55,16 @@
       "key": "work-empty-inbox",
       "role": "button",
       "label": "Open Inbox"
+    },
+    {
+      "key": "work-empty-members",
+      "role": "button",
+      "label": "Open Members"
+    },
+    {
+      "key": "work-empty-messages",
+      "role": "button",
+      "label": "Open Messages"
     }
   ],
   "focus": [

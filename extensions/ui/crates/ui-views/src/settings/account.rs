@@ -16,7 +16,7 @@ use super::layout::{card, divided, row_height};
 use super::save::{in_flight, refusal};
 use super::strings::{self, Words};
 use super::{ModelChoice, SettingsHost, SettingsIntent, SettingsModel};
-use crate::governance::{live_line, muted_line};
+use crate::governance::{live_line, muted_line, touch_height};
 
 // Why: a fact's name holds a column of its own so the value starts beside
 // it at the form measure, not at the card's far edge.
@@ -83,24 +83,25 @@ pub(super) fn account<S: 'static>(
         .key("account-facts")
         .w_full()
         .children(divided(t, "account-facts", rows));
+    let touch = |button: El| button.min_h(touch_height(t, size));
     let actions = row()
         .key("account-actions")
         .w_full()
         .pt(s.sm)
         .gap(s.sm)
         .center_y()
-        .child(
+        .child(touch(
             ButtonProps::new("switch-instance", Words::Switch.text(l))
                 .kind(ButtonKind::Secondary)
                 .view(t, move |st: &mut S| {
                     send(st, SettingsIntent::SwitchInstance);
                 }),
-        )
-        .child(
+        ))
+        .child(touch(
             ButtonProps::new("sign-out", Words::SignOut.text(l))
                 .kind(ButtonKind::Danger)
                 .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut)),
-        );
+        ));
     col()
         .key("account")
         .w_full()

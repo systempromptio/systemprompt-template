@@ -8,11 +8,15 @@
 //! A request that answers later (a push token, a scanned code, a browser
 //! redirect) comes back through the matching [`crate::PhoneState`] call.
 //!
-//! Dictation, the notification permission and the system's notification
-//! settings have default bodies that do nothing, so a host that offers none
-//! of them implements only the rest; what the device answers comes back
-//! through [`crate::PhoneState::dictation`] and
-//! [`crate::PhoneState::push_permission`].
+//! Dictation, the notification permission, the system's notification
+//! settings, the file picker, the clipboard and the web pane for a rendered
+//! document page have default bodies that do nothing (or answer that the
+//! host has none), so a host that offers none of them implements only the
+//! rest; what the device answers comes back
+//! through [`crate::PhoneState::dictation`],
+//! [`crate::PhoneState::push_permission`],
+//! [`crate::PhoneState::file_picked`] and, for a file the device would not
+//! hand over ([`PickRefusal`]), [`crate::PhoneState::file_refused`].
 //!
 //! [`MemoryPlatform`] keeps everything in memory and records each effect,
 //! for tests and pictures.
@@ -29,6 +33,25 @@ pub enum HapticKind {
     Deny,
     Snap,
     Refused,
+    // Why: a choice moved (a picker's row, a segment).
+    Select,
+    // Why: a light tap for something small that went through (text copied).
+    Light,
+    // Why: a firmer tap for a press that takes hold (a row lifted, a sheet
+    // let go past its half).
+    Medium,
+}
+
+// Why: the largest file a pick hands over, the instance's default upload
+// ceiling; a host checks the size before it reads the bytes.
+pub const LARGEST_PICK: usize = 64 * 1024 * 1024;
+
+/// Why the device's picker did not hand over the file that was chosen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PickRefusal {
+    // Why: larger than [`LARGEST_PICK`]; its bytes were never read.
+    TooLarge,
+    Unread,
 }
 
 /// The device services the phone shell calls.
@@ -43,6 +66,23 @@ pub trait DevicePlatform: Send + Sync {
     fn stop_dictation(&self) {}
     fn request_push_permission(&self) {}
     fn open_notification_settings(&self) {}
+    // Why: opens the device's file picker. True when one opened; what was
+    // picked (or nothing) comes back through
+    // [`crate::PhoneState::file_picked`], a file the device would not hand
+    // over through [`crate::PhoneState::file_refused`].
+    fn pick_file(&self) -> bool {
+        false
+    }
+    // Why: writes text to the clipboard. False when the host has none.
+    fn copy_text(&self, _text: &str) -> bool {
+        false
+    }
+    // Why: whether the host lays a web pane over the Drive's page slot
+    // (`systemprompt_ui_views::drive::section::DRIVE_PAGE_FRAME_KEY`) to
+    // show the page [`crate::PhoneState::page_pane`] names.
+    fn shows_pages(&self) -> bool {
+        false
+    }
 }
 
 /// One thing the shell asked of the device.
@@ -57,6 +97,8 @@ pub enum Effect {
     DictationStopped,
     PushPermissionRequested,
     NotificationSettingsOpened,
+    FilePickRequested,
+    TextCopied(String),
 }
 
 /// A device in memory that records what it was asked.
@@ -64,9 +106,21 @@ pub enum Effect {
 pub struct MemoryPlatform {
     kept: Mutex<BTreeMap<String, String>>,
     effects: Mutex<Vec<Effect>>,
+    // Why: off, the memory device has no file picker, clipboard or web
+    // pane, as a host shell that has not implemented them.
+    files: bool,
 }
 
 impl MemoryPlatform {
+    // Why: a device with a file picker, a clipboard and a web pane.
+    #[must_use]
+    pub fn with_files() -> Self {
+        Self {
+            files: true,
+            ..Self::default()
+        }
+    }
+
     fn record(&self, effect: Effect) {
         self.effects
             .lock()
@@ -153,5 +207,23 @@ impl DevicePlatform for MemoryPlatform {
 
     fn open_notification_settings(&self) {
         self.record(Effect::NotificationSettingsOpened);
+    }
+
+    fn pick_file(&self) -> bool {
+        if self.files {
+            self.record(Effect::FilePickRequested);
+        }
+        self.files
+    }
+
+    fn copy_text(&self, text: &str) -> bool {
+        if self.files {
+            self.record(Effect::TextCopied(text.to_owned()));
+        }
+        self.files
+    }
+
+    fn shows_pages(&self) -> bool {
+        self.files
     }
 }

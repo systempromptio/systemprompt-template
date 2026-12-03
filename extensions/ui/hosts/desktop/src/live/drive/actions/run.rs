@@ -4,9 +4,10 @@ use systemprompt_harness::members::drive::DriveHandle;
 
 use super::{DriveAnswer, DriveRequest, DriveUploadJob, call, upload};
 use crate::live::Event;
+use crate::live::services::Services;
 
-pub(crate) async fn answered(handle: DriveHandle, request: DriveRequest) -> Event {
-    Event::DriveAction(call(&handle, request).await)
+pub(crate) async fn answered(services: &Services, request: DriveRequest) -> Event {
+    Event::DriveAction(call(&services.drive, &services.person, request).await)
 }
 
 // Why: each chunk's progress is posted to the window as it is sent; the

@@ -155,6 +155,7 @@ fn phase<S: 'static>(
                     ProgressBar::new("update-progress-bar")
                         .fraction(bar.view.line.fraction().unwrap_or_default())
                         .label(words::percent(locale, percent))
+                        .caption()
                         .build(t)
                         .w_full(),
                 )

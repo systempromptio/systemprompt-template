@@ -21,6 +21,7 @@ use super::model::{CommentLine, DrivePreview, PreviewThreads, ThreadAct, ThreadL
 use super::preview::{muted, preview_with, section};
 use super::row::target;
 use super::strings::DriveWords as W;
+use super::workspace::mention_text;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -86,7 +87,7 @@ fn comment_row<S: 'static>(
         .label(strings::comment_label(
             locale,
             &line.author,
-            &line.body,
+            &mention_text(&line.body),
             &line.when.absolute,
         ))
         .w_full()
@@ -97,7 +98,7 @@ fn comment_row<S: 'static>(
                 .a11y_hidden(),
         )
         .child(
-            typography::body(t, size, line.body.clone())
+            typography::body(t, size, mention_text(&line.body))
                 .wrap()
                 .a11y_hidden(),
         )

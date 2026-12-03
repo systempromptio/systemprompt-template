@@ -47,6 +47,7 @@ pub(crate) mod ssr_analytics_dashboard;
 #[cfg(feature = "gateway")]
 pub(crate) mod ssr_analytics_requests;
 mod ssr_bridge_device_link;
+mod ssr_bridge_device_link_ui;
 mod ssr_bridge_setup;
 mod ssr_chain;
 #[cfg(feature = "agents")]

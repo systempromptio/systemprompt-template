@@ -83,8 +83,6 @@ fn content<S: 'static>(
     table(t, model, size, send, layer)
 }
 
-// The list with the host's own rows, such as the switch to its other pages,
-// drawn right under the title and before the scope chips.
 pub fn scheduled_list_under<S: 'static>(
     t: &Tokens,
     model: &ScheduledList,

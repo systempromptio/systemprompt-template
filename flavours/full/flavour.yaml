@@ -19,6 +19,7 @@ services:
   - gateway
   - governance
   - hooks
+  - identity
   - marketplaces
   - mcp
   - notifications

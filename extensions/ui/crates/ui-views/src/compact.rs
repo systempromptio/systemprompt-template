@@ -6,6 +6,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::theme::rune::{El, TextStyle, col, el, row, text};
 
 // Why: enough placeholder rows to fill a phone's first screen.
@@ -68,7 +69,7 @@ pub(crate) fn empty_line(t: &Tokens, key: &str, words: String) -> El {
         .key(key.to_owned())
         .role("status")
         .label(words)
-        .font(t.kit.ty.ui)
+        .font(TextRole::Body.style(t, SizeClass::Compact))
         .color(t.phone.text_tertiary)
         .wrap()
         .w_full()

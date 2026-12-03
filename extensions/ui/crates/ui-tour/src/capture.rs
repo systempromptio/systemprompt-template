@@ -19,7 +19,7 @@ use systemprompt_ui_components::theme::{Embedded, UiTheme, current};
 
 use crate::cell::{Cell, Motion};
 use crate::drawn::{Drawn, drawn};
-use crate::layout::Geometry;
+use crate::layout::{Geometry, is_status_mark};
 use crate::witness::{self, Witness};
 
 const STEP: f64 = 1.0 / 60.0;
@@ -182,7 +182,9 @@ fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
             text_size: e.text_style.as_ref().map(|s| s.size),
             text_cut: e.text_cut,
             scrolls_x: e.scroll_axes[0],
-            accent: e.opacity > 0.0 && accents.contains(&e.fill),
+            accent: e.opacity > 0.0
+                && accents.contains(&e.fill)
+                && !is_status_mark(e.rect, e.radius),
         })
         .collect()
 }

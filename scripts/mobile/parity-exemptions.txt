@@ -11,3 +11,11 @@
 # is then stale).
 unreached shell.home second_brand: the phone shell draws the one embedded theme (ui-phone entry::install_theme installs Embedded::Systemprompt) and applies no instance brand, so no second brand can be drawn whatever the instance serves
 unreached sign_in.restore restoring: on the pinned emulator the restore finishes before a uiautomator dump can read the window; the device proof KeystoreSealerTest restores a sealed sign-in in a new process, and core mobile-feature-tests runs the restore on the host
+
+# Screens the Rune phone shell draws that the Android app does not have yet,
+# so screens.yaml (what both apps draw) cannot name them.
+unnamed-screen governance.decisions: Governance is a shared section the Rune phone shell hosts (ui-sections governance); the Android app has no Governance screen, so the shared list does not name it until it does
+unnamed-screen governance.decision: one decision pushed over Governance's list in the Rune phone shell; the Android app has no Governance screen yet
+unnamed-screen brain.facts: the Brain is a shared section the Rune phone shell hosts (ui-sections brain); the Android app has no Brain screen, so the shared list does not name it until it does
+unnamed-screen brain.proposals: the Brain's proposals to review, the second list of the same page in the Rune phone shell; the Android app has no Brain screen yet
+unnamed-screen brain.fact: one fact pushed over the Brain's list in the Rune phone shell; the Android app has no Brain screen yet

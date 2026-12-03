@@ -37,5 +37,8 @@ pub const fn phone_code(kind: HapticKind) -> u8 {
         HapticKind::Deny => NOTIFY_WARNING,
         HapticKind::Refused => NOTIFY_ERROR,
         HapticKind::Snap => IMPACT_RIGID,
+        HapticKind::Select => SELECTION,
+        HapticKind::Light => IMPACT_LIGHT,
+        HapticKind::Medium => IMPACT_MEDIUM,
     }
 }

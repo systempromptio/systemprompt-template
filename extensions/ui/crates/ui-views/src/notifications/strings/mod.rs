@@ -12,6 +12,7 @@ mod nl;
 systemprompt_ui_components::catalogue_keys! {
     pub(crate) enum NoticeWords {
         Inbox,
+        Summary,
         List,
         MarkAll,
         More,

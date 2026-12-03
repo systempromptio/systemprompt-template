@@ -4,8 +4,10 @@
 //!
 //! The device side is [`IosDevice`]: addresses the shell asks to open go out
 //! through `sp_ui_take_urls` with Rune's own URL requests, the push token,
-//! pairing scan, dictation and notification requests through
-//! `crate::bridge`, and the
+//! pairing scan, dictation, notification and file-pick requests through
+//! `crate::bridge`, copied text through `sp_ui_phone_take_copy` (the shell
+//! owns the pasteboard), the rendered page of a document through the web
+//! pane (`crate::pane`), and the
 //! instance address and preferences are kept in a JSON file in the app's
 //! container; the credential itself is in the mobile core's Keychain vault.
 
@@ -13,11 +15,12 @@ use std::collections::BTreeMap;
 use std::ffi::c_char;
 use std::sync::{Arc, Mutex};
 
-use systemprompt_mobile::{App, AppFacts, CleartextPolicy, MobilePlatform, SignInOptions};
+use systemprompt_mobile::{App, SignInOptions};
 use systemprompt_ui_phone::model::SignInStage;
 use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
 
 use crate::abi::{SpHost, SpHostConfig, text_in};
+use crate::facts::{Device, SpPhoneFacts};
 use crate::keyboard::KeyboardMotion;
 
 pub const REDIRECT: &str = "io.systemprompt.mobile:/sign-in";
@@ -92,6 +95,8 @@ pub fn take_haptics() -> Vec<u8> {
 pub struct IosDevice {
     file: Option<std::path::PathBuf>,
     kept: Mutex<BTreeMap<String, String>>,
+    // Why: the last text copied, until the shell takes it for the pasteboard.
+    copied: Mutex<Option<String>>,
 }
 
 impl IosDevice {
@@ -112,7 +117,13 @@ impl IosDevice {
         Self {
             file: Some(file),
             kept: Mutex::new(kept),
+            copied: Mutex::new(None),
         }
+    }
+
+    #[must_use]
+    pub fn take_copied(&self) -> Option<String> {
+        self.copied.lock().ok()?.take()
     }
 
     // Why: written beside the file and moved over it in one step, so a write
@@ -177,58 +188,28 @@ impl DevicePlatform for IosDevice {
             codes.push(crate::haptics::phone_code(kind));
         }
     }
-}
 
-/// What the shell reads off the device for the instance.
-///
-/// The system's version (`UIDevice.systemVersion`), the device's name
-/// (`UIDevice.name`) and the app's version (`CFBundleShortVersionString`),
-/// each NUL-terminated UTF-8.
-#[repr(C)]
-#[derive(Debug)]
-pub struct SpPhoneFacts {
-    pub os_version: *const c_char,
-    pub device_name: *const c_char,
-    pub app_version: *const c_char,
-}
+    fn pick_file(&self) -> bool {
+        crate::bridge::request(crate::bridge::REQUEST_FILE_PICK);
+        true
+    }
 
-// Why: the device as the instance lists it; a fact the shell left empty
-// falls back to what this library knows, so the core still opens.
-struct Device {
-    os_version: String,
-    name: String,
-    app_version: String,
-}
-
-impl Device {
-    fn read(facts: *const SpPhoneFacts) -> Self {
-        // SAFETY: the caller passes valid facts, each field a NUL-terminated
-        // string or null, or null for none.
-        let given = unsafe { facts.as_ref() };
-        let field = |pick: fn(&SpPhoneFacts) -> *const c_char, fallback: &str| {
-            given
-                .map(|facts| text_in(pick(facts)).trim().to_owned())
-                .filter(|text| !text.is_empty())
-                .unwrap_or_else(|| fallback.to_owned())
+    fn copy_text(&self, text: &str) -> bool {
+        let Ok(mut copied) = self.copied.lock() else {
+            return false;
         };
-        Self {
-            os_version: field(|facts| facts.os_version, "unknown"),
-            name: field(|facts| facts.device_name, "iPhone"),
-            app_version: field(|facts| facts.app_version, env!("CARGO_PKG_VERSION")),
-        }
+        *copied = Some(text.to_owned());
+        self.haptic(HapticKind::Light);
+        true
     }
 
-    fn facts(&self) -> AppFacts {
-        AppFacts {
-            app_id: "io.systemprompt.mobile".to_owned(),
-            app_version: self.app_version.clone(),
-            platform: MobilePlatform::Ios,
-            os_version: self.os_version.clone(),
-            cleartext: CleartextPolicy {
-                allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
-            },
-        }
+    fn shows_pages(&self) -> bool {
+        true
     }
+}
+
+fn follow_page(state: &PhoneState, pane: &mut crate::pane::Pane) {
+    pane.follow(state.page_pane());
 }
 
 #[unsafe(no_mangle)]
@@ -256,9 +237,14 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
     let device = Device::read(facts);
     let opened = App::with_data_dir(device.facts(), &dir);
     let presence = opened.as_ref().ok().map(Arc::clone);
+    let ios = Arc::new(if opened.is_ok() {
+        IosDevice::in_dir(&dir)
+    } else {
+        IosDevice::default()
+    });
+    let platform: Arc<dyn DevicePlatform> = Arc::<IosDevice>::clone(&ios);
     let state = match opened {
         Ok(app) => {
-            let platform: Arc<dyn DevicePlatform> = Arc::new(IosDevice::in_dir(&dir));
             let client = Client::new(
                 app,
                 platform,
@@ -274,7 +260,7 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
         // card rather than offering a sign-in no intent can reach.
         Err(error) => {
             tracing::warn!(%error, "the mobile core did not open");
-            let mut offline = PhoneState::offline(viewport, Arc::new(IosDevice::default()));
+            let mut offline = PhoneState::offline(viewport, platform);
             offline.signin = SignInStage::Unavailable {
                 cause: systemprompt_ui_phone::bind::error_words(&error),
             };
@@ -282,11 +268,12 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
         },
     };
     // SAFETY: the caller upholds `abi::create`'s contract.
-    let host = unsafe { crate::abi::create(config, &spec, state) };
+    let host = unsafe { crate::abi::create(config, &spec, state, Some(follow_page)) };
     // SAFETY: `host` is null or the live host `create` just made, used on
     // the main thread only.
     if let Some(mounted) = unsafe { host.as_mut() } {
         mounted.app = presence;
+        mounted.device = Some(ios);
     }
     host
 }

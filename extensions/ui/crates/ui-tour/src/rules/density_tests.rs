@@ -121,6 +121,16 @@ fn nothing_scrolls_sideways_or_is_cut_across() {
 }
 
 #[test]
+fn a_small_round_fill_is_a_status_mark_not_a_primary() {
+    use crate::layout::is_status_mark;
+    assert!(is_status_mark([0.0, 0.0, 8.0, 8.0], 100.0), "a dot");
+    assert!(is_status_mark([0.0, 0.0, 6.0, 6.0], 3.0));
+    assert!(!is_status_mark([0.0, 0.0, 32.0, 32.0], 100.0), "a round button");
+    assert!(!is_status_mark([0.0, 0.0, 8.0, 8.0], 0.0), "a square chip");
+    assert!(!is_status_mark([0.0, 0.0, 0.0, 0.0], 100.0), "nothing drawn");
+}
+
+#[test]
 fn one_accent_filled_element_per_view() {
     let r = rule(r#"{"rule":"one_primary"}"#);
     assert!(r.check(&with(|g| g[5].accent = true)).is_ok());

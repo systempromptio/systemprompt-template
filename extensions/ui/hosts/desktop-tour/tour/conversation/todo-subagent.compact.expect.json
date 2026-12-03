@@ -102,7 +102,7 @@
     {
       "key": "toggle-prt_00000000000000000000000012",
       "role": "button",
-      "label": "Show details: todowrite Plan "
+      "label": "Show details: Plan"
     },
     {
       "key": "toggle-prt_00000000000000000000000012/tool-state",

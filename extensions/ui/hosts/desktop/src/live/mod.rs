@@ -51,6 +51,7 @@ mod outbox;
 pub mod palette;
 mod palette_messages;
 pub mod paths;
+pub mod person;
 pub mod platform_requests;
 pub mod prefs;
 pub mod projects;

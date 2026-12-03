@@ -47,10 +47,13 @@ mod fluent_motion;
 mod grammar;
 mod graph;
 pub(crate) mod kit;
+mod kit_rows;
 mod marks;
 mod overlays;
 mod page;
+mod page_fit;
 mod page_states;
+mod pane_fit;
 pub(crate) mod port;
 pub(crate) mod rich;
 mod states;
@@ -70,6 +73,7 @@ pub fn all() -> &'static [Story] {
             dock_frame::STORIES,
             rich::STORIES,
             kit::STORIES,
+            kit_rows::STORIES,
             grammar::STORIES,
             marks::STORIES,
             fluent_motion::STORIES,
@@ -81,7 +85,9 @@ pub fn all() -> &'static [Story] {
             dynwork_text::STORIES,
             dynwork_time::STORIES,
             page::STORIES,
+            page_fit::STORIES,
             page_states::STORIES,
+            pane_fit::STORIES,
             states::STORIES,
             file_table::STORIES,
             workspace_chrome::STORIES,

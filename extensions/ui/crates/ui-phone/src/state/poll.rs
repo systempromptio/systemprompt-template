@@ -22,6 +22,7 @@ impl PhoneState {
             if minute_turned {
                 bind::hear_inbox(self);
                 bind::hear_approvals(self);
+                bind::hear_sessions(self);
             }
         }
         if let Some(client) = self.client.clone() {
@@ -31,14 +32,14 @@ impl PhoneState {
             }
         }
         self.refresh_settings();
-        if !self.library.outbox.is_empty() {
-            let asked = take(&mut self.library.outbox);
-            self.outbox.extend(asked.into_iter().map(Intent::Library));
-        }
         if !self.knowledge.outbox.is_empty() {
             let asked = take(&mut self.knowledge.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Knowledge));
         }
+        if let Some(text) = self.copying.take() {
+            tx.copy(text);
+        }
+        changed |= self.follow_transcript();
         changed |= self.poll_remote();
         changed |= self.overlay.tick(tx);
         changed |= self.follow_scheduled(minute_turned);

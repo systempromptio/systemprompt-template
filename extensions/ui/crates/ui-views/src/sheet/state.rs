@@ -42,6 +42,15 @@ impl GridMetrics {
     }
 }
 
+// Why: the tool row's four menus, of which at most one is open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BarMenu {
+    Format,
+    Rows,
+    Columns,
+    More,
+}
+
 /// The open spreadsheet's state, which the host keeps and lends the view.
 #[derive(Debug)]
 pub struct SheetState {
@@ -57,6 +66,9 @@ pub struct SheetState {
     pub(crate) renaming: Option<DocumentNodeId>,
     pub(crate) tab_drag: DragState,
     pub(crate) format_menu: bool,
+    pub(crate) rows_menu: bool,
+    pub(crate) columns_menu: bool,
+    pub(crate) more_open: bool,
     pub(crate) tracks: Vec<[Track; 2]>,
     pub(crate) metrics: GridMetrics,
     pub(crate) scroll: [f32; 2],
@@ -89,6 +101,9 @@ impl SheetState {
             renaming: None,
             tab_drag: DragState::default(),
             format_menu: false,
+            rows_menu: false,
+            columns_menu: false,
+            more_open: false,
             tracks: Vec::new(),
             metrics,
             scroll: [0.0; 2],
@@ -132,6 +147,33 @@ impl SheetState {
         self.rev += 1;
         if self.editing.is_none() {
             self.show_head();
+        }
+    }
+
+    pub(crate) const fn menu_open(&self, menu: BarMenu) -> bool {
+        match menu {
+            BarMenu::Format => self.format_menu,
+            BarMenu::Rows => self.rows_menu,
+            BarMenu::Columns => self.columns_menu,
+            BarMenu::More => self.more_open,
+        }
+    }
+
+    pub(crate) const fn close_menus(&mut self) {
+        self.format_menu = false;
+        self.rows_menu = false;
+        self.columns_menu = false;
+        self.more_open = false;
+    }
+
+    pub(crate) const fn toggle_menu(&mut self, menu: BarMenu) {
+        let open = !self.menu_open(menu);
+        self.close_menus();
+        match menu {
+            BarMenu::Format => self.format_menu = open,
+            BarMenu::Rows => self.rows_menu = open,
+            BarMenu::Columns => self.columns_menu = open,
+            BarMenu::More => self.more_open = open,
         }
     }
 

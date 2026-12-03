@@ -31,8 +31,6 @@ pub(super) fn cell(el: El, share: f32, t: &Tokens) -> El {
         .truncate()
 }
 
-// The selection box before the columns and the menu after them sit in cells
-// of one width, so the head leaves the same gap the rows do.
 pub(super) fn edge(t: &Tokens, size: SizeClass, inside: Option<El>) -> El {
     let cell = row().w(touch_height(t, size)).center_y();
     match inside {

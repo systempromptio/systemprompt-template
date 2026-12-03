@@ -91,17 +91,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ThumbLoading => "Chargement de l'aperçu",
         BrowserWords::Unavailable => "Drive indisponible",
         BrowserWords::Retry => "Réessayer",
-        BrowserWords::NextLoad => "Vérifiez la connexion, puis réessayez.",
         BrowserWords::OfflineTitle => "Hors ligne",
         BrowserWords::Offline => {
             "Affichage de ce que cet appareil a enregistré ; les modifications attendent la connexion."
         },
-        BrowserWords::DeniedTitle => "Drive bloqué par une règle",
         BrowserWords::Denied => {
             "La règle de votre organisation garde le Drive fermé sur cet appareil"
         },
         BrowserWords::DeniedRule => "La règle {{rule}} garde le Drive fermé sur cet appareil",
-        BrowserWords::NextDenied => "Demandez l'accès au Drive à un administrateur.",
         BrowserWords::AskAccess => "Demander l'accès",
         BrowserWords::CmdMine => "Afficher mes documents",
         BrowserWords::CmdShared => "Afficher les documents partagés avec moi",
@@ -111,6 +108,10 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdOpen => "Ouvrir ce document",
         BrowserWords::CmdLayout => "Basculer entre liste et grille",
         BrowserWords::CmdSort => "Changer l'ordre du Drive",
+        BrowserWords::CmdSortMenu => "Afficher ou masquer le menu d'ordre du Drive",
+        BrowserWords::CmdSortUpdated => "Trier le Drive par dernière modification",
+        BrowserWords::CmdSortName => "Trier le Drive par nom",
+        BrowserWords::CmdSortType => "Trier le Drive par type",
         BrowserWords::CmdFilters => "Afficher ou masquer les filtres du Drive",
         BrowserWords::CmdFilter => "Appliquer les filtres du Drive",
         BrowserWords::CmdClearFilters => "Effacer les filtres du Drive",
@@ -175,5 +176,14 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} mis à la corbeille, {{skipped}} n'ont pas pu l'être"
         },
         BrowserWords::CmdUndoTrash => "Annuler le passage à la corbeille",
+        BrowserWords::ColName => "Nom",
+        BrowserWords::ColOwner => "Propriétaire",
+        BrowserWords::ColEditing => "En cours d'édition",
+        BrowserWords::ColUpdated => "Mis à jour",
+        BrowserWords::ColActions => "Actions",
+        BrowserWords::Layout => "Affichage",
+        BrowserWords::EmptyHint => "Créez un document ou importez un fichier pour le voir ici.",
+        BrowserWords::MetaLine => "{{owner}} · {{when}}",
+        BrowserWords::EditingBy => "{{names}} en train de modifier",
     }
 }

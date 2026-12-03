@@ -99,13 +99,13 @@ impl PhoneState {
             SettingsSection::Models => unread(section, SettingsCapability::Models),
             SettingsSection::Agents => SettingsAnswer::Agents(AgentCatalogue {
                 rows: self
-                    .chat
+                    .conversation
                     .agents
                     .iter()
-                    .map(|name| AgentRow {
-                        id: RowRef(name.clone()),
-                        name: name.clone(),
-                        about: None,
+                    .map(|agent| AgentRow {
+                        id: RowRef(agent.name.clone()),
+                        name: agent.name.clone(),
+                        about: Some(agent.description.clone()).filter(|about| !about.is_empty()),
                     })
                     .collect(),
                 default: None,

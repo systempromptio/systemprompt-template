@@ -7,8 +7,8 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::form::{
-    FormLoad, ROUTINE_FORM_KEY, ROUTINE_PAGE_KEY, RoutineFormIntent as I, RoutineFormRequest, RoutineTrigger,
-    dispatch, routine_form_bindings_in,
+    FormLoad, ROUTINE_FORM_KEY, ROUTINE_PAGE_KEY, RoutineFormIntent as I, RoutineFormRequest,
+    RoutineTrigger, dispatch, routine_form_bindings_in,
 };
 
 use crate::scheduled_form_support::{FormApp, app, fresh, view};
@@ -175,16 +175,32 @@ fn the_form_speaks_the_persons_language() {
 fn the_form_is_a_page_with_its_footer_in_view() {
     let laptop = (1000.0, 700.0);
     let rt = run(app(fresh(), SizeClass::Regular), view, laptop, false);
-    assert_eq!(find(&rt, &format!("{ROUTINE_PAGE_KEY}-title")).role, "heading");
+    assert_eq!(
+        find(&rt, &format!("{ROUTINE_PAGE_KEY}-title")).role,
+        "heading"
+    );
     assert!(has(&rt, &format!("{ROUTINE_PAGE_KEY}-description")));
     assert!(!has(&rt, "routine-where-title"));
     assert!(has(&rt, "routine-active-row"));
     let form = find(&rt, ROUTINE_FORM_KEY).rect;
     assert!(form[0] > 0.0, "the form starts behind a gutter");
-    for key in ["routine-manage-credentials", "routine-inputs-add", "routine-outputs-add"] {
+    for key in [
+        "routine-manage-credentials",
+        "routine-inputs-add",
+        "routine-outputs-add",
+    ] {
         let button = find(&rt, key).rect;
-        assert!(button[2] * 2.0 < form[2], "{key} spans {} of {}", button[2], form[2]);
+        assert!(
+            button[2] * 2.0 < form[2],
+            "{key} spans {} of {}",
+            button[2],
+            form[2]
+        );
     }
     let save = find(&rt, "routine-save").rect;
-    assert!(save[1] + save[3] <= laptop.1 + 0.5, "Save ends at {}", save[1] + save[3]);
+    assert!(
+        save[1] + save[3] <= laptop.1 + 0.5,
+        "Save ends at {}",
+        save[1] + save[3]
+    );
 }

@@ -10,15 +10,18 @@
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{Color, El, MotionIntent, Transition, col, row, text};
+use crate::theme::rune::{Color, El, MotionIntent, Transition, Tx, col, row, text};
 use crate::typography::TextRole;
 
-type Attach<T> = Box<dyn FnOnce(T) -> T>;
+type Attach = Box<dyn FnOnce(El, String) -> El>;
 
 crate::opaque_debug!(ListRow);
 
-/// A list row. With a press handler and not disabled it is a tab stop that
-/// Enter and Space activate.
+/// A list row.
+///
+/// With a press handler and not disabled it is a tab stop that Enter and
+/// Space activate. A long title truncates inside its column, so
+/// the meta and trailing parts keep their place at any width.
 pub struct ListRow {
     key: String,
     title: String,
@@ -32,7 +35,7 @@ pub struct ListRow {
     flush: bool,
     middle: bool,
     class: SizeClass,
-    press: Option<Attach<El>>,
+    press: Option<Attach>,
 }
 
 impl ListRow {
@@ -122,7 +125,20 @@ impl ListRow {
 
     #[must_use]
     pub fn on_press<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
-        self.press = Some(Box::new(move |e: El| e.on_press(f)));
+        self.press = Some(Box::new(move |e: El, _| e.on_press(f)));
+        self
+    }
+
+    // Why: a press that also hands keyboard focus to the row, so the next
+    // arrow or Tab starts from the row the pointer chose.
+    #[must_use]
+    pub fn on_press_focus<S: 'static>(mut self, f: impl Fn(&mut S) + 'static) -> Self {
+        self.press = Some(Box::new(move |e: El, key: String| {
+            e.on_press_tx(move |s: &mut S, tx: &mut Tx| {
+                f(s);
+                tx.focus(key.clone(), false);
+            })
+        }));
         self
     }
 
@@ -144,13 +160,20 @@ impl ListRow {
                 .key("title")
                 .font(title_role.style(t, SizeClass::Regular))
                 .color(title_ink)
+                .w_full()
                 .truncate(),
         );
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
             description.clone_from(&subtitle);
-            copy = copy.child(subtitle_line(t, subtitle, self.middle, detail_ink));
+            copy = copy.child(subtitle_line(
+                t,
+                subtitle,
+                (self.middle, self.class),
+                detail_ink,
+            ));
         }
+        let key = self.key.clone();
         let mut root = frame(t, self.key, self.tall)
             .role("option")
             .label(self.title)
@@ -193,14 +216,19 @@ impl ListRow {
             crate::focus::color(t),
         );
         match self.press {
-            Some(press) => press(root),
+            Some(press) => press(root.press_on_return(), key),
             None => root,
         }
     }
 }
 
-fn subtitle_line(t: &Tokens, subtitle: String, middle: bool, ink: Color) -> El {
-    let line = text(subtitle).key("subtitle");
+fn subtitle_line(
+    t: &Tokens,
+    subtitle: String,
+    (middle, class): (bool, SizeClass),
+    ink: Color,
+) -> El {
+    let line = text(subtitle).key("subtitle").w_full();
     let line = if middle {
         line.max_lines(1).elide_middle()
     } else {
@@ -208,7 +236,14 @@ fn subtitle_line(t: &Tokens, subtitle: String, middle: bool, ink: Color) -> El {
     };
     // Why: the skeleton row's subtitle bar is sized from the kit's small
     // style (skeleton/rows.rs); both move to the meta role together.
-    line.font(t.kit.ty.small).color(ink)
+    // Why: a phone row sets its subtitle in the compact meta step, raised to
+    // the phone's floor, so it reads at arm's length under the title.
+    let font = if class.is_compact() {
+        TextRole::Meta.style(t, SizeClass::Compact)
+    } else {
+        t.kit.ty.small
+    };
+    line.font(font).color(ink)
 }
 
 // Why: The box every list row and its skeleton share: the same height, insets,

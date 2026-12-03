@@ -45,8 +45,8 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share-popover.t
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/state.rs extensions/ui/crates/ui-views/src/drive/browser/model.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text-viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thread-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
@@ -209,7 +209,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	wo
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs extensions/ui/crates/ui-components/src/drawer_tabs/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
-source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/browser/footer.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/menu.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/bar.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/palette.js	workspace	3	done	extensions/ui/crates/ui-components/src/palette/mod.rs extensions/ui/hosts/desktop/src/live/palette.rs extensions/ui/crates/ui-views/src/drive/workspace/bindings.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js	workspace	3	absent	2026-12-03 owner ruling: not ported. DOM helper vocabulary for building panes as text-only elements; Rune views need no equivalent.
@@ -275,7 +275,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/routines/i18n/said.ts	sched
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/ipc.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/routines/main.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/agents.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Stylesheet whose sizes and colours became theme tokens and Rune layout in the scheduled views.
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/model.rs extensions/ui/crates/ui-views/src/scheduled/form/validate.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/backend-choice.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/model.rs extensions/ui/crates/ui-sections/src/scheduled/form/validate.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/choose.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/draw/what.rs extensions/ui/crates/ui-views/src/pickers
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud-chat.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud.tsx	scheduled	4	todo	
@@ -289,12 +289,12 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/fields.ts	sche
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form extensions/ui/hosts/desktop/src/live/scheduled/forms.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/format.ts	scheduled	4	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/bindings.rs extensions/ui/crates/ui-views/src/scheduled/form/intent.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/bindings.rs extensions/ui/crates/ui-sections/src/scheduled/form/intent.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/index.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/mod.rs extensions/ui/crates/ui-views/src/scheduled/list/mod.rs extensions/ui/crates/ui-views/src/scheduled/detail/mod.rs extensions/ui/crates/ui-views/src/scheduled/runs/viewer.rs extensions/ui/hosts/desktop/src/live/scheduled/draw.rs extensions/ui/crates/ui-views/tests/scheduled_list_states.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/intent.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/keys.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list/bindings.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/list.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/intents.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/model.rs extensions/ui/crates/ui-views/src/scheduled/list/filter.rs extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/scheduled/convert.rs extensions/ui/crates/ui-views/tests/scheduled_list_host.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/model.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/model.rs extensions/ui/crates/ui-sections/src/scheduled/list.rs extensions/ui/hosts/desktop/src/live/scheduled/rows.rs extensions/ui/hosts/desktop/src/live/scheduled/convert.rs extensions/ui/crates/ui-views/tests/scheduled_list_host.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/new-menu.tsx	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/parts.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/detail/facts.rs extensions/ui/crates/ui-views/src/scheduled/list/rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/prompt-select.tsx	scheduled	4	todo	
@@ -302,7 +302,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal-rows.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Proposal card stylesheet, replaced by Rune drawing in proposals/card.rs and theme tokens.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/proposal.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/proposals/card.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/proposals.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/routine.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/rows.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/schedule.rs extensions/ui/crates/ui-views/src/scheduled/strings/schedule.rs extensions/ui/crates/ui-views/tests/scheduled_form_rules.rs
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/schedule.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/schedule.rs extensions/ui/crates/ui-views/src/scheduled/strings/schedule.rs extensions/ui/crates/ui-views/tests/scheduled_form_rules.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/viewer.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/viewer.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/routines/index.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/list extensions/ui/hosts/desktop/src/live/scheduled/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/enter.ts	scheduled	4	todo	

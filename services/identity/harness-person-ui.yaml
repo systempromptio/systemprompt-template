@@ -1,0 +1,28 @@
+# The desktop app's person_ui OAuth client.
+#
+# A Harness desktop that signs in through the device-link page also opens the
+# person's own UI session with this client, so the person can accept or
+# reject an agent's proposal, share, rename, move and trash from the app while
+# the model's tools keep the agent credential. Public (no secret) and
+# loopback-only; client_id, redirect and scope must match the desktop host's
+# PersonUiClient (extensions/ui/hosts/desktop/src/live/person.rs).
+#
+# The owner must be a user, so the file declares a service account for it.
+users:
+  - email: harness-desktop@localhost.localdomain
+    name: Harness desktop clients
+    kind: service
+    roles:
+      - user
+oauth_clients:
+  - client_id: harness-person-ui
+    name: Harness desktop (person session)
+    owner: harness-desktop@localhost.localdomain
+    redirect_uris:
+      - http://127.0.0.1/person-ui/callback
+    grant_types:
+      - authorization_code
+      - refresh_token
+    scopes:
+      - user
+    person_ui: true

@@ -27,6 +27,7 @@ use crate::route::Screen;
 pub(crate) struct Heard {
     pub inbox: Option<InboxSnapshot>,
     pub approvals: Option<ApprovalsSnapshot>,
+    pub history: Option<systemprompt_mobile::ChatHistorySnapshot>,
 }
 
 const fn haptic(feel: ApprovalFeel) -> HapticKind {

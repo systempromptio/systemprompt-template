@@ -27,11 +27,19 @@ pub mod abi;
 #[cfg(target_vendor = "apple")]
 mod abi_out;
 #[cfg(target_vendor = "apple")]
+mod abi_phone;
+#[cfg(target_vendor = "apple")]
 mod abi_text;
 #[cfg(target_vendor = "apple")]
 pub mod bridge;
 #[cfg(all(test, target_vendor = "apple"))]
 mod bridge_tests;
+#[cfg(test)]
+mod device_tests;
+#[cfg(target_vendor = "apple")]
+mod facts;
+#[cfg(target_vendor = "apple")]
+pub mod files;
 pub mod focus;
 pub mod haptics;
 #[cfg(target_vendor = "apple")]
@@ -39,6 +47,7 @@ pub mod host;
 pub mod keyboard;
 #[cfg(test)]
 mod keyboard_tests;
+pub mod pane;
 #[cfg(target_vendor = "apple")]
 pub mod phone;
 pub mod spike;

@@ -7,11 +7,6 @@ extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit 
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/lines.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/held.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/chat/held.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
@@ -28,7 +23,6 @@ extensions/ui/crates/ui-views/src/frame/badge.rs:colour: predates the kit shell;
 extensions/ui/crates/ui-views/src/frame/sidebar/foot.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/sidebar/open.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/window.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/frame/work/columns.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/overlay.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/frame/work/pushed.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/hello/mod.rs:colour: predates the kit shell; move it onto the component

@@ -34,7 +34,7 @@ pub enum Asked {
 pub enum GovernanceAnswer {
     Read(Box<GovernanceRead>),
     // Why: the host now reads for another scope (another session), so what
-    // was read is no longer the page's.
+    // was read belongs to a page that is gone.
     Rescoped,
     Refused {
         asked: Asked,

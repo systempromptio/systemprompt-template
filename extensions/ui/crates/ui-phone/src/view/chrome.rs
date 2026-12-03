@@ -6,24 +6,25 @@
 //! connection strip, in the warning tone while it retries and the danger
 //! tone while offline.
 
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
+use systemprompt_ui_components::{glyphs, motion};
+use systemprompt_ui_sections::conversation::{Capability, ConversationIntent};
 use systemprompt_ui_sections::notifications::NotificationIntent;
+use systemprompt_ui_views::conversation::ConversationWords;
 
 use super::Ctx;
 use super::words::ShellWords as W;
 use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
-use crate::state::remote::RemoteScreen;
 use crate::state::PhoneState;
+use crate::state::remote::RemoteScreen;
 
 pub const TOGGLE_KEY: &str = "toggle-drawer";
 pub const BACK_KEY: &str = "back";
@@ -31,6 +32,7 @@ pub const PAGE_TITLE_KEY: &str = "page-title";
 pub const CONNECTION_DOT_KEY: &str = "connection-dot";
 pub const HEADER_RULE_KEY: &str = "header-rule";
 pub const MARK_ALL_READ_KEY: &str = "mark-all-read";
+pub const CONVERSATION_MENU_KEY: &str = "conversation-menu";
 // Why: the flight id of a conversation the instance has not named yet: the
 // agent on home's composer flies to the header of the chat a send opens.
 pub(super) const NEW_CHAT_FLIGHT: &str = "new";
@@ -39,13 +41,10 @@ pub(super) const NEW_CHAT_FLIGHT: &str = "new";
 // that opened it, so the title arrives from there (`motion::connected`).
 fn flight(s: &PhoneState, screen: &Screen) -> Option<String> {
     match screen {
-        Screen::Chat if s.chat.open => Some(
-            s.chat
-                .session
-                .as_ref()
-                .or(s.chat.context.as_ref())
-                .map_or_else(|| NEW_CHAT_FLIGHT.to_owned(), ToString::to_string),
-        ),
+        Screen::Chat => s.conversation.open.as_ref().map(|open| {
+            let named = open.conversation.as_ref();
+            named.map_or_else(|| NEW_CHAT_FLIGHT.to_owned(), ToString::to_string)
+        }),
         Screen::Run(id) => Some(id.to_string()),
         _ => None,
     }
@@ -62,7 +61,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::SignIn => "Sign in".to_owned(),
         Screen::Home => s.instance.clone().unwrap_or_else(|| "Home".to_owned()),
         Screen::Approvals => "Approvals".to_owned(),
-        Screen::Approval(_) => "Request".to_owned(),
+        Screen::Approval(_) => W::Request.text(s.locale).to_owned(),
         Screen::Runs => "Runs".to_owned(),
         Screen::StartRun => "Start a run".to_owned(),
         Screen::Schedules
@@ -74,19 +73,17 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
             .header
             .as_ref()
             .map_or_else(|| "Run".to_owned(), |header| header.title.clone()),
-        Screen::Chat => {
-            if s.chat.open {
-                s.chat.agent.clone()
-            } else {
-                W::NewChat.text(s.locale).to_owned()
-            }
-        },
-        Screen::Inbox => "Inbox".to_owned(),
-        Screen::Notice(_) => "Notification".to_owned(),
-        Screen::Documents => "Documents".to_owned(),
-        Screen::Document(_) => s.document.name.clone(),
-        Screen::Library => super::library::library_title(s).to_owned(),
-        Screen::LibraryDocument(_) => super::library::reader_title(s),
+        Screen::Chat => s.conversation.open.as_ref().map_or_else(
+            || W::NewChat.text(s.locale).to_owned(),
+            |open| open.heading().to_owned(),
+        ),
+        Screen::Inbox => W::Inbox.text(s.locale).to_owned(),
+        Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
+        Screen::Governance => super::governance::TITLE.to_owned(),
+        Screen::Decision(_) => super::governance::DECISION_TITLE.to_owned(),
+        Screen::Brain => super::brain::TITLE.to_owned(),
+        Screen::Fact(_) => super::brain::FACT_TITLE.to_owned(),
+        Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
         Screen::Preferences => "Settings".to_owned(),
@@ -123,7 +120,34 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
     Some(super::touch(button, c))
 }
 
+// Why: the open conversation's row, when the list holds it and the phone
+// serves a change to it: the bar's title and its trailing control open
+// that row's menu.
+fn conversation_menu(s: &PhoneState, screen: &Screen) -> Option<ConversationIntent> {
+    let open = s
+        .conversation
+        .open
+        .as_ref()
+        .filter(|_| *screen == Screen::Chat)?;
+    let row = open.conversation.clone()?;
+    let serves = [Capability::Rename, Capability::Archive, Capability::Delete]
+        .into_iter()
+        .any(|capability| s.conversation.can(capability));
+    (serves && s.conversation.sessions.row(&row).is_some())
+        .then_some(ConversationIntent::OpenMenu(row))
+}
+
 fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
+    if let Some(menu) = conversation_menu(s, screen) {
+        let words = ConversationWords::SessionMenu.text(s.locale);
+        let button = IconButtonProps::new(CONVERSATION_MENU_KEY, &glyphs::MORE, words)
+            .kind(IconButtonKind::Ghost)
+            .size(super::control(c.size))
+            .view(c.t, move |s: &mut PhoneState| {
+                s.conversation_intent(menu.clone());
+            });
+        return Some(super::touch(button, c));
+    }
     if *screen != Screen::Inbox || s.unread_notices() == 0 {
         return None;
     }
@@ -193,6 +217,12 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         .grow(1.0)
         .shrink()
         .min_w(sp.none);
+    let title = match conversation_menu(s, screen) {
+        Some(menu) => title.on_press(move |s: &mut PhoneState| {
+            s.conversation_intent(menu.clone());
+        }),
+        None => title,
+    };
     bar = bar.child(match flight(s, screen) {
         Some(id) => motion::connected(c.t, title, "header", &id).grow(1.0),
         None => title,
@@ -258,7 +288,7 @@ pub(super) fn strip(c: &Ctx<'_>, connection: &Connection) -> Option<El> {
 pub(super) fn connection<'a>(s: &'a PhoneState, screen: &Screen) -> &'a Connection {
     let own = match screen {
         Screen::Run(_) => &s.run.connection,
-        Screen::Chat => &s.chat.connection,
+        Screen::Chat => &s.chat_connection,
         _ => &Connection::Online,
     };
     if *own == Connection::Online {

@@ -24,6 +24,26 @@ const fn mark_keys(mark: InlineMark) -> &'static str {
     }
 }
 
+// Why: the one table of chords, read by the bindings and by the toolbar's
+// tooltips so the two never disagree.
+pub(super) const fn shortcut(intent: &EditorIntent) -> Option<&'static str> {
+    Some(match intent {
+        EditorIntent::Undo => "Mod+Z",
+        EditorIntent::Redo => "Mod+Shift+Z",
+        EditorIntent::ToggleMark(mark) => mark_keys(*mark),
+        EditorIntent::EditLink => "Mod+K",
+        EditorIntent::Indent => "Tab",
+        EditorIntent::Outdent => "Shift+Tab",
+        EditorIntent::Comment => "Mod+Alt+C",
+        _ => return None,
+    })
+}
+
+fn keyed(intent: EditorIntent) -> Binding<EditorIntent> {
+    let keys = shortcut(&intent).unwrap_or_default();
+    chord(intent, keys)
+}
+
 fn blocks(locale: Locale) -> Vec<Binding<EditorIntent>> {
     let mut out = Vec::new();
     for style in BlockStyle::ALL {
@@ -33,7 +53,7 @@ fn blocks(locale: Locale) -> Vec<Binding<EditorIntent>> {
         ));
     }
     for mark in InlineMark::ALL {
-        out.push(chord(EditorIntent::ToggleMark(mark), mark_keys(mark)));
+        out.push(keyed(EditorIntent::ToggleMark(mark)));
         out.push(palette(
             EditorIntent::ToggleMark(mark),
             mark.word().text(locale),
@@ -51,20 +71,20 @@ fn blocks(locale: Locale) -> Vec<Binding<EditorIntent>> {
 #[must_use]
 pub fn editor_bindings(locale: Locale) -> Vec<Binding<EditorIntent>> {
     let mut out = vec![
-        chord(EditorIntent::Undo, "Mod+Z"),
+        keyed(EditorIntent::Undo),
         palette(EditorIntent::Undo, W::Undo.text(locale)),
-        chord(EditorIntent::Redo, "Mod+Shift+Z"),
+        keyed(EditorIntent::Redo),
         palette(EditorIntent::Redo, W::Redo.text(locale)),
         palette(EditorIntent::ClearFormat, W::ClearFormat.text(locale)),
-        chord(EditorIntent::Indent, "Tab"),
+        keyed(EditorIntent::Indent),
         palette(EditorIntent::Indent, W::Indent.text(locale)),
-        chord(EditorIntent::Outdent, "Shift+Tab"),
+        keyed(EditorIntent::Outdent),
         palette(EditorIntent::Outdent, W::Outdent.text(locale)),
-        chord(EditorIntent::EditLink, "Mod+K"),
+        keyed(EditorIntent::EditLink),
         palette(EditorIntent::EditLink, W::Link.text(locale)),
         palette(EditorIntent::SaveLink, W::CmdSaveLink.text(locale)),
         palette(EditorIntent::RemoveLink, W::RemoveLink.text(locale)),
-        chord(EditorIntent::Comment, "Mod+Alt+C"),
+        keyed(EditorIntent::Comment),
         palette(EditorIntent::Comment, W::Comment.text(locale)),
         palette(EditorIntent::ToggleStyles, W::CmdStyles.text(locale)),
         palette(EditorIntent::ToggleMore, W::CmdMore.text(locale)),

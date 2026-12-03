@@ -13,7 +13,7 @@ use crate::env::AdminEnv;
 use std::sync::Arc;
 
 use axum::extract::{Extension, Form, Query, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use serde::{Deserialize, Serialize};
 use systemprompt_web_shared::html_escape;
@@ -24,6 +24,7 @@ use crate::services::bridge_profile::BRIDGE_BINARY;
 use crate::templates::AdminTemplateEngine;
 use crate::types::UserContext;
 
+use super::ssr_bridge_device_link_ui::{self as person_ui, DeviceLinkUiParams};
 use super::ssr_helpers::branding_context;
 use crate::repositories::AdminRepositories;
 use systemprompt_web_shared::BrandingConfig;
@@ -31,11 +32,15 @@ use systemprompt_web_shared::BrandingConfig;
 #[derive(Debug, Deserialize)]
 pub(crate) struct DeviceLinkQuery {
     pub redirect: Option<String>,
+    #[serde(flatten)]
+    pub ui: DeviceLinkUiParams,
 }
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct DeviceLinkApproveForm {
     pub redirect: Option<String>,
+    #[serde(flatten)]
+    pub ui: DeviceLinkUiParams,
 }
 
 // Why: unconfigured branding must stay a missing key rather than a null, so
@@ -51,6 +56,8 @@ struct DeviceLinkContext<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     redirect_host: Option<String>,
     code_ttl_seconds: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ui_fields: Option<DeviceLinkUiParams>,
 }
 
 #[derive(Debug, Serialize)]
@@ -69,6 +76,7 @@ struct DeviceCodeContext<'a> {
 pub(crate) async fn device_link_page(
     Extension(user_ctx): Extension<UserContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
+    State(repos): State<Arc<AdminRepositories>>,
     Query(query): Query<DeviceLinkQuery>,
 ) -> AdminHtmlResult<Response> {
     let redirect_host = match query.redirect.as_deref() {
@@ -87,6 +95,7 @@ pub(crate) async fn device_link_page(
         redirect: query.redirect,
         redirect_host,
         code_ttl_seconds: bridge::EXCHANGE_CODE_TTL_SECONDS,
+        ui_fields: person_ui::carried(&repos, query.ui).await?,
     };
     let data = serde_json::to_value(&data).map_err(crate::error::AdminError::internal)?;
 
@@ -99,6 +108,7 @@ pub(crate) async fn device_link_approve(
     Extension(user_ctx): Extension<UserContext>,
     Extension(engine): Extension<AdminTemplateEngine>,
     State(repos): State<Arc<AdminRepositories>>,
+    headers: HeaderMap,
     Form(form): Form<DeviceLinkApproveForm>,
 ) -> AdminHtmlResult<Response> {
     if let Some(redirect) = form.redirect.as_deref()
@@ -107,7 +117,11 @@ pub(crate) async fn device_link_approve(
         return Ok(bad_redirect_response(redirect));
     }
 
-    let issued = repos.bridge.issue_exchange_code(&user_ctx.user_id).await?;
+    let issued = if form.ui.is_requested() {
+        person_ui::issue_code(&env, &headers, &repos, &user_ctx.user_id, &form.ui).await?
+    } else {
+        repos.bridge.issue_exchange_code(&user_ctx.user_id).await?
+    };
 
     let Some(redirect) = form.redirect else {
         let expires_in_seconds = (issued.expires_at - chrono::Utc::now())

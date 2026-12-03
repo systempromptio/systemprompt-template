@@ -3,10 +3,12 @@
 //! snapshot it holds, or refuses it with what the client cannot serve.
 //!
 //! A call sent to the client is awaited until the client reports it done;
-//! its answer then goes back to the section. The route stack follows the
+//! its answer then goes back to the section. A schedule opened for an edit
+//! or a copy becomes the form (`compose`). The route stack follows the
 //! section's page: the list is the root, a schedule, the form and the
 //! credentials are pushed over it, and back is the section's.
 
+mod compose;
 mod source;
 
 use systemprompt_identifiers::ScheduledJobId;
@@ -15,9 +17,8 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::toast::ToastSpec;
 use systemprompt_ui_sections::row::RowRef;
-use systemprompt_ui_sections::scheduled::form::{
-    FormAgent, FormChoices, FormLocation, RoutineForm, RoutineFormIntent, dispatch as form_dispatch,
-};
+use systemprompt_ui_sections::scheduled::form::{RoutineFormIntent, dispatch as form_dispatch};
+use systemprompt_ui_sections::scheduled::model::RoutineState;
 use systemprompt_ui_sections::scheduled::{
     Asked, ScheduledAnswer, ScheduledIntent, ScheduledPage, ScheduledPort, ScheduledProblem,
     ScheduledRequest, ScheduledState, answer, dispatch, enter_at_list,
@@ -25,7 +26,7 @@ use systemprompt_ui_sections::scheduled::{
 
 use super::{Intent, PhoneState};
 use crate::bind::scheduled as read;
-use crate::live::scheduled::{Awaited, Route, ScheduleCall, ZONE, job_id, route, row_ref};
+use crate::live::scheduled::{Awaited, Route, ScheduleCall, job_id, route, row_ref};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::view::scheduled_words::ScheduledPhoneWords as W;
@@ -38,17 +39,6 @@ fn refuse(s: &mut PhoneState, asked: Asked, problem: ScheduledProblem) {
 
 fn owner(s: &PhoneState) -> &'static str {
     W::You.text(s.locale)
-}
-
-fn agents(s: &PhoneState) -> Vec<FormAgent> {
-    s.chat
-        .agents
-        .iter()
-        .map(|agent| FormAgent {
-            id: agent.clone(),
-            name: agent.clone(),
-        })
-        .collect()
 }
 
 // Why: the read answered from the snapshot held; nothing while none is.
@@ -75,32 +65,15 @@ fn detail(s: &mut PhoneState, at: &RowRef) {
     }
 }
 
-// Why: a new schedule's form: the agents the instance lists (one is
-// needed), in the instance's zone, running where every schedule of the
-// phone's runs. The agents are read again as it opens.
-fn compose(s: &mut PhoneState) {
-    let choices = FormChoices {
-        agents: agents(s),
-        agent_required: true,
-        ..FormChoices::default()
-    };
-    let spread = s.scheduled.rows.as_ref().map_or(0, Vec::len);
-    let mut form = RoutineForm::create(choices, ZONE, s.now, spread);
-    form.location = FormLocation::Cloud;
-    form.agent = s.chat.agents.first().cloned();
-    form.opened = form.draft();
-    s.send(Intent::Refresh(Screen::NewSchedule));
-    answer(
-        s,
-        ScheduledAnswer::Compose {
-            editing: None,
-            form: Box::new(form),
-        },
-    );
-}
-
 fn call(s: &mut PhoneState, call: ScheduleCall, awaited: Awaited) {
-    if matches!(call, ScheduleCall::Create { .. } | ScheduleCall::RunNow(_)) {
+    let commits = matches!(
+        call,
+        ScheduleCall::Create(_)
+            | ScheduleCall::Update(..)
+            | ScheduleCall::Delete(_)
+            | ScheduleCall::RunNow(_)
+    );
+    if commits {
         s.platform.haptic(HapticKind::Commit);
     }
     s.scheduled_source.wait(awaited);
@@ -122,7 +95,7 @@ impl ScheduledPort for PhoneState {
                 self.send(Intent::Refresh(Screen::Schedules));
             },
             Route::Detail(at) => detail(self, &at),
-            Route::Compose => compose(self),
+            Route::Compose => compose::fresh(self),
             Route::NoCredentials => answer(self, ScheduledAnswer::Credentials(Vec::new())),
             Route::Call(sent, awaited) => call(self, sent, awaited),
             Route::Refused(asked, problem) => refuse(self, asked, problem),
@@ -217,7 +190,7 @@ impl PhoneState {
         }
         let (now, locale) = (self.now, self.locale);
         if self.scheduled.form.is_some() {
-            let agents = agents(self);
+            let agents = compose::agents(self);
             if let Some(form) = self.scheduled.form.as_mut() {
                 form.now = now;
                 form.locale = locale;
@@ -238,6 +211,22 @@ impl PhoneState {
         self.overlay.toast(ToastSpec::new(Tone::Success, said));
     }
 
+    // Why: an update keeps a schedule's pause, so the form's switch is
+    // carried out after it, as the pause or the resume it asks for. A
+    // schedule that paused itself is resumed only by switching it on.
+    fn follow_switch(&mut self, id: &ScheduledJobId, enabled: bool) {
+        let at = row_ref(id);
+        let active = self
+            .scheduled
+            .row(&at)
+            .map(|row| row.state == RoutineState::Active);
+        match active {
+            Some(false) if enabled => dispatch(self, ScheduledIntent::Resume(at)),
+            Some(true) if !enabled => dispatch(self, ScheduledIntent::Pause(at)),
+            _ => {},
+        }
+    }
+
     // Why: a snapshot from the client: each call it reports done is
     // answered (a refusal felt, a run started said), the phone goes on or
     // off line with it, and the list is read from it.
@@ -247,15 +236,20 @@ impl PhoneState {
         let change = snapshot.last_change.clone();
         self.scheduled_source.snapshot = Some(snapshot);
         for awaited in done {
+            if compose::reopened(self, &awaited) {
+                continue;
+            }
             let heard = read::outcome(&awaited, change.as_ref());
-            match (&heard, &awaited) {
-                (ScheduledAnswer::Refused { .. }, _) => {
-                    self.platform.haptic(HapticKind::Refused);
-                },
-                (ScheduledAnswer::Launched(_), Awaited::Run(id)) => self.say_started(id),
-                _ => {},
+            let kept = !matches!(heard, ScheduledAnswer::Refused { .. });
+            if !kept {
+                self.platform.haptic(HapticKind::Refused);
             }
             answer(self, heard);
+            match awaited {
+                Awaited::Run(id) if kept => self.say_started(&id),
+                Awaited::Update { id, enabled, .. } if kept => self.follow_switch(&id, enabled),
+                _ => {},
+            }
         }
         if self.scheduled.offline == offline {
             reread(self);

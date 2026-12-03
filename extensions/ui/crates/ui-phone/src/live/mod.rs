@@ -11,67 +11,36 @@
 //! sent, so "start a conversation, then send" holds.
 
 mod act;
+mod brain;
 mod browse;
 mod detail;
 pub(crate) mod device;
+pub mod drive;
+mod governance;
 mod knowledge;
-mod library;
 mod open;
 mod remote;
 mod remote_faults;
 mod runs;
 pub mod scheduled;
 mod sink;
+mod update;
 
 use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use systemprompt_mobile::{
-    AgentDirectory, AgentDirectorySnapshot, App, Approvals, ApprovalsSnapshot, Chat,
-    ChatConversation, ChatHistory, ChatHistorySnapshot, ConversationSnapshot, DocumentList,
-    DocumentListSnapshot, DocumentSnapshot, DocumentView, Documents, FeatureWatch, Home,
-    HomeSnapshot, Inbox, InboxSnapshot, MobileError, Preferences, PreferencesSnapshot, RunDetail,
-    RunDetailSnapshot, RunList, RunListSnapshot, Runs, Session, SessionSnapshot, SignIn,
-    SignInOptions, SignInSnapshot,
+    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, Documents, FeatureWatch, Home, Inbox, MobileError, Preferences, RunDetail,
+    RunList, Runs, Session, SignIn, SignInOptions,
 };
 use systemprompt_ui_components::theme::rune::Waker;
 
 use crate::platform::DevicePlatform;
 
 pub use knowledge::KnowledgeUpdate;
-pub use library::{LibraryUnoffered, LibraryUpdate};
 pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
-
-/// One snapshot, or a failed call, on its way to the UI thread.
-#[derive(Debug, Clone)]
-pub enum Update {
-    SignIn(SignInSnapshot),
-    Session(SessionSnapshot),
-    Home(HomeSnapshot),
-    Approvals(ApprovalsSnapshot),
-    Runs(RunListSnapshot),
-    Run(RunDetailSnapshot),
-    Schedules(systemprompt_mobile::RunSchedulesSnapshot),
-    // Why: a start refused before it was sent, its repository address
-    // carrying a credential, is said on the start form, not as a notice.
-    StartAddressFault,
-    History(ChatHistorySnapshot),
-    Agents(AgentDirectorySnapshot),
-    Conversation(ConversationSnapshot),
-    Inbox(InboxSnapshot),
-    Documents(DocumentListSnapshot),
-    Document(Box<DocumentSnapshot>),
-    Preferences(PreferencesSnapshot),
-    Library(LibraryUpdate),
-    Knowledge(KnowledgeUpdate),
-    // Why: no sign-in can start on this device (no secure storage), and why.
-    SignInUnavailable(String),
-    // Why: the address was refused before any connection (plain HTTP).
-    CleartextRefused(String),
-    SignedOut,
-    Failed(String),
-}
+pub use update::Update;
 
 #[derive(Default)]
 pub(crate) struct Surfaces {
@@ -89,11 +58,11 @@ pub(crate) struct Surfaces {
     conversation: Option<Arc<ChatConversation>>,
     inbox: Option<Arc<Inbox>>,
     documents: Option<Arc<Documents>>,
-    document_list: Option<Arc<DocumentList>>,
-    document: Option<Arc<DocumentView>>,
     preferences: Option<Arc<Preferences>>,
+    governance: Option<Arc<systemprompt_mobile::Governance>>,
+    brain: Option<Arc<systemprompt_mobile::Brain>>,
     detail_watches: DetailWatches,
-    library: library::LibrarySurfaces,
+    drive: drive::DriveSurfaces,
     features_open: bool,
 }
 
@@ -103,7 +72,6 @@ pub(crate) struct Surfaces {
 pub(crate) struct DetailWatches {
     run: Option<Arc<FeatureWatch>>,
     conversation: Option<Arc<FeatureWatch>>,
-    document: Option<Arc<FeatureWatch>>,
 }
 
 // Why: intents waiting for the one worker that runs them in order.
@@ -250,16 +218,6 @@ impl Client {
                     .map(|v| Update::Conversation(v.state())),
             );
             updates.extend(s.inbox.as_ref().map(|v| Update::Inbox(v.state())));
-            updates.extend(
-                s.document_list
-                    .as_ref()
-                    .map(|v| Update::Documents(v.state())),
-            );
-            updates.extend(
-                s.document
-                    .as_ref()
-                    .map(|v| Update::Document(Box::new(v.state()))),
-            );
             updates.extend(
                 s.preferences
                     .as_ref()

@@ -118,7 +118,7 @@ fn actions<S: 'static>(
         .key("update-actions")
         .gap(t.layout.space.sm)
         .center_y()
-        .child(button(t, access))
+        .child(button(t, access).min_h(touch_height(t, size)))
         .children(support)
 }
 
@@ -174,8 +174,8 @@ pub(super) fn updates<S: 'static>(
     // Why: the host's own rows (keep running when closed) are settings
     // like the switches above, so they sit in a card of their own rather
     // than loose on the page.
-    let more = (!access.more.is_empty())
-        .then(|| card(t, "updates-background", None, access.more.clone()));
+    let more =
+        (!access.more.is_empty()).then(|| card(t, "updates-background", None, access.more.clone()));
     section
         .child(card(t, "updates", None, rows))
         .child(actions(t, size, access, extras.locale))

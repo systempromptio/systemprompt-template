@@ -1,0 +1,164 @@
+//! The Drive section's requests carried out over the client's documents.
+//!
+//! [`run`] takes one call, makes it, and sends what the instance answered
+//! back to the UI thread as the section's own answer; a call that failed is
+//! the section's refusal of what was asked, with the reason. The listing
+//! the section browses and the folders a move picks from are two listings
+//! of the client, so picking a destination never moves the page under it.
+
+mod doc;
+mod list;
+mod share;
+
+use std::sync::Arc;
+
+use systemprompt_identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_mobile::{DocumentList, DocumentView, Documents, MobileError};
+use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveRequest};
+use systemprompt_ui_sections::row::RowRef;
+
+use super::act::{id, surface};
+use super::{Inner, Update};
+use crate::bind::drive as read;
+
+/// One call on the client's documents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DriveCall {
+    Ask(DriveRequest),
+    // Why: an office document read as the Markdown the instance converts
+    // it to, for a host with no pane to show its rendered page in.
+    Converted {
+        id: RowRef,
+        revision: Option<RowRef>,
+    },
+    Upload {
+        name: String,
+        mime: String,
+        bytes: Vec<u8>,
+        parent: Option<RowRef>,
+    },
+}
+
+// Why: the listing browsed and the document open, kept between calls.
+#[derive(Default)]
+pub(crate) struct DriveSurfaces {
+    list: Option<Arc<DocumentList>>,
+    view: Option<Arc<DocumentView>>,
+}
+
+type Heard = Result<Vec<DriveAnswer>, MobileError>;
+
+fn documents(inner: &Inner) -> Result<Arc<Documents>, MobileError> {
+    surface(inner, |s| s.documents.as_ref())
+}
+
+fn document(at: &RowRef) -> Result<DocumentId, MobileError> {
+    id(DocumentId::try_new(at.as_str()))
+}
+
+fn one_folder(at: &RowRef) -> Result<DocumentFolderId, MobileError> {
+    id(DocumentFolderId::try_new(at.as_str()))
+}
+
+fn folder(at: Option<&RowRef>) -> Result<Option<DocumentFolderId>, MobileError> {
+    at.map(one_folder).transpose()
+}
+
+// Why: what a request is refused as when its call fails.
+const fn asked(request: &DriveRequest) -> Asked {
+    match request {
+        DriveRequest::Read { .. } => Asked::Read,
+        DriveRequest::More => Asked::More,
+        DriveRequest::Folders(_) => Asked::Folders,
+        DriveRequest::CreateFolder { ticket, .. }
+        | DriveRequest::CreateDocument { ticket, .. }
+        | DriveRequest::Rename { ticket, .. }
+        | DriveRequest::Move { ticket, .. }
+        | DriveRequest::Copy { ticket, .. }
+        | DriveRequest::Trash { ticket, .. }
+        | DriveRequest::Restore { ticket, .. } => Asked::Edit(*ticket),
+        DriveRequest::Upload { .. } => Asked::Upload,
+        DriveRequest::Open(_) => Asked::Open,
+        DriveRequest::Body { .. } => Asked::Body,
+        DriveRequest::Comment { .. } | DriveRequest::SettleComment { .. } => Asked::Comment,
+        DriveRequest::Revisions(_) => Asked::Revisions,
+        DriveRequest::RestoreRevision { .. } => Asked::RestoreRevision,
+        DriveRequest::Access(_) => Asked::Access,
+        DriveRequest::FindPeople { .. } => Asked::People,
+        DriveRequest::Share { .. }
+        | DriveRequest::Invite { .. }
+        | DriveRequest::Revoke { .. }
+        | DriveRequest::RevokeInvite { .. }
+        | DriveRequest::CreateLink(_)
+        | DriveRequest::RevokeLink { .. } => Asked::Share,
+        DriveRequest::CopyText(_) => Asked::CopyText,
+    }
+}
+
+async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
+    match request {
+        DriveRequest::Read {
+            scope,
+            folder,
+            query,
+        } => list::read(inner, scope, folder.as_ref(), query).await,
+        DriveRequest::More => list::more(inner).await,
+        DriveRequest::Folders(parent) => list::folders(inner, parent).await,
+        request @ (DriveRequest::CreateFolder { .. }
+        | DriveRequest::CreateDocument { .. }
+        | DriveRequest::Rename { .. }
+        | DriveRequest::Move { .. }
+        | DriveRequest::Copy { .. }
+        | DriveRequest::Trash { .. }
+        | DriveRequest::Restore { .. }) => list::edit(inner, request).await,
+        request @ (DriveRequest::Access(_)
+        | DriveRequest::FindPeople { .. }
+        | DriveRequest::Share { .. }
+        | DriveRequest::Invite { .. }
+        | DriveRequest::Revoke { .. }
+        | DriveRequest::RevokeInvite { .. }
+        | DriveRequest::CreateLink(_)
+        | DriveRequest::RevokeLink { .. }) => share::ask(inner, request).await,
+        // Why: a file is picked and the clipboard written on the device;
+        // neither reaches the client.
+        DriveRequest::Upload { .. } | DriveRequest::CopyText(_) => Ok(Vec::new()),
+        request => doc::ask(inner, request).await,
+    }
+}
+
+fn send(inner: &Inner, asked: Asked, heard: Heard) {
+    let answers = heard.unwrap_or_else(|error| {
+        vec![DriveAnswer::Refused {
+            asked,
+            problem: read::problem(&error),
+        }]
+    });
+    for answer in answers {
+        inner.push(Update::Drive(Box::new(answer)));
+    }
+}
+
+pub(super) async fn refresh(inner: &Arc<Inner>) -> Result<(), MobileError> {
+    send(inner, Asked::Read, list::again(inner).await);
+    Ok(())
+}
+
+pub(super) async fn run(inner: &Arc<Inner>, call: DriveCall) -> Result<(), MobileError> {
+    let (asked, heard) = match call {
+        DriveCall::Ask(request) => (asked(&request), ask(inner, request).await),
+        DriveCall::Converted { id, revision } => {
+            (Asked::Body, doc::converted(inner, id, revision).await)
+        },
+        DriveCall::Upload {
+            name,
+            mime,
+            bytes,
+            parent,
+        } => (
+            Asked::Upload,
+            list::upload(inner, (name, mime, bytes), parent.as_ref()).await,
+        ),
+    };
+    send(inner, asked, heard);
+    Ok(())
+}

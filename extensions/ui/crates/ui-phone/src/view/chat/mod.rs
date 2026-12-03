@@ -1,41 +1,70 @@
-//! Chat: one ordered transcript on the plain ground, my lines as trailing
-//! bubbles, the agent's prose as markdown, tool activity folded into one
-//! disclosure row, and held calls inline (Allow there resumes the reply, no
-//! navigation), with the composer docked above the keyboard. Stop replaces
-//! Send while a reply streams, a failed send keeps the draft, and the mic
-//! sits in send's place while the draft is empty. Without an open
-//! conversation the screen lists the agents to start one with. The same
-//! composer is home's, where it starts a conversation or says why it cannot.
+//! Chat on the phone: the Conversation section's transcript and composer
+//! drawn by the shared views at the phone's size class, each press sent to
+//! the section through the phone's port. The composer is docked above the
+//! keyboard, with the mic in Send's place while the draft is empty; the
+//! same composer is home's, where a send starts a conversation or the
+//! capsule says why it cannot. What the section opens over the page (a
+//! session's menu, the rename field, the agent picker, a message's menu)
+//! is a bottom sheet ([`sheets`]). With nothing open the page lists the
+//! agents and the past conversations.
 
+mod agents;
 mod dictate;
-mod held;
-mod history;
-mod lines;
+mod sheets;
 
-use systemprompt_ui_components::avatar::Avatar;
-use systemprompt_ui_components::composer::{Composer, ComposerActions, SendState};
-use systemprompt_ui_components::grouped::GroupedRow;
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{El, Haptic, LiveRegion, Tx, col};
-use systemprompt_ui_components::typography::body;
+use systemprompt_ui_components::theme::rune::{El, ScrollPos, col};
+use systemprompt_ui_sections::approvals::ApprovalsIntent;
+use systemprompt_ui_sections::conversation::ConversationIntent;
+use systemprompt_ui_sections::conversation::model::SessionRow;
+use systemprompt_ui_views::conversation::{
+    self, ComposerSlots, ConversationHost, TranscriptLook, transcript_page,
+};
+
+pub(super) use sheets::sheets;
 
 use super::Ctx;
 use super::chrome::NEW_CHAT_FLIGHT;
-use super::states::{Empty, carded, scroll_page};
 use super::words::ShellWords as W;
-use crate::model::ListPhase;
 use crate::route::Screen;
-use crate::state::{Intent, PhoneState};
+use crate::state::PhoneState;
 
-pub(super) const COMPOSER_KEY: &str = "composer";
+pub(super) fn send(s: &mut PhoneState, intent: ConversationIntent) {
+    s.conversation_intent(intent);
+}
+
+// Why: a call the transcript holds is decided through the Approvals
+// section when its queue lists it, and sent as it is when it does not yet
+// (`PhoneState::decide`).
+fn decide(s: &mut PhoneState, intent: ApprovalsIntent) {
+    match intent {
+        ApprovalsIntent::Allow(call) => s.decide(CallId::new(call.0), true),
+        ApprovalsIntent::Deny(call) => s.decide(CallId::new(call.0), false),
+        other => s.approvals_intent(other),
+    }
+}
+
+fn link(s: &mut PhoneState, url: &str) {
+    s.platform().open_url(url);
+}
+
+const HOST: ConversationHost<PhoneState> = ConversationHost { send, decide };
+
+// Why: the row of the page on top, which the drawer marks as selected.
+pub(super) fn is_current(s: &PhoneState, row: &SessionRow) -> bool {
+    match s.routes.top() {
+        Screen::Run(id) => id.as_str() == row.id.as_str(),
+        Screen::Chat => s.conversation.is_open(&row.id),
+        _ => false,
+    }
+}
 
 // Why: why home cannot start a chat now, when it cannot.
 const fn unavailable(s: &PhoneState) -> Option<W> {
     if !s.admitted.chat {
         Some(W::ChatNotOffered)
-    } else if s.chat.agents.is_empty() {
+    } else if s.conversation.agents.is_empty() {
         Some(W::NoAgent)
     } else {
         None
@@ -44,62 +73,22 @@ const fn unavailable(s: &PhoneState) -> Option<W> {
 
 pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     let sp = &c.t.layout.space;
-    let chat = &s.chat;
-    let state = if home {
-        SendState::of(&s.composer.text, false, false, false)
-    } else {
-        SendState::of(
-            &s.composer.text,
-            chat.sending,
-            chat.streaming,
-            chat.stopping,
-        )
-    };
-    // Why: the chip opens the agent picker. An open conversation keeps its
-    // agent (the title names it), so there the chip would only abandon the
-    // conversation under a "Change agent" label; it is absent instead.
-    let agent = if home {
-        chat.agents.first().cloned()
-    } else {
-        None
-    };
-    let placeholder = if s.listening { W::Listening } else { W::Ask };
-    let mut props = Composer::new(COMPOSER_KEY, W::Message.text(s.locale))
-        .placeholder(placeholder.text(s.locale))
-        .state(state);
-    if let Some(agent) = agent.filter(|a| !a.is_empty()) {
-        props = props.agent(agent);
+    let mut slots = ComposerSlots::default();
+    if s.listening {
+        slots.placeholder = Some(W::Listening.text(s.locale).to_owned());
     }
     // Why: home's composer is always there. Where it cannot start a chat it
     // says why; while home is the page on top its agent is one end of the
     // flight to the header of the conversation a send opens.
     if let Some(reason) = unavailable(s).filter(|_| home) {
-        props = props.unavailable(reason.text(s.locale));
-    } else if dictate::shown(s.listening, state) {
-        props = props.trailing(dictate::mic(c, s.listening));
+        slots.unavailable = Some(reason.text(s.locale).to_owned());
+    } else if dictate::shown(s.listening, conversation::send_state(&s.conversation)) {
+        slots.trailing = Some(dictate::mic(c, s.listening));
     }
     if home && *s.routes.top() == Screen::Home {
-        props = props.connect("row", NEW_CHAT_FLIGHT);
+        slots.flight = Some(("row".to_owned(), NEW_CHAT_FLIGHT.to_owned()));
     }
-    let capsule = props.view(
-        c.t,
-        &s.composer,
-        |s: &mut PhoneState| &mut s.composer,
-        ComposerActions {
-            agent: |s: &mut PhoneState, tx: &mut Tx| {
-                tx.haptic(Haptic::Selection);
-                s.pick_agent();
-            },
-            send: move |s: &mut PhoneState| {
-                if home {
-                    s.home_send();
-                } else {
-                    s.chat_send();
-                }
-            },
-            stop: |s: &mut PhoneState| s.send(Intent::ChatStop),
-        },
-    );
+    let capsule = conversation::composer(c.t, &s.conversation, send, slots);
     let dock = col()
         .key("composer-dock")
         .w_full()
@@ -111,122 +100,42 @@ pub(super) fn composer(c: &Ctx<'_>, s: &PhoneState, home: bool) -> El {
     super::keyboard_lift(dock, c)
 }
 
-fn agents(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let rows = s
-        .chat
-        .agents
-        .iter()
-        .map(|agent| {
-            let name = agent.clone();
-            GroupedRow::new(format!("agent-{agent}"), agent.clone())
-                .leading(Avatar::new(agent.clone(), agent.clone()).build(c.t))
-                .chevron()
-                .on_press(move |s: &mut PhoneState| s.start_chat(name.clone()))
-                .build(c.t)
-        })
-        .collect::<Vec<_>>();
-    let phase = if rows.is_empty() {
-        ListPhase::Empty
-    } else {
-        ListPhase::Content
-    };
-    let empty = Empty {
-        what: "agents",
-        title: "No agent is available.",
-        next: "Agents the instance offers you appear here.",
-        leading: Some(Avatar::default_side(c.t)),
-    };
-    let mut children = carded(c, &phase, rows, &empty, &Screen::Chat);
-    children.extend(history::past(c, s));
-    scroll_page(c, s, "agents", "Agents", children)
-}
-
-// Why: an open conversation with nothing said yet: the agent it is with,
-// so the page is never blank while its first message is on its way.
-fn empty(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let t = c.t;
-    let agent = s.chat.agent.clone();
-    col()
-        .key("chat-empty")
-        .w_full()
-        .items_center()
-        .gap(t.layout.space.sm)
-        .py(t.layout.space.xl)
-        .label(agent.clone())
-        .child(Avatar::new(agent.clone(), agent.clone()).build(t))
-        .child(
-            body(t, c.size, agent)
-                .color(t.phone.text_tertiary)
-                .a11y_hidden(),
-        )
-}
-
 pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let model = &s.chat;
-    if !model.open {
-        return agents(c, s);
-    }
-    let sp = &c.t.layout.space;
-    let mut transcript = col()
-        .key("transcript-rows")
-        .w_full()
-        .px(if c.size.is_compact() { sp.md } else { sp.xl })
-        .pt(sp.sm)
-        .pb(sp.md)
-        .gap(sp.md)
-        .live_region(LiveRegion::Polite)
-        .children(lines::transcript(c, s))
-        .children(model.held.iter().map(|card| held::held(c, s, card)));
-    if model.lines.is_empty() && model.held.is_empty() {
-        transcript = transcript.child(empty(c, s));
-    }
-    if let Some(why) = &model.fault {
-        transcript = transcript.child(
-            Callout::new(
-                "chat-fault",
-                CalloutTone::Danger,
-                "That did not go through",
-                why.clone(),
-            )
-            .next_step("Your message is still in the box below.")
-            .size_class(c.size)
-            .action("Try again", |s: &mut PhoneState| s.send(Intent::ChatRetry))
-            .build(c.t),
-        );
-    }
-    if let Some(why) = &model.ended {
-        transcript = transcript.child(
-            Callout::new(
-                "chat-ended",
-                CalloutTone::Danger,
-                "The session stopped",
-                why.clone(),
-            )
-            .next_step("Start a new chat to try again.")
-            .size_class(c.size)
-            .action("New chat", |s: &mut PhoneState| s.new_chat())
-            .build(c.t),
-        );
-    }
+    let Some(open) = s.conversation.open.as_ref() else {
+        return agents::page(c, s);
+    };
+    let look = TranscriptLook {
+        size: c.size,
+        width: s.viewport.0,
+        reduced: c.reduced,
+        decides: s.admitted.approvals,
+        link,
+    };
+    // Why: the header draws its hairline while content is under it, and the
+    // section hears when the reader is more than a row from the newest line.
+    let scrolled = s.scrolled.clone();
+    let away = s.away.clone();
+    let slack = c.t.layout.row_tall;
+    let on_scroll = move |at: ScrollPos| {
+        scrolled.set(if at.offset[1] > 0.0 { 1.0 } else { 0.0 });
+        away.set(if at.max[1] - at.offset[1] > slack {
+            1.0
+        } else {
+            0.0
+        });
+    };
     col()
         .key("chat")
         .w_full()
         .h_full()
         .fill(c.t.phone.canvas)
-        .child(
-            col()
-                .key("transcript-box")
-                .w_full()
-                .grow(1.0)
-                .min_h(sp.none)
-                .child(super::scrolled_under(
-                    ScrollArea::new("transcript")
-                        .label("Conversation")
-                        .follow_end()
-                        .child(transcript)
-                        .build(c.t),
-                    s,
-                )),
-        )
+        .child(transcript_page(
+            c.t,
+            &s.conversation,
+            open,
+            HOST,
+            &look,
+            on_scroll,
+        ))
         .child(composer(c, s, false))
 }

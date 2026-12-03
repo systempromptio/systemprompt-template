@@ -27,6 +27,11 @@ use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, ScrollSpec, col};
 
+#[must_use]
+pub fn ground(t: &Tokens, el: El) -> El {
+    el.fill(t.kit.c.page)
+}
+
 // Why: a page grows with the window to about the width a dashboard or list
 // still reads at; a form keeps a prose measure inside it. One pair, here,
 // until the theme carries a layout slot for them.
@@ -232,8 +237,8 @@ impl Page {
             })
             .label(self.title)
             .w_full()
-            .h_full()
-            .fill(t.kit.c.page);
+            .h_full();
+        let root = ground(t, root);
         if self.scrolls {
             root.scroll(ScrollSpec::default()).child(column)
         } else {

@@ -1,0 +1,200 @@
+//! The browser's list: one table row per document or folder under a header
+//! of sortable columns (the selection, the name with its glyph and type, the
+//! owner, who is editing now, when it changed, and its menu). A press selects
+//! a row, a double press or Enter opens it, and a narrow pane keeps the name
+//! and the menu.
+
+use systemprompt_ui_components::avatar::Avatar;
+use systemprompt_ui_components::chip::{Chip, ChipSize};
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::table::{
+    Cell, ColumnPriority, ColumnWidth, SortDirection, TableView, ViewColumn, ViewRow,
+};
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::{El, icon, row};
+use systemprompt_ui_components::typography::{body, caption};
+
+use super::items::{access, glyph, item_key, owner_name, type_word};
+use super::menus::row_menu;
+use super::model::{BrowserItem, BrowserPage, BrowserSort};
+use super::strings::BrowserWords as W;
+use super::{BrowserHost, BrowserIntent};
+use crate::drive::ago_words;
+use crate::transcript::RowRef;
+
+pub(super) const ITEMS_KEY: &str = "browser-items";
+
+// Why: the name takes most of the row, as in the web Drive's list; the
+// three facts share the rest evenly.
+const NAME_SHARE: f32 = 3.0;
+const FACT_SHARE: f32 = 1.0;
+
+const COL_NAME: &str = "name";
+const COL_UPDATED: &str = "updated";
+
+fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
+    let l = page.locale;
+    let by = |sort: BrowserSort, dir: SortDirection| (page.sort == sort).then_some(dir);
+    vec![
+        ViewColumn::new(COL_NAME, W::ColName.text(l), ColumnWidth::Flex(NAME_SHARE))
+            .sorted(by(BrowserSort::Name, SortDirection::Ascending)),
+        ViewColumn::new("owner", W::ColOwner.text(l), ColumnWidth::Flex(FACT_SHARE))
+            .priority(ColumnPriority::Secondary),
+        ViewColumn::new(
+            "editing",
+            W::ColEditing.text(l),
+            ColumnWidth::Flex(FACT_SHARE),
+        )
+        .priority(ColumnPriority::Secondary),
+        ViewColumn::new(
+            COL_UPDATED,
+            W::ColUpdated.text(l),
+            ColumnWidth::Flex(FACT_SHARE),
+        )
+        .priority(ColumnPriority::Secondary)
+        .sorted(by(BrowserSort::Updated, SortDirection::Descending)),
+        ViewColumn::new(
+            "more",
+            W::ColActions.text(l),
+            ColumnWidth::Fixed(size.hit_target(t)),
+        ),
+    ]
+}
+
+fn name_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass) -> Cell {
+    let l = page.locale;
+    let key = item_key(item.id.as_str());
+    let mut line = row()
+        .key(key.clone())
+        .grow(1.0)
+        .shrink()
+        .min_w(t.layout.space.none)
+        .gap(t.layout.space.sm)
+        .center_y()
+        .child(
+            icon(glyph(item.kind), t.icons.md)
+                .color(t.kit.c.icon_muted)
+                .a11y_hidden(),
+        )
+        .child(
+            body(t, size, item.name.clone())
+                .key(format!("{key}-name"))
+                .truncate()
+                .shrink()
+                .a11y_hidden(),
+        );
+    if !size.is_compact() {
+        line = line.child(
+            Chip::new(format!("{key}-type"), type_word(item.kind).text(l))
+                .size(ChipSize::Sm)
+                .build(t)
+                .a11y_hidden(),
+        );
+    }
+    line = line.children(access(t, item, size, l));
+    let said = format!("{}, {}", item.name, super::items::described(item, l));
+    Cell::element(said, line)
+}
+
+fn owner_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass) -> Cell {
+    let key = format!("{}-owner", item_key(item.id.as_str()));
+    owner_name(item, page.locale).map_or_else(
+        || Cell::element(String::new(), row()),
+        |name| {
+            let said = W::OwnedBy.say(page.locale, &[("name", &name)]);
+            Cell::element(
+                said,
+                caption(t, size, name).key(key).truncate().a11y_hidden(),
+            )
+        },
+    )
+}
+
+fn faces_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem) -> Cell {
+    if item.editors.is_empty() {
+        return Cell::element(String::new(), row());
+    }
+    let names = item.editors.join(", ");
+    let key = format!("{}-faces", item_key(item.id.as_str()));
+    let faces = row()
+        .key(key.clone())
+        .gap(t.layout.space.xxs)
+        .center_y()
+        .children(item.editors.iter().enumerate().map(|(i, name)| {
+            Avatar::new(format!("{key}-{i}"), name.clone())
+                .side(t.icons.md)
+                .build(t)
+        }));
+    Cell::element(W::EditingBy.say(page.locale, &[("names", &names)]), faces)
+}
+
+fn updated_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass) -> Cell {
+    let l = page.locale;
+    let when = if item.trashed {
+        W::Trashed.text(l).to_owned()
+    } else {
+        ago_words(l, item.modified.ago_ms)
+    };
+    let said = W::Updated.say(l, &[("when", &when)]);
+    let key = format!("{}-updated", item_key(item.id.as_str()));
+    Cell::element(
+        said,
+        caption(t, size, when).key(key).truncate().a11y_hidden(),
+    )
+}
+
+pub(super) fn table<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    host: BrowserHost<S>,
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> El {
+    let l = page.locale;
+    let send = host.send;
+    let rows = page
+        .items
+        .iter()
+        .map(|item| {
+            let menu = row_menu(t, page, item, (size, send), layer);
+            let more = W::More.say(l, &[("name", &item.name)]);
+            ViewRow::new(item.id.as_str(), item.name.clone())
+                .selected(page.is_selected(&item.id))
+                .cells(vec![
+                    name_cell(t, page, item, size),
+                    owner_cell(t, page, item, size),
+                    faces_cell(t, page, item),
+                    updated_cell(t, page, item, size),
+                    Cell::element(more, menu),
+                ])
+        })
+        .collect();
+    let all = !page.items.is_empty() && page.selected.len() == page.items.len();
+    TableView::<S>::new(ITEMS_KEY, W::Items.text(l))
+        .columns(columns(t, page, size))
+        .rows(rows)
+        .size_class(size)
+        .locale(l)
+        .on_select(move |s: &mut S, id: &str| {
+            send(s, BrowserIntent::ToggleSelect(RowRef(id.to_owned())));
+        })
+        .on_select_all(move |s: &mut S| {
+            let intent = if all {
+                BrowserIntent::ClearSelection
+            } else {
+                BrowserIntent::SelectAll
+            };
+            send(s, intent);
+        })
+        .on_activate(move |s: &mut S, id: &str| send(s, BrowserIntent::Open(RowRef(id.to_owned()))))
+        .on_sort(move |s: &mut S, column: &str| {
+            let to = if column == COL_NAME {
+                BrowserSort::Name
+            } else {
+                BrowserSort::Updated
+            };
+            send(s, BrowserIntent::SortBy(to));
+        })
+        .build(t)
+}
