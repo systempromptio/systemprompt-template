@@ -32,7 +32,8 @@ const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
         (Place::Pane, _) => [288.0, 360.0],
         (Place::Centre, SizeClass::Compact) => [340.0, 420.0],
-        (Place::Centre, SizeClass::Regular | SizeClass::Wide) => [600.0, 460.0],
+        (Place::Centre, SizeClass::Regular) => [540.0, 400.0],
+        (Place::Centre, SizeClass::Wide) => [600.0, 540.0],
     }
 }
 
@@ -247,22 +248,19 @@ pub(super) fn graph_tab<S: 'static>(
         Place::Centre => PagePlace::Centre,
         Place::Pane => PagePlace::Pane,
     };
-    let opened = page
-        .subjects
-        .open
-        .as_ref()
-        .map(|open| inspector(t, page, open, (size, locale), host.send));
+    let drawn = canvas(t, page, graph, (size, locale), host);
+    let Some(open) = page.subjects.open.as_ref() else {
+        out.push(drawn);
+        return out;
+    };
     out.push(
-        ListDetail::new(
-            "brain-graph-page",
-            canvas(t, page, graph, (size, locale), host),
-        )
-        .list_width(extent(size, page.place)[0])
-        .detail(opened)
-        .place(place)
-        .size_class(size)
-        .locale(locale)
-        .build(t),
+        ListDetail::new("brain-graph-page", drawn)
+            .list_width(extent(size, page.place)[0])
+            .detail(Some(inspector(t, page, open, (size, locale), host.send)))
+            .place(place)
+            .size_class(size)
+            .locale(locale)
+            .build(t),
     );
     out
 }

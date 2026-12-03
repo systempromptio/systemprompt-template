@@ -57,7 +57,12 @@ pub fn brain_page<S: 'static>(
         Place::Centre => PagePlace::Centre,
         Place::Pane => PagePlace::Pane,
     };
-    let mut scaffold = Page::new(BRAIN_KEY, W::Brain.text(locale))
+    let title = if page.place == Place::Pane {
+        ""
+    } else {
+        W::Brain.text(locale)
+    };
+    let mut scaffold = Page::new(BRAIN_KEY, title)
         .place(place)
         .size_class(size)
         .locale(locale);

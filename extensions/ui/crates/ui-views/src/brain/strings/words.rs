@@ -99,8 +99,8 @@ pub(crate) fn terms(locale: Locale) -> [&'static str; 6] {
 }
 
 #[must_use]
-pub(crate) fn recall_line(locale: Locale, client: &str, session: &str) -> String {
-    W::RecallLine.say(locale, &[("client", client), ("session", session)])
+pub(crate) fn recall_line(locale: Locale, client: &str, time: &str) -> String {
+    W::RecallLine.say(locale, &[("client", client), ("time", time)])
 }
 
 #[must_use]

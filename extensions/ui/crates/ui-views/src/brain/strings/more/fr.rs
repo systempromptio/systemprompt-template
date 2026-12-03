@@ -33,9 +33,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "Les sujets de vos faits et les liens que les faits tracent entre eux."
         },
         MoreWords::GraphEmptyTitle => "Pas encore de liens",
-        MoreWords::GraphEmpty => {
-            "Les liens viennent des faits dont les champs nomment un autre sujet, comme une décision qui nomme son client. Ajoutez ou confirmez de tels faits et ils apparaîtront ici."
-        },
+        MoreWords::GraphEmpty => "Les liens viennent des faits dont les champs nomment un autre sujet, comme une décision qui nomme son client. Quand de tels faits existent, ils apparaissent ici.",
         MoreWords::SubjectsOne => "{{count}} sujet",
         MoreWords::SubjectsOther => "{{count}} sujets",
         MoreWords::LinksOne => "{{count}} lien",
@@ -66,9 +64,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "Aucun fait n'a été donné.",
         MoreWords::FactsHeld => "{{count}} faits",
         MoreWords::Resolve => "Trancher",
-        MoreWords::ResolveAsk => {
-            "Tranchez cette contestation. La retenir retire le fait ; la rejeter garde le fait tel quel."
-        },
+        MoreWords::ResolveAsk => "Tranchez cette contestation. La retenir retire le fait. La rejeter confirme à nouveau le fait dès qu'aucune autre contestation n'est ouverte à son sujet.",
         MoreWords::ResolveNote => "Note pour l'historique (facultative)",
         MoreWords::Uphold => "Retenir : retirer le fait",
         MoreWords::Dismiss => "Rejeter : le fait demeure",
@@ -78,10 +74,8 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}} : {{reason}}",
         MoreWords::Replay => "Essayer sur les événements passés",
         MoreWords::ReplayTitle => "Ce que cette proposition aurait fait",
-        MoreWords::ReplaySaid => {
-            "Sur les 30 derniers jours, à partir de {{events}} événements, elle aurait créé {{create}} faits, révisé {{revise}}, ouvert {{dispute}} contestations et laissé {{unchanged}} inchangés."
-        },
-        MoreWords::ReplayFailed => "{{skipped}} événements n'ont pas pu être rejoués.",
+        MoreWords::ReplaySaid => "Événements rejoués sur les 30 derniers jours : {{events}}. Nouveaux : {{create}}, révisés : {{revise}}, contestés : {{dispute}}, inchangés : {{unchanged}}.",
+        MoreWords::ReplayFailed => "Impossibles à rejouer : {{skipped}}.",
         MoreWords::Close => "Fermer",
         MoreWords::FieldOptional => "{{label}} (facultatif)",
         MoreWords::HintDate => "Une date, comme 2026-12-31",
@@ -98,9 +92,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Enregistrement…",
         MoreWords::Erase => "Effacer",
         MoreWords::Erasing => "Effacement…",
-        MoreWords::EraseAsk => {
-            "Effacer ce fait définitivement ? Il est supprimé avec tout son historique et ne pourra plus jamais être enregistré. C'est irréversible."
-        },
+        MoreWords::EraseAsk => "Effacer ce fait définitivement ? Il est supprimé et ne pourra plus jamais être enregistré. C'est irréversible.",
         MoreWords::EraseYes => "Effacer définitivement",
         MoreWords::EditRefused => "Les champs n'ont pas été enregistrés",
         MoreWords::CmdMoreRecalls => "Brain : charger les rappels précédents",
@@ -131,5 +123,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Yesterday => "Hier",
         MoreWords::AllStatuses => "Tous",
         MoreWords::FactsHeldOne => "{{count}} fait",
+        MoreWords::SessionLine => "Session {{session}}",
+        MoreWords::OpenKindFacts => "Ouvrir les faits d'un type",
     }
 }

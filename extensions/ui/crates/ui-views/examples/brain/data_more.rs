@@ -26,6 +26,7 @@ pub(crate) fn recalls() -> Vec<RecallDay> {
         when: when(ago),
         client: client.to_owned(),
         session: session.to_owned(),
+        project: (id == "r1").then(|| "enterprise-demo".to_owned()),
         given,
         held,
     };
