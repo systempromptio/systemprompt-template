@@ -2,12 +2,13 @@
 //!
 //! layer by layer (the user's settings file, then the project's), and the
 //! governor's recent decisions for it, read from the applied instance's
-//! governor (core's `session_governance` reduces both).
+//! governor.
 //!
 //! Listed in the sidebar while the instance admits the extension; one it does
 //! not admit is listed disabled with its reason by [`super::sidebar`]; absent
-//! while nothing has said. The page is the governance detail, drawn in the
-//! working pane (`work::view`), with a decision opened alone over it.
+//! while nothing has said. The page is the Governance section's, which this
+//! window hosts ([`super::governance_port`]): drawn in the working pane
+//! (`work::view`), with a decision opened alone over it.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -19,22 +20,20 @@ use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, ExtensionDestination,
 };
 use systemprompt_harness::client::screen::governance::{
-    self as screen, DecisionRecord, InstanceName, RuleLayer, SyncLine, ago, session_governance,
+    self as screen, DecisionRecord, InstanceName, SyncLine,
 };
+use systemprompt_ui_sections::governance as section;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
-use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{
-    AppliedRule, DecisionFilter, DecisionsWide, GovernanceDetail, LastDecision, LiveLine, PageLoad,
-    PolicySource,
+    GovernanceDetail, GovernanceFrame, LiveLine, PageLoad, PolicySource, drawn, page_load,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{LiveApp, work};
-pub use super::governance_intents::{follow_decided, intent, merged, read, run, show_decision};
-use super::governance_list::listed;
-pub use super::governance_list::narrow;
+pub use super::governance_intents::{begin, follow_decided, intent, read, settle, show_decision};
+pub use super::governance_read::{merged, run};
 
 pub const ID: &str = "governance";
 const LABEL: &str = "Governance";
@@ -79,8 +78,19 @@ pub enum GovernanceEvent {
     },
 }
 
-/// Governance as this window holds it: the session the read is for, the
-/// last read that answered, and why the latest one failed.
+pub(super) const fn source(from: screen::PolicySource) -> section::RuleSource {
+    match from {
+        screen::PolicySource::Instance => section::RuleSource::Instance,
+        screen::PolicySource::Organisation => section::RuleSource::Organisation,
+        screen::PolicySource::User => section::RuleSource::User,
+        screen::PolicySource::Project => section::RuleSource::Project,
+        screen::PolicySource::Default => section::RuleSource::Default,
+    }
+}
+
+/// What the window holds for Governance besides the section: the session
+/// the read is for, the last read that answered as the governor and the
+/// settings files gave it, and why the latest one failed.
 #[derive(Debug, Clone, Default)]
 pub struct GovernanceState {
     pub session: Option<SessionId>,
@@ -89,69 +99,22 @@ pub struct GovernanceState {
     // Why: the tool calls already seen decided, so a call is read for once
     // however many updates its part streams afterwards.
     pub decided_calls: HashSet<String>,
-    // Why: the centre's table: what its search field holds, the search in
-    // force and which decisions it lists.
-    pub search: TextEdit,
-    pub query: String,
-    pub filter: DecisionFilter,
+    // Why: Governance as its section holds it; this window is its host.
+    pub section: section::GovernanceState,
 }
 
-pub(super) const fn source(from: screen::PolicySource) -> PolicySource {
-    match from {
-        screen::PolicySource::Instance => PolicySource::Instance,
-        screen::PolicySource::Organisation => PolicySource::Organisation,
-        screen::PolicySource::User => PolicySource::User,
-        screen::PolicySource::Project => PolicySource::Project,
-        screen::PolicySource::Default => PolicySource::Default,
-    }
+pub(super) fn session_row(session: &SessionId) -> RowRef {
+    RowRef(session.to_string())
 }
 
 impl GovernanceState {
-    pub(in super::super) fn begin(&mut self, session: Option<SessionId>) {
-        if self.session != session {
-            self.read = None;
-        }
-        self.session = session;
-        self.failed = None;
-    }
-
-    pub(in super::super) fn settle(
-        &mut self,
-        session: Option<&SessionId>,
-        result: Result<GovernanceRead, ReadFailure>,
-    ) {
-        if session != self.session.as_ref() {
-            return;
-        }
-        match result {
-            Ok(read) => {
-                self.read = Some(read);
-                self.failed = None;
-            },
-            Err(failure) => self.failed = Some(failure),
-        }
-    }
-
     #[must_use]
     pub fn load(&self, now: DateTime<Utc>) -> PageLoad {
-        match (&self.read, &self.failed) {
-            (None, None) => PageLoad::Loading,
-            (None, Some(failure)) => PageLoad::Failed {
-                cause: failure.to_string(),
-            },
-            (Some(read), Some(failure)) => PageLoad::Stale {
-                since: ago(read.at, now),
-                cause: failure.to_string(),
-            },
-            (Some(read), None)
-                if read.decisions.is_empty() && read.layers.iter().all(|(_, r)| r.is_empty()) =>
-            {
-                PageLoad::Empty
-            },
-            (Some(_), None) => PageLoad::Ready,
-        }
+        page_load(&self.section, now)
     }
 
+    // Why: the section's read as the pane and the centre draw it, around
+    // the frame's own facts.
     #[must_use]
     pub fn model(
         &self,
@@ -159,66 +122,19 @@ impl GovernanceState {
         line: LiveLine,
         now: DateTime<Utc>,
     ) -> GovernanceDetail {
-        let mut detail = GovernanceDetail {
-            admission,
-            load: self.load(now),
-            line,
-            applied: Vec::new(),
-            decisions: Vec::new(),
-            // Why: the instance offers no route to ask for access, so a
-            // denial draws no Ask for access button (N13).
-            ask: false,
-            wide: DecisionsWide::default(),
-        };
-        let Some(read) = &self.read else {
-            return detail;
-        };
-        let layers: Vec<RuleLayer<'_>> = read
-            .layers
-            .iter()
-            .map(|(from, rules)| RuleLayer {
-                source: *from,
-                rules,
-            })
-            .collect();
-        let held = self
-            .session
-            .as_ref()
-            .map(|session| session_governance(session, &layers, &read.decisions, now));
-        let Some(held) = held else {
-            detail.applied = layers
-                .iter()
-                .enumerate()
-                .flat_map(|(layer, set)| {
-                    set.rules
-                        .iter()
-                        .enumerate()
-                        .map(move |(index, rule)| AppliedRule {
-                            id: RowRef(format!("{layer}.{index}")),
-                            rule: rule.clone(),
-                            source: source(set.source),
-                        })
-                })
-                .collect();
-            detail.decisions = listed(None, &read.decisions, now);
-            return detail;
-        };
-        detail.line.last = held.last.map(|last| LastDecision {
-            action: last.action,
-            tool: last.tool,
-            ago: last.ago,
-        });
-        detail.applied = held
-            .applied
-            .into_iter()
-            .map(|a| AppliedRule {
-                id: RowRef(a.id),
-                rule: a.rule,
-                source: source(a.source),
-            })
-            .collect();
-        detail.decisions = listed(self.session.as_ref(), &read.decisions, now);
-        detail
+        let own = self.session.as_ref().map(session_row);
+        drawn(
+            &self.section,
+            GovernanceFrame {
+                admission,
+                line,
+                now,
+                session: own.as_ref(),
+                // Why: the instance offers no route to ask for access, so a
+                // denial draws no Ask for access button (N13).
+                ask: false,
+            },
+        )
     }
 }
 

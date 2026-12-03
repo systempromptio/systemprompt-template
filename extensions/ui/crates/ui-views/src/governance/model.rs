@@ -79,15 +79,7 @@ pub struct PolicyRefusal {
     pub scope: String,
 }
 
-/// Which decisions the centre's table lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum DecisionFilter {
-    #[default]
-    All,
-    Allowed,
-    Denied,
-    Session,
-}
+pub use systemprompt_ui_sections::governance::DecisionFilter;
 
 /// How the page is drawn where it has the width: where it stands, which
 /// decisions its table lists, whether a search narrows them and which

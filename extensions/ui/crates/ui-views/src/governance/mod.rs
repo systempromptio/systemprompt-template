@@ -9,6 +9,7 @@
 //! never an error dump.
 
 mod bindings;
+pub mod cards;
 mod centre;
 mod decision;
 mod detail;
@@ -17,6 +18,7 @@ mod line;
 mod locale_tests;
 mod model;
 mod rows;
+mod section;
 mod states;
 mod strings;
 mod table;
@@ -31,6 +33,7 @@ pub use model::{
     LiveLine, PolicyRefusal, PolicySource,
 };
 pub use rows::{action_chip, action_tone};
+pub use section::{GovernanceFrame, action, drawn, narrow, page_load, policy_source};
 pub use states::{
     Failure, PageLoad, failed, failed_in, icon_hit, icon_size, muted_line, refused, refused_in,
     skeleton_rows, skeleton_rows_in, stale_line, stale_line_in, touch_height, two_line_height,

@@ -21,8 +21,9 @@ use systemprompt_ui_views::frame::work::{
     DestinationView, Fit, Place, WorkSubject, fit, subject_chip, work_pane_offering,
 };
 use systemprompt_ui_views::frame::{SizeClass, details_panel_with};
-use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre};
+use systemprompt_ui_views::governance::{GovernanceHost, detail, governance_centre, narrow};
 use systemprompt_ui_views::notifications::{inbox, inbox_in, opening};
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::notice_rows::inbox_model;
 use super::super::destinations::{brain, governance, notifications};
@@ -84,7 +85,7 @@ fn brain_body(
 }
 
 const fn governance_search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.governance.search
+    &mut app.governance.section.search
 }
 
 const GOVERNANCE_HOST: GovernanceHost<LiveApp> = GovernanceHost {
@@ -99,7 +100,8 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Pl
         Utc::now(),
     );
     if place == Place::Centre {
-        governance::narrow(&app.governance, app.current(), &mut model);
+        let own = app.current().map(|session| RowRef(session.to_string()));
+        narrow(&app.governance.section, own.as_ref(), &mut model);
     }
     // Why: a group is named by its session's title, as the sidebar names it.
     for d in &mut model.decisions {
@@ -110,9 +112,13 @@ fn governance_body(app: &LiveApp, t: &'static Tokens, size: SizeClass, place: Pl
             .and_then(|id| app.sessions.get(&id).map(|s| s.title.clone()));
     }
     match place {
-        Place::Centre => {
-            governance_centre(t, &model, &app.governance.search, GOVERNANCE_HOST, size)
-        },
+        Place::Centre => governance_centre(
+            t,
+            &model,
+            &app.governance.section.search,
+            GOVERNANCE_HOST,
+            size,
+        ),
         Place::Pane => detail(t, &model, size, governance::intent),
     }
 }

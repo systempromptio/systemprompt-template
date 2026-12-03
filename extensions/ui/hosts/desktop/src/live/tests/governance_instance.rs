@@ -57,7 +57,7 @@ fn fresh_window(runtime: &tokio::runtime::Runtime, instance: &ScriptedInstance) 
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     app.take_effects();
     let open = session(1);
-    app.governance.begin(Some(open.clone()));
+    governance::begin(&mut app, Some(open.clone()));
     app.on(Event::Governance(GovernanceEvent::Read {
         session: Some(open),
         result: Ok(GovernanceRead {
