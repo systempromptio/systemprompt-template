@@ -6,7 +6,7 @@ use sqlx::{PgConnection, PgPool};
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
 
-use super::{ConversationHeadRow, ConversationRow, EVENTS_CHANNEL, MessagingTx, UnreadRow};
+use super::{ConversationRow, EVENTS_CHANNEL, MessagingTx, UnreadRow};
 use crate::ids::ConversationId;
 
 #[derive(Debug, Clone)]
@@ -94,20 +94,6 @@ impl ConversationRepository {
                WHERE c.id = $1 AND m.user_id = $2"#,
             conversation.as_str(),
             user.as_str(),
-        )
-        .fetch_optional(self.read.as_ref())
-        .await
-    }
-
-    pub(crate) async fn find_head(
-        &self,
-        conversation: &ConversationId,
-    ) -> Result<Option<ConversationHeadRow>, sqlx::Error> {
-        sqlx::query_as!(
-            ConversationHeadRow,
-            r#"SELECT created_by AS "created_by!: UserId"
-               FROM msg_conversations WHERE id = $1"#,
-            conversation.as_str(),
         )
         .fetch_optional(self.read.as_ref())
         .await

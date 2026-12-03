@@ -40,6 +40,7 @@ pub mod layout;
 pub mod links;
 pub mod listing;
 pub mod look;
+pub mod members;
 pub mod menubar;
 pub mod motion;
 pub mod navigation;
@@ -181,6 +182,8 @@ pub struct LiveApp {
     pub governance: destinations::governance::GovernanceState,
     // Why: the Drive's browse, open document and sync status.
     pub drive: destinations::drive::DriveState,
+    // Why: the Messages destination.
+    pub members: members::MembersState,
     pub scheduled: scheduled::ScheduledState,
     pub desks: scheduled::desks::ScheduledDesks,
     // Why: Brain as DynWork names it, the knowledge base's page.

@@ -24,7 +24,7 @@ use systemprompt_ui_views::frame::{
 
 use super::destinations::{brain, drive, governance, notifications, unread_count};
 use super::work::{self, destination_of, id_of, open_in_pane, strings, view_of};
-use super::{LiveApp, Page};
+use super::{LiveApp, Page, members};
 
 fn admits(app: &LiveApp, view: DestinationView) -> bool {
     match view {
@@ -32,6 +32,7 @@ fn admits(app: &LiveApp, view: DestinationView) -> bool {
         DestinationView::Drive => drive::admitted(app),
         DestinationView::Brain => brain::admitted(app),
         DestinationView::Governance => governance::admitted(app),
+        DestinationView::Messages => members::admitted(app),
     }
 }
 
@@ -51,6 +52,7 @@ fn glyph(view: DestinationView) -> &'static Icon {
         DestinationView::Brain => &glyphs::SPARKLE,
         DestinationView::Governance => &kit_glyphs::SHIELD_CHECK,
         DestinationView::Inbox => &kit_glyphs::INBOX,
+        DestinationView::Messages => &kit_glyphs::AGENT,
     }
 }
 
@@ -62,7 +64,14 @@ fn pane_tabs(app: &LiveApp) -> Vec<LayerTab> {
     let mut tabs: Vec<LayerTab> = admitted_views(app)
         .into_iter()
         .map(|view| {
-            let badge = (view == DestinationView::Inbox && unread > 0).then_some(unread);
+            let badge = match view {
+                DestinationView::Inbox => (unread > 0).then_some(unread),
+                DestinationView::Messages => {
+                    let held = usize::try_from(app.members.messages.unread).unwrap_or(usize::MAX);
+                    (held > 0).then_some(held)
+                },
+                _ => None,
+            };
             LayerTab::new(
                 format!("{PANE_LAYER}{}", id_of(view)),
                 view.name_in(app.locale),

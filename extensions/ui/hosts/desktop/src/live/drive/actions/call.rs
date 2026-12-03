@@ -34,9 +34,7 @@ pub async fn call(handle: &DriveHandle, request: DriveRequest) -> DriveAnswer {
         DriveRequest::Move { ticket, id, to } => docs::move_document(d, ticket, id, to).await,
         DriveRequest::MoveFolder { id, to } => docs::move_folder(d, id, to).await,
         DriveRequest::Subfolders(parent) => docs::subfolders(d, parent).await,
-        DriveRequest::CreateFolder { name, parent } => {
-            docs::create_folder(d, name, parent).await
-        },
+        DriveRequest::CreateFolder { name, parent } => docs::create_folder(d, name, parent).await,
         DriveRequest::Owners(users) => docs::owners(d, users).await,
         DriveRequest::Trash { ticket, id } => docs::trash(d, ticket, id).await,
         DriveRequest::Untrash(id) => docs::untrash(d, id).await,

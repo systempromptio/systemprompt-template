@@ -42,12 +42,13 @@ use url::Url;
 use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
 use super::held::Held;
+use super::members::{MembersExtension, MembersHandle};
 use super::paths::LivePaths;
 use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 7] = [
+pub(crate) const WIRED: [SpExtensionRegistration; 8] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
@@ -55,6 +56,7 @@ pub(crate) const WIRED: [SpExtensionRegistration; 7] = [
     SpExtensionRegistration::of::<WorkExtension>(WorkExtension::ID),
     SpExtensionRegistration::of::<RoutinesExtension>(RoutinesExtension::ID),
     SpExtensionRegistration::of::<RemoteDeskExtension>(RemoteDeskExtension::ID),
+    SpExtensionRegistration::of::<MembersExtension>(MembersExtension::ID),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -111,6 +113,8 @@ pub struct Services {
     pub notifications: NotificationsHandle,
     pub brain: BrainService,
     pub drive: DriveHandle,
+    // Why: the messaging member's routes the Messages destination calls.
+    pub members: MembersHandle,
     // Why: the routines store, the clock's due runs and the farm client.
     pub routines: RoutinesHandle,
     // Why: what each session is bound to in the working pane.
@@ -201,6 +205,7 @@ impl Services {
         let notifications: NotificationsHandle = shared(&context, "notifications")?;
         let brain: BrainService = shared(&context, "brain")?;
         let drive: DriveHandle = shared(&context, "Drive")?;
+        let members: MembersHandle = shared(&context, "site members")?;
         let work: WorkBindings = shared(&context, "work")?;
         let routines: RoutinesHandle = shared(&context, "routines")?;
         let remote: RemoteDeskHandle = shared(&context, "remote control")?;
@@ -267,6 +272,7 @@ impl Services {
             notifications,
             brain,
             drive,
+            members,
             routines,
             work,
             remote,

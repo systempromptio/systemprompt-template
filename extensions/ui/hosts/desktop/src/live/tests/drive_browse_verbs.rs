@@ -3,9 +3,9 @@
 //! person's access offers, a refusal told in words, the owners named, Load
 //! more, and the sync's presses.
 
+use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{DriveListing, DrivePerson};
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_ui_views::drive::browser::{
     Access, BrowserIntent, BrowserNotice, Editing, NoticeVerb, Owner, ROOT_ROW,
 };
@@ -108,9 +108,11 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
     browser_intent(&mut app, BrowserIntent::UndoTrash);
     assert!(told(&app).is_none());
     let asked = requests(&mut app);
-    assert!(asked
-        .iter()
-        .any(|r| matches!(r, DriveRequest::Untrash(id) if id == &doc_id())));
+    assert!(
+        asked
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Untrash(id) if id == &doc_id()))
+    );
     let document = listing("markdown", "text/markdown").documents.remove(0);
     app.on(Event::DriveAction(DriveAnswer::Untrashed {
         id: doc_id(),
@@ -130,7 +132,10 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
     assert_eq!(browser_page(&app, 1.0).items.len(), 1, "put back");
     assert!(matches!(
         told(&app),
-        Some(BrowserNotice::Failed { verb: NoticeVerb::Trash, .. })
+        Some(BrowserNotice::Failed {
+            verb: NoticeVerb::Trash,
+            ..
+        })
     ));
 }
 
@@ -138,16 +143,21 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
 fn a_failed_restore_is_told() {
     let mut app = browsing("markdown", "text/markdown");
     browser_intent(&mut app, BrowserIntent::Restore(doc_row()));
-    assert!(requests(&mut app)
-        .iter()
-        .any(|r| matches!(r, DriveRequest::Untrash(_))));
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Untrash(_)))
+    );
     app.on(Event::DriveAction(DriveAnswer::Untrashed {
         id: doc_id(),
         result: Err(REFUSED),
     }));
     assert!(matches!(
         told(&app),
-        Some(BrowserNotice::Failed { verb: NoticeVerb::Restore, .. })
+        Some(BrowserNotice::Failed {
+            verb: NoticeVerb::Restore,
+            ..
+        })
     ));
 }
 
@@ -176,13 +186,18 @@ fn a_move_goes_to_a_folder_or_the_root_and_a_refusal_is_told() {
     }));
     assert!(matches!(
         told(&app),
-        Some(BrowserNotice::Failed { verb: NoticeVerb::Move, .. })
+        Some(BrowserNotice::Failed {
+            verb: NoticeVerb::Move,
+            ..
+        })
     ));
     browser_intent(&mut app, BrowserIntent::Move(doc_row()));
     browser_intent(&mut app, BrowserIntent::MoveTo(RowRef(ROOT_ROW.to_owned())));
-    assert!(requests(&mut app)
-        .iter()
-        .any(|r| matches!(r, DriveRequest::Move { to: None, .. })));
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Move { to: None, .. }))
+    );
 }
 
 #[test]
@@ -205,7 +220,10 @@ fn a_row_offers_only_what_its_access_allows_and_a_forbidden_press_is_told() {
     assert!(requests(&mut app).is_empty(), "nothing is sent");
     assert!(matches!(
         told(&app),
-        Some(BrowserNotice::Failed { verb: NoticeVerb::Trash, .. })
+        Some(BrowserNotice::Failed {
+            verb: NoticeVerb::Trash,
+            ..
+        })
     ));
 }
 
@@ -220,10 +238,9 @@ fn an_owner_is_you_or_a_name_read_once_and_never_the_access_level() {
         r,
         DriveRequest::Owners(users) if users.len() == 1 && users[0].as_str() == OTHER_USER
     )));
-    let person: DrivePerson = serde_json::from_value(
-        serde_json::json!({"user_id": OTHER_USER, "name": "Ana"}),
-    )
-    .unwrap_or_else(|e| panic!("{e}"));
+    let person: DrivePerson =
+        serde_json::from_value(serde_json::json!({"user_id": OTHER_USER, "name": "Ana"}))
+            .unwrap_or_else(|e| panic!("{e}"));
     app.on(Event::DriveAction(DriveAnswer::OwnersNamed {
         result: Ok(vec![person]),
     }));
@@ -232,7 +249,10 @@ fn an_owner_is_you_or_a_name_read_once_and_never_the_access_level() {
         Owner::Person("Ana".to_owned())
     );
     relisted(&mut app, listed_as("view", OTHER_USER, None));
-    assert!(requests(&mut app).is_empty(), "each owner is asked for once");
+    assert!(
+        requests(&mut app).is_empty(),
+        "each owner is asked for once"
+    );
 }
 
 #[test]
@@ -247,10 +267,11 @@ fn load_more_asks_for_the_next_page_and_the_sync_presses_reach_the_drive() {
         DriveRequest::List { cursor: Some(c), .. } if c == "next"
     )));
     browser_intent(&mut app, BrowserIntent::ChooseSyncFolder);
-    assert!(app
-        .take_effects()
-        .iter()
-        .any(|e| matches!(e, Effect::ChooseDriveFolder)));
+    assert!(
+        app.take_effects()
+            .iter()
+            .any(|e| matches!(e, Effect::ChooseDriveFolder))
+    );
     let before = app.drive.issues_open;
     browser_intent(&mut app, BrowserIntent::ToggleSyncIssues);
     assert_ne!(app.drive.issues_open, before);

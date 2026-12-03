@@ -22,11 +22,12 @@ use super::super::titlebar::{control_size, sized};
 use super::super::{SizeClass, hit_target};
 use super::{DestinationView, WorkDispatch, WorkIntent, WorkPane, WorkSubject, strings};
 
-pub const PANE_DESTINATIONS: [DestinationView; 4] = [
+pub const PANE_DESTINATIONS: [DestinationView; 5] = [
     DestinationView::Drive,
     DestinationView::Brain,
     DestinationView::Governance,
     DestinationView::Inbox,
+    DestinationView::Messages,
 ];
 
 struct Control {
@@ -120,6 +121,7 @@ const fn action_key(view: DestinationView) -> &'static str {
         DestinationView::Brain => "work-empty-brain",
         DestinationView::Governance => "work-empty-governance",
         DestinationView::Inbox => "work-empty-inbox",
+        DestinationView::Messages => "work-empty-messages",
     }
 }
 

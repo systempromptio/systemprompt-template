@@ -4,13 +4,11 @@ use systemprompt_drive::ListQuery;
 use systemprompt_identifiers::{
     ContextId, DocumentFolderId, DocumentId, DocumentRevisionId, UserId,
 };
-use systemprompt_models::documents::client::{
-    CreateFolderRequest, DriveListing, DriveScope,
-};
+use systemprompt_models::documents::client::{CreateFolderRequest, DriveListing, DriveScope};
 
+use super::answer::DriveAnswer;
 use super::call_share::{Client, fail};
 use super::optimism::OpTicket;
-use super::answer::DriveAnswer;
 use crate::live::destinations::drive::DriveProblem;
 
 // Why: the folder's documents and the scope's search answer as one listing

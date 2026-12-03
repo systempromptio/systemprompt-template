@@ -145,7 +145,10 @@ pub fn run(app: &mut LiveApp, id: &str) {
     if moves && !super::knowledge::may_leave(app, super::knowledge::Leave::Palette(id.to_owned())) {
         return;
     }
-    if super::shell_extras::run_palette(app, id) || super::remote::run_palette(app, id) {
+    if super::shell_extras::run_palette(app, id)
+        || super::remote::run_palette(app, id)
+        || super::members::palette::run_palette(app, id)
+    {
         return;
     }
     if let Some(destination) = id.strip_prefix(DESTINATION) {

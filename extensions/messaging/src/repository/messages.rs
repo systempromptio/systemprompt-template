@@ -7,6 +7,7 @@ use systemprompt::database::DbPool;
 use systemprompt::identifiers::{DocumentId, UserId};
 
 use super::MessageRow;
+use crate::authorship::PostedBy;
 use crate::ids::{ChatMessageId, ConversationId};
 
 #[derive(Debug, Clone)]
@@ -28,6 +29,7 @@ impl MessageRepository {
         id: &ChatMessageId,
         conversation: &ConversationId,
         author: &UserId,
+        posted_by: &PostedBy,
         body: &str,
     ) -> Result<i64, sqlx::Error> {
         let seq = sqlx::query_scalar!(
@@ -38,13 +40,15 @@ impl MessageRepository {
         .fetch_one(&mut *conn)
         .await?;
         sqlx::query!(
-            "INSERT INTO msg_messages (id, conversation_id, seq, author_id, body)
-             VALUES ($1, $2, $3, $4, $5)",
+            "INSERT INTO msg_messages (id, conversation_id, seq, author_id, body, author_kind, agent_label)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)",
             id.as_str(),
             conversation.as_str(),
             seq,
             author.as_str(),
             body,
+            posted_by.kind.as_str(),
+            posted_by.agent_label.as_deref(),
         )
         .execute(conn)
         .await?;
@@ -80,6 +84,8 @@ impl MessageRepository {
                       x.conversation_id AS "conversation_id!: ConversationId",
                       x.seq AS "seq!",
                       x.author_id AS "author_id!: UserId",
+                      x.author_kind AS "author_kind!",
+                      x.agent_label,
                       x.body AS "body!",
                       ARRAY(SELECT a.document_id FROM msg_attachments a
                             WHERE a.message_id = x.id ORDER BY a.document_id) AS "attachments!",
@@ -114,6 +120,8 @@ impl MessageRepository {
                       x.conversation_id AS "conversation_id!: ConversationId",
                       x.seq AS "seq!",
                       x.author_id AS "author_id!: UserId",
+                      x.author_kind AS "author_kind!",
+                      x.agent_label,
                       x.body AS "body!",
                       ARRAY(SELECT a.document_id FROM msg_attachments a
                             WHERE a.message_id = x.id ORDER BY a.document_id) AS "attachments!",

@@ -5,6 +5,7 @@ pub mod accounts;
 pub mod approvals;
 pub mod artifact;
 pub mod brain;
+pub mod business;
 pub mod composer;
 pub mod docks;
 pub mod drive;

@@ -48,7 +48,7 @@ pub use section::show_section;
 pub use state::{Bound, WorkRestore, WorkState};
 
 use super::destinations::{brain, drive, governance, notifications};
-use super::{Effect, LiveApp, Page};
+use super::{Effect, LiveApp, Page, members};
 
 // Why: the document the pane shows is the one whose live channel is
 // followed, whether or not the conversation is bound to it.
@@ -182,6 +182,7 @@ pub fn view_of(id: &str) -> Option<DestinationView> {
         drive::ID => Some(DestinationView::Drive),
         brain::ID => Some(DestinationView::Brain),
         governance::ID => Some(DestinationView::Governance),
+        members::MESSAGES_ID => Some(DestinationView::Messages),
         _ => None,
     }
 }
@@ -193,6 +194,7 @@ pub const fn id_of(view: DestinationView) -> &'static str {
         DestinationView::Drive => drive::ID,
         DestinationView::Brain => brain::ID,
         DestinationView::Governance => governance::ID,
+        DestinationView::Messages => members::MESSAGES_ID,
     }
 }
 

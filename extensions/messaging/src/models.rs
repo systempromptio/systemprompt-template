@@ -5,6 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use systemprompt::identifiers::{DocumentId, UserId};
 
+use crate::authorship::{AuthorKind, ConversationMode};
 use crate::ids::{ChatMessageId, ConversationId};
 
 pub(crate) const DM: &str = "dm";
@@ -23,6 +24,7 @@ pub(crate) struct ConversationView {
     pub(crate) last_read_seq: i64,
     pub(crate) unread: i64,
     pub(crate) created_at: DateTime<Utc>,
+    pub(crate) mode: ConversationMode,
 }
 
 #[derive(Debug, Clone, Serialize, JsonSchema)]
@@ -31,6 +33,8 @@ pub(crate) struct MessageView {
     pub(crate) conversation_id: ConversationId,
     pub(crate) seq: i64,
     pub(crate) author_id: UserId,
+    pub(crate) author_kind: AuthorKind,
+    pub(crate) agent_label: Option<String>,
     pub(crate) body: String,
     pub(crate) attachments: Vec<DocumentId>,
     pub(crate) created_at: DateTime<Utc>,
@@ -49,6 +53,8 @@ pub(crate) struct Person {
 pub(crate) struct LastMessage {
     pub(crate) seq: i64,
     pub(crate) author_id: UserId,
+    pub(crate) author_kind: AuthorKind,
+    pub(crate) agent_label: Option<String>,
     pub(crate) excerpt: String,
     pub(crate) deleted: bool,
     pub(crate) created_at: DateTime<Utc>,

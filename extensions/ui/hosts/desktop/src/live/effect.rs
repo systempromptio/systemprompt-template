@@ -91,6 +91,8 @@ pub enum Effect {
     Governance(GovernanceEffect),
     // Why: the Drive page's reads, links and sync.
     Drive(DriveEffect),
+    // Why: the Messages destination's calls.
+    Members(super::members::MemberEffect),
     // Why: the Scheduled page's reads and writes of the routines store.
     Scheduled(super::scheduled::ScheduledEffect),
     // Why: the runs views' farm calls and the plans' file changes.
@@ -200,6 +202,7 @@ pub enum Event {
     Brain(BrainEvent),
     Governance(GovernanceEvent),
     Drive(DriveEvent),
+    Members(super::members::MemberEvent),
     Scheduled(super::scheduled::ScheduledEvent),
     Desks(super::scheduled::desks::DesksEvent),
     Knowledge(super::knowledge::KnowledgeEvent),

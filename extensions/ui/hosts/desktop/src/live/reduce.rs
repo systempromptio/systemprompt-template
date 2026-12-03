@@ -25,6 +25,7 @@ impl LiveApp {
             Event::Brain(heard) => self.on_brain(heard),
             Event::Governance(heard) => self.on_governance(heard),
             Event::Drive(heard) => self.on_drive(heard),
+            Event::Members(heard) => super::members::heard(self, heard),
             Event::Scheduled(heard) => super::scheduled::on_event(self, heard),
             Event::Desks(heard) => super::scheduled::desks::on_event(self, heard),
             Event::Knowledge(heard) => super::knowledge::on_event(self, heard),

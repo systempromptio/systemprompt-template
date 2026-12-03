@@ -3,6 +3,7 @@
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{DocumentId, UserId};
 
+use crate::authorship::{AuthorKind, ConversationMode};
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{ConversationView, MessageView};
 
@@ -29,13 +30,9 @@ impl From<ConversationRow> for ConversationView {
             last_read_seq: row.last_read_seq,
             unread: row.unread,
             created_at: row.created_at,
+            mode: ConversationMode::default(),
         }
     }
-}
-
-#[derive(Debug)]
-pub(crate) struct ConversationHeadRow {
-    pub created_by: UserId,
 }
 
 #[derive(Debug)]
@@ -50,6 +47,8 @@ pub(crate) struct MessageRow {
     pub conversation_id: ConversationId,
     pub seq: i64,
     pub author_id: UserId,
+    pub author_kind: String,
+    pub agent_label: Option<String>,
     pub body: String,
     pub attachments: Vec<String>,
     pub created_at: DateTime<Utc>,
@@ -64,6 +63,8 @@ impl From<MessageRow> for MessageView {
             conversation_id: row.conversation_id,
             seq: row.seq,
             author_id: row.author_id,
+            author_kind: AuthorKind::from_column(&row.author_kind),
+            agent_label: row.agent_label,
             body: row.body,
             attachments: row.attachments.into_iter().map(DocumentId::new).collect(),
             created_at: row.created_at,

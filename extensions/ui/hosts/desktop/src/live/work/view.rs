@@ -26,6 +26,7 @@ use systemprompt_ui_views::notifications::{inbox, opening};
 
 use super::super::destinations::{brain, governance, notifications};
 use super::super::drive::ui as drive_ui;
+use super::super::members::view as members_view;
 use super::super::{LiveApp, intents as live_intents};
 use super::{forms, intents, strings};
 
@@ -209,6 +210,7 @@ pub fn section_body(
         DestinationView::Brain => brain_body(app, t, size, (false, Place::Centre)),
         DestinationView::Governance => governance_body(app, t, size, Place::Centre),
         DestinationView::Inbox => notices_body(app, t, size, Place::Centre),
+        DestinationView::Messages => members_view::messages_body(app, t, size, Place::Centre),
     };
     let section = row()
         .key("section-page")
@@ -246,6 +248,9 @@ pub fn pane_body(t: &'static Tokens, app: &LiveApp, size: SizeClass, layer: &mut
         },
         WorkSubject::Decision { id, .. } => decision_body(app, t, id, size),
         WorkSubject::Destination(DestinationView::Inbox) => notices_body(app, t, size, Place::Pane),
+        WorkSubject::Destination(DestinationView::Messages) => {
+            members_view::messages_body(app, t, size, Place::Pane)
+        },
         WorkSubject::Notice { id, .. } => notice_body(app, t, id, size),
         WorkSubject::Document { id, .. } => drive_ui::document_body(app, t, (id, size), layer),
         WorkSubject::DocumentSide { id, .. } => drive_ui::document_side(app, t, (id, size)),

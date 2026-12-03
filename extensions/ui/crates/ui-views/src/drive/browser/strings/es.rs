@@ -171,7 +171,9 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::CmdResolve => "Resolver este conflicto de sincronización",
         BrowserWords::NoticeTrashedMany => "{{count}} documentos están en la papelera",
         BrowserWords::NoticeTrashFolder => "Una carpeta no se puede mover a la papelera desde aquí",
-        BrowserWords::NoticeTrashedSkipped => "{{count}} movidos a la papelera, {{skipped}} no se pudieron mover",
+        BrowserWords::NoticeTrashedSkipped => {
+            "{{count}} movidos a la papelera, {{skipped}} no se pudieron mover"
+        },
         BrowserWords::CmdUndoTrash => "Deshacer el paso a la papelera",
     }
 }

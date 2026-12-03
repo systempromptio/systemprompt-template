@@ -114,6 +114,9 @@ impl ServiceLink {
                 s.drive_settings.clone(),
                 effect,
             )),
+            Effect::Members(effect) => {
+                self.spawn(super::members::run(s.members.clone(), effect));
+            },
             Effect::Scheduled(effect) => self.spawn(super::scheduled::run_on(s, effect)),
             Effect::Desks(effect) => super::scheduled::desks::run(self, effect),
             Effect::Knowledge(effect) => super::knowledge::run(self, effect),

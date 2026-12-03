@@ -3,15 +3,18 @@
 //! A DM is keyed by its sorted member pair, so asking for the same pair twice,
 //! from either side or from two replicas at once, answers the one
 //! conversation. A channel is open to its members: any member adds people,
-//! a member leaves on their own, and only the creator removes someone else.
+//! a member leaves on their own, and only the creator or an administrator
+//! removes someone else. A creator who has left or been purged hands the
+//! channel to its earliest remaining member, so someone can always remove.
 
 use systemprompt::identifiers::{JwtToken, UserId};
+use systemprompt::users::UserRole;
 
 use super::MessagingService;
 use crate::MessagingError;
 use crate::ids::ConversationId;
 use crate::models::{CHANNEL, ConversationView, CreateConversation, DM, checked_channel_name};
-use crate::repository::{ConversationRepository, NewConversation};
+use crate::repository::{ConversationRepository, DirectoryRepository, NewConversation};
 
 impl MessagingService {
     pub(crate) async fn create(
@@ -73,10 +76,11 @@ impl MessagingService {
     ) -> Result<ConversationView, MessagingError> {
         let name = checked_channel_name(name)?;
         let mut everyone = members;
-        everyone.push(user.clone());
+        everyone.retain(|member| member != user);
         everyone.sort();
         everyone.dedup();
         self.require_active(&everyone).await?;
+        everyone.push(user.clone());
         let id = ConversationId::generate();
         let mut tx = self.conversations.begin().await?;
         let created = ConversationRepository::insert_conversation(
@@ -138,21 +142,28 @@ impl MessagingService {
         if self.member_kind(conversation, user).await? != CHANNEL {
             return Err(MessagingError::NotAChannel);
         }
-        if target != user {
-            let head = self
-                .conversations
-                .find_head(conversation)
-                .await?
-                .ok_or(MessagingError::ConversationNotFound)?;
-            if &head.created_by != user {
-                return Err(MessagingError::NotCreator);
-            }
+        if target != user && !self.may_remove_others(user, conversation).await? {
+            return Err(MessagingError::NotCreator);
         }
         let mut tx = self.conversations.begin().await?;
         ConversationRepository::delete_member(&mut tx, conversation, target).await?;
         ConversationRepository::notify(&mut tx, conversation).await?;
         tx.commit().await?;
         Ok(())
+    }
+
+    async fn may_remove_others(
+        &self,
+        user: &UserId,
+        conversation: &ConversationId,
+    ) -> Result<bool, MessagingError> {
+        if self.users.is_active_with_role(user, UserRole::Admin.as_str()).await? {
+            return Ok(true);
+        }
+        let mut tx = self.conversations.begin().await?;
+        let owner = DirectoryRepository::settle_owner(&mut tx, conversation).await?;
+        tx.commit().await?;
+        Ok(owner.as_ref() == Some(user))
     }
 }
 

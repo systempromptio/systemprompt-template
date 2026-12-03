@@ -6,6 +6,7 @@
 //! realtime `NOTIFY` in one transaction, so a stream wakes only for what
 //! landed.
 
+mod directory;
 mod members;
 mod people;
 mod posting;
@@ -15,19 +16,21 @@ pub use members::dm_key;
 use systemprompt::extension::DynNotificationSink;
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
-use systemprompt::users::{UserRepository, UserStatus};
+use systemprompt::users::UserRepository;
 
 use crate::MessagingError;
+use crate::directory::messageable;
 use crate::grants::DocumentGrants;
 use crate::ids::ConversationId;
 use crate::models::{ConversationList, ConversationView, UnreadCounts, UnreadEntry};
 use crate::realtime::MessagingNotifier;
-use crate::repository::{ConversationRepository, MessageRepository};
+use crate::repository::{ConversationRepository, DirectoryRepository, MessageRepository};
 
 #[derive(Clone)]
 pub(crate) struct MessagingService {
     conversations: ConversationRepository,
     messages: MessageRepository,
+    directory: DirectoryRepository,
     users: UserRepository,
     sink: Option<DynNotificationSink>,
     grants: DocumentGrants,
@@ -52,6 +55,7 @@ impl MessagingService {
         Self {
             conversations: ConversationRepository::new(db),
             messages: MessageRepository::new(db),
+            directory: DirectoryRepository::new(db),
             users: UserRepository::new(db),
             sink: sink.filter(|sink| sink.is_available()),
             grants,
@@ -77,8 +81,9 @@ impl MessagingService {
 
     pub(crate) async fn list(&self, user: &UserId) -> Result<ConversationList, MessagingError> {
         let rows = self.conversations.list_for_user(user).await?;
+        let views = rows.into_iter().map(ConversationView::from).collect();
         Ok(ConversationList {
-            conversations: rows.into_iter().map(ConversationView::from).collect(),
+            conversations: self.with_modes(views).await?,
         })
     }
 
@@ -123,11 +128,14 @@ impl MessagingService {
         conversation: &ConversationId,
         user: &UserId,
     ) -> Result<ConversationView, MessagingError> {
-        self.conversations
+        let view = self
+            .conversations
             .find_member_view(conversation, user)
             .await?
             .map(ConversationView::from)
-            .ok_or(MessagingError::ConversationNotFound)
+            .ok_or(MessagingError::ConversationNotFound)?;
+        let mut views = self.with_modes(vec![view]).await?;
+        views.pop().ok_or(MessagingError::ConversationNotFound)
     }
 
     async fn touch(&self, conversation: &ConversationId) -> Result<(), MessagingError> {
@@ -143,12 +151,14 @@ impl MessagingService {
             .find_by_ids(users)
             .await?
             .into_iter()
-            .filter(|user| user.status == UserStatus::Active)
+            .filter(messageable)
             .count();
         if found == users.len() {
             Ok(())
         } else {
-            Err(MessagingError::Invalid("every member must be an active user"))
+            Err(MessagingError::Invalid(
+                "every member must be an active person; service accounts cannot be messaged",
+            ))
         }
     }
 }

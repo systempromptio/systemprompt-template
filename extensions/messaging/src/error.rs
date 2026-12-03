@@ -19,7 +19,7 @@ pub enum MessagingError {
     MessageNotFound,
     #[error("only the author may change this message")]
     NotAuthor,
-    #[error("only a channel's creator may remove another member")]
+    #[error("only a channel's creator or an administrator may remove another member")]
     NotCreator,
     #[error("direct messages have a fixed pair of members")]
     NotAChannel,

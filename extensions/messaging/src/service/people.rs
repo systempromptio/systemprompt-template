@@ -8,6 +8,7 @@ use systemprompt::users::UserStatus;
 
 use super::MessagingService;
 use crate::MessagingError;
+use crate::directory::messageable;
 use crate::ids::ConversationId;
 use crate::models::{
     ConversationSummary, ConversationView, HistoryQuery, LastMessage, MessageView, Person, ReadState,
@@ -16,7 +17,10 @@ use crate::notify::excerpt_of;
 
 impl MessagingService {
     pub(crate) async fn require_caller(&self, user: &UserId) -> Result<(), MessagingError> {
-        self.require_active(std::slice::from_ref(user)).await
+        match self.users.find_by_id(user).await? {
+            Some(account) if account.status == UserStatus::Active => Ok(()),
+            _ => Err(MessagingError::Invalid("the caller must be an active user")),
+        }
     }
 
     pub(crate) async fn list_people(&self, ids: &[UserId]) -> Result<Vec<Person>, MessagingError> {
@@ -118,7 +122,7 @@ impl MessagingService {
             }
         };
         found
-            .filter(|user| user.status == UserStatus::Active)
+            .filter(messageable)
             .map(|user| user.id)
             .ok_or_else(|| MessagingError::UnknownMember(reference.trim().to_owned()))
     }
@@ -128,6 +132,8 @@ fn last_message_of(message: MessageView) -> LastMessage {
     LastMessage {
         seq: message.seq,
         author_id: message.author_id,
+        author_kind: message.author_kind,
+        agent_label: message.agent_label,
         excerpt: excerpt_of(&message.body),
         deleted: message.deleted_at.is_some(),
         created_at: message.created_at,

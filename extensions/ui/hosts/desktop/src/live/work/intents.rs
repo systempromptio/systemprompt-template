@@ -11,7 +11,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::{DriveEffect, OpenDocument};
 use super::super::destinations::{brain, drive, governance, notifications};
-use super::super::{Effect, LiveApp, Page};
+use super::super::{Effect, LiveApp, Page, members};
 use super::state::{ProposalsLoad, pane_width, sidebar_width};
 use super::{WorkEffect, follow};
 
@@ -35,6 +35,7 @@ pub(super) fn read_destination(app: &mut LiveApp, view: DestinationView) {
         DestinationView::Drive => drive::read(app),
         DestinationView::Brain => brain::read(app),
         DestinationView::Governance => governance::read(app),
+        DestinationView::Messages => members::messages::read(app),
     }
 }
 
