@@ -36,7 +36,7 @@ pub enum MembersError {
 
 /// What this app could not read of an instance's answer or of the path it
 /// would call.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum Unread {
     #[error("the path left the instance")]
     LeftInstance,
@@ -44,21 +44,13 @@ pub enum Unread {
     LineTooLong,
     #[error("the path is not a path: {0}")]
     BadPath(#[from] url::ParseError),
-    #[error("line {line}, column {column}: {class:?}")]
-    Json {
-        line: usize,
-        column: usize,
-        class: serde_json::error::Category,
-    },
+    #[error("not the JSON this app reads ({0:?})")]
+    Json(serde_json::error::Category),
 }
 
 impl From<serde_json::Error> for Unread {
     fn from(error: serde_json::Error) -> Self {
-        Self::Json {
-            line: error.line(),
-            column: error.column(),
-            class: error.classify(),
-        }
+        Self::Json(error.classify())
     }
 }
 
