@@ -170,7 +170,10 @@ impl<S: 'static> GraphView<S> {
         });
         let below = self.legend_below(t);
         let (left, width) = if below {
-            (space.xs, (self.size[0] - space.xs * 2.0).max(space.none))
+            (
+                space.xs,
+                space.xs.mul_add(-2.0, self.size[0]).max(space.none),
+            )
         } else {
             (left, width)
         };

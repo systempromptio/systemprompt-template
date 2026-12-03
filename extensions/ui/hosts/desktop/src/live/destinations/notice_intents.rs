@@ -57,9 +57,9 @@ pub fn show(app: &mut LiveApp, row: &RowRef) {
 }
 
 // Why: a notice opens its subject where this window keeps it (the section
-// has marked it read on the way): its session in the centre, its conversation's thread in
-// Messages, a document, fact or decision in the working pane; one with no
-// page here opens its row's detail.
+// has marked it read on the way): its session in the centre, its conversation's
+// thread in Messages, a document, fact or decision in the working pane; one
+// with no page here opens its row's detail.
 pub(in super::super) fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &Notification) {
     let title = notice.title.clone();
     let subject = match lead(app, notice) {

@@ -195,7 +195,14 @@ fn canvas<S: 'static>(
     .locale(locale)
     .size_class(size)
     .extras(extras)
-    .fill(t.layout.row_tall * if page.place == Place::Pane { PANE_ROWS } else { LEAST_ROWS })
+    .fill(
+        t.layout.row_tall
+            * if page.place == Place::Pane {
+                PANE_ROWS
+            } else {
+                LEAST_ROWS
+            },
+    )
     .build(t, &model, &page.graph);
     col()
         .key("brain-graph-canvas")
