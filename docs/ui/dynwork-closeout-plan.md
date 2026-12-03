@@ -48,6 +48,17 @@ The owner tested the macOS desktop and ruled that a second session fixes what th
 - Landed in core: `drive_trash`, `drive_rename`, `drive_move` tools (`e5f1733bf8`), the question tool's `free_text` (`713dabba4d`), MCP tool titles (`4bcc5c26a9`). Landed here: `just harness-seed` (`9a8a466fc`).
 - Next from that session: Members and Messages destinations (an MCP server extension over core's members read and comms feed).
 
+## Taken by the styling session (owner's ruling, 2026-12-03 11:45 CET)
+
+The owner reviewed the installed Windows build and ruled a styling pass: Mica on the chrome only with opaque content, pages anchored to the leading edge and using the window's width, one page scaffold, one ladder of control states, the systemprompt brand in Light, Dark and System. It coordinates with the desktop-repair session and does not rewrite what that session holds; it builds on each unit as pushed. It holds, until it says otherwise:
+
+- **Materials**: `crates/ui-theme/src/{materials,fixed}.rs`, `crates/ui-components/src/surface/**`, the material-only branches of `button/fill.rs` and `text_field/`.
+- **Theme values and the contrast gate**: `themes/systemprompt/theme.json`, `tools/themegen/tests/**`, `crates/ui-theme/tests/snapshots/**`.
+- **Component states** except the switch and the settings rows: `crates/ui-components/src/{radio,checkbox,text_field,select,focus,button,table,card,list_row,grouped,tabs}`, `crates/ui-theme/src/kit.rs`, their gallery stories.
+- **The page scaffold**, a new module: `crates/ui-components/src/page/**`.
+- **The headless picture of every page**: `hosts/desktop-tour/**`, `scripts/ui/tour.sh`.
+- Not started, and waiting on the repair session's units: moving each destination onto the scaffold (`live/work/view.rs` `section_body`, Home, Brain, Governance, Inbox, Scheduled, Knowledge, Remote, Accounts, the sidebar, the details pane, the composer and overlays). The repair session's Drive browser, document view, scheduled list, title bar, switch, settings rows, Governance alignment and transcript tool rows are taken as they land.
+
 ## Owed first (before any new wave)
 
 These close out work that is already pushed.
