@@ -1,5 +1,7 @@
 //! What a press or a key in the inbox asks for.
 
+use systemprompt_ui_components::reference::Reference;
+
 use crate::row::RowRef;
 
 /// What a press or a key in the inbox asks the section to do.
@@ -18,4 +20,14 @@ pub enum NotificationIntent {
     RetryMark,
     RetryOpening,
     CloseOpening,
+    // Why: a conversation or person a notice names, opened where the host
+    // keeps it.
+    OpenReference(Reference),
+}
+
+impl NotificationIntent {
+    #[must_use]
+    pub fn open_reference(row: RowRef) -> Self {
+        Self::OpenReference(Reference::from_row(row.as_str()))
+    }
 }

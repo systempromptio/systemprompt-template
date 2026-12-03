@@ -12,7 +12,7 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_components::locale::Locale;
 
 use super::strings::{self, NoticeWords as W, word};
-use super::{Dispatch, NotificationIntent, PushBanner};
+use super::{Dispatch, NotificationIntent, PushBanner, age};
 use crate::governance::{ago_in, touch_height};
 
 pub(super) struct LineAction {
@@ -124,7 +124,7 @@ fn parts(banner: &PushBanner, l: Locale) -> (&'static str, String, Option<LineAc
         PushBanner::Registering => ("push-registering", say(W::PushRegistering), None),
         PushBanner::Registered { provider, ago } => (
             "push-registered",
-            strings::push_registered(l, provider, &ago_in(l, *ago)),
+            strings::push_registered(l, provider, &ago_in(l, age(*ago))),
             act(
                 "push-revoke",
                 word(l, W::PushRevoke),

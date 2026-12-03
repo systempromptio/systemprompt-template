@@ -150,7 +150,7 @@ fn every_destination_state_keeps_the_native_rules() {
 #[test]
 fn the_inbox_reads_unread_then_read_then_empty() {
     let unread = scene("inbox unread");
-    assert_eq!(unread.notices.unread(), 2);
+    assert_eq!(unread.notifications.unread(), 2);
     assert_eq!(unread_count(&unread), 2);
     assert_eq!(
         unread.notices.inbox.as_ref().map(|i| i.items().len()),

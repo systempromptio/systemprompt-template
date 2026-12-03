@@ -70,5 +70,32 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanCredentials => "Referenties beheren",
         ScheduledSay::CanRuns => "De uitvoeringsgeschiedenis",
         ScheduledSay::CanZone => "Een tijdzone kiezen",
+        ScheduledSay::CanUnscheduled => "Een taak zonder terugkerende planning",
+        ScheduledSay::CanModel => "Een model kiezen",
+        ScheduledSay::CanIo => "Invoer en uitvoer",
+        ScheduledSay::CanStartPaused => "Een taak aanmaken die gepauzeerd begint",
+        ScheduledSay::InstanceSignIn => {
+            "De instantie accepteert deze aanmelding niet meer. Meld je opnieuw aan."
+        },
+        ScheduledSay::InstanceForbidden => "De instantie staat dit voor jou niet toe.",
+        ScheduledSay::InstancePolicy => {
+            "Een beleid van de instantie heeft dit geweigerd. Vraag het je beheerder."
+        },
+        ScheduledSay::InstanceGone => {
+            "De instantie heeft dit niet meer. De lijst is opnieuw gelezen."
+        },
+        ScheduledSay::InstanceLimit => "Een limiet van de instantie heeft dit geweigerd.",
+        ScheduledSay::InstanceTooOld => {
+            "Deze app is ouder dan de instantie accepteert. Werk de app bij."
+        },
+        ScheduledSay::InstanceNetwork => {
+            "De instantie is niet bereikbaar. Controleer de verbinding en probeer het opnieuw."
+        },
+        ScheduledSay::InstanceStatus => {
+            "De instantie antwoordde met een fout ({{status}}). Probeer het opnieuw."
+        },
+        ScheduledSay::InstanceAnswer => {
+            "De instantie antwoordde op een manier die deze app niet leest. Probeer het opnieuw."
+        },
     }
 }

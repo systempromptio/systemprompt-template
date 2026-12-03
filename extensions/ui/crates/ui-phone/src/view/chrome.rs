@@ -64,9 +64,10 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Approval(_) => "Request".to_owned(),
         Screen::Runs => "Runs".to_owned(),
         Screen::StartRun => "Start a run".to_owned(),
-        Screen::Schedules => "Schedules".to_owned(),
-        Screen::NewSchedule => "New schedule".to_owned(),
-        Screen::Schedule(id) => super::schedule::title(s, id),
+        Screen::Schedules
+        | Screen::NewSchedule
+        | Screen::Schedule(_)
+        | Screen::ScheduleCredentials => super::scheduled::title(s, screen),
         Screen::Run(_) => s
             .run
             .header

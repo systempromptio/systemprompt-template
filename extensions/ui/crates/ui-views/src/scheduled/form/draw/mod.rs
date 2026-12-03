@@ -259,7 +259,10 @@ pub fn routine_form<S: RoutineFormHost>(
                 .level(1),
         )
         .child(
-            typography::caption(t, size, say(l, W::Description)).key("routine-form-description"),
+            typography::caption(t, size, say(l, W::Description))
+                .key("routine-form-description")
+                .wrap()
+                .w_full(),
         );
     if let Some(line) = notice::<S>(t, form, size) {
         body = body.child(line);

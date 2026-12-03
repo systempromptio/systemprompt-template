@@ -6,7 +6,6 @@
 
 mod approvals_tests;
 mod bind_tests;
-mod cadence_tests;
 mod chat_tests;
 mod clock_tests;
 mod dictation_tests;
@@ -27,8 +26,7 @@ mod remote_join_tests;
 mod remote_tests;
 mod runs_tests;
 mod scenes;
-mod schedule_detail_tests;
-mod schedules_tests;
+mod scheduled_tests;
 mod session_flows;
 mod shell_tests;
 mod signin_tests;

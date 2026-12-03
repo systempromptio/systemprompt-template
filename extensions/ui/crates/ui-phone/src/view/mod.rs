@@ -13,8 +13,7 @@ mod nav;
 pub mod overlay;
 pub mod remote;
 mod runs;
-mod schedule;
-mod schedules;
+mod scheduled;
 mod session_row;
 mod shell;
 mod signin;
@@ -37,6 +36,7 @@ pub use chrome::{
 pub use library::SHEET_KEY;
 pub(crate) use library::not_offered as library_not_offered;
 pub use overlay::Overlay;
+pub(crate) use scheduled::words as scheduled_words;
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 

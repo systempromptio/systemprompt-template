@@ -34,6 +34,18 @@ pub fn enter<P: ScheduledPort>(port: &mut P, locale: Locale) {
     read(port);
 }
 
+// Why: Scheduled opened from its root (a phone's drawer names the list, not
+// the page last left): nothing stands over the list, and it is read again.
+pub fn enter_at_list<P: ScheduledPort>(port: &mut P, locale: Locale) {
+    let s = port.scheduled();
+    s.page = ScheduledPage::List;
+    s.form = None;
+    s.editing = None;
+    s.menu = None;
+    s.confirm = None;
+    enter(port, locale);
+}
+
 fn sort(s: &mut ScheduledState, by: RoutineSort) {
     if s.order.by == by {
         s.order.descending = !s.order.descending;

@@ -11,6 +11,7 @@ use systemprompt_ui_components::locale::Locale;
 
 use super::{ApprovalsIntent, Dispatch, RecentApproval, WaitingApproval, strings};
 use crate::governance::{ago_in, two_line_height};
+use crate::notifications::age;
 use crate::transcript::RowRef;
 
 // Why: what a row shows, read once from either kind of request.
@@ -102,13 +103,13 @@ pub(super) fn recent_row<S: 'static>(
     (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let outcome = strings::outcome(l, decided.outcome);
+    let outcome = strings::ended(l, decided);
     let lines = Lines {
         key: format!("decided-{}", decided.call.as_str()),
         call: &decided.call,
         title: &decided.tool,
         subject: &decided.summary,
-        meta: format!("{outcome}, {}", ago_in(l, decided.ago)),
+        meta: format!("{outcome}, {}", ago_in(l, age(decided.ago))),
         label: format!("{}, {outcome}", decided.tool),
     };
     line(t, lines, size, send)

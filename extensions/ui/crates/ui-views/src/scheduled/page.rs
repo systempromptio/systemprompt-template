@@ -104,6 +104,17 @@ fn shown<P: ScheduledPort + 'static>(
     Some(page)
 }
 
+// Why: the list alone, whatever page the section shows: what a phone keeps
+// drawn under a page pushed over it.
+pub fn scheduled_root<P: ScheduledPort + 'static>(
+    t: &Tokens,
+    state: &ScheduledState,
+    cx: (SizeClass, Dispatch<P>),
+    slots: (&mut Vec<El>, Vec<El>),
+) -> El {
+    list(t, state, cx, slots)
+}
+
 // Why: `None` is a page the host draws itself (its runs and plans);
 // `under_title` is what the host adds to the list under its title, and
 // `send` is how a press reaches the section: its own `dispatch` unless the

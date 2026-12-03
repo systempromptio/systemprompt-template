@@ -56,7 +56,7 @@ const C_HOST: ComposerHost<Demo> = ComposerHost {
 fn offline(state: &Demo) -> bool {
     match state.page {
         Page::Settings => state.settings_load == PageLoad::Offline,
-        Page::Inbox => state.inbox.load == PageLoad::Offline,
+        Page::Inbox => state.inbox_offline,
         Page::Governance => state.governance.load == PageLoad::Offline,
         Page::SignIn => false,
     }

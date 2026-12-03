@@ -23,7 +23,6 @@ use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
 pub(super) use detail::detail;
-pub(super) use form::agents;
 pub(super) use start::start;
 
 // Why: every run started here is Remote, so the row names a mode only

@@ -3,12 +3,14 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod scheduled;
+
 use chrono::TimeDelta;
-use systemprompt_identifiers::{CallId, ScheduledJobId};
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     ChatLine, CommentLine, DecidedRow, DocRow, EventLine, HeldCard, InboxRow, ListPhase,
-    ScheduleNote, ScheduleRow, SessionRow, SignInStage, Suggestion, Tone,
+    SessionRow, SignInStage, Suggestion, Tone,
 };
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
@@ -237,48 +239,6 @@ pub(crate) fn start() -> PhoneState {
     state
 }
 
-pub(crate) fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
-    ScheduleRow {
-        id: ScheduledJobId::new(id),
-        name: name.to_owned(),
-        agent: "builder".to_owned(),
-        cadence: "0 6 * * *".to_owned(),
-        every: "Every day at 06:00 UTC".to_owned(),
-        paused: paused.map(str::to_owned),
-        next_at: Some(now() + TimeDelta::hours(21)),
-        last_at: Some(minutes_ago(60 * 3)),
-        changing: false,
-    }
-}
-
-pub(crate) fn schedules() -> PhoneState {
-    let mut state = home();
-    state.routes.reset(Screen::Schedules);
-    state.schedules.phase = ListPhase::Content;
-    state.schedules.rows = vec![
-        schedule_row("s1", "Nightly dependency check", None),
-        schedule_row(
-            "s2",
-            "Weekly report",
-            Some("Paused after repeated failures"),
-        ),
-    ];
-    state.schedules.note = Some(ScheduleNote::Fired {
-        name: "Nightly dependency check".to_owned(),
-        run: context(1),
-    });
-    state
-}
-
-pub(crate) fn new_schedule() -> PhoneState {
-    let mut state = schedules();
-    state.schedules.note = None;
-    state.open_schedule_form();
-    state.schedule_draft.name = TextEdit::new("Weekday triage");
-    state.schedule_draft.cron = TextEdit::new("0 9 * * 1-5");
-    state
-}
-
 pub(crate) fn inbox() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Inbox);
@@ -441,8 +401,18 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("runs", runs),
     ("run", run),
     ("start", start),
-    ("schedules", schedules),
-    ("new-schedule", new_schedule),
+    ("schedules", scheduled::schedules),
+    ("schedules-loading", scheduled::schedules_loading),
+    ("schedules-empty", scheduled::schedules_empty),
+    ("schedules-error", scheduled::schedules_error),
+    ("schedules-menu", scheduled::schedules_menu),
+    ("schedules-refused", scheduled::schedules_refused),
+    ("schedule", scheduled::schedule),
+    ("schedule-delete", scheduled::schedule_delete),
+    ("new-schedule", scheduled::new_schedule),
+    ("new-schedule-blank", scheduled::new_schedule_blank),
+    ("new-schedule-cron", scheduled::new_schedule_cron),
+    ("new-schedule-refused", scheduled::new_schedule_refused),
     ("inbox", inbox),
     ("documents", documents),
     ("document", document),

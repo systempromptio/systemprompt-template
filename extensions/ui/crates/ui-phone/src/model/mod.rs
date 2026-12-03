@@ -4,7 +4,6 @@
 
 mod library;
 mod queue;
-mod schedules;
 mod talk;
 
 pub use library::{
@@ -15,7 +14,6 @@ pub use queue::{
     ApprovalRow, ApprovalsModel, DecidedRow, EventLine, RunDetailModel, RunRow, RunScope,
     RunsModel, StartDraft, StartOutcome, Tone,
 };
-pub use schedules::{ScheduleDraft, ScheduleNote, ScheduleRow, SchedulesModel};
 pub use talk::{
     Camera, ChatLine, ChatModel, HeldCard, HistoryModel, HomeModel, SessionRow, SignInProblem,
     SignInStage, Suggestion,

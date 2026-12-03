@@ -151,3 +151,14 @@ fn a_host_without_push_refuses_and_the_line_states_the_reason() {
         })
     );
 }
+
+#[test]
+fn a_reference_a_notice_names_is_handed_to_the_host_as_it_is() {
+    let mut fake = Fake::read(&[("a", true)]);
+    let named = systemprompt_ui_components::reference::Reference::Group("#launch".to_owned());
+    assert_eq!(
+        fake.press(I::OpenReference(named.clone())),
+        [R::Reference(named)]
+    );
+    assert_eq!(fake.mark("a"), NoticeMark::Settled);
+}

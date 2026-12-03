@@ -87,6 +87,7 @@ impl LiveApp {
                 let _held = self.dock.push_approval(call, request);
             }
         }
+        self.hear_approvals();
     }
 
     // Why: answered somewhere this window did not answer it (the engine
@@ -133,11 +134,13 @@ impl LiveApp {
     pub(super) fn replied(&mut self, call: &str, accepted: bool) {
         if !accepted {
             self.dock.refuse(call, ANSWER_LAPSED);
+            self.approval_replied(call, false);
             return;
         }
         if let Some(record) = self.dock.confirm(call) {
             self.transcript.record_outcome(record);
         }
+        self.approval_replied(call, true);
         self.rebuild();
     }
 }

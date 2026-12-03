@@ -1,16 +1,16 @@
 // The inbox in each state at every size, brand and scheme: day groups,
 // unread markers and the unread count as a label, the empty inbox as one
 // muted line, loading
-// at the rows' height, failed, offline and refused; toasts in a polite live
+// at the rows' height, failed and refused; toasts in a polite live
 // region; and the inbox by keyboard.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::Ago;
-use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::locale::{Elapsed, Locale};
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource, two_line_height};
-use systemprompt_ui_views::notifications::{INBOX_KEY, NotificationIntent, notice_toast_in};
+use systemprompt_ui_views::governance::two_line_height;
+use systemprompt_ui_views::notifications::{
+    FeedLoad, INBOX_KEY, NotificationIntent, notice_toast_in,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::notifications_host::{InboxApp, model, view};
@@ -19,24 +19,21 @@ use crate::views_support::{
     sizes, tokens,
 };
 
-fn loads() -> Vec<PageLoad> {
+fn loads() -> Vec<FeedLoad> {
     vec![
-        PageLoad::Loading,
-        PageLoad::Ready,
-        PageLoad::Offline,
-        PageLoad::Empty,
-        PageLoad::Stale {
-            since: Ago::Minutes(5),
+        FeedLoad::Loading,
+        FeedLoad::Ready,
+        FeedLoad::Empty,
+        FeedLoad::Stale {
+            since: Elapsed::Minutes(5),
             cause: "The instance could not be reached.".to_owned(),
         },
-        PageLoad::Failed {
+        FeedLoad::Failed {
             cause: "The inbox did not answer".to_owned(),
         },
-        PageLoad::Refused(PolicyRefusal {
-            rule: Rule::new("inbox", "*", Action::Deny),
-            source: PolicySource::Organisation,
-            scope: "notifications on this device".to_owned(),
-        }),
+        FeedLoad::Refused {
+            reason: "Notifications are not available on this device.".to_owned(),
+        },
     ]
 }
 
@@ -52,15 +49,15 @@ fn every_state_draws_at_every_size_brand_and_scheme() {
                 assert_state(&rt, size);
                 assert!(has(&rt, INBOX_KEY));
                 match load {
-                    PageLoad::Loading => assert_eq!(find(&rt, "inbox-loading").role, "status"),
-                    PageLoad::Ready | PageLoad::Offline => assert!(has(&rt, "notice-n1")),
-                    PageLoad::Empty => assert!(has(&rt, "inbox-empty")),
-                    PageLoad::Stale { .. } => {
+                    FeedLoad::Loading => assert_eq!(find(&rt, "inbox-loading").role, "status"),
+                    FeedLoad::Ready => assert!(has(&rt, "notice-n1")),
+                    FeedLoad::Empty => assert!(has(&rt, "inbox-empty")),
+                    FeedLoad::Stale { .. } => {
                         assert!(has(&rt, "inbox-stale"));
                         assert!(has(&rt, "notice-n1"));
                     },
-                    PageLoad::Failed { .. } => assert!(has(&rt, "inbox-retry")),
-                    PageLoad::Refused(_) => assert!(has(&rt, "inbox-ask")),
+                    FeedLoad::Failed { .. } => assert!(has(&rt, "inbox-retry")),
+                    FeedLoad::Refused { .. } => assert!(has(&rt, "inbox-ask")),
                 }
             }
         }
@@ -94,17 +91,6 @@ fn notices_group_by_day_with_unread_marked_and_counted() {
 }
 
 #[test]
-fn offline_shows_the_last_notices_with_no_banner_of_its_own() {
-    for (size, window) in sizes() {
-        let mut app = InboxApp::new(BRAND, false, size);
-        app.model = model(PageLoad::Offline);
-        let rt = run(app, view, window, false);
-        assert!(!has(&rt, "inbox-offline"), "the frame's strip says offline");
-        assert!(has(&rt, "notice-n1"));
-    }
-}
-
-#[test]
 fn an_empty_inbox_is_one_muted_line() {
     for (size, window) in sizes() {
         let mut app = InboxApp::new(BRAND, false, size);
@@ -123,7 +109,7 @@ fn loading_rows_stand_where_the_notices_land() {
         for (size, window) in sizes() {
             let t = tokens(brand, dark);
             let mut app = InboxApp::new(brand, dark, size);
-            app.model = model(PageLoad::Loading);
+            app.model = model(FeedLoad::Loading);
             let loading = run(app, view, window, dark);
             let ready = run(InboxApp::new(brand, dark, size), view, window, dark);
             assert_eq!(
