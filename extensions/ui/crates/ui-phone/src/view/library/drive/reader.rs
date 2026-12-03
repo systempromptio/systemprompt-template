@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, Pixels, col, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs::ARROW_RIGHT;
 use systemprompt_ui_components::typography::{TextRole, role};
 
-use super::super::super::states::grouped_page;
+use super::super::super::states::scroll_page;
 use super::super::super::{Ctx, control, touch};
 use super::list::status;
 use super::strings::LibraryWords as W;
@@ -148,5 +148,5 @@ pub(crate) fn reader(c: &Ctx<'_>, s: &PhoneState) -> El {
         ReaderPane::Comments => comments::pane(c, s),
         ReaderPane::Share => share::pane(c, s),
     });
-    grouped_page(c, s, "reader", &super::reader_title(s), children)
+    scroll_page(c, s, "reader", &super::reader_title(s), children)
 }

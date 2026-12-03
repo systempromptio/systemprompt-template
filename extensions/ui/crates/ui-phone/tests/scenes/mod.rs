@@ -3,15 +3,17 @@
 
 #![allow(dead_code, reason = "each test module uses its own part")]
 
+pub(crate) mod scheduled;
+
 use chrono::TimeDelta;
-use systemprompt_identifiers::{CallId, ScheduledJobId};
+use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
-    ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, ScheduleNote, ScheduleRow,
-    SessionRow, SignInStage, Suggestion, Tone,
+    ChatLine, CommentLine, DocRow, EventLine, HeldCard, ListPhase, SessionRow, SignInStage,
+    Suggestion, Tone,
 };
-use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::components::locale::Elapsed;
+use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::approvals::model::{
@@ -20,7 +22,7 @@ use systemprompt_ui_sections::approvals::model::{
 use systemprompt_ui_sections::notifications::model::NoticeDay;
 use systemprompt_ui_sections::notifications::{NoticesProblem, PushStanding};
 use systemprompt_ui_sections::row::RowRef;
-use systemprompt_ui_views::settings::SettingsSection;
+use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection};
 
 use crate::support::{
     COMPACT, approval, context, minutes_ago, notice, now, phone, run_row, signed_in,
@@ -291,48 +293,6 @@ pub(crate) fn start() -> PhoneState {
     state
 }
 
-pub(crate) fn schedule_row(id: &str, name: &str, paused: Option<&str>) -> ScheduleRow {
-    ScheduleRow {
-        id: ScheduledJobId::new(id),
-        name: name.to_owned(),
-        agent: "builder".to_owned(),
-        cadence: "0 6 * * *".to_owned(),
-        every: "Every day at 06:00 UTC".to_owned(),
-        paused: paused.map(str::to_owned),
-        next_at: Some(now() + TimeDelta::hours(21)),
-        last_at: Some(minutes_ago(60 * 3)),
-        changing: false,
-    }
-}
-
-pub(crate) fn schedules() -> PhoneState {
-    let mut state = home();
-    state.routes.reset(Screen::Schedules);
-    state.schedules.phase = ListPhase::Content;
-    state.schedules.rows = vec![
-        schedule_row("s1", "Nightly dependency check", None),
-        schedule_row(
-            "s2",
-            "Weekly report",
-            Some("Paused after repeated failures"),
-        ),
-    ];
-    state.schedules.note = Some(ScheduleNote::Fired {
-        name: "Nightly dependency check".to_owned(),
-        run: context(1),
-    });
-    state
-}
-
-pub(crate) fn new_schedule() -> PhoneState {
-    let mut state = schedules();
-    state.schedules.note = None;
-    state.open_schedule_form();
-    state.schedule_draft.name = TextEdit::new("Weekday triage");
-    state.schedule_draft.cron = TextEdit::new("0 9 * * 1-5");
-    state
-}
-
 pub(crate) fn inbox() -> PhoneState {
     let mut state = home();
     state.routes.reset(Screen::Inbox);
@@ -410,6 +370,8 @@ pub(crate) fn preferences() -> PhoneState {
     state.preferences.phase = ListPhase::Content;
     "acme.example".clone_into(&mut state.preferences.instance);
     "0.87.0".clone_into(&mut state.preferences.version);
+    "ios 70".clone_into(&mut state.preferences.build);
+    "0.87.0".clone_into(&mut state.preferences.core_version);
     state
 }
 
@@ -425,6 +387,55 @@ pub(crate) fn appearance() -> PhoneState {
 
 pub(crate) fn account() -> PhoneState {
     setting(SettingsSection::Account)
+}
+
+fn settings_models() -> PhoneState {
+    setting(SettingsSection::Models)
+}
+
+fn settings_agents() -> PhoneState {
+    setting(SettingsSection::Agents)
+}
+
+fn settings_servers() -> PhoneState {
+    setting(SettingsSection::Servers)
+}
+
+fn permissions() -> PhoneState {
+    setting(SettingsSection::Permissions)
+}
+
+fn notifications() -> PhoneState {
+    let mut state = setting(SettingsSection::Notifications);
+    state.push_permission = Some(PushPermission::Granted);
+    state.preferences.notifications = true;
+    state
+}
+
+fn updates() -> PhoneState {
+    setting(SettingsSection::Updates)
+}
+
+// The copy a phone cannot make, said at the top of the page.
+fn about() -> PhoneState {
+    let mut state = setting(SettingsSection::About);
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::CopyDiagnostics);
+    state
+}
+
+fn instances_sheet() -> PhoneState {
+    let mut state = account();
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::ShowInstances);
+    state
+}
+
+fn sign_out_sheet() -> PhoneState {
+    let mut state = account();
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::AskSignOut);
+    state
 }
 
 pub(crate) fn sign_in() -> PhoneState {
@@ -456,8 +467,18 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("runs", runs),
     ("run", run),
     ("start", start),
-    ("schedules", schedules),
-    ("new-schedule", new_schedule),
+    ("schedules", scheduled::schedules),
+    ("schedules-loading", scheduled::schedules_loading),
+    ("schedules-empty", scheduled::schedules_empty),
+    ("schedules-error", scheduled::schedules_error),
+    ("schedules-menu", scheduled::schedules_menu),
+    ("schedules-refused", scheduled::schedules_refused),
+    ("schedule", scheduled::schedule),
+    ("schedule-delete", scheduled::schedule_delete),
+    ("new-schedule", scheduled::new_schedule),
+    ("new-schedule-blank", scheduled::new_schedule_blank),
+    ("new-schedule-cron", scheduled::new_schedule_cron),
+    ("new-schedule-refused", scheduled::new_schedule_refused),
     ("inbox", inbox),
     ("inbox-empty", inbox_empty),
     ("inbox-push-ask", inbox_push_ask),
@@ -468,5 +489,14 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("preferences", preferences),
     ("appearance", appearance),
     ("account", account),
+    ("settings-models", settings_models),
+    ("settings-agents", settings_agents),
+    ("settings-servers", settings_servers),
+    ("permissions", permissions),
+    ("notifications", notifications),
+    ("updates", updates),
+    ("about", about),
+    ("instances-sheet", instances_sheet),
+    ("sign-out-sheet", sign_out_sheet),
     ("signin", sign_in),
 ];

@@ -14,7 +14,7 @@ use systemprompt_ui_views::approvals::{
 
 use super::Ctx;
 use super::overlay::Sheet;
-use super::states::grouped_page;
+use super::states::scroll_page;
 use crate::state::PhoneState;
 
 const fn reason(s: &mut PhoneState) -> &mut TextEdit {
@@ -28,7 +28,7 @@ const HOST: ApprovalsHost<PhoneState> = ApprovalsHost {
 
 pub(super) fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
     let cards = queue_cards(c.t, &s.approvals.list(), c.size, HOST.send);
-    grouped_page(c, s, "approvals-list", "Approvals", cards)
+    scroll_page(c, s, "approvals-list", "Approvals", cards)
 }
 
 pub(super) fn request(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {
@@ -51,5 +51,5 @@ pub(super) fn request(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {
         c.size,
         (HOST, Confirming::Host),
     );
-    grouped_page(c, s, "approval-card", "Request", cards)
+    scroll_page(c, s, "approval-card", "Request", cards)
 }

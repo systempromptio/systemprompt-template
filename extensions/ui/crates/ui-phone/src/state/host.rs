@@ -39,6 +39,7 @@ impl PhoneState {
         next.push_permission = self.push_permission;
         next.keyboard_motion = self.keyboard_motion;
         next.locale = self.locale;
+        next.settings.look = self.settings.look.clone();
         next.scrolled = self.scrolled.clone();
         next.outbox = std::mem::take(&mut self.outbox);
         next.sent = std::mem::take(&mut self.sent);
@@ -198,6 +199,7 @@ impl PhoneState {
             | Screen::StartRun
             | Screen::Schedules
             | Screen::NewSchedule
+            | Screen::ScheduleCredentials
             | Screen::Schedule(_) => self.admitted.runs,
             Screen::Inbox | Screen::Notice(_) => self.admitted.inbox,
             Screen::Documents
@@ -223,7 +225,7 @@ impl PhoneState {
             Some(Screen::Notice(id)) => self.open_notification(id),
             Some(Screen::Run(id)) => self.open_run(id),
             Some(Screen::Document(id)) => self.open_document(id),
-            Some(Screen::Schedule(id)) => self.open_schedule(id),
+            Some(Screen::Schedule(id)) => self.open_schedule(&id),
             Some(Screen::Chat) => self.pick_agent(),
             _ => {},
         }

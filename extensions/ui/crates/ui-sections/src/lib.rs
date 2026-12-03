@@ -14,3 +14,4 @@ pub mod approvals;
 pub mod notifications;
 pub mod row;
 pub mod scheduled;
+pub mod settings;

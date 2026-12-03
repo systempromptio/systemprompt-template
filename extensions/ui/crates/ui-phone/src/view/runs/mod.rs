@@ -16,14 +16,13 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
 
 use super::Ctx;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::{RunRow, RunScope, StartOutcome, Tone};
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
 
 pub(super) use detail::detail;
-pub(super) use form::agents;
 pub(super) use start::start;
 
 // Why: a run's state at a glance; a neutral one carries no mark.
@@ -207,5 +206,5 @@ pub(super) fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "runs-list", "Runs", children)
+    scroll_page(c, s, "runs-list", "Runs", children)
 }

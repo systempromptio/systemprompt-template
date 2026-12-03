@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT document_id AS \"document_id!: DocumentId\", member_id AS \"member_id!: UserId\"\n               FROM msg_pending_grants\n               WHERE conversation_id = $1 AND sharer_id = $2\n               ORDER BY document_id, member_id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "document_id!: DocumentId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_pending_grants",
+            "name": "document_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "member_id!: UserId",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "msg_pending_grants",
+            "name": "member_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "f9564f77e747ee865576ea71d9eaea164e9991b0ace52b1cdd36bfce10bad8bb"
+}

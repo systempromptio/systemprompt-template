@@ -19,20 +19,45 @@ use super::messages_thread::thread_view;
 use super::strings::{BizWords as W, say, word};
 use super::{MessagesEdits, MessagesHost, MessagesIntent, MessagesModel};
 use crate::frame::work::Place;
-use crate::transcript::RowRef;
+use crate::governance::muted_line;
 
-fn open_id(model: &MessagesModel) -> Option<RowRef> {
-    [
-        &model.groups,
-        &model.direct,
-        &model.agents,
-        &model.agent_conversations,
-        &model.conversations,
-    ]
-    .into_iter()
-    .flat_map(|rows| rows.iter())
-    .find(|c| c.selected)
-    .map(|c| c.id.clone())
+fn none_open<S: 'static>(
+    t: &Tokens,
+    model: &MessagesModel,
+    send: fn(&mut S, MessagesIntent),
+    size: SizeClass,
+) -> El {
+    let l = model.locale;
+    let s = &t.layout.space;
+    col()
+        .key("thread-none-hint")
+        .w_full()
+        .grow(1.0)
+        .center()
+        .gap(s.sm)
+        .child(EmptyState::new("thread-none", word(l, W::PickConversation)).build(t))
+        .child(muted_line(t, "thread-none-how", word(l, W::PaneHint), size))
+        .child(
+            row()
+                .key("thread-none-steps")
+                .gap(s.xs)
+                .child(action(
+                    t,
+                    ("thread-none-new-group", word(l, W::NewGroup)),
+                    (ButtonKind::Secondary, false),
+                    send,
+                    MessagesIntent::NewGroup,
+                    size,
+                ))
+                .child(action(
+                    t,
+                    ("thread-none-browse", word(l, W::BrowseGroups)),
+                    (ButtonKind::Ghost, false),
+                    send,
+                    MessagesIntent::Browse,
+                    size,
+                )),
+        )
 }
 
 fn detail<S: 'static>(
@@ -53,14 +78,10 @@ fn detail<S: 'static>(
     if let Some(view) = &model.browse {
         return Some(browse(t, (view, l), host, size));
     }
-    model.thread.as_ref().map(|thread| {
-        thread_view(
-            t,
-            (thread, l, open_id(model)),
-            (edits.draft, host),
-            (size, compact),
-        )
-    })
+    model
+        .thread
+        .as_ref()
+        .map(|thread| thread_view(t, (thread, l), (edits.draft, host), (size, compact)))
 }
 
 pub fn messages_page<S: 'static>(
@@ -75,9 +96,8 @@ pub fn messages_page<S: 'static>(
     let s = &t.layout.space;
     let wide = model.place == Place::Centre && !size.is_compact();
     let (flow, body) = if wide {
-        let open = detail(t, model, (edits, host), (size, false)).unwrap_or_else(|| {
-            EmptyState::new("thread-none", word(l, W::PickConversation)).build(t)
-        });
+        let open = detail(t, model, (edits, host), (size, false))
+            .unwrap_or_else(|| none_open(t, model, send, size));
         let side = t.layout.sidebar_width;
         let wide_body = row()
             .key("messages-wide")

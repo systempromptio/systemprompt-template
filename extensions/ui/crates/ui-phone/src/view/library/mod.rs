@@ -9,7 +9,8 @@ mod preferences;
 pub(super) use document::document;
 pub(crate) use drive::not_offered;
 pub(super) use drive::{library, library_title, reader, reader_title};
-pub(super) use preferences::{preferences, setting};
+pub use preferences::SHEET_KEY;
+pub(super) use preferences::{open_settings_sheet, preferences, setting};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -19,7 +20,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
 use super::nav::glyph_box;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::ListPhase;
 use crate::route::Screen;
@@ -109,5 +110,5 @@ pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "documents-list", "Documents", children)
+    scroll_page(c, s, "documents-list", "Documents", children)
 }

@@ -58,5 +58,30 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanCredentials => "Managing credentials",
         ScheduledSay::CanRuns => "The run history",
         ScheduledSay::CanZone => "Choosing a time zone",
+        ScheduledSay::CanUnscheduled => "A task with no repeating schedule",
+        ScheduledSay::CanModel => "Choosing a model",
+        ScheduledSay::CanIo => "Inputs and outputs",
+        ScheduledSay::CanStartPaused => "Creating a task that starts paused",
+        ScheduledSay::InstanceSignIn => {
+            "The instance no longer accepts this sign-in. Sign in again."
+        },
+        ScheduledSay::InstanceForbidden => "The instance does not allow this for you.",
+        ScheduledSay::InstancePolicy => {
+            "A policy of the instance refused this. Ask your administrator."
+        },
+        ScheduledSay::InstanceGone => {
+            "The instance no longer has this. The list has been read again."
+        },
+        ScheduledSay::InstanceLimit => "A limit of the instance refused this.",
+        ScheduledSay::InstanceTooOld => "This app is older than the instance accepts. Update it.",
+        ScheduledSay::InstanceNetwork => {
+            "The instance could not be reached. Check the connection, then retry."
+        },
+        ScheduledSay::InstanceStatus => {
+            "The instance answered with an error ({{status}}). Try again."
+        },
+        ScheduledSay::InstanceAnswer => {
+            "The instance answered in a way this app does not read. Try again."
+        },
     }
 }

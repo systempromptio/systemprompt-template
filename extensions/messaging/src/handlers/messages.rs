@@ -9,7 +9,9 @@ use systemprompt::models::RequestContext;
 use super::MessagingState;
 use crate::MessagingError;
 use crate::ids::{ChatMessageId, ConversationId};
-use crate::models::{EditMessage, HistoryQuery, MarkRead, MessagePage, MessageView, PostMessage, ReadState};
+use crate::models::{
+    EditMessage, HistoryQuery, MarkRead, MessagePage, MessageView, PostMessage, ReadState,
+};
 
 pub(super) async fn history(
     State(state): State<MessagingState>,
@@ -17,7 +19,15 @@ pub(super) async fn history(
     Path(id): Path<ConversationId>,
     Query(query): Query<HistoryQuery>,
 ) -> Result<Json<MessagePage>, MessagingError> {
-    Ok(Json(state.service().history(req_ctx.user_id(), &id, query).await?))
+    let page = state
+        .service()
+        .history(req_ctx.user_id(), &id, query)
+        .await?;
+    state
+        .service()
+        .apply_pending_grants(req_ctx.user_id(), req_ctx.auth_token(), &id)
+        .await;
+    Ok(Json(page))
 }
 
 pub(super) async fn post(
@@ -28,12 +38,7 @@ pub(super) async fn post(
 ) -> Result<(StatusCode, Json<MessageView>), MessagingError> {
     let message = state
         .service()
-        .post(
-            req_ctx.user_id(),
-            req_ctx.auth_token(),
-            &id,
-            &body,
-        )
+        .post(req_ctx.user_id(), req_ctx.auth_token(), &id, &body)
         .await?;
     Ok((StatusCode::CREATED, Json(message)))
 }

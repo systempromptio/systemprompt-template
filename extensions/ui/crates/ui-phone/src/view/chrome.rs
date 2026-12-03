@@ -12,7 +12,7 @@ use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
-use systemprompt_ui_components::theme::rune::{Color, El, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_sections::notifications::NotificationIntent;
@@ -65,9 +65,10 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Approval(_) => "Request".to_owned(),
         Screen::Runs => "Runs".to_owned(),
         Screen::StartRun => "Start a run".to_owned(),
-        Screen::Schedules => "Schedules".to_owned(),
-        Screen::NewSchedule => "New schedule".to_owned(),
-        Screen::Schedule(id) => super::schedule::title(s, id),
+        Screen::Schedules
+        | Screen::NewSchedule
+        | Screen::Schedule(_)
+        | Screen::ScheduleCredentials => super::scheduled::title(s, screen),
         Screen::Run(_) => s
             .run
             .header
@@ -89,7 +90,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
         Screen::Preferences => "Settings".to_owned(),
-        Screen::Setting(section) => section.title().to_owned(),
+        Screen::Setting(section) => section.title_in(s.locale).to_owned(),
         Screen::Remote => super::remote::remote_title(&s.remote),
     }
 }
@@ -159,17 +160,6 @@ fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
         )
 }
 
-// Why: The ground a screen is drawn on, which the header continues: grouped
-// screens sit on the grouped canvas, the conversation and Home on the plain
-// one.
-pub(super) const fn ground(c: &Ctx<'_>, screen: &Screen) -> Color {
-    let p = &c.t.phone;
-    match screen {
-        Screen::Home | Screen::Chat => p.canvas,
-        _ => p.grouped_canvas,
-    }
-}
-
 pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     let sp = &c.t.layout.space;
     let p = &c.t.phone;
@@ -215,7 +205,7 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         .key("header")
         .w_full()
         .pt(c.insets.top)
-        .fill(ground(c, screen))
+        .fill(c.t.phone.canvas)
         .child(bar)
         .child(
             el().key(HEADER_RULE_KEY)

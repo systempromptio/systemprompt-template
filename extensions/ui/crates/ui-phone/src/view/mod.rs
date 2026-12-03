@@ -14,8 +14,7 @@ mod notices;
 pub mod overlay;
 pub mod remote;
 mod runs;
-mod schedule;
-mod schedules;
+mod scheduled;
 mod session_row;
 mod shell;
 mod signin;
@@ -30,12 +29,15 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, ScrollPos, Spring, col};
 use systemprompt_ui_components::theme::{Tokens, current};
+use systemprompt_ui_sections::settings::MotionChoice;
 
 pub use chrome::{
     BACK_KEY, CONNECTION_DOT_KEY, HEADER_RULE_KEY, MARK_ALL_READ_KEY, PAGE_TITLE_KEY, TOGGLE_KEY,
 };
+pub use library::SHEET_KEY;
 pub(crate) use library::not_offered as library_not_offered;
 pub use overlay::Overlay;
+pub(crate) use scheduled::words as scheduled_words;
 pub use shell::DRAWER_KEY;
 pub use stack::{KEYBOARD_LIFT_KEY, layer_key};
 
@@ -129,8 +131,11 @@ pub fn scrolled_under(scroll: El, s: &PhoneState) -> El {
 // later layout reaches the size class on every host; neither host hands the
 // app its surface size otherwise.
 pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
-    if s.reduced_motion {
-        cx.reduced_motion(true);
+    match s.settings.look.motion {
+        MotionChoice::Reduced => cx.reduced_motion(true),
+        MotionChoice::Full => cx.reduced_motion(false),
+        MotionChoice::System if s.reduced_motion => cx.reduced_motion(true),
+        MotionChoice::System => {},
     }
     let dark = s.dark.unwrap_or_else(|| cx.system_dark());
     let theme = current();

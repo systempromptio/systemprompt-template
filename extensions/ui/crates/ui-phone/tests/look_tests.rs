@@ -15,8 +15,36 @@ use crate::support::{COMPACT, TOUCH, context, find, has, run, settle, signed_in,
 // non-text ratio (WCAG 1.4.3).
 const LARGE: f32 = 18.0;
 
-const fn opaque(c: Color) -> Color {
-    Color { a: 1.0, ..c }
+// The transfer curve of sRGB, one channel each way.
+fn encoded(linear: f32) -> f32 {
+    if linear <= 0.003_130_8 {
+        linear * 12.92
+    } else {
+        1.055 * linear.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+fn linear(encoded: f32) -> f32 {
+    if encoded <= 0.040_45 {
+        encoded / 12.92
+    } else {
+        ((encoded + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+// A translucent colour laid over an opaque one as the renderer lays it:
+// its targets hold encoded values, so the blend is between those. A
+// picture of a status chip (14% of its tone over the dark canvas)
+// measures (26, 48, 37), which this predicts and a blend in linear light
+// (26, 90, 65) does not.
+fn over(under: Color, top: Color) -> Color {
+    let blend = |u: f32, t: f32| linear(encoded(u) + (encoded(t) - encoded(u)) * top.a);
+    Color {
+        r: blend(under.r, top.r),
+        g: blend(under.g, top.g),
+        b: blend(under.b, top.b),
+        a: 1.0,
+    }
 }
 
 fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
@@ -30,7 +58,7 @@ fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
         .into_iter()
         .rev()
         .filter(|fill| fill.a > 0.0)
-        .fold(page, |under, fill| under.mix(opaque(fill), fill.a))
+        .fold(page, over)
 }
 
 fn floor(e: &ElementInfo) -> f32 {
@@ -53,11 +81,7 @@ fn faint(
             continue;
         }
         let under = ground(&all, i, page);
-        let ink = if ink.a < 1.0 {
-            under.mix(opaque(ink), ink.a)
-        } else {
-            ink
-        };
+        let ink = if ink.a < 1.0 { over(under, ink) } else { ink };
         let got = ratio(ink, under);
         if got + 0.01 < floor(e) {
             out.push(format!(

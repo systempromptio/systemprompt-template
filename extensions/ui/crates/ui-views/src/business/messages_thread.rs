@@ -2,130 +2,42 @@
 //! cards), and below them the composer for a member, the join notice for a
 //! reader, and the turn budget of an agents-only conversation.
 
-use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::ButtonKind;
-use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::Divider;
-use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::Locale;
-use systemprompt_ui_components::reference::reference_row;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
-use super::common::{action, load_state, pressable};
+use super::common::{action, load_state};
 use super::messages_foot::foot;
-use super::messages_rail::agent_badge;
+use super::messages_lines::lines;
 use super::strings::{BizWords as W, say, word};
 use super::{
-    AuthorKind, CardKind, ConversationClass, MessageLine, MessagesHost, MessagesIntent, SystemCode,
-    ThreadAccess, ThreadView,
+    ConversationClass, MessageProblem, MessagesHost, MessagesIntent, ThreadProblem, ThreadView,
 };
 use crate::governance::{muted_line, two_line_height};
-use crate::transcript::RowRef;
 
-const fn card_word(kind: CardKind) -> W {
-    match kind {
-        CardKind::Session => W::CardSession,
-        CardKind::Document => W::CardDocument,
-        CardKind::Approval => W::CardApproval,
+pub(super) const fn problem_word(problem: MessageProblem) -> W {
+    match problem {
+        MessageProblem::NotAMember => W::ErrNotAMember,
+        MessageProblem::NotAChannel => W::ErrNotAChannel,
+        MessageProblem::ChannelExists => W::ErrChannelExists,
+        MessageProblem::UnknownMember => W::ErrUnknownMember,
+        MessageProblem::UnknownAgent => W::ErrUnknownAgent,
+        MessageProblem::Invalid => W::ErrInvalid,
+        MessageProblem::Forbidden => W::ErrForbidden,
+        MessageProblem::NotFound => W::ErrNotFound,
+        MessageProblem::NotAuthor => W::ErrNotAuthor,
+        MessageProblem::NotCreator => W::ErrNotCreator,
+        MessageProblem::ShareRefused => W::ErrShareRefused,
+        MessageProblem::NoAccount => W::ErrNoAccount,
+        MessageProblem::Unreachable => W::ErrUnreachable,
+        MessageProblem::NotServed => W::ErrNotServed,
+        MessageProblem::Generic => W::ErrGeneric,
     }
-}
-
-const fn system_word(code: SystemCode) -> W {
-    match code {
-        SystemCode::AgentUnavailable => W::SystemAgentUnavailable,
-        SystemCode::TurnBudgetSpent => W::SystemTurnBudgetSpent,
-    }
-}
-
-fn line<S: 'static>(
-    t: &Tokens,
-    (m, l): (&MessageLine, Locale),
-    send: fn(&mut S, MessagesIntent),
-    size: SizeClass,
-) -> El {
-    let key = format!("message-{}", m.id.0);
-    let s = &t.layout.space;
-    if let Some(code) = m.system.filter(|_| m.author_kind == AuthorKind::System) {
-        return muted_line(t, &key, word(l, system_word(code)), size);
-    }
-    let author = if m.mine {
-        word(l, W::You).to_owned()
-    } else {
-        m.author.clone()
-    };
-    let mut meta = format!("{author}, {}", m.when);
-    if m.edited {
-        meta = format!("{meta}, {}", word(l, W::Edited));
-    }
-    let body = if m.deleted {
-        muted_line(
-            t,
-            &format!("{key}-deleted"),
-            word(l, W::MessageDeleted),
-            size,
-        )
-    } else {
-        typography::body(t, size, m.body.clone()).wrap()
-    };
-    let files = m.attachments.iter().enumerate().map(|(i, name)| {
-        Chip::new(
-            format!("{key}-file-{i}"),
-            say(l, W::Attachment, &[("name", name.as_str())]),
-        )
-        .build(t)
-    });
-    let card = m.card.as_ref().map(|card| {
-        let entry = ListRow::new(format!("{key}-card"), card.title.clone())
-            .meta(word(l, card_word(card.kind)));
-        pressable(entry, size, send, MessagesIntent::OpenCard(card.id.clone())).build(t)
-    });
-    let refs = if m.deleted {
-        None
-    } else {
-        reference_row(
-            t,
-            (&key, &m.body),
-            size,
-            (send, MessagesIntent::OpenReference),
-        )
-    };
-    let badge =
-        (m.author_kind == AuthorKind::Agent).then(|| agent_badge(t, format!("{key}-agent"), l));
-    let mut text = col()
-        .grow(1.0)
-        .shrink()
-        .min_w(s.none)
-        .gap(s.xxs)
-        .child(
-            row()
-                .key(format!("{key}-meta"))
-                .gap(s.xs)
-                .center_y()
-                .child(typography::meta(t, size, meta.clone()))
-                .children(badge),
-        )
-        .child(body)
-        .children(refs)
-        .children(card)
-        .child(row().key(format!("{key}-files")).gap(s.xxs).children(files));
-    if m.mine {
-        text = text
-            .px(s.sm)
-            .py(s.xs)
-            .radius(t.layout.control_radius)
-            .fill(t.kit.c.layer_01);
-    }
-    row()
-        .key(key)
-        .label(format!("{meta}: {}", m.body))
-        .w_full()
-        .gap(s.sm)
-        .child(Avatar::new(m.author.as_str(), m.author.clone()).build(t))
-        .child(text)
 }
 
 fn head<S: 'static>(
@@ -145,21 +57,43 @@ fn head<S: 'static>(
     if !thread.members.is_empty() {
         about.push(thread.members.clone());
     }
-    let leave = (thread.access == ThreadAccess::Member
-        && matches!(
-            thread.class,
-            ConversationClass::Group | ConversationClass::AgentOnly
-        ))
-    .then(|| {
-        action(
+    let leave: Vec<El> = if !thread.can_leave {
+        Vec::new()
+    } else if thread.confirm_leave {
+        vec![
+            typography::meta(
+                t,
+                size,
+                say(l, W::LeaveConfirm, &[("name", thread.title.as_str())]),
+            )
+            .key("thread-leave-ask"),
+            action(
+                t,
+                ("thread-leave-confirm", word(l, W::Leave)),
+                (ButtonKind::Primary, false),
+                send,
+                MessagesIntent::Leave,
+                size,
+            ),
+            action(
+                t,
+                ("thread-leave-cancel", word(l, W::Cancel)),
+                (ButtonKind::Ghost, false),
+                send,
+                MessagesIntent::CancelLeave,
+                size,
+            ),
+        ]
+    } else {
+        vec![action(
             t,
             ("thread-leave", word(l, W::Leave)),
             (ButtonKind::Ghost, false),
             send,
             MessagesIntent::Leave,
             size,
-        )
-    });
+        )]
+    };
     let back = Some(action(
         t,
         ("thread-back", word(l, W::BackToConversations)),
@@ -195,30 +129,61 @@ fn head<S: 'static>(
         .children(back)
 }
 
+fn missing<S: 'static>(
+    t: &Tokens,
+    (problem, l): (ThreadProblem, Locale),
+    send: fn(&mut S, MessagesIntent),
+    size: SizeClass,
+) -> El {
+    let words = match problem {
+        ThreadProblem::NotFound => W::ThreadNotFound,
+        ThreadProblem::Forbidden => W::ThreadForbidden,
+    };
+    col()
+        .key("thread-missing")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(muted_line(t, "thread-missing-why", word(l, words), size))
+        .child(action(
+            t,
+            ("thread-missing-back", word(l, W::BackToConversations)),
+            (ButtonKind::Secondary, false),
+            send,
+            MessagesIntent::CloseThread,
+            size,
+        ))
+}
+
 pub(super) fn thread_view<S: 'static>(
     t: &Tokens,
-    (thread, l, id): (&ThreadView, Locale, Option<RowRef>),
+    (thread, l): (&ThreadView, Locale),
     (draft, host): (&TextEdit, MessagesHost<S>),
     (size, compact): (SizeClass, bool),
 ) -> El {
     let send = host.send;
     let s = &t.layout.space;
-    let state = load_state(
-        t,
-        ("thread-read", thread.title.as_str()),
-        &thread.load,
-        (size, l),
-        move |s: &mut S| send(s, MessagesIntent::Retry),
+    let load = if thread.known || thread.problem.is_some() {
+        thread.load.clone()
+    } else {
+        crate::governance::PageLoad::Loading
+    };
+    let state = thread.problem.map_or_else(
+        || {
+            load_state(
+                t,
+                ("thread-read", thread.title.as_str()),
+                &load,
+                (size, l),
+                move |s: &mut S| send(s, MessagesIntent::Retry),
+            )
+        },
+        |problem| Some(missing(t, (problem, l), send, size)),
     );
     let body = state.unwrap_or_else(|| {
         if thread.messages.is_empty() {
             EmptyState::new("thread-empty", word(l, W::NoMessages)).build(t)
         } else {
-            col()
-                .key("thread-lines")
-                .w_full()
-                .gap(s.md)
-                .children(thread.messages.iter().map(|m| line(t, (m, l), send, size)))
+            lines(t, (thread, l), send, size)
         }
     });
     let scroller = col()
@@ -241,5 +206,5 @@ pub(super) fn thread_view<S: 'static>(
         .child(head(t, (thread, l), send, (size, compact)))
         .child(Divider::horizontal().build(t))
         .child(scroller)
-        .children(foot(t, (thread, l, id), (draft, host), size))
+        .children(foot(t, (thread, l), (draft, host), size))
 }

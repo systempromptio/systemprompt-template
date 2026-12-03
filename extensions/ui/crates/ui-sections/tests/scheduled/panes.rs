@@ -312,3 +312,16 @@ fn a_host_that_refuses_inside_the_request_leaves_nothing_in_flight() {
     );
     assert_eq!(fake.state.notice.map(|n| n.problem), Some(problem));
 }
+
+#[test]
+fn entering_at_the_list_leaves_no_page_over_it_and_reads_again() {
+    use systemprompt_ui_components::locale::Locale;
+    use systemprompt_ui_sections::scheduled::enter_at_list;
+
+    let mut fake = composing(None);
+    enter_at_list(&mut fake, Locale::Fr);
+    assert_eq!(fake.state.page, ScheduledPage::List);
+    assert!(fake.state.form.is_none());
+    assert_eq!(fake.state.locale, Locale::Fr);
+    assert_eq!(std::mem::take(&mut fake.asked), vec![R::Read, R::Watch]);
+}

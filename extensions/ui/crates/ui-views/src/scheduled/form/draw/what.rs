@@ -69,16 +69,19 @@ fn current(all: &[(String, String)], chosen: Option<&str>, default: &str) -> Str
 }
 
 // Why: at Compact a select's trigger is under a touch target, so the
-// choices are chips there, the default first.
+// choices are chips there under the picker's name, the default first
+// where there is one to fall back on.
 fn chips<S: RoutineFormHost>(
     t: &Tokens,
-    (key, label, default): (&str, &str, &str),
+    (key, label, default): (&str, &str, Option<&str>),
     (all, chosen): (Entries, Option<&str>),
     pick: fn(Option<String>) -> I,
 ) -> El {
-    let all = std::iter::once((None, default.to_owned()))
+    let all = default
+        .map(|name| (None, name.to_owned()))
+        .into_iter()
         .chain(all.into_iter().map(|(id, name)| (Some(id), name)));
-    row()
+    let choices = row()
         .key(format!("{key}-chips"))
         .role("radiogroup")
         .label(label.to_owned())
@@ -92,7 +95,16 @@ fn chips<S: RoutineFormHost>(
                 .selected(id.as_deref() == chosen)
                 .on_press(move |s: &mut S| dispatch(s, pick(id.clone())))
                 .build(t)
-        }))
+        }));
+    col()
+        .key(format!("{key}-group"))
+        .w_full()
+        .child(
+            typography::meta(t, SizeClass::Compact, label.to_owned())
+                .key(format!("{key}-label"))
+                .a11y_hidden(),
+        )
+        .child(choices)
 }
 
 fn agent<S: RoutineFormHost>(
@@ -196,7 +208,11 @@ pub(super) fn what<S: RoutineFormHost>(
         .child(if size.is_compact() {
             chips::<S>(
                 t,
-                ("routine-agent", say(l, W::Agent), say(l, W::AgentDefault)),
+                (
+                    "routine-agent",
+                    say(l, W::Agent),
+                    (!form.choices.agent_required).then(|| say(l, W::AgentDefault)),
+                ),
                 (agent_entries(form), form.agent.as_deref()),
                 I::PickAgent,
             )
@@ -206,7 +222,7 @@ pub(super) fn what<S: RoutineFormHost>(
         .child(if size.is_compact() {
             chips::<S>(
                 t,
-                ("routine-model", say(l, W::Model), say(l, W::ModelDefault)),
+                ("routine-model", say(l, W::Model), Some(say(l, W::ModelDefault))),
                 (model_entries(form), form.model.as_deref()),
                 I::PickModel,
             )

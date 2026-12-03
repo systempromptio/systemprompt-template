@@ -1,6 +1,6 @@
 //! [`MessagingExtension`]: the messaging member and its composition root.
 //!
-//! It contributes the four messaging tables, the `#team` seed, the user purge
+//! It contributes the five messaging tables, the `#team` seed, the user purge
 //! and owner reassignment of every user-keyed column, the `message.posted`
 //! router and `msg_conversation` visibility on the notifications slot, and
 //! the route set, the `messages` MCP toolset and the team feed other members
@@ -32,10 +32,20 @@ use crate::repository::ConversationRepository;
 use crate::service::MessagingService;
 
 const SCHEMAS: &[(&str, &str)] = &[
-    ("msg_conversations", include_str!("../schema/msg_conversations.sql")),
+    (
+        "msg_conversations",
+        include_str!("../schema/msg_conversations.sql"),
+    ),
     ("msg_members", include_str!("../schema/msg_members.sql")),
     ("msg_messages", include_str!("../schema/msg_messages.sql")),
-    ("msg_attachments", include_str!("../schema/msg_attachments.sql")),
+    (
+        "msg_attachments",
+        include_str!("../schema/msg_attachments.sql"),
+    ),
+    (
+        "msg_pending_grants",
+        include_str!("../schema/msg_pending_grants.sql"),
+    ),
 ];
 
 const USER_MEMBERS: PurgePredicate = PurgePredicate {
@@ -124,6 +134,16 @@ fn contribute_ownership(c: &mut Contributions<'_>) {
         column: "author_id",
         predicate: Some(USER_AUTHORS),
     })
+    .user_purge(UserPurgeTable {
+        table: "msg_pending_grants",
+        column: "sharer_id",
+        predicate: None,
+    })
+    .user_purge(UserPurgeTable {
+        table: "msg_pending_grants",
+        column: "member_id",
+        predicate: None,
+    })
     .owner_reassignment(OwnerReassignment {
         table: "msg_members",
         column: "user_id",
@@ -146,9 +166,11 @@ fn contribute_ownership(c: &mut Contributions<'_>) {
 
 fn contribute_notifications(c: &mut Contributions<'_>) {
     c.slot::<NotificationsSlot>()
-        .router(|_: &Resolved<'_>| -> Result<Arc<dyn NotificationRouter>, FactoryError> {
-            Ok(Arc::new(MessagePostedRouter))
-        })
+        .router(
+            |_: &Resolved<'_>| -> Result<Arc<dyn NotificationRouter>, FactoryError> {
+                Ok(Arc::new(MessagePostedRouter))
+            },
+        )
         .resource_visibility(
             |r: &Resolved<'_>| -> Result<Arc<dyn ResourceVisibility>, FactoryError> {
                 let db = r.get::<DbPool>()?;

@@ -8,6 +8,7 @@
 use systemprompt_screens::config::{Action, Rule};
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
+pub use systemprompt_ui_sections::settings::{AboutFacts, ModelChoice};
 
 use super::{SettingsCatalog, SettingsSection, ThemeChoice};
 use crate::governance::{LiveLine, PageLoad, PolicySource};
@@ -58,14 +59,6 @@ pub struct AccountFacts {
     pub organisation: Option<String>,
 }
 
-/// A model the instance offers.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModelChoice {
-    pub id: RowRef,
-    pub name: String,
-    pub provider: String,
-}
-
 /// A permission rule as the list shows it; `editable` when it sits in a
 /// file this app writes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,14 +88,6 @@ impl Default for RuleDraft {
             tried: false,
         }
     }
-}
-
-/// The build this app is.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct AboutFacts {
-    pub version: String,
-    pub build: String,
-    pub core: String,
 }
 
 /// What the host offers: the sections it lists, in the view's order, and

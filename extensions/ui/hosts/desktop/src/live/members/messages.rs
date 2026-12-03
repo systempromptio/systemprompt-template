@@ -11,7 +11,7 @@ use systemprompt_messaging_wire::{
     ChannelSummary, ConversationId, ConversationKind, ConversationView, CreateConversation,
     Directory, MemberKind, MemberRef, MessageView,
 };
-use systemprompt_ui_views::business::{GroupProblem, MessagesIntent};
+use systemprompt_ui_views::business::{GroupProblem, MessagesIntent, ThreadProblem};
 use systemprompt_ui_views::components::reference::KnownReferences;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::work::DestinationView;
@@ -19,6 +19,7 @@ use systemprompt_ui_views::governance::PageLoad;
 
 use super::super::{Effect, LiveApp, work};
 use super::error::MembersError;
+use super::people::PeopleState;
 pub use super::messages_calls::{MessagesEffect, MessagesEvent};
 pub use super::messages_compose::open_reference;
 pub use super::messages_heard::heard;
@@ -31,7 +32,28 @@ pub struct OpenThread {
     pub load: PageLoad,
     pub messages: Vec<MessageView>,
     pub sending: bool,
-    pub failed: Option<String>,
+    pub failed: Option<MembersError>,
+    pub view: Option<ConversationView>,
+    pub problem: Option<ThreadProblem>,
+    pub earlier: bool,
+    pub exhausted: bool,
+}
+
+impl OpenThread {
+    #[must_use]
+    pub const fn new(id: ConversationId) -> Self {
+        Self {
+            id,
+            load: PageLoad::Loading,
+            messages: Vec::new(),
+            sending: false,
+            failed: None,
+            view: None,
+            problem: None,
+            earlier: false,
+            exhausted: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -41,7 +63,7 @@ pub struct ComposeState {
     pub invitees: Vec<MemberRef>,
     pub busy: bool,
     pub problem: Option<GroupProblem>,
-    pub failed: Option<String>,
+    pub failed: Option<MembersError>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -52,6 +74,9 @@ pub struct BrowseState {
 
 #[derive(Debug, Default)]
 pub struct MessagesState {
+    pub owner: Option<String>,
+    pub people_load: PageLoad,
+    pub leave_confirm: bool,
     pub load: PageLoad,
     pub conversations: Vec<ConversationView>,
     pub unread: u64,
@@ -78,7 +103,42 @@ fn read_with(app: &mut LiveApp, directory: bool) {
     }
     push(app, MessagesEffect::List);
     if directory || app.members.messages.directory.is_none() {
-        push(app, MessagesEffect::Directory);
+        read_directory(app);
+    }
+}
+
+pub(super) fn read_directory(app: &mut LiveApp) {
+    let state = &mut app.members.messages;
+    if state.directory.is_none() {
+        state.people_load = PageLoad::Loading;
+    }
+    push(app, MessagesEffect::Directory);
+}
+
+fn owner_of(app: &LiveApp) -> Option<String> {
+    app.accounts
+        .active_account()
+        .map(|a| format!("{:?}|{}", a.id, a.url))
+}
+
+pub fn forget(app: &mut LiveApp) {
+    app.members.messages = MessagesState::default();
+    app.members.people = PeopleState::default();
+}
+
+pub fn follow_account(app: &mut LiveApp) {
+    let owner = owner_of(app);
+    let state = &mut app.members.messages;
+    if state.owner == owner {
+        return;
+    }
+    let changed = state.owner.is_some();
+    if changed {
+        *state = MessagesState::default();
+    }
+    state.owner = owner;
+    if changed {
+        app.members.people = PeopleState::default();
     }
 }
 
@@ -90,7 +150,7 @@ pub(super) fn prime(app: &mut LiveApp) {
     let state = &app.members.messages;
     let list = state.conversations.is_empty() && state.load != PageLoad::Ready;
     if state.directory.is_none() {
-        push(app, MessagesEffect::Directory);
+        read_directory(app);
     }
     if list {
         push(app, MessagesEffect::List);
@@ -119,14 +179,28 @@ pub(super) fn open(app: &mut LiveApp, id: ConversationId) {
     let state = &mut app.members.messages;
     state.compose = None;
     state.browse = None;
-    state.open = Some(OpenThread {
-        id: id.clone(),
-        load: PageLoad::Loading,
-        messages: Vec::new(),
-        sending: false,
-        failed: None,
-    });
-    push(app, MessagesEffect::Thread(id));
+    state.leave_confirm = false;
+    let known = state.conversations.iter().any(|c| c.id == id);
+    state.open = Some(OpenThread::new(id.clone()));
+    push(app, MessagesEffect::Thread(id.clone()));
+    if !known {
+        push(app, MessagesEffect::Conversation(id));
+    }
+}
+
+fn earlier(app: &mut LiveApp) {
+    let Some(thread) = app.members.messages.open.as_mut() else {
+        return;
+    };
+    let Some(first) = thread.messages.iter().map(|m| m.seq).min() else {
+        return;
+    };
+    if thread.earlier || thread.exhausted || first <= 1 {
+        return;
+    }
+    thread.earlier = true;
+    let id = thread.id.clone();
+    push(app, MessagesEffect::Earlier { id, before: first });
 }
 
 pub fn open_conversation(app: &mut LiveApp, id: ConversationId) {
@@ -186,7 +260,7 @@ fn send(app: &mut LiveApp) {
     let Some(thread) = state.open.as_mut() else {
         return;
     };
-    if body.is_empty() || thread.sending {
+    if body.is_empty() || thread.sending || thread.problem.is_some() {
         return;
     }
     thread.sending = true;
@@ -222,8 +296,11 @@ pub fn intent(app: &mut LiveApp, intent: MessagesIntent) {
         MessagesIntent::Open(row) => open(app, ConversationId::new(row.0)),
         MessagesIntent::CloseThread => {
             app.members.messages.open = None;
+            app.members.messages.leave_confirm = false;
             read(app);
         },
+        MessagesIntent::CancelLeave => app.members.messages.leave_confirm = false,
+        MessagesIntent::LoadEarlier => earlier(app),
         MessagesIntent::Send => send(app),
         MessagesIntent::AttachOpenDocument => attach(app),
         MessagesIntent::RemoveAttachment(row) => {

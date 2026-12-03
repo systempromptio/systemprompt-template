@@ -20,7 +20,7 @@ const NEAR: f32 = 1.0;
 const HOME_INDICATOR: f32 = 34.0;
 
 // A page that opens a sheet while `confirm_cancel` is set and a confirmation
-// while `confirm_sign_out` is: two flags the phone already has, standing in
+// while `listening` is: two flags the phone already has, standing in
 // for a screen's own "is it open".
 fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     let t = current().tokens(false);
@@ -54,7 +54,7 @@ fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
         });
         c.overlay.sheet(&c, s, sheet);
     }
-    if s.confirm_sign_out {
+    if s.listening {
         c.overlay.confirm(
             &c,
             Confirm {
@@ -65,9 +65,9 @@ fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
                 confirm: "Delete".to_owned(),
                 destructive: true,
             },
-            |s: &mut PhoneState| s.confirm_sign_out = false,
+            |s: &mut PhoneState| s.listening = false,
             |s: &mut PhoneState| {
-                s.confirm_sign_out = false;
+                s.listening = false;
                 s.notice = Some("deleted".to_owned());
             },
         );
@@ -201,7 +201,7 @@ fn the_sheet_rides_the_keyboard() {
 
 #[test]
 fn a_confirmation_is_a_centred_dialog_whose_answers_run() {
-    let mut rt = mount(|s| s.confirm_sign_out = true);
+    let mut rt = mount(|s| s.listening = true);
     let dialog = find(&rt, "ask-dialog");
     assert_eq!(dialog.role, "dialog");
     let centre = dialog.rect[1] + dialog.rect[3] / 2.0;
@@ -211,10 +211,10 @@ fn a_confirmation_is_a_centred_dialog_whose_answers_run() {
     );
     tap(&mut rt, "ask-cancel");
     settle(&mut rt);
-    assert!(!rt.state.confirm_sign_out);
+    assert!(!rt.state.listening);
     assert_eq!(rt.state.notice, None);
 
-    let mut rt = mount(|s| s.confirm_sign_out = true);
+    let mut rt = mount(|s| s.listening = true);
     tap(&mut rt, "ask-confirm");
     settle(&mut rt);
     assert_eq!(rt.state.notice.as_deref(), Some("deleted"));

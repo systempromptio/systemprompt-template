@@ -5,7 +5,6 @@
 //! sign-in).
 
 mod approvals;
-mod cadence;
 mod chat;
 mod drive;
 mod inbox;
@@ -14,19 +13,17 @@ mod lapse;
 mod library;
 mod queue;
 pub(crate) mod remote;
-mod schedules;
+pub mod scheduled;
 mod talk;
 mod words;
 
-pub use cadence::cadence_words;
 pub use chat::conversation;
-pub use approvals::queue;
 pub(crate) use approvals::hear as hear_approvals;
-pub use inbox::{feed, push_standing};
+pub use approvals::queue;
 pub(crate) use inbox::hear as hear_inbox;
+pub use inbox::{feed, push_standing};
 pub use library::{document, documents, preferences};
 pub use queue::{run, run_row, runs};
-pub use schedules::schedules;
 pub use talk::sign_in_stage;
 pub use words::{error_words, fault_words, phase, sign_in_fault_words};
 
@@ -49,7 +46,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         Update::Home(snapshot) => talk::home(s, &snapshot),
         Update::Approvals(snapshot) => approvals::changed(s, snapshot),
         Update::Runs(snapshot) => queue::runs_changed(s, &snapshot),
-        Update::Schedules(snapshot) => schedules::changed(s, &snapshot),
+        Update::Schedules(snapshot) => s.heard_schedules(snapshot),
         Update::StartAddressFault => {
             s.start_draft.asked = false;
             s.start_draft.address_fault = true;

@@ -9,16 +9,6 @@ use super::LookWords;
 )]
 pub(super) const fn text(key: LookWords) -> &'static str {
     match key {
-        LookWords::SecAccount => "Account and instance",
-        LookWords::SecModels => "Models and providers",
-        LookWords::SecAgents => "Agents and skills",
-        LookWords::SecServers => "MCP servers",
-        LookWords::SecPermissions => "Permission rules",
-        LookWords::SecAppearance => "Appearance",
-        LookWords::SecNotifications => "Notifications",
-        LookWords::SecShortcuts => "Keyboard shortcuts",
-        LookWords::SecUpdates => "Updates",
-        LookWords::SecAbout => "About",
         LookWords::TabAccount => "Account",
         LookWords::TabModels => "Models",
         LookWords::TabAgents => "Agents",

@@ -200,7 +200,11 @@ impl MessagingService {
         };
         let members = self.conversations.list_members(conversation).await?;
         let kinds: Vec<MemberKind> = members.iter().map(|member| member.kind()).collect();
-        let class = conversation_class(ConversationKind::from_stored(&facts.kind), &kinds);
+        let class = conversation_class(
+            ConversationKind::from_stored(&facts.kind),
+            facts.agent_only,
+            &kinds,
+        );
         let agents: Vec<String> = members
             .iter()
             .filter(|member| member.kind() == MemberKind::Agent)

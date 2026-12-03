@@ -14,6 +14,10 @@ pub enum Capability {
     Credentials,
     Runs,
     TimeZone,
+    Unscheduled,
+    Model,
+    Io,
+    StartPaused,
 }
 
 impl Capability {
@@ -27,6 +31,10 @@ impl Capability {
             Self::Credentials => ScheduledSay::CanCredentials,
             Self::Runs => ScheduledSay::CanRuns,
             Self::TimeZone => ScheduledSay::CanZone,
+            Self::Unscheduled => ScheduledSay::CanUnscheduled,
+            Self::Model => ScheduledSay::CanModel,
+            Self::Io => ScheduledSay::CanIo,
+            Self::StartPaused => ScheduledSay::CanStartPaused,
         }
     }
 }
@@ -42,6 +50,38 @@ pub enum ScheduleFault {
     Weekday,
     Never,
     Zone,
+}
+
+/// Why the instance a host reaches over the network did not carry a request
+/// out, as that host's client names it; `Answer` holds the status of an
+/// answer the client could not read, when there was one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum InstanceFault {
+    SignIn,
+    Forbidden,
+    Policy,
+    Gone,
+    Limit,
+    TooOld,
+    Network,
+    Answer(Option<u16>),
+}
+
+impl InstanceFault {
+    #[must_use]
+    pub const fn words(self) -> ScheduledSay {
+        match self {
+            Self::SignIn => ScheduledSay::InstanceSignIn,
+            Self::Forbidden => ScheduledSay::InstanceForbidden,
+            Self::Policy => ScheduledSay::InstancePolicy,
+            Self::Gone => ScheduledSay::InstanceGone,
+            Self::Limit => ScheduledSay::InstanceLimit,
+            Self::TooOld => ScheduledSay::InstanceTooOld,
+            Self::Network => ScheduledSay::InstanceNetwork,
+            Self::Answer(Some(_)) => ScheduledSay::InstanceStatus,
+            Self::Answer(None) => ScheduledSay::InstanceAnswer,
+        }
+    }
 }
 
 /// Why a Scheduled request did not go through.
@@ -75,6 +115,8 @@ pub enum ScheduledProblem {
     Invalid,
     #[error("the schedule cannot be read: {0:?}")]
     Schedule(ScheduleFault),
+    #[error("the instance did not carry the request out: {0:?}")]
+    Instance(InstanceFault),
 }
 
 impl ScheduledProblem {
@@ -104,15 +146,20 @@ impl ScheduledProblem {
                 ScheduleFault::Never => ScheduledSay::CronNever,
                 ScheduleFault::Zone => ScheduledSay::Zone,
             },
+            Self::Instance(fault) => fault.words(),
         }
     }
 
-    // Why: the reason as the page states it; a withheld capability is named.
+    // Why: the reason as the page states it; a withheld capability is named,
+    // and so is the status of an answer the host's client could not read.
     #[must_use]
     pub fn text(self, locale: Locale) -> String {
         match self {
             Self::Withheld { capability } => {
                 ScheduledSay::WithheldHere.say(locale, &[("what", capability.words().text(locale))])
+            },
+            Self::Instance(InstanceFault::Answer(Some(status))) => {
+                ScheduledSay::InstanceStatus.say(locale, &[("status", &status.to_string())])
             },
             other => other.words().text(locale).to_owned(),
         }

@@ -5,3 +5,4 @@
 mod approvals;
 mod notifications;
 mod scheduled;
+mod settings;

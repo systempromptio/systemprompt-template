@@ -6,11 +6,12 @@
 use sqlx::PgPool;
 use template_test_common::empty_db_or_skip;
 
-const SCHEMA: [&str; 4] = [
+const SCHEMA: [&str; 5] = [
     include_str!("../../../../extensions/messaging/schema/msg_conversations.sql"),
     include_str!("../../../../extensions/messaging/schema/msg_members.sql"),
     include_str!("../../../../extensions/messaging/schema/msg_messages.sql"),
     include_str!("../../../../extensions/messaging/schema/msg_attachments.sql"),
+    include_str!("../../../../extensions/messaging/schema/msg_pending_grants.sql"),
 ];
 
 async fn install(pool: &PgPool) {
@@ -107,11 +108,15 @@ async fn membership_is_one_row_and_cascades_with_the_conversation() {
         .execute(&*db.pool)
         .await
         .unwrap();
+    sqlx::query("INSERT INTO msg_pending_grants (conversation_id, document_id, sharer_id, member_id) VALUES ('c1', 'doc-1', 'u1', 'u2')")
+        .execute(&*db.pool)
+        .await
+        .unwrap();
     sqlx::query("DELETE FROM msg_conversations WHERE id = 'c1'")
         .execute(&*db.pool)
         .await
         .unwrap();
-    for table in ["msg_members", "msg_messages", "msg_attachments"] {
+    for table in ["msg_members", "msg_messages", "msg_attachments", "msg_pending_grants"] {
         let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
             .fetch_one(&*db.pool)
             .await

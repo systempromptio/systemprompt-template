@@ -9,16 +9,16 @@
 //! feed has already notified whoever it concerns.
 
 use async_trait::async_trait;
-use sqlx::PgConnection;
 use systemprompt::database::DbPool;
 use systemprompt::identifiers::UserId;
-use systemprompt::users::{AccountKind, UserRepository, UserStatus};
+use systemprompt::users::UserRepository;
 use systemprompt_member_kit::{TeamFeed, TeamFeedError};
 
 use crate::MessagingError;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{CHANNEL, checked_body, checked_channel_name};
 use crate::repository::{ConversationRepository, MessageRepository, NewConversation};
+use crate::service::is_active_person;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ChannelFeed {
@@ -40,41 +40,9 @@ impl ChannelFeed {
             .list_all()
             .await?
             .into_iter()
-            .filter(|user| {
-                user.status == UserStatus::Active
-                    && matches!(user.account_kind, AccountKind::Person)
-                    && !user.is_bot
-            })
+            .filter(is_active_person)
             .map(|user| user.id)
             .collect())
-    }
-
-    async fn channel_named(
-        &self,
-        conn: &mut PgConnection,
-        name: &str,
-        author: &UserId,
-    ) -> Result<ConversationId, MessagingError> {
-        if let Some(existing) = ConversationRepository::find_channel(&mut *conn, name).await? {
-            return Ok(existing);
-        }
-        let id = ConversationId::generate();
-        ConversationRepository::insert_conversation(
-            &mut *conn,
-            NewConversation {
-                id: &id,
-                kind: CHANNEL,
-                name: Some(name),
-                dm_key: None,
-                created_by: author,
-            },
-        )
-        .await?
-        .ok_or(MessagingError::ChannelExists)?;
-        for person in self.active_people().await? {
-            ConversationRepository::insert_member(&mut *conn, &id, &person).await?;
-        }
-        Ok(id)
     }
 
     async fn post_line(
@@ -86,7 +54,29 @@ impl ChannelFeed {
         let name = checked_channel_name(channel)?;
         let body = checked_body(body)?;
         let mut tx = self.conversations.begin().await?;
-        let conversation = self.channel_named(&mut tx, &name, author).await?;
+        let conversation =
+            if let Some(existing) = ConversationRepository::find_channel(&mut tx, &name).await? {
+                existing
+            } else {
+                let id = ConversationId::generate();
+                ConversationRepository::insert_conversation(
+                    &mut tx,
+                    NewConversation {
+                        id: &id,
+                        kind: CHANNEL,
+                        name: Some(&name),
+                        dm_key: None,
+                        created_by: author,
+                        agent_only: false,
+                    },
+                )
+                .await?
+                .ok_or(MessagingError::ChannelExists)?;
+                for person in self.active_people().await? {
+                    ConversationRepository::insert_member(&mut tx, &id, &person).await?;
+                }
+                id
+            };
         ConversationRepository::insert_member(&mut tx, &conversation, author).await?;
         let id = ChatMessageId::generate();
         let seq =

@@ -18,6 +18,14 @@ pub enum MembersError {
     StaleBase,
     #[error("Join the conversation to do that")]
     NotAMember,
+    #[error("The signed-in account is not known yet")]
+    NoIdentity,
+    #[error("{message}")]
+    Answered {
+        status: u16,
+        key: String,
+        message: String,
+    },
     #[error("{0}")]
     Refused(String),
     #[error("The instance could not answer: {0}")]
@@ -63,6 +71,17 @@ pub fn from_answer(status: u16, body: &[u8]) -> MembersError {
             .filter(|e| e.contains("person") || e.contains("human"))
             .map_or(MembersError::Forbidden, |_| MembersError::HumanRequired),
         (404 | 405, None) if parsed.is_none() => MembersError::NotServed,
+        (_, Some(key)) => {
+            let key = key.to_owned();
+            let message = parsed
+                .and_then(|b| b.message)
+                .unwrap_or_else(|| key.clone());
+            MembersError::Answered {
+                status,
+                key,
+                message,
+            }
+        },
         _ => MembersError::Refused(
             parsed
                 .and_then(|b| b.message.or(b.error))

@@ -58,5 +58,6 @@ impl LiveApp {
         // returns to no opener.
         let _opener = self.picker.close();
         self.live = false;
+        super::members::messages::forget(self);
     }
 }

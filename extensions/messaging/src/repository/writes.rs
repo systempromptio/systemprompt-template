@@ -13,8 +13,8 @@ impl ConversationRepository {
         new: NewConversation<'_>,
     ) -> Result<Option<ConversationId>, sqlx::Error> {
         sqlx::query_scalar!(
-            r#"INSERT INTO msg_conversations (id, kind, name, dm_key, created_by)
-               VALUES ($1, $2, $3, $4, $5)
+            r#"INSERT INTO msg_conversations (id, kind, name, dm_key, created_by, agent_only)
+               VALUES ($1, $2, $3, $4, $5, $6)
                ON CONFLICT DO NOTHING
                RETURNING id AS "id!: ConversationId""#,
             new.id.as_str(),
@@ -22,6 +22,7 @@ impl ConversationRepository {
             new.name,
             new.dm_key,
             new.created_by.as_str(),
+            new.agent_only,
         )
         .fetch_optional(conn)
         .await
@@ -95,11 +96,13 @@ impl ConversationRepository {
         conn: &mut PgConnection,
         conversation: &ConversationId,
         member: &str,
+        member_kind: &str,
     ) -> Result<u64, sqlx::Error> {
         let done = sqlx::query!(
-            "DELETE FROM msg_members WHERE conversation_id = $1 AND user_id = $2",
+            "DELETE FROM msg_members WHERE conversation_id = $1 AND user_id = $2 AND member_kind = $3",
             conversation.as_str(),
             member,
+            member_kind,
         )
         .execute(conn)
         .await?;

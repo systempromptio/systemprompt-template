@@ -171,6 +171,7 @@ impl LiveApp {
     pub(super) fn on_accounts(&mut self, snapshot: AccountsSnapshot) {
         let needs = snapshot.needs_sign_in();
         self.accounts = snapshot;
+        super::members::messages::follow_account(self);
         self.follow_rollout_org();
         self.close_settled_review();
         if needs && self.gate.is_none() {

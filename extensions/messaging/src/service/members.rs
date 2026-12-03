@@ -1,23 +1,23 @@
-//! Creating conversations and changing a channel's members.
+//! Creating conversations.
 //!
 //! A DM is keyed by its member pair (two sorted user ids, or a user and an
 //! agent), so asking for the same pair twice, from either side or from two
-//! replicas at once, answers the one conversation. A channel is open to its
-//! members: any member adds people or agents, a member leaves on their own,
-//! and only the creator removes someone else. A channel created with agents
-//! and no other people is agent-only: public, with a turn budget, and its
-//! creator reads it without being a member.
+//! replicas at once, answers the one conversation. A channel is agent-only only
+//! when the request asks for it: public, with a turn budget, its creator
+//! steering it without being a member; that is stored and never read off
+//! the members, so people joining or leaving never change it. Changing a
+//! channel's members is in `roster`.
 
-use systemprompt::identifiers::{JwtToken, UserId};
+use systemprompt::identifiers::UserId;
 use systemprompt_messaging_wire::system::DEFAULT_TURN_BUDGET;
-use systemprompt_messaging_wire::{Access, MemberRef, Visibility};
+use systemprompt_messaging_wire::{MemberRef, Visibility};
 
 use super::MessagingService;
 use crate::MessagingError;
 use crate::ids::{ChatMessageId, ConversationId};
 use crate::models::{CHANNEL, ConversationView, CreateConversation, DM, checked_channel_name};
 use crate::repository::{ConversationRepository, MessageRepository, NewConversation};
-use crate::rules::{agent_dm_key, checked_body, dm_key, is_agent_only, visibility_str};
+use crate::rules::{agent_dm_key, checked_agent_only, checked_body, dm_key, visibility_str};
 
 enum Counterpart {
     Person(UserId),
@@ -30,6 +30,7 @@ struct ChannelPlan {
     people: Vec<UserId>,
     agents: Vec<String>,
     opening: Option<String>,
+    agent_only: bool,
 }
 
 impl MessagingService {
@@ -45,13 +46,16 @@ impl MessagingService {
                 visibility,
                 members,
                 opening,
+                agent_only,
             } => {
                 let mut people = Vec::new();
                 let mut agents = Vec::new();
                 for member in members {
                     match member {
                         MemberRef::User(person) => people.push(person),
-                        MemberRef::Agent(agent) => agents.push(self.require_agent(&agent)?),
+                        MemberRef::Agent(agent) => {
+                            agents.push(self.require_agent(user, &agent).await?);
+                        },
                     }
                 }
                 agents.sort();
@@ -68,6 +72,7 @@ impl MessagingService {
                         people,
                         agents,
                         opening,
+                        agent_only,
                     },
                 )
                 .await
@@ -75,16 +80,22 @@ impl MessagingService {
         }
     }
 
-    async fn open_dm(&self, user: &UserId, with: MemberRef) -> Result<ConversationView, MessagingError> {
+    async fn open_dm(
+        &self,
+        user: &UserId,
+        with: MemberRef,
+    ) -> Result<ConversationView, MessagingError> {
         let counterpart = match with {
             MemberRef::User(person) => {
                 if &person == user {
-                    return Err(MessagingError::Invalid("a direct message needs another person"));
+                    return Err(MessagingError::Invalid(
+                        "a direct message needs another person",
+                    ));
                 }
                 self.require_active(std::slice::from_ref(&person)).await?;
                 Counterpart::Person(person)
             },
-            MemberRef::Agent(agent) => Counterpart::Agent(self.require_agent(&agent)?),
+            MemberRef::Agent(agent) => Counterpart::Agent(self.require_agent(user, &agent).await?),
         };
         let key = match &counterpart {
             Counterpart::Person(person) => dm_key(user, person),
@@ -103,6 +114,7 @@ impl MessagingService {
                 name: None,
                 dm_key: Some(&key),
                 created_by: user,
+                agent_only: false,
             },
         )
         .await?;
@@ -135,7 +147,7 @@ impl MessagingService {
         plan: ChannelPlan,
     ) -> Result<ConversationView, MessagingError> {
         let name = checked_channel_name(&plan.name)?;
-        let agent_only = is_agent_only(user, &plan.people, &plan.agents);
+        let agent_only = checked_agent_only(plan.agent_only, user, &plan.people, &plan.agents)?;
         let mut people = plan.people;
         if agent_only {
             people.clear();
@@ -160,6 +172,7 @@ impl MessagingService {
                 name: Some(&name),
                 dm_key: None,
                 created_by: user,
+                agent_only,
             },
         )
         .await?;
@@ -167,7 +180,8 @@ impl MessagingService {
             tx.rollback().await?;
             return Err(MessagingError::ChannelExists);
         }
-        ConversationRepository::set_shape(&mut tx, &id, visibility_str(visibility), turn_budget).await?;
+        ConversationRepository::set_shape(&mut tx, &id, visibility_str(visibility), turn_budget)
+            .await?;
         for person in &people {
             ConversationRepository::insert_member(&mut tx, &id, person).await?;
         }
@@ -176,7 +190,8 @@ impl MessagingService {
         }
         if let Some(opening) = plan.opening.as_deref() {
             let message = ChatMessageId::generate();
-            let seq = MessageRepository::insert_message(&mut tx, &message, &id, user, opening).await?;
+            let seq =
+                MessageRepository::insert_message(&mut tx, &message, &id, user, opening).await?;
             ConversationRepository::update_last_read(&mut tx, &id, user, seq).await?;
         }
         ConversationRepository::notify(&mut tx, &id).await?;
@@ -186,99 +201,5 @@ impl MessagingService {
             self.respond_after(&id, None);
         }
         self.view_for(&id, user).await
-    }
-
-    pub(crate) async fn add_member(
-        &self,
-        user: &UserId,
-        bearer: Option<&JwtToken>,
-        conversation: &ConversationId,
-        target: MemberRef,
-    ) -> Result<ConversationView, MessagingError> {
-        if self.member_kind(conversation, user).await? != CHANNEL {
-            return Err(MessagingError::NotAChannel);
-        }
-        let mut tx = match target {
-            MemberRef::User(person) => {
-                self.require_active(std::slice::from_ref(&person)).await?;
-                self.share_history(bearer, conversation, &person).await?;
-                let mut tx = self.conversations.begin().await?;
-                ConversationRepository::insert_member(&mut tx, conversation, &person).await?;
-                tx
-            },
-            MemberRef::Agent(agent) => {
-                let agent = self.require_agent(&agent)?;
-                let mut tx = self.conversations.begin().await?;
-                ConversationRepository::insert_agent_member(&mut tx, conversation, &agent).await?;
-                tx
-            },
-        };
-        ConversationRepository::notify(&mut tx, conversation).await?;
-        tx.commit().await?;
-        self.view_for(conversation, user).await
-    }
-
-    async fn share_history(
-        &self,
-        bearer: Option<&JwtToken>,
-        conversation: &ConversationId,
-        person: &UserId,
-    ) -> Result<(), MessagingError> {
-        let documents = self.messages.list_conversation_documents(conversation).await?;
-        if documents.is_empty() {
-            return Ok(());
-        }
-        let bearer = bearer.ok_or(MessagingError::NoBearer)?;
-        for document in &documents {
-            self.grants
-                .share_view(bearer, document, std::slice::from_ref(person))
-                .await?;
-        }
-        Ok(())
-    }
-
-    pub(crate) async fn join(
-        &self,
-        user: &UserId,
-        conversation: &ConversationId,
-    ) -> Result<ConversationView, MessagingError> {
-        match self.require_access(conversation, user).await? {
-            Access::Member => {},
-            Access::Reader => {
-                self.require_active(std::slice::from_ref(user)).await?;
-                let mut tx = self.conversations.begin().await?;
-                ConversationRepository::insert_member(&mut tx, conversation, user).await?;
-                ConversationRepository::update_last_read(&mut tx, conversation, user, i64::MAX).await?;
-                ConversationRepository::notify(&mut tx, conversation).await?;
-                tx.commit().await?;
-            },
-        }
-        self.view_for(conversation, user).await
-    }
-
-    pub(crate) async fn remove_member(
-        &self,
-        user: &UserId,
-        conversation: &ConversationId,
-        target: &UserId,
-    ) -> Result<(), MessagingError> {
-        if self.member_kind(conversation, user).await? != CHANNEL {
-            return Err(MessagingError::NotAChannel);
-        }
-        if target != user {
-            let head = self
-                .conversations
-                .find_head(conversation)
-                .await?
-                .ok_or(MessagingError::ConversationNotFound)?;
-            if &head.created_by != user {
-                return Err(MessagingError::NotCreator);
-            }
-        }
-        let mut tx = self.conversations.begin().await?;
-        ConversationRepository::delete_member(&mut tx, conversation, target.as_str()).await?;
-        ConversationRepository::notify(&mut tx, conversation).await?;
-        tx.commit().await?;
-        Ok(())
     }
 }

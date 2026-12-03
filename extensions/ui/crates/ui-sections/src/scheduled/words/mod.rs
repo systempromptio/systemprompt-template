@@ -45,6 +45,19 @@ systemprompt_ui_components::catalogue_keys! {
         CanCredentials,
         CanRuns,
         CanZone,
+        CanUnscheduled,
+        CanModel,
+        CanIo,
+        CanStartPaused,
+        InstanceSignIn,
+        InstanceForbidden,
+        InstancePolicy,
+        InstanceGone,
+        InstanceLimit,
+        InstanceTooOld,
+        InstanceNetwork,
+        InstanceStatus,
+        InstanceAnswer,
     }
 }
 

@@ -29,6 +29,8 @@ pub enum Screen {
     NewSchedule,
     // Why: one schedule, pushed over the list.
     Schedule(ScheduledJobId),
+    // Why: the credentials a schedule may use, pushed over its form.
+    ScheduleCredentials,
     Chat,
     Inbox,
     // Why: one notice, by its id, pushed over the inbox.
@@ -59,6 +61,7 @@ impl Screen {
                 | Self::StartRun
                 | Self::NewSchedule
                 | Self::Schedule(_)
+                | Self::ScheduleCredentials
                 | Self::Chat
                 | Self::Document(_)
                 | Self::Library
@@ -90,6 +93,7 @@ impl Screen {
             Self::Schedules => "screen-schedules",
             Self::NewSchedule => "screen-new-schedule",
             Self::Schedule(_) => "screen-schedule",
+            Self::ScheduleCredentials => "screen-schedule-credentials",
             Self::Chat => "screen-chat",
             Self::Inbox => "screen-inbox",
             Self::Notice(_) => "screen-notice",

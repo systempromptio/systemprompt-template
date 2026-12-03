@@ -5,9 +5,9 @@ use systemprompt_identifiers::ContextId;
 use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
 use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_components::theme::rune::TextEdit;
+use systemprompt_ui_sections::settings::SettingsIntent;
 
 use super::{Intent, PhoneState};
-use crate::model::ThemeWord;
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
@@ -37,8 +37,11 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
-        if self.confirm_sign_out {
-            self.confirm_sign_out = false;
+        if self.settings.page.sheet.is_some() {
+            self.settings_intent(SettingsIntent::CloseSheet);
+            return true;
+        }
+        if self.scheduled_back() {
             return true;
         }
         let leaving = self.routes.top().clone();
@@ -49,6 +52,7 @@ impl PhoneState {
             Screen::Approval(_) => self.approvals_intent(ApprovalsIntent::Close),
             Screen::Notice(_) => self.notice_intent(NotificationIntent::CloseOpening),
             Screen::Run(_) => self.send(Intent::CloseRun),
+            Screen::Setting(_) => self.follow_settings_route(),
             _ => {},
         }
         true
@@ -61,8 +65,9 @@ impl PhoneState {
     // Why: chooses a destination: the stack starts again from it.
     pub fn go(&mut self, destination: Destination) {
         self.drawer.close();
-        self.confirm_sign_out = false;
+        self.settings.page.sheet = None;
         self.go_root(destination.screen());
+        self.follow_settings_route();
     }
 
     // Why: the stack starts again from `screen`, which reads what it shows;
@@ -72,7 +77,13 @@ impl PhoneState {
         match screen {
             Screen::Inbox => notifications::enter(self, self.locale),
             Screen::Approvals => approvals::enter(self, self.locale),
-            screen => self.send(Intent::Refresh(screen)),
+            screen => {
+                let schedules = screen == Screen::Schedules;
+                self.send(Intent::Refresh(screen));
+                if schedules {
+                    self.enter_schedules();
+                }
+            },
         }
     }
 
@@ -131,21 +142,6 @@ impl PhoneState {
         if let Some(body) = take_text(&mut self.comment) {
             self.send(Intent::Comment(body));
         }
-    }
-
-    // Why: sign out asks once, as cancel does; the second press sends it.
-    pub fn sign_out(&mut self) {
-        if self.confirm_sign_out {
-            self.confirm_sign_out = false;
-            self.send(Intent::SignOut);
-        } else {
-            self.confirm_sign_out = true;
-            self.platform.haptic(HapticKind::Snap);
-        }
-    }
-
-    pub fn set_theme(&mut self, theme: ThemeWord) {
-        self.send(Intent::SetTheme(theme));
     }
 }
 
