@@ -159,7 +159,7 @@ fn starting(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     out.push(super::touch(
         ButtonProps::new("start-run", "Start a run")
             .size(super::control(c.size))
-            .kind(ButtonKind::Secondary)
+            .kind(ButtonKind::Primary)
             .view(c.t, PhoneState::open_start),
         c,
     ));

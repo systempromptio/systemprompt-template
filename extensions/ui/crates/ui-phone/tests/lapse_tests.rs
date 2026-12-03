@@ -1,6 +1,7 @@
 // A lapsed sign-in and a refused one: the client's snapshot becomes a stage
 // of its own, each drawn with one heading, and the way back reaches the client.
 
+use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_mobile::{
     InstanceFacts, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, SignOutReason,
     VersionFloors,
@@ -43,9 +44,9 @@ fn lapsed() -> SignInStage {
 fn a_refused_credential_is_a_lapse_on_that_instance() {
     let mut ended = snapshot(SignInStep::EnterAddress, SignInPhase::Empty);
     ended.signed_out = Some(SignOutReason::CredentialRefused);
-    assert_eq!(sign_in_stage(&ended), lapsed());
+    assert_eq!(sign_in_stage(Locale::En, &ended), lapsed());
     ended.signed_out = Some(SignOutReason::UserSignedOut);
-    assert!(matches!(sign_in_stage(&ended), SignInStage::Address { .. }));
+    assert!(matches!(sign_in_stage(Locale::En, &ended), SignInStage::Address { .. }));
 }
 
 #[test]
@@ -54,7 +55,7 @@ fn a_refusal_outside_the_code_is_denied_and_a_refused_code_stays_on_its_step() {
         fault: SignInFault::Refused,
     };
     assert_eq!(
-        sign_in_stage(&snapshot(
+        sign_in_stage(Locale::En, &snapshot(
             SignInStep::Exchanging {
                 path: Some(SignInPath::Browser)
             },
@@ -65,7 +66,7 @@ fn a_refusal_outside_the_code_is_denied_and_a_refused_code_stays_on_its_step() {
         })
     );
     assert!(matches!(
-        sign_in_stage(&snapshot(SignInStep::Pairing, refused)),
+        sign_in_stage(Locale::En, &snapshot(SignInStep::Pairing, refused)),
         SignInStage::Pairing { .. }
     ));
 }

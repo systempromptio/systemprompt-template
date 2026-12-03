@@ -65,10 +65,15 @@ fn search<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, (size, send): 
     let field = TextFieldProps::new("drive-search", W::Search.text(l))
         .placeholder(W::Search.text(l))
         .leading_icon(&glyphs::SEARCH)
-        .labelless()
-        .view_with(t, &state.search, search_field::<P>, |input| {
+        .labelless();
+    let field = if size.is_compact() {
+        field.soft()
+    } else {
+        field
+    };
+    let field = field.view_with(t, &state.search, search_field::<P>, |input| {
             input.on_submit(move |port: &mut P, _| send(port, DriveIntent::Search))
-        });
+    });
     let mut line = row()
         .key("drive-search-row")
         .w_full()

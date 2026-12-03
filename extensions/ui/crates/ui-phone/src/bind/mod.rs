@@ -7,6 +7,7 @@
 mod approvals;
 pub mod brain;
 mod chat;
+pub mod faults;
 pub mod drive;
 pub mod governance;
 mod inbox;
@@ -30,7 +31,7 @@ pub use preferences::preferences;
 pub use queue::{run, run_row, runs};
 pub use talk::sign_in_stage;
 pub use transcript::conversation;
-pub use words::{error_words, fault_words, phase, sign_in_fault_words};
+pub use words::{Failure, error_words, fault_words, phase, sign_in_fault_words};
 
 use crate::live::Update;
 use crate::model::SignInStage;
@@ -42,7 +43,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
     match update {
         Update::SignIn(snapshot) => {
             if s.routes.root() == &Screen::SignIn {
-                s.signin = sign_in_stage(&snapshot);
+                s.signin = sign_in_stage(s.locale, &snapshot);
             }
         },
         Update::Session(snapshot) => talk::session(s, &snapshot),
@@ -55,26 +56,30 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.start_draft.address_fault = true;
             s.platform().haptic(HapticKind::Refused);
         },
-        Update::Run(snapshot) => s.run = run(&snapshot),
+        Update::Run(snapshot) => s.run = run(s.locale, &snapshot),
         Update::History(snapshot) => chat::history(s, snapshot),
         Update::Agents(snapshot) => chat::directory(s, &snapshot),
         Update::Conversation(snapshot) => transcript::changed(s, &snapshot),
         Update::Inbox(snapshot) => inbox::changed(s, snapshot),
         Update::Drive(heard) => s.heard_drive(*heard),
         Update::Preferences(snapshot) => {
-            s.preferences = preferences(&snapshot);
+            s.preferences = preferences(s.locale, &snapshot);
             s.dark = s.preferences.theme.dark();
         },
         Update::Knowledge(answer) => systemprompt_ui_sections::knowledge::answer(s, *answer),
         Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
         Update::Brain(answer) => systemprompt_ui_sections::brain::answer(s, *answer),
-        Update::SignInUnavailable(cause) => s.signin = SignInStage::Unavailable { cause },
+        Update::SignInUnavailable(failure) => {
+            s.signin = SignInStage::Unavailable {
+                cause: failure.text(s.locale),
+            };
+        },
         Update::CleartextRefused(address) => {
             s.signin =
                 SignInStage::Problem(crate::model::SignInProblem::CleartextRefused { address });
         },
         Update::SignedOut => signed_out(s),
-        Update::Failed(words) => failed(s, words),
+        Update::Failed(failure) => failed(s, failure.text(s.locale)),
     }
 }
 

@@ -36,9 +36,9 @@ pub enum Update {
     // Why: what the Brain's host heard back, as its section hears it.
     Brain(Box<BrainAnswer>),
     // Why: no sign-in can start on this device (no secure storage), and why.
-    SignInUnavailable(String),
+    SignInUnavailable(crate::bind::Failure),
     // Why: the address was refused before any connection (plain HTTP).
     CleartextRefused(String),
     SignedOut,
-    Failed(String),
+    Failed(crate::bind::Failure),
 }

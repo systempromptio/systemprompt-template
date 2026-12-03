@@ -12,6 +12,8 @@ use systemprompt_models::sessions::{
     ExecutionMode, ModeAvailability, ModeUnavailable, SessionState, SessionSummary,
 };
 
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+use super::faults::FaultWords as F;
 use super::words::{fault_words, is_network, phase};
 use crate::clock::of_system;
 use crate::model::{
@@ -58,17 +60,13 @@ pub fn run_row(summary: &SessionSummary) -> RunRow {
     }
 }
 
-const fn unavailable_words(reason: &ModeUnavailable) -> &'static str {
+const fn unavailable(reason: &ModeUnavailable) -> F {
     match reason {
-        ModeUnavailable::NotOnThisSurface => "Runs cannot be started from the phone.",
-        ModeUnavailable::NotEnabledOnThisInstance => {
-            "Remote runs are not enabled on this instance."
-        },
-        ModeUnavailable::NoSandboxBackend => "The instance has no sandbox to run in.",
-        ModeUnavailable::DisabledByInstance => "The instance has turned remote runs off.",
-        ModeUnavailable::DisabledByAdministrator => {
-            "Your administrator has turned remote runs off."
-        },
+        ModeUnavailable::NotOnThisSurface => F::RunsNotOnPhone,
+        ModeUnavailable::NotEnabledOnThisInstance => F::RemoteNotEnabled,
+        ModeUnavailable::NoSandboxBackend => F::NoSandbox,
+        ModeUnavailable::DisabledByInstance => F::RemoteOffByInstance,
+        ModeUnavailable::DisabledByAdministrator => F::RemoteOffByAdmin,
     }
 }
 
@@ -88,32 +86,35 @@ fn scope(filter: &RunFilter) -> RunScope {
     }
 }
 
-fn started(started: &RunStart) -> StartOutcome {
+fn started(locale: Locale, started: &RunStart) -> StartOutcome {
     match started {
         RunStart::Started { session } => StartOutcome::Started {
             run: session.context_id.clone(),
         },
         RunStart::Refused { fault } => StartOutcome::Refused {
-            why: fault_words(fault),
+            why: fault_words(locale, fault),
         },
     }
 }
 
 #[must_use]
-pub fn runs(snapshot: &RunListSnapshot) -> RunsModel {
+pub fn runs(locale: Locale, snapshot: &RunListSnapshot) -> RunsModel {
     RunsModel {
-        phase: phase(&snapshot.phase),
+        phase: phase(locale, &snapshot.phase),
         rows: snapshot.runs.iter().map(run_row).collect(),
         has_more: snapshot.has_next_page,
         start_blocked: match &snapshot.start_availability {
             Some(ModeAvailability::Unavailable { reason }) => {
-                Some(unavailable_words(reason).to_owned())
+                Some(unavailable(reason).text(locale).to_owned())
             },
             Some(ModeAvailability::Available) | None => None,
         },
         scope: scope(&snapshot.filter),
         starting: snapshot.starting,
-        started: snapshot.started.as_ref().map(started),
+        started: snapshot
+            .started
+            .as_ref()
+            .map(|start| started(locale, start)),
     }
 }
 
@@ -121,7 +122,7 @@ pub fn runs(snapshot: &RunListSnapshot) -> RunsModel {
 // the answer is said here and a refusal felt; a started run clears the form
 // and pops it, back to the list that shows the outcome.
 pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
-    let next = runs(snapshot);
+    let next = runs(s.locale, snapshot);
     let answered = (s.runs.starting && !next.starting) || next.started != s.runs.started;
     if s.start_draft.asked && answered && !next.starting {
         match &next.started {
@@ -130,7 +131,8 @@ pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
                 s.announcements.push(why.clone());
             },
             Some(StartOutcome::Started { .. }) => {
-                s.announcements.push("The run started.".to_owned());
+                s.announcements
+                    .push(F::RunStarted.text(s.locale).to_owned());
                 s.start_draft = StartDraft::default();
                 if s.routes.top() == &Screen::StartRun {
                     s.routes.back();
@@ -204,16 +206,19 @@ pub(crate) const fn stream_connection(stream: &StreamPhase) -> Connection {
 }
 
 #[must_use]
-pub fn run(snapshot: &RunDetailSnapshot) -> RunDetailModel {
+pub fn run(locale: Locale, snapshot: &RunDetailSnapshot) -> RunDetailModel {
     RunDetailModel {
         id: Some(snapshot.context_id.clone()),
-        phase: phase(&snapshot.phase),
+        phase: phase(locale, &snapshot.phase),
         header: snapshot.summary.as_ref().map(run_row),
         events: snapshot.events.iter().map(event_line).collect(),
         outputs: snapshot.outputs.iter().map(event_line).collect(),
         connection: stream_connection(&snapshot.stream),
         finished: snapshot.stream == StreamPhase::Finished,
         cancelling: snapshot.cancelling,
-        fault: snapshot.control_fault.as_ref().map(fault_words),
+        fault: snapshot
+            .control_fault
+            .as_ref()
+            .map(|fault| fault_words(locale, fault)),
     }
 }

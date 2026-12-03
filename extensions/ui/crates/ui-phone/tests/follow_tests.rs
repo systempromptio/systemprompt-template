@@ -3,6 +3,7 @@
 // About, a managed key mismatch read as a failed sync, and the key review in
 // the desktop's words with fingerprints grouped in fours.
 
+use systemprompt_ui_phone::components::locale::Locale;
 use chrono::TimeDelta;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
 use systemprompt_harness::client::preferences::{Settings, ThemeChoice};
@@ -62,7 +63,7 @@ fn the_rule_and_the_deciders_name_reach_the_model() {
         decision_fault: None,
         refreshed_at: None,
     };
-    let model = queue(&snapshot, now());
+    let model = queue(Locale::En, &snapshot, now());
     assert_eq!(model.waiting[0].rule.as_deref(), Some("edit src/**"));
     assert_eq!(model.recent[0].by.as_deref(), Some("Ada Lovelace"));
 }
@@ -100,7 +101,7 @@ fn about_carries_the_build_and_the_core_release() {
         save_failed: false,
         signing_out: false,
     };
-    let model = preferences(&snapshot);
+    let model = preferences(Locale::En, &snapshot);
     assert_eq!(model.build, "1.4.0 (212)");
     assert_eq!(model.core_version, "0.87.0");
     let (mut state, _) = signed_in(COMPACT);

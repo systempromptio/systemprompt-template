@@ -261,10 +261,10 @@ where
                 if let Err(error) = work.await
                     && let Some(inner) = weak.upgrade()
                 {
-                    inner.push(Update::Failed(crate::bind::error_words(&error)));
+                    inner.push(Update::Failed(crate::bind::Failure::of(&error)));
                 }
             }));
         },
-        Err(error) => inner.push(Update::Failed(crate::bind::error_words(&error))),
+        Err(error) => inner.push(Update::Failed(crate::bind::Failure::of(&error))),
     }
 }

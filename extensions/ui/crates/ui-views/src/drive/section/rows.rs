@@ -24,9 +24,14 @@ pub fn entry_key(id: &str) -> String {
 
 // Why: the facts under a name: what it is, when it last changed, how large
 // it is, and whose it is where the list mixes owners.
-fn facts(entry: &Entry, locale: Locale, owners: bool) -> String {
+// Why: a Compact row has one line for them, so it shows the two that
+// tell rows apart, what it is and when it changed, and says them all.
+fn facts(entry: &Entry, locale: Locale, owners: bool, brief: bool) -> String {
     let mut parts = vec![kind_words(entry.kind).text(locale).to_owned()];
     parts.extend(entry.modified.and_then(|at| day(locale, at)));
+    if brief {
+        return parts.join(" · ");
+    }
     parts.extend(entry.size.map(size_words));
     if owners && !entry.owner.is_empty() {
         parts.push(W::OwnedBy.say(locale, &[("owner", &entry.owner)]));
@@ -41,14 +46,16 @@ fn entry_row<P: DrivePort + 'static>(
     (size, send): Cx<P>,
 ) -> El {
     let l = state.locale;
-    let facts = facts(entry, l, state.scope != DriveScope::Mine);
+    let owners = state.scope != DriveScope::Mine;
+    let shown = facts(entry, l, owners, size.is_compact());
+    let facts = facts(entry, l, owners, false);
     let picked = state.is_selected(&entry.id);
     let mut said = format!("{}, {facts}", entry.name);
     if picked {
         said = format!("{said}, {}", W::Picked.text(l));
     }
     let mut item = GroupedRow::new(entry_key(entry.id.as_str()), entry.name.clone())
-        .subtitle(facts)
+        .subtitle(shown)
         .leading(tile(t, glyph(entry.kind)))
         .label(said)
         .on_press(press(send, DriveIntent::Open(entry.id.clone())));
