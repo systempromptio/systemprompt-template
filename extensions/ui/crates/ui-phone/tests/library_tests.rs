@@ -1,12 +1,17 @@
 // The inbox, the documents and the preferences.
 
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{
     CommentLine, DocRow, InboxRow, ListPhase, PushRegistration, ThemeWord,
 };
-use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
+use systemprompt_ui_phone::state::settings::{KeptLook, LOOK_KEY};
+use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY, SHEET_KEY};
 use systemprompt_ui_phone::{Effect, Intent, PushPermission, Screen};
-use systemprompt_ui_views::settings::{PUSH_KEY, SettingsSection};
+use systemprompt_ui_sections::settings::{
+    Change, SettingsIntent, SettingsProblem, SettingsSection, ThemeChoice,
+};
+use systemprompt_ui_views::settings::grouped::NOTICE_KEY;
 
 use crate::support::{COMPACT, find, has, minutes_ago, run, settle, signed_in, tap, words};
 
@@ -108,31 +113,40 @@ fn a_document_opens_and_a_refused_comment_keeps_its_draft() {
 }
 
 #[test]
-fn preferences_choose_a_scheme_and_sign_out() {
+fn settings_lists_every_page_keeps_a_choice_and_asks_before_signing_out() {
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Preferences);
     state.preferences.phase = ListPhase::Content;
     state.preferences.instance = "acme.example".to_owned();
     state.preferences.version = "0.87.0".to_owned();
     let mut rt = run(state, COMPACT, false);
-    for page in ["account", "appearance", "notifications", "about"] {
-        assert!(has(&rt, &format!("section-{page}")), "{page} is listed");
+    for page in SettingsSection::ALL {
+        let listed = has(&rt, &format!("section-{}", page.id()));
+        assert_eq!(
+            listed,
+            page != SettingsSection::Shortcuts,
+            "{page:?}: a phone lists every page but the keyboard's"
+        );
     }
-    assert!(!has(&rt, "section-shortcuts"), "a phone has no keyboard");
     tap(&mut rt, "section-appearance");
     settle(&mut rt);
     assert_eq!(
         rt.state.routes.top(),
         &Screen::Setting(SettingsSection::Appearance)
     );
-    tap(&mut rt, "scheme-2");
+    tap(&mut rt, "scheme-dark");
+    assert_eq!(
+        find(&rt, "scheme-dark").label.as_deref(),
+        Some("Dark, chosen"),
+        "the choice is drawn at once"
+    );
     rt.update(|s, _| {
         s.back();
     });
     settle(&mut rt);
     tap(&mut rt, "section-notifications");
     settle(&mut rt);
-    tap(&mut rt, PUSH_KEY);
+    tap(&mut rt, "push");
     rt.update(|s, _| {
         s.back();
     });
@@ -144,15 +158,15 @@ fn preferences_choose_a_scheme_and_sign_out() {
         "the account page says where it is signed in"
     );
     tap(&mut rt, "sign-out");
-    assert!(has(&rt, "sign-out-confirm"), "sign out asks once");
+    assert!(has(&rt, SHEET_KEY), "sign out asks first, in a sheet");
     assert!(!rt.state.sent.contains(&Intent::SignOut));
     let mut backed = false;
     rt.update(|s, _| backed = s.back());
     assert!(backed, "back puts the question away");
     settle(&mut rt);
-    assert!(!has(&rt, "sign-out-confirm"));
+    assert!(!has(&rt, SHEET_KEY));
     tap(&mut rt, "sign-out");
-    tap(&mut rt, "sign-out");
+    tap(&mut rt, "confirm-sign-out");
     assert_eq!(
         rt.state.sent,
         vec![
@@ -160,6 +174,84 @@ fn preferences_choose_a_scheme_and_sign_out() {
             Intent::SetNotifications(true),
             Intent::SignOut
         ]
+    );
+}
+
+#[test]
+fn a_choice_the_client_saves_settles_when_its_preferences_answer() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Preferences);
+    let mut rt = run(state, COMPACT, false);
+    let dark = Change::Scheme(ThemeChoice::Dark);
+    rt.update({
+        let dark = dark.clone();
+        move |s, _| s.settings_intent(SettingsIntent::Set(dark))
+    });
+    settle(&mut rt);
+    assert!(rt.state.settings.page.saving(&dark));
+    rt.update(|s, _| s.preferences.theme = ThemeWord::Dark);
+    settle(&mut rt);
+    assert!(!rt.state.settings.page.saving(&dark));
+    assert_eq!(rt.state.settings.page.notice, None);
+    let light = Change::Scheme(ThemeChoice::Light);
+    rt.update(move |s, _| {
+        s.settings_intent(SettingsIntent::Set(light));
+        s.preferences.save_failed = true;
+    });
+    settle(&mut rt);
+    assert_eq!(
+        rt.state.settings.page.notice.map(|n| n.problem),
+        Some(SettingsProblem::NotKept),
+        "a save the client could not make is said"
+    );
+    assert_eq!(
+        rt.state.settings.page.look.ready().map(|look| look.scheme),
+        Some(ThemeChoice::Dark),
+        "and the choice goes back to the one kept"
+    );
+}
+
+#[test]
+fn what_a_phone_cannot_serve_says_why_in_place() {
+    let (mut state, platform) = signed_in(COMPACT);
+    state.routes.reset(Screen::Preferences);
+    state.preferences.version = "0.87.0".to_owned();
+    let mut rt = run(state, COMPACT, false);
+    tap(&mut rt, "section-models");
+    settle(&mut rt);
+    let reason = find(&rt, "reason").label.clone().unwrap_or_default();
+    assert!(reason.contains("this phone"), "{reason}");
+    assert!(!has(&rt, "retry"), "what is withheld cannot be retried");
+    rt.update(|s, _| {
+        s.back();
+    });
+    settle(&mut rt);
+    tap(&mut rt, "section-about");
+    settle(&mut rt);
+    assert_eq!(
+        find(&rt, "copy-diagnostics").label.as_deref(),
+        Some("Copy diagnostics"),
+        "the action has its words"
+    );
+    tap(&mut rt, "copy-diagnostics");
+    assert!(has(&rt, NOTICE_KEY), "a copy the phone cannot make says so");
+    rt.update(|s, _| {
+        s.back();
+    });
+    settle(&mut rt);
+    rt.update(|s, _| s.settings_intent(SettingsIntent::Set(Change::Language(Locale::Nl))));
+    settle(&mut rt);
+    assert_eq!(rt.state.locale, Locale::Nl);
+    assert_eq!(rt.state.settings.page.notice, None, "the device kept it");
+    assert!(
+        platform
+            .effects()
+            .contains(&Effect::Kept(LOOK_KEY.to_owned()))
+    );
+    assert_eq!(
+        KeptLook::read(&rt.state.settings.look.kept(Locale::Nl)),
+        (KeptLook::default(), Some(Locale::Nl)),
+        "what is kept reads back"
     );
 }
 

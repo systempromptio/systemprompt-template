@@ -3,9 +3,9 @@
 
 use systemprompt_identifiers::{CallId, ContextId};
 use systemprompt_ui_components::theme::rune::TextEdit;
+use systemprompt_ui_sections::settings::SettingsIntent;
 
 use super::{Intent, PhoneState};
-use crate::model::ThemeWord;
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
@@ -30,8 +30,8 @@ impl PhoneState {
             self.confirm_cancel = false;
             return true;
         }
-        if self.confirm_sign_out {
-            self.confirm_sign_out = false;
+        if self.settings.page.sheet.is_some() {
+            self.settings_intent(SettingsIntent::CloseSheet);
             return true;
         }
         let leaving = self.routes.top().clone();
@@ -41,6 +41,7 @@ impl PhoneState {
         match leaving {
             Screen::Approval(_) => self.send(Intent::CloseApproval),
             Screen::Run(_) => self.send(Intent::CloseRun),
+            Screen::Setting(_) => self.follow_settings_route(),
             _ => {},
         }
         true
@@ -55,7 +56,8 @@ impl PhoneState {
         let screen = destination.screen();
         self.routes.reset(screen.clone());
         self.drawer.close();
-        self.confirm_sign_out = false;
+        self.settings.page.sheet = None;
+        self.follow_settings_route();
         self.send(Intent::Refresh(screen));
     }
 
@@ -146,21 +148,6 @@ impl PhoneState {
         if let Some(body) = take_text(&mut self.comment) {
             self.send(Intent::Comment(body));
         }
-    }
-
-    // Why: sign out asks once, as cancel does; the second press sends it.
-    pub fn sign_out(&mut self) {
-        if self.confirm_sign_out {
-            self.confirm_sign_out = false;
-            self.send(Intent::SignOut);
-        } else {
-            self.confirm_sign_out = true;
-            self.platform.haptic(HapticKind::Snap);
-        }
-    }
-
-    pub fn set_theme(&mut self, theme: ThemeWord) {
-        self.send(Intent::SetTheme(theme));
     }
 
     pub fn open_notification(&mut self, id: String) {

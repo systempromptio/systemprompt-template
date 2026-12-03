@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, t
 
 use super::Ctx;
 use super::approvals::tone_mark;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::{RunRow, RunScope, StartOutcome};
 use crate::route::Screen;
@@ -188,5 +188,5 @@ pub(super) fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "runs-list", "Runs", children)
+    scroll_page(c, s, "runs-list", "Runs", children)
 }

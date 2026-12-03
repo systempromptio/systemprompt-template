@@ -11,8 +11,8 @@ use systemprompt_ui_phone::model::{
     ScheduleNote, ScheduleRow, SessionRow, SignInStage, Suggestion, Tone,
 };
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
-use systemprompt_ui_phone::{Destination, PhoneState, Screen};
-use systemprompt_ui_views::settings::SettingsSection;
+use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
+use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection};
 
 use crate::support::{
     COMPACT, approval, context, minutes_ago, now, phone, run_row, signed_in, with_approvals,
@@ -346,6 +346,8 @@ pub(crate) fn preferences() -> PhoneState {
     state.preferences.phase = ListPhase::Content;
     "acme.example".clone_into(&mut state.preferences.instance);
     "0.87.0".clone_into(&mut state.preferences.version);
+    "ios 70".clone_into(&mut state.preferences.build);
+    "0.87.0".clone_into(&mut state.preferences.core_version);
     state
 }
 
@@ -361,6 +363,55 @@ pub(crate) fn appearance() -> PhoneState {
 
 pub(crate) fn account() -> PhoneState {
     setting(SettingsSection::Account)
+}
+
+fn settings_models() -> PhoneState {
+    setting(SettingsSection::Models)
+}
+
+fn settings_agents() -> PhoneState {
+    setting(SettingsSection::Agents)
+}
+
+fn settings_servers() -> PhoneState {
+    setting(SettingsSection::Servers)
+}
+
+fn permissions() -> PhoneState {
+    setting(SettingsSection::Permissions)
+}
+
+fn notifications() -> PhoneState {
+    let mut state = setting(SettingsSection::Notifications);
+    state.push_permission = Some(PushPermission::Granted);
+    state.preferences.notifications = true;
+    state
+}
+
+fn updates() -> PhoneState {
+    setting(SettingsSection::Updates)
+}
+
+// The copy a phone cannot make, said at the top of the page.
+fn about() -> PhoneState {
+    let mut state = setting(SettingsSection::About);
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::CopyDiagnostics);
+    state
+}
+
+fn instances_sheet() -> PhoneState {
+    let mut state = account();
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::ShowInstances);
+    state
+}
+
+fn sign_out_sheet() -> PhoneState {
+    let mut state = account();
+    state.refresh_settings();
+    state.settings_intent(SettingsIntent::AskSignOut);
+    state
 }
 
 pub(crate) fn sign_in() -> PhoneState {
@@ -398,5 +449,14 @@ pub(crate) const ALL: &[(&str, Scene)] = &[
     ("preferences", preferences),
     ("appearance", appearance),
     ("account", account),
+    ("settings-models", settings_models),
+    ("settings-agents", settings_agents),
+    ("settings-servers", settings_servers),
+    ("permissions", permissions),
+    ("notifications", notifications),
+    ("updates", updates),
+    ("about", about),
+    ("instances-sheet", instances_sheet),
+    ("sign-out-sheet", sign_out_sheet),
     ("signin", sign_in),
 ];

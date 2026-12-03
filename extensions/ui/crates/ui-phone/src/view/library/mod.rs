@@ -11,7 +11,8 @@ mod push;
 pub(super) use document::document;
 pub(crate) use drive::not_offered;
 pub(super) use drive::{library, library_title, reader, reader_title};
-pub(super) use preferences::{preferences, setting};
+pub use preferences::SHEET_KEY;
+pub(super) use preferences::{preferences, setting, sheet};
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
@@ -22,7 +23,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::Ctx;
 use super::nav::glyph_box;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::{InboxRow, ListPhase, PushLine};
 use crate::route::Screen;
@@ -82,7 +83,7 @@ pub(super) fn inbox(c: &Ctx<'_>, s: &PhoneState) -> El {
         );
     }
     children.extend(carded(c, &model.phase, rows, &empty, &Screen::Inbox));
-    grouped_page(c, s, "inbox-list", "Inbox", children)
+    scroll_page(c, s, "inbox-list", "Inbox", children)
 }
 
 // Why: the Library's way in from the Documents page.
@@ -169,5 +170,5 @@ pub(super) fn documents(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "documents-list", "Documents", children)
+    scroll_page(c, s, "documents-list", "Documents", children)
 }

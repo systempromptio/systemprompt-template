@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::chrome::{TOGGLE_KEY, connection, header, strip};
-use super::{Ctx, nav, signin, stack};
+use super::{Ctx, library, nav, signin, stack};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -171,5 +171,5 @@ pub(super) fn frame(c: &Ctx<'_>, s: &PhoneState) -> El {
     } else {
         regular(c, s, main)
     };
-    motion::still_root(frame)
+    motion::still_root(frame.children(library::sheet(c, s)))
 }

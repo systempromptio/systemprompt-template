@@ -39,6 +39,7 @@ impl PhoneState {
         next.push_permission = self.push_permission;
         next.keyboard_motion = self.keyboard_motion;
         next.locale = self.locale;
+        next.settings.look = self.settings.look.clone();
         next.scrolled = self.scrolled.clone();
         next.outbox = std::mem::take(&mut self.outbox);
         next.sent = std::mem::take(&mut self.sent);

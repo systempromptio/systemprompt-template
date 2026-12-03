@@ -1,5 +1,4 @@
-//! What every list and detail shares: the scrolling page on the plain or
-//! the grouped ground, and its phase drawn the same way everywhere: a
+//! What every list and detail shares: the scrolling page on the one canvas, and its phase drawn the same way everywhere: a
 //! skeleton card with the rows' geometry, an empty list as one muted line
 //! (N4), stale content with when and why, an error or offline state with a
 //! retry.
@@ -7,7 +6,7 @@
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::scroll::ScrollArea;
-use systemprompt_ui_components::theme::rune::{Color, El, TextStyle, col, el, row, text};
+use systemprompt_ui_components::theme::rune::{El, TextStyle, col, el, row, text};
 
 use super::Ctx;
 use crate::clock::relative;
@@ -25,13 +24,7 @@ pub(super) struct Empty {
     pub leading: Option<f32>,
 }
 
-fn scroll(
-    c: &Ctx<'_>,
-    s: &PhoneState,
-    (key, label): (&str, &str),
-    children: Vec<El>,
-    ground: Color,
-) -> El {
+fn scroll(c: &Ctx<'_>, s: &PhoneState, (key, label): (&str, &str), children: Vec<El>) -> El {
     let sp = &c.t.layout.space;
     let inset = if c.size.is_compact() { sp.md } else { sp.xl };
     let body = col()
@@ -47,23 +40,21 @@ fn scroll(
             .label(label)
             .child(body)
             .build(c.t)
-            .fill(ground),
+            .fill(c.t.phone.canvas),
         s,
     )
 }
 
-pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, key: &str, label: &str, children: Vec<El>) -> El {
-    scroll(c, s, (key, label), children, c.t.phone.canvas)
-}
-
-pub(super) fn grouped_page(
+// Why: every page is drawn on the one canvas; what stands on it (a card, a
+// bubble, a sheet) is raised from it.
+pub(super) fn scroll_page(
     c: &Ctx<'_>,
     s: &PhoneState,
     key: &str,
     label: &str,
     children: Vec<El>,
 ) -> El {
-    scroll(c, s, (key, label), children, c.t.phone.grouped_canvas)
+    scroll(c, s, (key, label), children)
 }
 
 fn retry(screen: &Screen) -> impl Fn(&mut PhoneState) + 'static {

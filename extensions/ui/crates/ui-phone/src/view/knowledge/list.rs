@@ -10,7 +10,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit;
 
 use super::super::nav::glyph_box;
-use super::super::states::{grouped_page, skeleton_row};
+use super::super::states::{scroll_page, skeleton_row};
 use super::super::{Ctx, control, touch};
 use super::words::PhoneKnowledgeWords as W;
 use super::{say, search, status, word};
@@ -183,5 +183,5 @@ pub(crate) fn knowledge(c: &Ctx<'_>, s: &PhoneState) -> El {
         children.extend(search::search(c, s));
     }
     children.extend(listing(c, s));
-    grouped_page(c, s, "knowledge", word(s, W::Title), children)
+    scroll_page(c, s, "knowledge", word(s, W::Title), children)
 }

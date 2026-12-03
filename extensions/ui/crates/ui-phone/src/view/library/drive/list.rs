@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit;
 use systemprompt_ui_components::typography::{TextRole, role};
 
 use super::super::super::nav::glyph_box;
-use super::super::super::states::{grouped_page, skeleton_row};
+use super::super::super::states::{scroll_page, skeleton_row};
 use super::super::super::{Ctx, control, touch};
 use super::strings::LibraryWords as W;
 use super::{say, word};
@@ -274,5 +274,5 @@ pub(crate) fn library(c: &Ctx<'_>, s: &PhoneState) -> El {
             c,
         ));
     }
-    grouped_page(c, s, "library", word(s, W::Title), children)
+    scroll_page(c, s, "library", word(s, W::Title), children)
 }

@@ -8,7 +8,7 @@ use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_views::knowledge::language::language_name;
 
 use super::super::Ctx;
-use super::super::states::grouped_page;
+use super::super::states::scroll_page;
 use super::words::PhoneKnowledgeWords as W;
 use super::{reader_title, status, word};
 use crate::state::PhoneState;
@@ -81,5 +81,5 @@ pub(crate) fn reader(c: &Ctx<'_>, s: &PhoneState) -> El {
             children.push(body(c, s));
         },
     }
-    grouped_page(c, s, "knowledge-document", &reader_title(s), children)
+    scroll_page(c, s, "knowledge-document", &reader_title(s), children)
 }

@@ -13,7 +13,7 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography::{TextRole, role};
 
-use super::states::{Empty, empty_line, grouped_page};
+use super::states::{Empty, empty_line, scroll_page};
 use super::{Ctx, control, schedules, touch};
 use crate::clock::{absolute, relative};
 use crate::model::{ScheduleNote, ScheduleRow};
@@ -248,7 +248,7 @@ pub(super) fn detail(c: &Ctx<'_>, s: &PhoneState, id: &ScheduledJobId) -> El {
             next: W::GoneNext.text(l),
             leading: None,
         };
-        return grouped_page(
+        return scroll_page(
             c,
             s,
             "schedule",
@@ -263,5 +263,5 @@ pub(super) fn detail(c: &Ctx<'_>, s: &PhoneState, id: &ScheduledJobId) -> El {
         runs(c, s, schedule),
     ];
     children.extend(offered_later(c, l));
-    grouped_page(c, s, "schedule", &label, children)
+    scroll_page(c, s, "schedule", &label, children)
 }

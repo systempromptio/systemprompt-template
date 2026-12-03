@@ -17,6 +17,8 @@ mod remote_join;
 mod runs;
 pub mod sessions;
 pub mod settings;
+mod settings_facts;
+mod settings_port;
 
 use std::sync::Arc;
 
@@ -143,8 +145,7 @@ pub struct PhoneState {
     pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
-    pub settings: settings::SettingsPage,
-    pub confirm_sign_out: bool,
+    pub settings: settings::PhoneSettings,
     // Why: intents not yet handed to the client.
     pub outbox: Vec<Intent>,
     // Why: every intent sent, kept when no client is attached, for tests.
@@ -213,8 +214,7 @@ impl PhoneState {
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
-            settings: settings::SettingsPage::default(),
-            confirm_sign_out: false,
+            settings: settings::PhoneSettings::default(),
             outbox: Vec::new(),
             sent: Vec::new(),
             announcements: Vec::new(),
@@ -235,6 +235,7 @@ impl PhoneState {
         client.start();
         state.signin = SignInStage::Launching;
         state.client = Some(client);
+        state.restore_look();
         state
     }
 
@@ -247,6 +248,7 @@ impl PhoneState {
         client.replay();
         state.signin = SignInStage::Launching;
         state.client = Some(client);
+        state.restore_look();
         state
     }
 

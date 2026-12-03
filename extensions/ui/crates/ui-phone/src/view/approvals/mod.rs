@@ -17,7 +17,7 @@ mod card;
 pub(super) use card::card;
 
 use super::Ctx;
-use super::states::{Empty, carded, grouped_page};
+use super::states::{Empty, carded, scroll_page};
 use crate::clock::{absolute, relative};
 use crate::model::{ApprovalRow, DecidedRow, Tone};
 use crate::route::Screen;
@@ -112,5 +112,5 @@ pub(super) fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
                 .build(c.t),
         );
     }
-    grouped_page(c, s, "approvals-list", "Approvals", children)
+    scroll_page(c, s, "approvals-list", "Approvals", children)
 }

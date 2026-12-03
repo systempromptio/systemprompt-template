@@ -24,6 +24,7 @@ impl PhoneState {
                 changed = true;
             }
         }
+        self.refresh_settings();
         if !self.library.outbox.is_empty() {
             let asked = take(&mut self.library.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Library));

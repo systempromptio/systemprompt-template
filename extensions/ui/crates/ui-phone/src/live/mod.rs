@@ -13,7 +13,7 @@
 mod act;
 mod browse;
 mod detail;
-mod device;
+pub(crate) mod device;
 mod knowledge;
 mod library;
 mod open;

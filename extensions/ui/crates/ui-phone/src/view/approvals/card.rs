@@ -10,7 +10,7 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextStyle, col, row, text};
 
 use super::super::Ctx;
-use super::super::states::{Empty, grouped_page, listed};
+use super::super::states::{Empty, listed, scroll_page};
 use crate::clock::absolute;
 use crate::model::{ApprovalRow, DecidedRow, ListPhase};
 use crate::route::Screen;
@@ -227,5 +227,5 @@ pub(crate) fn card(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {
             &Screen::Approvals,
         ));
     }
-    grouped_page(c, s, "approval-card", "Request", children)
+    scroll_page(c, s, "approval-card", "Request", children)
 }
