@@ -32,6 +32,7 @@ impl PhoneState {
             let asked = take(&mut self.knowledge.outbox);
             self.outbox.extend(asked.into_iter().map(Intent::Knowledge));
         }
+        changed |= self.poll_remote();
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);
             match &self.client {

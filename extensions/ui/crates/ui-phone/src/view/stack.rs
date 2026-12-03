@@ -10,7 +10,9 @@ use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Transition, Tx, col, row};
 
-use super::{Ctx, approvals, chat, home, knowledge, library, runs, schedule, schedules, signin};
+use super::{
+    Ctx, approvals, chat, home, knowledge, library, remote, runs, schedule, schedules, signin,
+};
 use crate::route::Screen;
 use crate::state::PhoneState;
 
@@ -46,6 +48,7 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::KnowledgeDocument(_) => knowledge::reader(c, s),
         Screen::Preferences => library::preferences(c, s),
         Screen::Setting(section) => library::setting(c, s, *section),
+        Screen::Remote => remote::remote::<PhoneState>(c, &s.remote),
     }
 }
 

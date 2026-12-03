@@ -29,8 +29,8 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         },
         PhoneRemoteWords::Instance => "Instancia: {{instance}}",
         PhoneRemoteWords::Fingerprint => "Clave del escritorio: {{fingerprint}}",
-        PhoneRemoteWords::NameLabel => "Nombre de este escritorio",
-        PhoneRemoteWords::NamePlaceholder => "Portátil del trabajo",
+        PhoneRemoteWords::NameLabel => "Nombre de este teléfono",
+        PhoneRemoteWords::NamePlaceholder => "Mi teléfono",
         PhoneRemoteWords::Pair => "Vincular",
         PhoneRemoteWords::Cancel => "Cancelar",
         PhoneRemoteWords::Pairing => "Vinculando",
@@ -111,6 +111,25 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         PhoneRemoteWords::Stop => "Detener",
         PhoneRemoteWords::Opening => "Abriendo la sesión",
         PhoneRemoteWords::Empty => "Aún no hay nada en esta sesión.",
+        PhoneRemoteWords::RenameUnoffered => {
+            "El escritorio conserva el nombre que eligió. Aún no se puede cambiar desde el teléfono."
+        },
+        PhoneRemoteWords::Revoked => {
+            "{{name}} desvinculó este teléfono. Vuelve a vincularlo con un código nuevo."
+        },
+        PhoneRemoteWords::KeyChanged => {
+            "{{name}} respondió con otra clave. Vuelve a vincularlo con un código nuevo para confiar en ella."
+        },
+        PhoneRemoteWords::NotPaired => {
+            "No hay ningún escritorio vinculado, así que el teléfono no pudo enviarlo."
+        },
+        PhoneRemoteWords::DesktopRefused => {
+            "El escritorio lo rechazó. Puede que la sesión haya avanzado."
+        },
+        PhoneRemoteWords::LinkFailed => {
+            "El enlace con el escritorio falló antes de que respondiera."
+        },
+        PhoneRemoteWords::PairAgain => "Volver a vincular",
         PhoneRemoteWords::Unknown => "Algo que el teléfono no puede mostrar: {{label}}",
     }
 }

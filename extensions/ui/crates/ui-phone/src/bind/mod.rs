@@ -11,6 +11,7 @@ mod knowledge;
 mod lapse;
 mod library;
 mod queue;
+pub(crate) mod remote;
 mod schedules;
 mod talk;
 mod words;

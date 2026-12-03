@@ -81,6 +81,8 @@ mod project;
 mod projects;
 mod proposals_settled;
 mod publishing;
+mod remote;
+mod remote_pairing;
 mod rollout_inputs;
 mod rules;
 mod scheduled_desks;

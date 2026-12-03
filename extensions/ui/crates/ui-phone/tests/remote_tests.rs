@@ -253,20 +253,10 @@ fn a_retry_asks_for_the_desktops_again() {
 }
 
 #[test]
-fn rename_saves_the_new_name() {
-    let mut rt = mount(listed(), COMPACT);
-    tap(&mut rt, "desktop-rename-desk-1");
-    assert!(has(&rt, "desktop-name-desk-1"));
-    "Office".clone_into(&mut rt.state.remote.rename.text);
-    rt.frame(0.0);
-    tap(&mut rt, "desktop-rename-save-desk-1");
-    assert_eq!(
-        rt.state.remote.outbox,
-        vec![PhoneRemoteIntent::Rename {
-            desktop: DeviceId::try_new("desk-1").expect("an id"),
-            name: "Office".to_owned()
-        }]
-    );
+fn rename_is_not_offered_and_says_why() {
+    let rt = mount(listed(), COMPACT);
+    assert!(has(&rt, "desktop-rename-unoffered-desk-1"));
+    assert!(words(&rt).contains("Renaming it from the phone is not offered yet"));
 }
 
 #[test]

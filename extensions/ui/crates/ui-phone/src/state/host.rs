@@ -157,7 +157,7 @@ impl PhoneState {
             | Screen::KnowledgeDocument(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
             Screen::Chat => self.admitted.chat,
-            Screen::Home => true,
+            Screen::Home | Screen::Remote => true,
             Screen::SignIn => false,
         };
         if !admitted {

@@ -215,3 +215,24 @@ impl PhoneState {
         self.send(Intent::MarkRead(id));
     }
 }
+
+// Why: what a host hands back to the phone: a browser redirect, a scanned
+// code, a push token.
+impl PhoneState {
+    pub fn browser_returned(&mut self, redirect: String) {
+        self.send(Intent::BrowserReturned(redirect));
+    }
+
+    pub fn pairing_scanned(&mut self, code: String) {
+        let Some(code) = self.remote_scanned(code) else {
+            return;
+        };
+        self.pairing = TextEdit::new(code.clone());
+        self.camera = crate::model::Camera::Off;
+        self.send(Intent::PairingCode(code));
+    }
+
+    pub fn push_token(&mut self, token: String) {
+        self.send(Intent::PushToken(token));
+    }
+}

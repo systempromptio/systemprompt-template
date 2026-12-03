@@ -48,6 +48,9 @@ features:
   - id: preferences
     title: Preferences
     opt_in: true
+  - id: remote
+    title: Remote control
+    opt_in: true
 
 screens:
   - id: sign_in.instance
@@ -253,7 +256,7 @@ screens:
     feature: inbox
     title: The notification feed
     states:
-      - { id: list, title: Notification feed, tour: 12, themes: [light] }
+      - { id: list, title: "Notification feed, tour: 12, themes: [light]" }
       - { id: loading, title: The feed loading }
       - { id: empty, title: Nothing in the feed }
       - { id: error, title: "A first load that failed, with its fault and a retry" }
@@ -297,7 +300,7 @@ screens:
     feature: documents
     title: A document with comments
     states:
-      - { id: with_comments, title: A document with comments, tour: 13, themes: [light] }
+      - { id: with_comments, title: "A document with comments, tour: 13, themes: [light]" }
       - { id: no_comments, title: A document with no comments yet }
       - { id: replying, title: The composer replying to a comment }
       - { id: commenting, title: A comment in flight }
@@ -317,3 +320,33 @@ screens:
       - { id: signing_out, title: A sign-out in flight }
       - { id: save_failed, title: A setting this device could not keep }
       - { id: large_text, title: The settings at the largest font scale }
+
+  - id: remote.desktops
+    feature: remote
+    title: The paired desktop, its link state, connect and unpair
+    states:
+      - { id: empty, title: "No desktop paired yet, pairing offered" }
+      - { id: content, title: The paired desktop and its link state }
+      - { id: waiting, title: Connecting or reconnecting to the desktop }
+      - { id: error, title: "The desktop revoked, refused or changed key" }
+  - id: remote.pair
+    feature: remote
+    title: Scan or type the desktop's pairing code and name this phone
+    states:
+      - { id: content, title: The code field and the phone name }
+      - { id: waiting, title: A pairing in flight }
+      - { id: error, title: "A code refused, used or the relay unreachable" }
+  - id: remote.sessions
+    feature: remote
+    title: The paired desktop's sessions
+    states:
+      - { id: loading, title: The sessions being read }
+      - { id: empty, title: A desktop with no sessions }
+      - { id: content, title: The sessions with their status }
+  - id: remote.session
+    feature: remote
+    title: One desktop session driven from the phone, with prompt, questions and permissions
+    states:
+      - { id: content, title: The transcript and the prompt field }
+      - { id: waiting, title: A question or a permission pending }
+      - { id: error, title: An action the desktop refused or the link lost }

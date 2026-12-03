@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::El;
 
 use super::super::Ctx;
 use super::frame::{button, desktop_name, not_ready, page, press, say, status, word};
-use super::model::{RemoteSessionRow, RemoteStatus};
+use super::model::{RemoteActionFault, RemoteSessionRow, RemoteStatus};
 use super::words::PhoneRemoteWords as W;
 use crate::state::remote::{PhoneRemoteHost, PhoneRemoteState, RemoteLink};
 
@@ -71,7 +71,53 @@ pub(super) fn link_banner<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState)
             .action(word(r, W::Retry), press::<S>(PhoneRemoteState::reload))
             .build(c.t),
         ),
+        RemoteLink::Revoked => Some(pair_again::<S>(c, r, "link-revoked", W::Revoked, &name)),
+        RemoteLink::KeyChanged => Some(pair_again::<S>(
+            c,
+            r,
+            "link-key-changed",
+            W::KeyChanged,
+            &name,
+        )),
     }
+}
+
+// Why: a desktop that revoked this phone, or shows a new key, is reached
+// again only through a new code, so the callout's one action starts pairing.
+fn pair_again<S: PhoneRemoteHost>(
+    c: &Ctx<'_>,
+    r: &PhoneRemoteState,
+    key: &str,
+    words: W,
+    name: &str,
+) -> El {
+    Callout::new(
+        key.to_owned(),
+        CalloutTone::Danger,
+        word(r, W::NotOnline),
+        say(r, words, &[("name", name)]),
+    )
+    .size_class(c.size)
+    .action(
+        word(r, W::PairAgain),
+        press::<S>(PhoneRemoteState::start_pairing),
+    )
+    .build(c.t)
+}
+
+// Why: the last request the desktop did not take, said once above the page.
+pub(super) fn fault_notice(c: &Ctx<'_>, r: &PhoneRemoteState) -> Option<El> {
+    let words = match r.fault? {
+        RemoteActionFault::NotPaired => W::NotPaired,
+        RemoteActionFault::Refused => W::DesktopRefused,
+        RemoteActionFault::Link => W::LinkFailed,
+    };
+    Some(
+        InlineNotice::new("remote-fault", word(r, words))
+            .size_class(c.size)
+            .build(c.t)
+            .live_region(systemprompt_ui_components::theme::rune::LiveRegion::Polite),
+    )
 }
 
 fn session_row<S: PhoneRemoteHost>(
@@ -103,6 +149,7 @@ fn session_row<S: PhoneRemoteHost>(
 
 pub(super) fn sessions<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
     let mut children: Vec<El> = link_banner::<S>(c, r).into_iter().collect();
+    children.extend(fault_notice(c, r));
     if r.link == RemoteLink::Gone {
         children.push(button::<S>(
             c,

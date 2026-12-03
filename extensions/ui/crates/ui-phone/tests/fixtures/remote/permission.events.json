@@ -1,0 +1,193 @@
+{
+ "scenario": "permission",
+ "root": "ses_001a1986eff6b02459a95c30ff",
+ "sessions": [
+  "ses_001a1986eff6b02459a95c30ff"
+ ],
+ "events": [
+  {
+   "type": "desktop_named",
+   "name": "Studio Mac"
+  },
+  {
+   "type": "session_updated",
+   "session": {
+    "id": "ses_001a1986eff6b02459a95c30ff",
+    "project_id": "prj_001a1986eff6b025afcefe594f",
+    "parent_id": null,
+    "directory": "/work/permission",
+    "title": "permission",
+    "agent": null,
+    "model": "fake/fake-1",
+    "permission": null,
+    "revert": null,
+    "summary": {
+     "additions": 0,
+     "deletions": 0,
+     "files": 0
+    },
+    "metadata": {},
+    "created_at": 1793558773611,
+    "updated_at": 1793558774383,
+    "archived_at": null
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "user",
+    "id": "msg_001a1986f004d026608628e8bb",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "agent": "",
+    "model": "",
+    "system": false,
+    "created_at": 1793558773837
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986f004d027eb00bb8fa3",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "message_id": "msg_001a1986f004d026608628e8bb",
+    "created_at": 1793558773837,
+    "updated_at": 1793558773837,
+    "body": {
+     "type": "text",
+     "text": "[scenario:permission] Change the greeting",
+     "synthetic": false
+    }
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "assistant",
+    "id": "msg_001a1986f00580280ccc96ec13",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "parent_id": "msg_001a1986f004d026608628e8bb",
+    "agent": "build",
+    "model": "fake/fake-1",
+    "system": false,
+    "usage": {
+     "input": 100,
+     "output": 10,
+     "reasoning": 0,
+     "cache_read": 0,
+     "cache_write": 0,
+     "cost_microdollars": 0
+    },
+    "finish": "tool_calls",
+    "created_at": 1793558773848,
+    "completed_at": 1793558774367
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986f009d029bebdc74abc",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "message_id": "msg_001a1986f00580280ccc96ec13",
+    "created_at": 1793558773917,
+    "updated_at": 1793558774364,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_permission_0_0",
+     "tool": "edit",
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "hello.txt",
+       "oldString": "world",
+       "newString": "phone"
+      },
+      "output": "Edited hello.txt (1 replacement)",
+      "title": "",
+      "metadata": {
+       "files": [
+        {
+         "file": "hello.txt",
+         "patch": "Index: hello.txt\n===================================================================\n--- hello.txt\n+++ hello.txt\n@@ -1,1 +1,1 @@\n-hello world\n+hello phone\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      },
+      "started": 1793558773919,
+      "ended": 1793558774364
+     }
+    }
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "assistant",
+    "id": "msg_001a1986f026602ab542cef146",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "parent_id": "msg_001a1986f004d026608628e8bb",
+    "agent": "build",
+    "model": "fake/fake-1",
+    "system": false,
+    "usage": {
+     "input": 101,
+     "output": 11,
+     "reasoning": 0,
+     "cache_read": 0,
+     "cache_write": 0,
+     "cost_microdollars": 0
+    },
+    "finish": "stop",
+    "created_at": 1793558774374,
+    "completed_at": 1793558774381
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986f026602b2f516fb613",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "message_id": "msg_001a1986f026602ab542cef146",
+    "created_at": 1793558774374,
+    "updated_at": 1793558774374,
+    "body": {
+     "type": "text",
+     "text": "The edit was applied.",
+     "synthetic": false
+    }
+   }
+  },
+  {
+   "type": "turn_ended",
+   "session_id": "ses_001a1986eff6b02459a95c30ff",
+   "after": "msg_001a1986f026602ab542cef146",
+   "at": 1793558774383,
+   "outcome": "succeeded"
+  },
+  {
+   "type": "status",
+   "session_id": "ses_001a1986eff6b02459a95c30ff",
+   "running": false,
+   "outcome": "succeeded"
+  },
+  {
+   "type": "permission_asked",
+   "permission": {
+    "id": "per_000000000000002ca2a5b5119e",
+    "session_id": "ses_001a1986eff6b02459a95c30ff",
+    "call_id": "toolu_permission_0_0",
+    "action": "edit",
+    "resources": [
+     "hello.txt"
+    ]
+   }
+  },
+  {
+   "type": "permission_replied",
+   "id": "per_000000000000002ca2a5b5119e",
+   "reply": "once"
+  }
+ ]
+}

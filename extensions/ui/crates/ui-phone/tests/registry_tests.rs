@@ -29,6 +29,7 @@ fn every_screen() -> Vec<Screen> {
         Screen::Documents,
         Screen::Document("d1".to_owned()),
         Screen::Preferences,
+        Screen::Remote,
     ]
 }
 
@@ -87,7 +88,7 @@ fn every_drawer_root_opens_by_its_registered_route() {
     let roots = Destination::ALL
         .into_iter()
         .map(Destination::screen)
-        .chain([Screen::Home, Screen::Chat]);
+        .chain([Screen::Home, Screen::Chat, Screen::Remote]);
     for screen in roots {
         assert_eq!(
             parse_route(registry::route(&screen)),
@@ -102,7 +103,7 @@ fn only_a_screen_the_drawer_opens_has_a_drawer_label() {
     let roots: HashSet<Screen> = Destination::ALL
         .into_iter()
         .map(Destination::screen)
-        .chain([Screen::Home, Screen::Chat])
+        .chain([Screen::Home, Screen::Chat, Screen::Remote])
         .collect();
     for screen in every_screen() {
         let label = registry::of_screen(&screen).map(|entry| entry.label);

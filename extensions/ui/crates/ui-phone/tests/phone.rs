@@ -20,6 +20,7 @@ mod look_tests;
 mod motion_tests;
 mod pictures;
 mod registry_tests;
+mod remote_join_tests;
 mod remote_tests;
 mod runs_tests;
 mod scenes;

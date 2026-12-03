@@ -98,6 +98,8 @@ pub enum Effect {
     Knowledge(super::knowledge::KnowledgeEffect),
     // Why: the instances' ledger, probes, sign-ins again, switch and removal.
     Instances(super::accounts::InstancesEffect),
+    // Why: remote control's switch, pairing code, renames, revokes and countdown.
+    Remote(super::remote::RemoteEffect),
     // Why: Settings' read and writes of the permission rules.
     Rules(RulesEffect),
     // Why: Settings' read of the MCP servers the engine runs.

@@ -16,6 +16,8 @@ mod device;
 mod knowledge;
 mod library;
 mod open;
+mod remote;
+mod remote_faults;
 mod runs;
 mod sink;
 
@@ -36,6 +38,7 @@ use crate::platform::DevicePlatform;
 
 pub use knowledge::KnowledgeUpdate;
 pub use library::{LibraryUnoffered, LibraryUpdate};
+pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
 
 /// One snapshot, or a failed call, on its way to the UI thread.
@@ -146,6 +149,7 @@ impl Inner {
 #[derive(Clone)]
 pub struct Client {
     inner: Arc<Inner>,
+    remote: RemoteJoin,
 }
 
 impl std::fmt::Debug for Client {
@@ -170,7 +174,15 @@ impl Client {
                 watches: Mutex::new(Vec::new()),
                 intents: Mutex::new(Intents::default()),
             }),
+            remote: RemoteJoin::new(systemprompt_mobile::relay_remote_control()),
         }
+    }
+
+    // Why: the remote pages' join, over core's relay control, kept with the
+    // client so a state made again around it finds the same pairing.
+    #[must_use]
+    pub fn remote(&self) -> RemoteJoin {
+        self.remote.clone()
     }
 
     #[must_use]
@@ -184,6 +196,7 @@ impl Client {
     }
 
     pub fn set_waker(&self, waker: Waker) {
+        self.remote.set_waker(Arc::clone(&waker));
         *locked(&self.inner.waker) = Some(waker);
     }
 

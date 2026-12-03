@@ -80,6 +80,13 @@ fn centre(
             whole: true,
         };
     }
+    if super::remote::is_open(app) {
+        return Centre {
+            main: super::remote::page(app, t, size, layer),
+            composer: None,
+            whole: true,
+        };
+    }
     if app.settings_open() {
         let main = settings::page(app, t, size, shell.reduced_motion);
         return Centre {
@@ -225,6 +232,7 @@ pub(super) fn parts(
     };
     // Why: the switch takes the header's centre zone, so the session's
     // header moves to the head of the reading column under it.
+    let head = super::remote::with_live(app, t, size, head);
     let switch = super::layers::centre(app);
     let (head, reading_head) = if switch.is_some() {
         (None, head)

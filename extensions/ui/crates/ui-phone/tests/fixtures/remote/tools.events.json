@@ -1,0 +1,317 @@
+{
+ "scenario": "tools",
+ "root": "ses_001a1986ebfa007eae492d5343",
+ "sessions": [
+  "ses_001a1986ebfa007eae492d5343"
+ ],
+ "events": [
+  {
+   "type": "desktop_named",
+   "name": "Studio Mac"
+  },
+  {
+   "type": "session_updated",
+   "session": {
+    "id": "ses_001a1986ebfa007eae492d5343",
+    "project_id": "prj_001a1986ebfa007f0ded0382b4",
+    "parent_id": null,
+    "directory": "/work/tools",
+    "title": "tools",
+    "agent": null,
+    "model": "fake/fake-1",
+    "permission": null,
+    "revert": null,
+    "summary": {
+     "additions": 0,
+     "deletions": 0,
+     "files": 0
+    },
+    "metadata": {},
+    "created_at": 1793558757280,
+    "updated_at": 1793558757887,
+    "archived_at": null
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "user",
+    "id": "msg_001a1986ec081080186025827d",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "agent": "",
+    "model": "",
+    "system": false,
+    "created_at": 1793558757505
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec0810817a1b5b5e45",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec081080186025827d",
+    "created_at": 1793558757505,
+    "updated_at": 1793558757505,
+    "body": {
+     "type": "text",
+     "text": "[scenario:tools] Summarise the notes",
+     "synthetic": false
+    }
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "assistant",
+    "id": "msg_001a1986ec08608259d3d6c5cc",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "parent_id": "msg_001a1986ec081080186025827d",
+    "agent": "build",
+    "model": "fake/fake-1",
+    "system": false,
+    "usage": {
+     "input": 100,
+     "output": 10,
+     "reasoning": 0,
+     "cache_read": 0,
+     "cache_write": 0,
+     "cost_microdollars": 0
+    },
+    "finish": "tool_calls",
+    "created_at": 1793558757510,
+    "completed_at": 1793558757718
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec086083d7e91c087a",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec08608259d3d6c5cc",
+    "created_at": 1793558757510,
+    "updated_at": 1793558757510,
+    "body": {
+     "type": "text",
+     "text": "I will look at the notes first.",
+     "synthetic": false
+    }
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec11208435443f00e5",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec08608259d3d6c5cc",
+    "created_at": 1793558757650,
+    "updated_at": 1793558757717,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_tools_0_1",
+     "tool": "glob",
+     "state": {
+      "status": "completed",
+      "input": {
+       "pattern": "*.md"
+      },
+      "output": "/work/tools/notes.md",
+      "title": "",
+      "metadata": {
+       "count": 1,
+       "truncated": false
+      },
+      "started": 1793558757652,
+      "ended": 1793558757717
+     }
+    }
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec115085d18af12304",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec08608259d3d6c5cc",
+    "created_at": 1793558757653,
+    "updated_at": 1793558757715,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_tools_0_2",
+     "tool": "grep",
+     "state": {
+      "status": "completed",
+      "input": {
+       "pattern": "alpha"
+      },
+      "output": "Found 1 matches\n/work/tools/notes.md:\n  Line 1: alpha line\n",
+      "title": "",
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      },
+      "started": 1793558757655,
+      "ended": 1793558757715
+     }
+    }
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "assistant",
+    "id": "msg_001a1986ec16a086bc26dac25a",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "parent_id": "msg_001a1986ec081080186025827d",
+    "agent": "build",
+    "model": "fake/fake-1",
+    "system": false,
+    "usage": {
+     "input": 101,
+     "output": 11,
+     "reasoning": 0,
+     "cache_read": 0,
+     "cache_write": 0,
+     "cost_microdollars": 0
+    },
+    "finish": "tool_calls",
+    "created_at": 1793558757738,
+    "completed_at": 1793558757852
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec17a087c11e204c2c",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec16a086bc26dac25a",
+    "created_at": 1793558757754,
+    "updated_at": 1793558757835,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_tools_1_0",
+     "tool": "read",
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "notes.md"
+      },
+      "output": "Read file notes.md, lines 1-3\n1: alpha line\n2: beta line\n3: gamma line",
+      "title": "",
+      "metadata": {
+       "truncated": false
+      },
+      "started": 1793558757762,
+      "ended": 1793558757835
+     }
+    }
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec183088bfe7bc3b98",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec16a086bc26dac25a",
+    "created_at": 1793558757763,
+    "updated_at": 1793558757850,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_tools_1_1",
+     "tool": "shell",
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "wc -w notes.md",
+       "description": "Count the words"
+      },
+      "output": "       6 notes.md\n",
+      "title": "",
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      },
+      "started": 1793558757772,
+      "ended": 1793558757850
+     }
+    }
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec18e089d91f673e96",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec16a086bc26dac25a",
+    "created_at": 1793558757774,
+    "updated_at": 1793558757813,
+    "body": {
+     "type": "tool",
+     "call_id": "toolu_tools_1_2",
+     "tool": "read",
+     "state": {
+      "status": "error",
+      "input": {
+       "path": "missing.md"
+      },
+      "error": "File not found: missing.md",
+      "metadata": {},
+      "started": 1793558757782,
+      "ended": 1793558757813
+     }
+    }
+   }
+  },
+  {
+   "type": "message_updated",
+   "message": {
+    "role": "assistant",
+    "id": "msg_001a1986ec1e408ad61c23733b",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "parent_id": "msg_001a1986ec081080186025827d",
+    "agent": "build",
+    "model": "fake/fake-1",
+    "system": false,
+    "usage": {
+     "input": 102,
+     "output": 12,
+     "reasoning": 0,
+     "cache_read": 0,
+     "cache_write": 0,
+     "cost_microdollars": 0
+    },
+    "finish": "stop",
+    "created_at": 1793558757860,
+    "completed_at": 1793558757886
+   }
+  },
+  {
+   "type": "part_updated",
+   "part": {
+    "id": "prt_001a1986ec1e408b49632e6fa1",
+    "session_id": "ses_001a1986ebfa007eae492d5343",
+    "message_id": "msg_001a1986ec1e408ad61c23733b",
+    "created_at": 1793558757860,
+    "updated_at": 1793558757860,
+    "body": {
+     "type": "text",
+     "text": "The notes hold three lines about alpha, beta and gamma.",
+     "synthetic": false
+    }
+   }
+  },
+  {
+   "type": "turn_ended",
+   "session_id": "ses_001a1986ebfa007eae492d5343",
+   "after": "msg_001a1986ec1e408ad61c23733b",
+   "at": 1793558757887,
+   "outcome": "succeeded"
+  },
+  {
+   "type": "status",
+   "session_id": "ses_001a1986ebfa007eae492d5343",
+   "running": false,
+   "outcome": "succeeded"
+  }
+ ]
+}

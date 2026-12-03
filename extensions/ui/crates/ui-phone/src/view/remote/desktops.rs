@@ -1,14 +1,12 @@
 //! The paired desktops: each with its presence and when it was last seen,
 //! opened with a press, renamed in place, and unpaired after a confirm.
 
-use systemprompt_identifiers::DeviceId;
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::locale::{Elapsed, ago};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
 use super::super::Ctx;
@@ -47,43 +45,6 @@ fn desktop_row<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState, d: &Remote
         .chevron()
         .on_press(press::<S>(move |r| r.open_desktop(id.clone())))
         .build(c.t)
-}
-
-fn rename<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState, id: &DeviceId) -> El {
-    let sp = &c.t.layout.space;
-    col()
-        .key(format!("desktop-rename-{id}"))
-        .w_full()
-        .gap(sp.sm)
-        .child(
-            TextFieldProps::new(format!("desktop-name-{id}"), word(r, W::RenameLabel))
-                .autofocus()
-                .view(c.t, &r.rename, |s: &mut S| &mut s.remote().rename),
-        )
-        .child(
-            row()
-                .key("desktop-rename-actions")
-                .w_full()
-                .gap(sp.sm)
-                .child(
-                    button::<S>(
-                        c,
-                        (format!("desktop-rename-cancel-{id}"), word(r, W::Cancel)),
-                        ButtonKind::Ghost,
-                        PhoneRemoteState::cancel_rename,
-                    )
-                    .grow(1.0),
-                )
-                .child(
-                    button::<S>(
-                        c,
-                        (format!("desktop-rename-save-{id}"), word(r, W::Save)),
-                        ButtonKind::Primary,
-                        PhoneRemoteState::save_rename,
-                    )
-                    .grow(1.0),
-                ),
-        )
 }
 
 fn unpair_confirm<S: PhoneRemoteHost>(
@@ -133,18 +94,19 @@ fn unpair_confirm<S: PhoneRemoteHost>(
         )
 }
 
+// Why: core's remote control has no rename call, so the row says why in
+// the place the rename control would take.
 fn row_actions<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState, d: &RemoteDesktopRow) -> El {
-    let rename_id = d.id.clone();
     let unpair_id = d.id.clone();
-    row()
+    col()
         .key(format!("desktop-actions-{}", d.id))
         .w_full()
         .gap(c.t.layout.space.sm)
-        .child(button::<S>(
+        .child(status(
             c,
-            (format!("desktop-rename-{}", d.id), word(r, W::Rename)),
-            ButtonKind::Ghost,
-            move |r| r.begin_rename(rename_id.clone()),
+            &format!("desktop-rename-unoffered-{}", d.id),
+            word(r, W::RenameUnoffered).to_owned(),
+            false,
         ))
         .child(button::<S>(
             c,
@@ -158,9 +120,7 @@ fn desktop<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState, d: &RemoteDesk
     let card = GroupedCard::new(format!("desktop-card-{}", d.id), grouped::inset(c.t, None))
         .rows([desktop_row::<S>(c, r, d)])
         .build(c.t);
-    let below = if r.renaming.as_ref() == Some(&d.id) {
-        rename::<S>(c, r, &d.id)
-    } else if r.unpairing.as_ref() == Some(&d.id) {
+    let below = if r.unpairing.as_ref() == Some(&d.id) {
         unpair_confirm::<S>(c, r, d)
     } else {
         row_actions::<S>(c, r, d)

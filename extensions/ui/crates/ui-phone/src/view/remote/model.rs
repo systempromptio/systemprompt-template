@@ -6,6 +6,21 @@ use chrono::{DateTime, Utc};
 use systemprompt_identifiers::DeviceId;
 use systemprompt_identifiers::engine::{PermissionId, QuestionId, SessionId};
 
+/// The desktop this phone paired with, as the pairing named it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemotePairedDesktop {
+    pub id: DeviceId,
+    pub instance: String,
+}
+
+/// Why the desktop did not take the last thing the phone sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemoteActionFault {
+    NotPaired,
+    Refused,
+    Link,
+}
+
 /// One paired desktop in the list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RemoteDesktopRow {

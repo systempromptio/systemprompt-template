@@ -25,8 +25,8 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         },
         PhoneRemoteWords::Instance => "Instance: {{instance}}",
         PhoneRemoteWords::Fingerprint => "Desktop key: {{fingerprint}}",
-        PhoneRemoteWords::NameLabel => "Name this desktop",
-        PhoneRemoteWords::NamePlaceholder => "Work laptop",
+        PhoneRemoteWords::NameLabel => "Name this phone",
+        PhoneRemoteWords::NamePlaceholder => "My phone",
         PhoneRemoteWords::Pair => "Pair",
         PhoneRemoteWords::Cancel => "Cancel",
         PhoneRemoteWords::Pairing => "Pairing",
@@ -109,6 +109,19 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         PhoneRemoteWords::Stop => "Stop",
         PhoneRemoteWords::Opening => "Opening the session",
         PhoneRemoteWords::Empty => "Nothing in this session yet.",
+        PhoneRemoteWords::RenameUnoffered => {
+            "The desktop keeps the name it chose. Renaming it from the phone is not offered yet."
+        },
+        PhoneRemoteWords::Revoked => "{{name}} unpaired this phone. Pair again from a new code.",
+        PhoneRemoteWords::KeyChanged => {
+            "{{name}} answered with another key. Pair again from a new code to trust it."
+        },
+        PhoneRemoteWords::NotPaired => "No desktop is paired, so the phone could not send that.",
+        PhoneRemoteWords::DesktopRefused => {
+            "The desktop refused that. The session may have moved on."
+        },
+        PhoneRemoteWords::LinkFailed => "The link to the desktop failed before it answered.",
+        PhoneRemoteWords::PairAgain => "Pair again",
         PhoneRemoteWords::Unknown => "Something the phone cannot show: {{label}}",
     }
 }

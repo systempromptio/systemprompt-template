@@ -41,6 +41,8 @@ pub enum Screen {
     Preferences,
     // Why: one page of Settings, pushed over the list as any page is.
     Setting(SettingsSection),
+    // Why: remote control of a paired desktop; its pages keep their own stack.
+    Remote,
 }
 
 impl Screen {
@@ -87,6 +89,7 @@ impl Screen {
             Self::KnowledgeDocument(_) => "screen-knowledge-document",
             Self::Preferences => "screen-preferences",
             Self::Setting(_) => "screen-setting",
+            Self::Remote => "screen-remote",
         }
     }
 }
@@ -262,6 +265,7 @@ pub fn parse_route(text: &str) -> Option<(Screen, Option<Screen>)> {
         "schedules" => Screen::Schedules,
         "documents" => Screen::Documents,
         "preferences" | "settings" => Screen::Preferences,
+        "remote" => Screen::Remote,
         _ => return None,
     };
     let Some(page) = page else {

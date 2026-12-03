@@ -25,3 +25,4 @@ schedule	-	runs.schedules
 documents	Documents	documents.list
 document	-	documents.document
 preferences	Settings	preferences.settings
+remote	Remote control	remote.desktops,remote.pair,remote.sessions,remote.session

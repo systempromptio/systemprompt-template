@@ -10,7 +10,7 @@ use super::blocks::block;
 use super::frame::{page, press, say, status, word};
 use super::model::{RemoteTurn, RemoteTurnStatus};
 use super::needs::{permission, question};
-use super::sessions::link_banner;
+use super::sessions::{fault_notice, link_banner};
 use super::words::PhoneRemoteWords as W;
 use crate::state::remote::{PhoneRemoteHost, PhoneRemoteState};
 
@@ -96,6 +96,7 @@ fn composer<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
 
 pub(super) fn session<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
     let mut children: Vec<El> = link_banner::<S>(c, r).into_iter().collect();
+    children.extend(fault_notice(c, r));
     let Some(open) = &r.session else {
         children.push(status(
             c,

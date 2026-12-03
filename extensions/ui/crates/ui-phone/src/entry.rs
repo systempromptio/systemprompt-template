@@ -29,7 +29,7 @@ fn poll(state: &mut PhoneState, _seconds: f64, tx: &mut Tx) -> bool {
 // Why: rune hands the system back gesture and the back key to the app as
 // Escape (its Android platform does); the drawer's own modal takes it first.
 fn on_key(state: &mut PhoneState, key: &KeyEvent, _tx: &mut Tx) -> bool {
-    key.key == Key::Escape && state.back()
+    state.remote_key(key) || (key.key == Key::Escape && state.back())
 }
 
 // Why: installs the embedded systemprompt theme, once, before the first frame.

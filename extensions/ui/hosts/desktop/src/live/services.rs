@@ -30,6 +30,7 @@ use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
 use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
 use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
+use systemprompt_harness::members::remote::{RemoteDeskExtension, RemoteDeskHandle};
 use systemprompt_harness::members::routines::{RoutinesExtension, RoutinesHandle};
 use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
 use systemprompt_harness::projection::Applier;
@@ -45,13 +46,14 @@ use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 6] = [
+pub(crate) const WIRED: [SpExtensionRegistration; 7] = [
     SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
     SpExtensionRegistration::of::<DriveExtension>(DriveExtension::ID),
     SpExtensionRegistration::of::<WorkExtension>(WorkExtension::ID),
     SpExtensionRegistration::of::<RoutinesExtension>(RoutinesExtension::ID),
+    SpExtensionRegistration::of::<RemoteDeskExtension>(RemoteDeskExtension::ID),
 ];
 
 // Why: the name the engine and the instance know this host by; core's
@@ -112,12 +114,25 @@ pub struct Services {
     pub routines: RoutinesHandle,
     // Why: what each session is bound to in the working pane.
     pub work: WorkBindings,
+    // Why: remote control from paired phones, the Remote control page's.
+    pub remote: RemoteDeskHandle,
     pub drive_settings: ExtensionSettings,
     pub layout: Layout,
     pub governance: Arc<Governance>,
     pub publishing: DevicePublishing,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
+}
+
+fn shared<T: Clone + Send + Sync + 'static>(
+    context: &SpContext,
+    name: &'static str,
+) -> Result<T, StartError> {
+    context
+        .handles
+        .get::<T>()
+        .map(|handle| T::clone(&handle))
+        .ok_or(StartError::Unshared(name))
 }
 
 impl Services {
@@ -182,31 +197,12 @@ impl Services {
         let extensions =
             SpExtensions::from_registrations(&WIRED).map_err(StartError::Extensions)?;
         extensions.provide(&context);
-        let notifications = context
-            .handles
-            .get::<NotificationsHandle>()
-            .map(|handle| NotificationsHandle::clone(&handle))
-            .ok_or(StartError::Unshared("notifications"))?;
-        let brain = context
-            .handles
-            .get::<BrainService>()
-            .map(|service| BrainService::clone(&service))
-            .ok_or(StartError::Unshared("brain"))?;
-        let drive = context
-            .handles
-            .get::<DriveHandle>()
-            .map(|handle| DriveHandle::clone(&handle))
-            .ok_or(StartError::Unshared("Drive"))?;
-        let work = context
-            .handles
-            .get::<WorkBindings>()
-            .map(|bindings| WorkBindings::clone(&bindings))
-            .ok_or(StartError::Unshared("work"))?;
-        let routines = context
-            .handles
-            .get::<RoutinesHandle>()
-            .map(|handle| RoutinesHandle::clone(&handle))
-            .ok_or(StartError::Unshared("routines"))?;
+        let notifications: NotificationsHandle = shared(&context, "notifications")?;
+        let brain: BrainService = shared(&context, "brain")?;
+        let drive: DriveHandle = shared(&context, "Drive")?;
+        let work: WorkBindings = shared(&context, "work")?;
+        let routines: RoutinesHandle = shared(&context, "routines")?;
+        let remote: RemoteDeskHandle = shared(&context, "remote control")?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let engine_extensions = extensions
             .engine_set(&context)
@@ -230,6 +226,8 @@ impl Services {
         // Why: the routines runner begins each due local run's session on
         // this engine, as the person's own prompt would be.
         routines.attach_engine(Arc::new(engine.clone()));
+        // Why: paired phones drive this engine.
+        super::remote::attach(&remote, &context, &engine, identity);
         // Why: the sync hands each applied instance to every wired
         // extension's appliers; the enablement they publish is the
         // manifest's extension list, which the sidebar's destinations and
@@ -270,6 +268,7 @@ impl Services {
             drive,
             routines,
             work,
+            remote,
             drive_settings,
             layout,
             governance,

@@ -13,6 +13,7 @@ pub mod knowledge;
 pub mod library;
 mod poll;
 pub mod remote;
+mod remote_join;
 mod runs;
 pub mod settings;
 
@@ -136,6 +137,7 @@ pub struct PhoneState {
     pub document: DocumentModel,
     pub library: library::LibraryState,
     pub knowledge: knowledge::PhoneKnowledgeState,
+    pub remote: remote::PhoneRemoteState,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
     pub settings: settings::SettingsPage,
@@ -157,6 +159,7 @@ pub struct PhoneState {
     pub locale: Locale,
     platform: Arc<dyn DevicePlatform>,
     client: Option<Client>,
+    remote_join: Option<crate::live::RemoteJoin>,
 }
 
 impl std::fmt::Debug for PhoneState {
@@ -212,6 +215,7 @@ impl PhoneState {
             document: DocumentModel::default(),
             library: library::LibraryState::default(),
             knowledge: knowledge::PhoneKnowledgeState::default(),
+            remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
             settings: settings::SettingsPage::default(),
@@ -225,13 +229,14 @@ impl PhoneState {
             locale: Locale::En,
             platform,
             client: None,
+            remote_join: None,
         }
     }
 
     // Why: A phone driven by `client`, which it starts.
     #[must_use]
     pub fn new(viewport: (f32, f32), client: Client) -> Self {
-        let mut state = Self::offline(viewport, client.platform());
+        let mut state = Self::offline(viewport, client.platform()).with_remote(client.remote());
         client.start();
         state.client = Some(client);
         state
@@ -242,7 +247,7 @@ impl PhoneState {
     // sign-in, so its surfaces' current states are replayed instead.
     #[must_use]
     pub fn resume(viewport: (f32, f32), client: Client) -> Self {
-        let mut state = Self::offline(viewport, client.platform());
+        let mut state = Self::offline(viewport, client.platform()).with_remote(client.remote());
         client.replay();
         state.client = Some(client);
         state
@@ -279,6 +284,9 @@ impl PhoneState {
 
     #[expect(clippy::needless_pass_by_ref_mut, reason = "a Rune view signature")]
     pub(crate) fn attach_waker(&mut self, waker: Waker) {
+        if let Some(join) = &self.remote_join {
+            join.set_waker(Arc::clone(&waker));
+        }
         if let Some(client) = &self.client {
             client.set_waker(waker);
         }
@@ -286,19 +294,5 @@ impl PhoneState {
 
     pub fn send(&mut self, intent: Intent) {
         self.outbox.push(intent);
-    }
-
-    pub fn browser_returned(&mut self, redirect: String) {
-        self.send(Intent::BrowserReturned(redirect));
-    }
-
-    pub fn pairing_scanned(&mut self, code: String) {
-        self.pairing = TextEdit::new(code.clone());
-        self.camera = crate::model::Camera::Off;
-        self.send(Intent::PairingCode(code));
-    }
-
-    pub fn push_token(&mut self, token: String) {
-        self.send(Intent::PushToken(token));
     }
 }

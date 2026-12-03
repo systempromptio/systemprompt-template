@@ -91,6 +91,7 @@ pub const fn route(screen: &Screen) -> &'static str {
         | Screen::KnowledgeDocument(_) => "documents",
         Screen::Document(_) => "document",
         Screen::Preferences | Screen::Setting(_) => "preferences",
+        Screen::Remote => "remote",
     }
 }
 

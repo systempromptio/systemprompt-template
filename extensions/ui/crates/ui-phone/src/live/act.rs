@@ -251,7 +251,8 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         | Screen::Library
         | Screen::LibraryDocument(_)
         | Screen::Knowledge
-        | Screen::KnowledgeDocument(_) => Ok(()),
+        | Screen::KnowledgeDocument(_)
+        | Screen::Remote => Ok(()),
     }
 }
 

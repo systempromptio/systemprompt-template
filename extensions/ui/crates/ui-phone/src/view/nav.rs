@@ -188,6 +188,13 @@ fn top_rows(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .on_press(PhoneState::go_home)
             .build(c.t),
     );
+    out.push(
+        GroupedRow::new("nav-remote", super::remote::remote_nav_label(s.locale))
+            .leading(glyph_box(c, &sp_glyphs::MONITOR))
+            .selected(*s.routes.root() == Screen::Remote)
+            .on_press(PhoneState::open_remote)
+            .build(c.t),
+    );
     out
 }
 

@@ -117,6 +117,7 @@ impl ServiceLink {
             Effect::Desks(effect) => super::scheduled::desks::run(self, effect),
             Effect::Knowledge(effect) => super::knowledge::run(self, effect),
             Effect::Instances(effect) => super::accounts::run(self, effect),
+            Effect::Remote(effect) => super::remote::run(self, effect),
             Effect::DriveAction(request) => {
                 self.spawn(super::drive::actions::answered(s.drive.clone(), request));
             },

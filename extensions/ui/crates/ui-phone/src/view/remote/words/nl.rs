@@ -25,8 +25,8 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         },
         PhoneRemoteWords::Instance => "Instantie: {{instance}}",
         PhoneRemoteWords::Fingerprint => "Sleutel van de computer: {{fingerprint}}",
-        PhoneRemoteWords::NameLabel => "Naam van deze computer",
-        PhoneRemoteWords::NamePlaceholder => "Werklaptop",
+        PhoneRemoteWords::NameLabel => "Naam van deze telefoon",
+        PhoneRemoteWords::NamePlaceholder => "Mijn telefoon",
         PhoneRemoteWords::Pair => "Koppelen",
         PhoneRemoteWords::Cancel => "Annuleren",
         PhoneRemoteWords::Pairing => "Bezig met koppelen",
@@ -109,6 +109,25 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         PhoneRemoteWords::Stop => "Stoppen",
         PhoneRemoteWords::Opening => "De sessie wordt geopend",
         PhoneRemoteWords::Empty => "Nog niets in deze sessie.",
+        PhoneRemoteWords::RenameUnoffered => {
+            "De computer houdt de naam die hij koos. Hernoemen vanaf de telefoon kan nog niet."
+        },
+        PhoneRemoteWords::Revoked => {
+            "{{name}} heeft deze telefoon ontkoppeld. Koppel opnieuw met een nieuwe code."
+        },
+        PhoneRemoteWords::KeyChanged => {
+            "{{name}} antwoordde met een andere sleutel. Koppel opnieuw met een nieuwe code om die te vertrouwen."
+        },
+        PhoneRemoteWords::NotPaired => {
+            "Er is geen computer gekoppeld, dus de telefoon kon dat niet versturen."
+        },
+        PhoneRemoteWords::DesktopRefused => {
+            "De computer weigerde dat. De sessie is misschien al verder."
+        },
+        PhoneRemoteWords::LinkFailed => {
+            "De verbinding met de computer viel weg voordat die antwoordde."
+        },
+        PhoneRemoteWords::PairAgain => "Opnieuw koppelen",
         PhoneRemoteWords::Unknown => "Iets wat de telefoon niet kan tonen: {{label}}",
     }
 }

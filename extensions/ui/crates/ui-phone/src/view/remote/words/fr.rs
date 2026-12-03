@@ -29,8 +29,8 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         },
         PhoneRemoteWords::Instance => "Instance : {{instance}}",
         PhoneRemoteWords::Fingerprint => "Clé de l'ordinateur : {{fingerprint}}",
-        PhoneRemoteWords::NameLabel => "Nom de cet ordinateur",
-        PhoneRemoteWords::NamePlaceholder => "Portable du travail",
+        PhoneRemoteWords::NameLabel => "Nom de ce téléphone",
+        PhoneRemoteWords::NamePlaceholder => "Mon téléphone",
         PhoneRemoteWords::Pair => "Associer",
         PhoneRemoteWords::Cancel => "Annuler",
         PhoneRemoteWords::Pairing => "Association en cours",
@@ -113,6 +113,23 @@ pub(super) const fn text(key: PhoneRemoteWords) -> &'static str {
         PhoneRemoteWords::Stop => "Arrêter",
         PhoneRemoteWords::Opening => "Ouverture de la session",
         PhoneRemoteWords::Empty => "Rien dans cette session pour l'instant.",
+        PhoneRemoteWords::RenameUnoffered => {
+            "L'ordinateur garde le nom qu'il a choisi. Le renommer depuis le téléphone n'est pas encore proposé."
+        },
+        PhoneRemoteWords::Revoked => {
+            "{{name}} a dissocié ce téléphone. Associez-le de nouveau avec un nouveau code."
+        },
+        PhoneRemoteWords::KeyChanged => {
+            "{{name}} a répondu avec une autre clé. Associez-le de nouveau avec un nouveau code pour lui faire confiance."
+        },
+        PhoneRemoteWords::NotPaired => {
+            "Aucun ordinateur n'est associé, le téléphone n'a donc pas pu l'envoyer."
+        },
+        PhoneRemoteWords::DesktopRefused => {
+            "L'ordinateur l'a refusé. La session a peut-être avancé."
+        },
+        PhoneRemoteWords::LinkFailed => "La liaison avec l'ordinateur a échoué avant sa réponse.",
+        PhoneRemoteWords::PairAgain => "Associer de nouveau",
         PhoneRemoteWords::Unknown => "Un élément que le téléphone ne peut pas afficher : {{label}}",
     }
 }

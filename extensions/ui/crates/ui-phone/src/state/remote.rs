@@ -12,9 +12,9 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 pub use crate::view::remote::model::{
-    RemoteBlock, RemoteDesktopRow, RemoteOption, RemotePermission, RemoteQuestion,
-    RemoteQuestionItem, RemoteSession, RemoteSessionRow, RemoteStatus, RemoteTool,
-    RemoteToolStatus, RemoteTurn, RemoteTurnStatus,
+    RemoteActionFault, RemoteBlock, RemoteDesktopRow, RemoteOption, RemotePairedDesktop,
+    RemotePermission, RemoteQuestion, RemoteQuestionItem, RemoteSession, RemoteSessionRow,
+    RemoteStatus, RemoteTool, RemoteToolStatus, RemoteTurn, RemoteTurnStatus,
 };
 
 /// What the remote pages are showing.
@@ -79,6 +79,8 @@ pub enum RemoteLink {
     },
     Offline,
     Gone,
+    Revoked,
+    KeyChanged,
 }
 
 /// What a press asks core's remote control to do.
@@ -91,10 +93,6 @@ pub enum PhoneRemoteIntent {
     },
     Desktops,
     Connect(DeviceId),
-    Rename {
-        desktop: DeviceId,
-        name: String,
-    },
     Unpair(DeviceId),
     Open(SessionId),
     Prompt {
@@ -124,8 +122,6 @@ pub struct PhoneRemoteState {
     pub step: RemotePairStep,
     pub desktops: Vec<RemoteDesktopRow>,
     pub load: PhoneRemoteLoad,
-    pub renaming: Option<DeviceId>,
-    pub rename: TextEdit,
     pub unpairing: Option<DeviceId>,
     pub desktop: Option<DeviceId>,
     pub link: RemoteLink,
@@ -139,6 +135,8 @@ pub struct PhoneRemoteState {
     // Why: the keys of the tool groups and reasoning blocks drawn open.
     pub open: Vec<String>,
     pub outbox: Vec<PhoneRemoteIntent>,
+    pub paired: Option<RemotePairedDesktop>,
+    pub fault: Option<RemoteActionFault>,
 }
 
 /// A host state that holds the remote pages' state.
@@ -213,31 +211,6 @@ impl PhoneRemoteState {
         self.sessions_load = PhoneRemoteLoad::Loading;
         self.link = RemoteLink::Connecting;
         self.send(PhoneRemoteIntent::Connect(desktop));
-    }
-
-    pub fn begin_rename(&mut self, desktop: DeviceId) {
-        let name = self
-            .desktops
-            .iter()
-            .find(|d| d.id == desktop)
-            .map(|d| d.name.clone())
-            .unwrap_or_default();
-        self.rename = TextEdit::default();
-        self.rename.text = name;
-        self.renaming = Some(desktop);
-    }
-
-    pub fn save_rename(&mut self) {
-        let name = take(&mut self.rename);
-        if let Some(desktop) = self.renaming.take()
-            && !name.is_empty()
-        {
-            self.send(PhoneRemoteIntent::Rename { desktop, name });
-        }
-    }
-
-    pub fn cancel_rename(&mut self) {
-        self.renaming = None;
     }
 
     pub fn ask_unpair(&mut self, desktop: DeviceId) {

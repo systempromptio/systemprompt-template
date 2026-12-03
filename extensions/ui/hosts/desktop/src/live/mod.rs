@@ -53,6 +53,7 @@ pub mod publishing;
 pub mod publishing_run;
 pub mod questions;
 pub mod reduce;
+pub mod remote;
 pub mod rules;
 pub mod runner;
 pub mod scheduled;
@@ -205,6 +206,8 @@ pub struct LiveApp {
     // Why: the language every view is drawn in, saved in the window file.
     pub locale: Locale,
     pub instances: accounts::InstancesDesk,
+    // Why: remote control's page, its asks and the view last read.
+    pub remote: remote::RemoteDesk,
     // Why: the welcome over a new session and the sidebar's projects.
     pub shell_extras: shell_extras::ShellExtras,
     outbox: Vec<Effect>,

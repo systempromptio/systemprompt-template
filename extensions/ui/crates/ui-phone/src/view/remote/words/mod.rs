@@ -93,6 +93,13 @@ systemprompt_ui_components::catalogue_keys! {
         Opening,
         Empty,
         Unknown,
+        RenameUnoffered,
+        Revoked,
+        KeyChanged,
+        NotPaired,
+        DesktopRefused,
+        LinkFailed,
+        PairAgain,
     }
 }
 

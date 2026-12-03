@@ -1,0 +1,72 @@
+{
+  "part": "remote",
+  "script": "phone-script.json",
+  "states": [],
+  "unreached": [
+    {
+      "screen": "remote.desktops",
+      "state": "empty",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.desktops",
+      "state": "content",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.desktops",
+      "state": "waiting",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.desktops",
+      "state": "error",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.pair",
+      "state": "content",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.pair",
+      "state": "waiting",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.pair",
+      "state": "error",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.sessions",
+      "state": "loading",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.sessions",
+      "state": "empty",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.sessions",
+      "state": "content",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.session",
+      "state": "content",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.session",
+      "state": "waiting",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    },
+    {
+      "screen": "remote.session",
+      "state": "error",
+      "why": "needs a paired desktop through a relay; the scripted instance offers none yet, so the emulator run is owed to the mobile session"
+    }
+  ]
+}

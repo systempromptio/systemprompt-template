@@ -34,6 +34,13 @@ pub fn remote<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
     }
 }
 
+// Why: the drawer's entry to the remote pages, in the phone's language.
+#[must_use]
+pub(crate) fn remote_nav_label(locale: systemprompt_ui_components::locale::Locale) -> &'static str {
+    use systemprompt_ui_components::locale::Catalogue;
+    words::PhoneRemoteWords::Title.text(locale)
+}
+
 // Why: the page's title, for a host that draws its own header.
 #[must_use]
 pub fn remote_title(r: &PhoneRemoteState) -> String {

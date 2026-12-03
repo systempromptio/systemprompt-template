@@ -692,13 +692,13 @@ test	dynwork-desktop@main:dynwork/packages/sp-client/test/manifest.test.ts	shell
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/person.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/plugins.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/signature.test.ts	shell	6	todo	
-contract	dynwork-desktop@main:dynwork/packages/gui/src/remote/contract.ts	remote	7	todo	
+contract	dynwork-desktop@main:dynwork/packages/gui/src/remote/contract.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/model.ts	remote	7	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/page.tsx	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/page.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/register.tsx	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/index.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/project.ts	remote	7	todo	
@@ -728,7 +728,7 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	todo	
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	todo	
-strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	todo	
+strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/words extensions/ui/crates/ui-phone/src/view/remote/words
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/isolation.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model-selection.test.ts	remote	7	todo	

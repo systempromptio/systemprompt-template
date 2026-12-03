@@ -41,6 +41,7 @@ pub(super) fn overlays(
     let mut layer = Vec::new();
     let mut entries = palette::entries(app, offers, listed);
     entries.extend(super::shell_extras::palette_entries(app));
+    entries.extend(super::remote::palette_entries(app));
     palette::layer(app, t, &entries, &mut layer);
     super::session_menu::delete_confirmation(app, t, &mut layer);
     super::edits::view::dialogs(app, t, &mut layer);

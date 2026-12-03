@@ -239,6 +239,7 @@ pub fn open(
     let app = if inactive { app.open_inactive() } else { app };
     let link = runner::connect(services, runtime.handle().clone(), app.handle())?;
     link.follow();
+    super::remote::watch(link);
     super::update::run::start(link);
     Ok((app, Stopper { runtime, link }))
 }
