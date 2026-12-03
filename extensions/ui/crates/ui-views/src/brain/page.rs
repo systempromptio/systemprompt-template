@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use super::activity::activity;
 use super::facts::{facts_tab, frame};
 use super::form::fact_form;
-use super::graph::graph_tab;
+use super::graph::{graph_fills, graph_tab};
 use super::model::{BrainLayout, BrainLink, BrainPage, BrainTab, Place};
 use super::overview::overview;
 use super::review::review;
@@ -63,7 +63,7 @@ pub fn brain_page<S: 'static>(
         W::Brain.text(locale)
     };
     let mut scaffold = Page::new(BRAIN_KEY, title)
-        .scrolls(page.tab != BrainTab::Graph || page.availability != Availability::Ready)
+        .scrolls(!graph_fills(page, size) || page.availability != Availability::Ready)
         .place(place)
         .size_class(size)
         .locale(locale);
@@ -105,6 +105,17 @@ pub fn brain_page<S: 'static>(
     if let Some(form) = &page.form {
         scaffold = scaffold.child(fact_form(t, form, host, (size, locale)));
     }
+    scaffold.child(panel(t, page, edit, host, size)).build(t)
+}
+
+fn panel<S: 'static>(
+    t: &Tokens,
+    page: &BrainPage,
+    edit: &TextEdit,
+    host: BrainHost<S>,
+    size: SizeClass,
+) -> El {
+    let locale = page.locale;
     let body = match page.tab {
         BrainTab::Overview => overview(t, page, (size, locale), host.send),
         BrainTab::Facts => facts_tab(t, page, edit, host, size),
@@ -112,19 +123,21 @@ pub fn brain_page<S: 'static>(
         BrainTab::Activity => activity(t, page, (size, locale), host.send),
         BrainTab::Review => review(t, page, (size, locale), host),
     };
-    scaffold
-        .child(
-            col()
-                .key(tab_key(page.tab))
-                .role("tabpanel")
-                .label(strings::tab(locale, page.tab))
-                .w_full()
-                .grow(1.0)
-                .min_h(t.layout.space.none)
-                .gap(t.layout.space.md)
-                .children(body),
-        )
-        .build(t)
+    let lead = if graph_fills(page, size) {
+        t.layout.space.lg
+    } else {
+        t.layout.space.none
+    };
+    col()
+        .key(tab_key(page.tab))
+        .role("tabpanel")
+        .label(strings::tab(locale, page.tab))
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .pt(lead)
+        .gap(t.layout.space.md)
+        .children(body)
 }
 
 fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {

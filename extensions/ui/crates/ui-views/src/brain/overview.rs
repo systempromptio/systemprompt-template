@@ -62,7 +62,7 @@ fn rate(value: Option<f64>, locale: Locale) -> String {
 const CITED: usize = 3;
 const CORRECTED: usize = 4;
 
-fn hidden(page: &BrainPage, size: SizeClass) -> &'static [usize] {
+const fn hidden(page: &BrainPage, size: SizeClass) -> &'static [usize] {
     match (page.place, size) {
         (Place::Pane, _) | (_, SizeClass::Compact) => &[CITED, CORRECTED],
         (_, SizeClass::Regular) => &[CORRECTED],

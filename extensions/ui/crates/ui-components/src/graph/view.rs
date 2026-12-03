@@ -156,11 +156,7 @@ impl<S: 'static> GraphView<S> {
         }
         let visible = visible_subgraph(model, &self.extras.collapsible, &state.expanded);
         let frame = Rc::new(Frame {
-            placed: framed(
-                layout_with(self.extras.layout, &visible.model, self.size),
-                self.size,
-                (t.layout.space.xl, self.metrics(t).line),
-            ),
+            placed: self.placed(t, &visible.model),
             model: visible.model.clone(),
             size: self.size,
         });
@@ -210,6 +206,21 @@ impl<S: 'static> GraphView<S> {
         .children(badges)
         .child(self.controls(t, state))
         .children(self.legend(t))
+    }
+
+    fn placed(&self, t: &Tokens, model: &GraphModel) -> GraphLayout {
+        let [wide, high] = self.size;
+        let top = self.chrome_reach(t).min(high / 2.0);
+        let inner = [wide, high - top];
+        let mut placed = framed(
+            layout_with(self.extras.layout, model, inner),
+            inner,
+            (t.layout.space.xl, self.metrics(t).line),
+        );
+        for at in placed.points.values_mut() {
+            at[1] += top;
+        }
+        placed
     }
 
     pub(super) fn fade(&self, t: &Tokens) -> Anim {

@@ -6,27 +6,33 @@ use super::GraphLayout;
 
 const LEAST: f32 = 0.5;
 const MOST: f32 = 4.0;
-const STRETCH: f32 = 3.0;
+const STRETCH: f32 = 4.0;
 
 fn scale_for(room: f32, span: f32) -> Option<f32> {
     (span > f32::EPSILON).then(|| (room / span).clamp(LEAST, MOST))
 }
 
 #[must_use]
-pub(super) fn framed(mut placed: GraphLayout, [wide, high]: [f32; 2], (pad, below): (f32, f32)) -> GraphLayout {
+pub(super) fn framed(
+    mut placed: GraphLayout,
+    [wide, high]: [f32; 2],
+    (pad, below): (f32, f32),
+) -> GraphLayout {
     if placed.points.is_empty() {
         return placed;
     }
     let mut low = [f32::INFINITY; 2];
     let mut top = [f32::NEG_INFINITY; 2];
-    let mut reach = 0.0_f32;
+    let mut reach = 0.0f32;
     for (id, at) in &placed.points {
         reach = reach.max(placed.radii.get(id).copied().unwrap_or_default());
         low = [low[0].min(at[0]), low[1].min(at[1])];
         top = [top[0].max(at[0]), top[1].max(at[1])];
     }
     let room = [
-        reach.mul_add(-2.0, pad.mul_add(-2.0, wide)).max(f32::EPSILON),
+        reach
+            .mul_add(-2.0, pad.mul_add(-2.0, wide))
+            .max(f32::EPSILON),
         (reach.mul_add(-2.0, pad.mul_add(-2.0, high)) - below).max(f32::EPSILON),
     ];
     let across = scale_for(room[0], top[0] - low[0]);

@@ -240,7 +240,11 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reconfirm => "Volver a confirmar",
         BrainWords::Retire => "Retirar",
         BrainWords::NoProposals => "No hay propuestas pendientes.",
-        BrainWords::AcceptConfig => "Aceptar registra tu decisión; aplícala actualizando la configuración del Brain.",
-        BrainWords::AcceptFacts => "Aceptar registra tu decisión. Los cambios aún no se aplican automáticamente.",
+        BrainWords::AcceptConfig => {
+            "Aceptar registra tu decisión; aplícala actualizando la configuración del Brain."
+        },
+        BrainWords::AcceptFacts => {
+            "Aceptar registra tu decisión. Los cambios aún no se aplican automáticamente."
+        },
     }
 }

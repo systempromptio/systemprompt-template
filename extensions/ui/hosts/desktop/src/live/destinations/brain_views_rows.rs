@@ -46,7 +46,12 @@ const ARTICLES: [&str; 3] = ["A ", "An ", "The "];
 
 #[must_use]
 pub(super) fn kind_name(kind: &KindView) -> String {
-    let Some(said) = kind.description.as_deref().map(str::trim).filter(|d| !d.is_empty()) else {
+    let Some(said) = kind
+        .description
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+    else {
         return title(kind.kind.as_str());
     };
     let bare = ARTICLES
@@ -155,10 +160,10 @@ pub(super) fn recall_days(recalls: &[RecallSummary], now: DateTime<Utc>) -> Vec<
                 when: when(recall.at, now),
                 client: recall.client.clone(),
                 session: session(recall),
-            project: recall
-                .project
-                .clone()
-                .or_else(|| recall.workflow.as_ref().map(ToString::to_string)),
+                project: recall
+                    .project
+                    .clone()
+                    .or_else(|| recall.workflow.as_ref().map(ToString::to_string)),
                 given: recall.injected_count,
                 held: recall.withheld_count,
             });

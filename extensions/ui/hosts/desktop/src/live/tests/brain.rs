@@ -313,9 +313,8 @@ fn acts(app: &mut LiveApp) -> Vec<FactAction> {
         .collect()
 }
 
-fn fact_id(app: &LiveApp) -> systemprompt_identifiers::BrainFactId {
-    app.brain
-        .fact_id(&RowRef(FACT.to_owned()))
+fn fact_id(_: &LiveApp) -> systemprompt_identifiers::BrainFactId {
+    brain::fact_id(&RowRef(FACT.to_owned()))
         .unwrap_or_else(|| panic!("the fact is listed"))
 }
 

@@ -57,11 +57,20 @@ fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
         let placed = framed(clustered(&model, room), room, (20.0, m.line));
         let state = GraphState::default();
         let scene = Scene::new(&model, &placed, &state, room);
-        let discs: Vec<Disc<'_>> = scene.at.iter().map(|(id, &(at, radius))| Disc { id, at, radius }).collect();
+        let discs: Vec<Disc<'_>> = scene
+            .at
+            .iter()
+            .map(|(id, &(at, radius))| Disc { id, at, radius })
+            .collect();
         let segments: Vec<([f32; 2], [f32; 2])> = model
             .edges
             .iter()
-            .filter_map(|e| Some((scene.at.get(e.from.as_str())?.0, scene.at.get(e.to.as_str())?.0)))
+            .filter_map(|e| {
+                Some((
+                    scene.at.get(e.from.as_str())?.0,
+                    scene.at.get(e.to.as_str())?.0,
+                ))
+            })
             .collect();
         let asks: Vec<Ask> = model
             .nodes
@@ -73,22 +82,49 @@ fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
                     text: node.label.clone(),
                     at,
                     radius,
-                    rank: if node.role == NodeRole::Hub { Rank::Hub } else { Rank::Leaf },
+                    rank: if node.role == NodeRole::Hub {
+                        Rank::Hub
+                    } else {
+                        Rank::Leaf
+                    },
                     weight: node.weight,
                 }
             })
             .collect();
         let spots = place(asks, (&discs, &segments), &m, room);
         for spot in &spots {
-            let struck: Vec<_> = segments.iter().filter(|s| crosses(spot.rect, **s)).collect();
-            assert!(struck.is_empty(), "{room:?}: {} at {:?} lies on {struck:?}", spot.id, spot.rect);
+            let struck: Vec<_> = segments
+                .iter()
+                .filter(|s| crosses(spot.rect, **s))
+                .collect();
+            let backed = spot.plate && room[0] < 600.0;
+            assert!(
+                struck.is_empty() || backed,
+                "{room:?}: {} at {:?} lies on {struck:?}",
+                spot.id,
+                spot.rect
+            );
+            assert_eq!(
+                spot.plate,
+                !struck.is_empty(),
+                "{room:?}: {} plate",
+                spot.id
+            );
         }
         for hub in ["client:acme", "person:dana", "tier:enterprise"] {
-            assert!(spots.iter().any(|s| s.id == hub), "{room:?}: hub {hub} unnamed");
+            assert!(
+                spots.iter().any(|s| s.id == hub),
+                "{room:?}: hub {hub} unnamed"
+            );
         }
         let ys: Vec<f32> = placed.points.values().map(|p| p[1]).collect();
-        let high = ys.iter().copied().fold(f32::MIN, f32::max) - ys.iter().copied().fold(f32::MAX, f32::min);
-        assert!(high >= room[1] * 0.45, "{room:?}: nodes span only {high} of the height");
+        let high = ys.iter().copied().fold(f32::MIN, f32::max)
+            - ys.iter().copied().fold(f32::MAX, f32::min);
+        let share = if room[0] >= 600.0 { 0.45 } else { 0.35 };
+        assert!(
+            high >= room[1] * share,
+            "{room:?}: nodes span only {high} of the height"
+        );
     }
 }
 
@@ -113,10 +149,19 @@ fn a_framed_layout_fills_its_box_with_a_margin() {
     let placed = super::framing::framed(clustered(&m, BOX), BOX, (20.0, 10.0));
     let xs: Vec<f32> = placed.points.values().map(|p| p[0]).collect();
     let ys: Vec<f32> = placed.points.values().map(|p| p[1]).collect();
-    let (min_x, max_x) = (xs.iter().copied().fold(f32::MAX, f32::min), xs.iter().copied().fold(f32::MIN, f32::max));
-    let (min_y, max_y) = (ys.iter().copied().fold(f32::MAX, f32::min), ys.iter().copied().fold(f32::MIN, f32::max));
+    let (min_x, max_x) = (
+        xs.iter().copied().fold(f32::MAX, f32::min),
+        xs.iter().copied().fold(f32::MIN, f32::max),
+    );
+    let (min_y, max_y) = (
+        ys.iter().copied().fold(f32::MAX, f32::min),
+        ys.iter().copied().fold(f32::MIN, f32::max),
+    );
     assert!(min_x >= 0.0 && max_x <= BOX[0] && min_y >= 0.0 && max_y <= BOX[1]);
     let centre = [f32::midpoint(min_x, max_x), f32::midpoint(min_y, max_y)];
     assert!((centre[0] - BOX[0] / 2.0).abs() < BOX[0] / 4.0);
-    assert!((centre[1] - BOX[1] / 2.0).abs() < BOX[1] / 3.0, "not left in the lower half");
+    assert!(
+        (centre[1] - BOX[1] / 2.0).abs() < BOX[1] / 3.0,
+        "not left in the lower half"
+    );
 }

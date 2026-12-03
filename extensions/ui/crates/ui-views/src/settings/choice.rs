@@ -90,9 +90,7 @@ fn option<S: 'static>(
     let text = col()
         .gap(s.xxs)
         .child(typography::body(t, size, words.clone()).a11y_hidden())
-        .children(line.map(|l| {
-            typography::meta(t, size, l).wrap().a11y_hidden()
-        }));
+        .children(line.map(|l| typography::meta(t, size, l).wrap().a11y_hidden()));
     // Why: with a second line the dot sits beside the first, not between
     // the two; a one-line option centres it.
     let mark = col()

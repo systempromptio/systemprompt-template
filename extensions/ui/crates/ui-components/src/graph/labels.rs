@@ -77,8 +77,8 @@ pub(super) type Segment = ([f32; 2], [f32; 2]);
 
 pub(super) fn crosses(rect: [f32; 4], (from, to): Segment) -> bool {
     let delta = [to[0] - from[0], to[1] - from[1]];
-    let mut enter = 0.0_f32;
-    let mut leave = 1.0_f32;
+    let mut enter = 0.0f32;
+    let mut leave = 1.0f32;
     for axis in 0..2 {
         let (low, high) = (rect[axis], rect[axis] + rect[axis + 2]);
         if delta[axis].abs() <= f32::EPSILON {
@@ -164,7 +164,10 @@ pub(super) fn place(
         if matches!(ask.rank, Rank::Link | Rank::Edge) && text != ask.text {
             continue;
         }
-        let size = [m.gap.mul_add(2.0, text.chars().count() as f32 * m.glyph), m.line];
+        let size = [
+            m.gap.mul_add(2.0, text.chars().count() as f32 * m.glyph),
+            m.line,
+        ];
         let options = candidates(&ask, size, m, bounds);
         let clear_of_labels = |r: &[f32; 4]| placed.iter().all(|s| !overlaps(*r, s.rect));
         let clear_of_discs = |r: &[f32; 4]| discs.iter().all(|d| d.id == ask.id || !covers(*r, d));
@@ -176,13 +179,27 @@ pub(super) fn place(
         let least_crossed = |pool: Vec<&[f32; 4]>| {
             pool.into_iter()
                 .min_by_key(|r| crossings(**r, segments))
-                .map(|r| (*r, ask.rank != Rank::Edge && ask.rank != Rank::Link && crossings(*r, segments) > 0))
+                .map(|r| {
+                    (
+                        *r,
+                        ask.rank != Rank::Edge
+                            && ask.rank != Rank::Link
+                            && crossings(*r, segments) > 0,
+                    )
+                })
         };
         let chosen = options
             .iter()
             .find(|r| clear_of_labels(r) && clear_of_discs(r) && clear_of_edges(r))
             .map(|r| (*r, false))
-            .or_else(|| least_crossed(options.iter().filter(|r| clear_of_labels(r) && clear_of_discs(r)).collect()))
+            .or_else(|| {
+                least_crossed(
+                    options
+                        .iter()
+                        .filter(|r| clear_of_labels(r) && clear_of_discs(r))
+                        .collect(),
+                )
+            })
             .or_else(|| {
                 (ask.rank <= Rank::Bridge)
                     .then(|| least_crossed(options.iter().filter(|r| clear_of_labels(r)).collect()))

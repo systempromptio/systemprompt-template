@@ -53,7 +53,9 @@ pub(super) const fn handle_problem(error: &RoutinesHandleError) -> ScheduledProb
         RoutinesHandleError::Withheld => ScheduledProblem::Unreachable,
         RoutinesHandleError::Detached | RoutinesHandleError::NoEngine => ScheduledProblem::Detached,
         RoutinesHandleError::NoQuestion
-        | RoutinesHandleError::Store(RoutinesError::UnknownRoutine { .. }) => ScheduledProblem::Gone,
+        | RoutinesHandleError::Store(RoutinesError::UnknownRoutine { .. }) => {
+            ScheduledProblem::Gone
+        },
         RoutinesHandleError::Store(_)
         | RoutinesHandleError::Settings(_)
         | RoutinesHandleError::Encode(_) => ScheduledProblem::Store,

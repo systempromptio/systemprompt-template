@@ -43,7 +43,10 @@ fn waiting_row<S: 'static>(
     let said = W::RowSaid.say(
         l,
         &[
-            ("title", &strings::waiting_label(l, &request.tool, &request.agent)),
+            (
+                "title",
+                &strings::waiting_label(l, &request.tool, &request.agent),
+            ),
             ("subject", &request.summary),
             ("meta", &meta),
         ],

@@ -3,12 +3,12 @@
 //! refused mark drawn refused with a retry.
 
 use systemprompt_harness::members::notifications::NotificationsHandle;
+use systemprompt_ui_sections::notifications::{Opened, Retry, Stay};
 use systemprompt_ui_views::brain::brain_bindings;
 use systemprompt_ui_views::components::theme::rune::edit::Mods;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
 use systemprompt_ui_views::drive::drive_bindings;
 use systemprompt_ui_views::frame::{FrameIntent, frame_commands};
-use systemprompt_ui_sections::notifications::{Opened, Retry, Stay};
 use systemprompt_ui_views::governance::governance_bindings;
 use systemprompt_ui_views::notifications::{
     FeedLoad, NoticeMark, NotificationIntent, NotificationOpening, notification_bindings,
@@ -88,10 +88,7 @@ fn the_page_loads_until_the_feed_answers_and_names_a_withheld_feed() {
     assert_eq!(app.notifications.load(), FeedLoad::Loading);
     let withheld = NotificationsHandle::new().snapshot();
     app.on(Event::Notifications(NoticeEvent::Inbox(withheld)));
-    assert!(matches!(
-        app.notifications.load(),
-        FeedLoad::Failed { .. }
-    ));
+    assert!(matches!(app.notifications.load(), FeedLoad::Failed { .. }));
     assert_eq!(app.notifications.unread(), 0);
 }
 
@@ -217,7 +214,10 @@ fn an_opening_for_a_notice_the_feed_no_longer_holds_says_so_and_closes() {
     let mut app = signed_in();
     assert_eq!(app.notifications.opening(), None);
     app.notifications.opening = Some(opened("ntf_gone"));
-    assert_eq!(app.notifications.opening(), Some(NotificationOpening::Unknown));
+    assert_eq!(
+        app.notifications.opening(),
+        Some(NotificationOpening::Unknown)
+    );
     notifications::intent(&mut app, NotificationIntent::RetryOpening);
     assert!(app.take_effects().is_empty());
     notifications::intent(&mut app, NotificationIntent::CloseOpening);

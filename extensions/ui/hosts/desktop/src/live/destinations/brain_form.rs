@@ -114,7 +114,10 @@ fn submit(app: &mut LiveApp) {
     form.fields.sending = true;
     let mut fields = typed(&form.fields);
     if let Some(named) = info.fields.iter().find(|f| names_subject(&info, f)) {
-        fields.insert(named.name.clone(), serde_json::Value::String(subject.to_string()));
+        fields.insert(
+            named.name.clone(),
+            serde_json::Value::String(subject.to_string()),
+        );
     }
     let fact = EnteredFact {
         kind,

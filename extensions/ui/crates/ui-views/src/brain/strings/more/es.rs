@@ -31,7 +31,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "Los temas de tus hechos y los vínculos que los hechos trazan entre ellos."
         },
         MoreWords::GraphEmptyTitle => "Aún no hay vínculos",
-        MoreWords::GraphEmpty => "Los vínculos vienen de hechos cuyos campos nombran otro tema, como una decisión que nombra a su cliente. Cuando existan esos hechos, aparecerán aquí.",
+        MoreWords::GraphEmpty => {
+            "Los vínculos vienen de hechos cuyos campos nombran otro tema, como una decisión que nombra a su cliente. Cuando existan esos hechos, aparecerán aquí."
+        },
         MoreWords::SubjectsOne => "{{count}} tema",
         MoreWords::SubjectsOther => "{{count}} temas",
         MoreWords::LinksOne => "{{count}} vínculo",
@@ -40,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; se muestran los más conectados",
         MoreWords::Unsorted => "Sin tipo",
         MoreWords::GraphFind => "Buscar un tema",
-        MoreWords::GraphFindHint => "Buscar un tema",
+        MoreWords::GraphFindHint => "Buscar un tema por nombre o tipo:id",
         MoreWords::Depth => "Hasta dónde mirar",
         MoreWords::DepthOne => "Vecinos",
         MoreWords::DepthTwo => "Dos pasos",
@@ -60,7 +62,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "No se dio ningún hecho.",
         MoreWords::FactsHeld => "{{count}} hechos",
         MoreWords::Resolve => "Resolver",
-        MoreWords::ResolveAsk => "Decide esta disputa. Aceptarla retira el hecho. Desestimarla vuelve a confirmar el hecho cuando no queda otra disputa abierta sobre él.",
+        MoreWords::ResolveAsk => {
+            "Decide esta disputa. Aceptarla retira el hecho. Desestimarla vuelve a confirmar el hecho cuando no queda otra disputa abierta sobre él."
+        },
         MoreWords::ResolveNote => "Nota para el registro (opcional)",
         MoreWords::Uphold => "Aceptar: retirar el hecho",
         MoreWords::Dismiss => "Desestimar: el hecho se mantiene",
@@ -70,7 +74,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
         MoreWords::Replay => "Probar con eventos pasados",
         MoreWords::ReplayTitle => "Lo que habría hecho esta propuesta",
-        MoreWords::ReplaySaid => "Eventos reproducidos en los últimos 30 días: {{events}}. Nuevos: {{create}}, revisados: {{revise}}, en disputa: {{dispute}}, sin cambios: {{unchanged}}.",
+        MoreWords::ReplaySaid => {
+            "Eventos reproducidos en los últimos 30 días: {{events}}. Nuevos: {{create}}, revisados: {{revise}}, en disputa: {{dispute}}, sin cambios: {{unchanged}}."
+        },
         MoreWords::ReplayFailed => "No se pudieron reproducir: {{skipped}}.",
         MoreWords::Close => "Cerrar",
         MoreWords::FieldOptional => "{{label}} (opcional)",
@@ -88,7 +94,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Guardando…",
         MoreWords::Erase => "Borrar",
         MoreWords::Erasing => "Borrando…",
-        MoreWords::EraseAsk => "¿Borrar este hecho para siempre? Se elimina y nunca podrá registrarse de nuevo. No se puede deshacer.",
+        MoreWords::EraseAsk => {
+            "¿Borrar este hecho para siempre? Se elimina y nunca podrá registrarse de nuevo. No se puede deshacer."
+        },
         MoreWords::EraseYes => "Borrar para siempre",
         MoreWords::EditRefused => "Los campos no se guardaron",
         MoreWords::CmdMoreRecalls => "Brain: cargar recuperaciones anteriores",

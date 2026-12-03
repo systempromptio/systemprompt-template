@@ -31,7 +31,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "De onderwerpen van je feiten en de verbanden die feiten ertussen leggen."
         },
         MoreWords::GraphEmptyTitle => "Nog geen verbanden",
-        MoreWords::GraphEmpty => "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Zodra zulke feiten bestaan, verschijnen ze hier.",
+        MoreWords::GraphEmpty => {
+            "Verbanden komen van feiten waarvan de velden een ander onderwerp noemen, zoals een besluit dat zijn klant noemt. Zodra zulke feiten bestaan, verschijnen ze hier."
+        },
         MoreWords::SubjectsOne => "{{count}} onderwerp",
         MoreWords::SubjectsOther => "{{count}} onderwerpen",
         MoreWords::LinksOne => "{{count}} verband",
@@ -40,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; de meest verbonden worden getoond",
         MoreWords::Unsorted => "Geen soort",
         MoreWords::GraphFind => "Een onderwerp zoeken",
-        MoreWords::GraphFindHint => "Een onderwerp zoeken",
+        MoreWords::GraphFindHint => "Een onderwerp zoeken op naam of soort:id",
         MoreWords::Depth => "Hoe ver te kijken",
         MoreWords::DepthOne => "Buren",
         MoreWords::DepthTwo => "Twee stappen",
@@ -60,7 +62,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "Er zijn geen feiten gegeven.",
         MoreWords::FactsHeld => "{{count}} feiten",
         MoreWords::Resolve => "Afhandelen",
-        MoreWords::ResolveAsk => "Beslis over deze betwisting. Toekennen trekt het feit in. Afwijzen bevestigt het feit opnieuw zodra er geen andere betwisting meer openstaat.",
+        MoreWords::ResolveAsk => {
+            "Beslis over deze betwisting. Toekennen trekt het feit in. Afwijzen bevestigt het feit opnieuw zodra er geen andere betwisting meer openstaat."
+        },
         MoreWords::ResolveNote => "Notitie voor het verslag (optioneel)",
         MoreWords::Uphold => "Toekennen: feit intrekken",
         MoreWords::Dismiss => "Afwijzen: het feit blijft",
@@ -70,7 +74,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
         MoreWords::Replay => "Op eerdere gebeurtenissen proberen",
         MoreWords::ReplayTitle => "Wat dit voorstel zou hebben gedaan",
-        MoreWords::ReplaySaid => "Opnieuw afgespeelde gebeurtenissen in de afgelopen 30 dagen: {{events}}. Nieuw: {{create}}, herzien: {{revise}}, betwist: {{dispute}}, ongewijzigd: {{unchanged}}.",
+        MoreWords::ReplaySaid => {
+            "Opnieuw afgespeelde gebeurtenissen in de afgelopen 30 dagen: {{events}}. Nieuw: {{create}}, herzien: {{revise}}, betwist: {{dispute}}, ongewijzigd: {{unchanged}}."
+        },
         MoreWords::ReplayFailed => "Niet af te spelen: {{skipped}}.",
         MoreWords::Close => "Sluiten",
         MoreWords::FieldOptional => "{{label}} (optioneel)",
@@ -88,7 +94,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Opslaan…",
         MoreWords::Erase => "Wissen",
         MoreWords::Erasing => "Wissen…",
-        MoreWords::EraseAsk => "Dit feit definitief wissen? Het wordt verwijderd en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt.",
+        MoreWords::EraseAsk => {
+            "Dit feit definitief wissen? Het wordt verwijderd en kan nooit meer worden vastgelegd. Dit kan niet ongedaan worden gemaakt."
+        },
         MoreWords::EraseYes => "Definitief wissen",
         MoreWords::EditRefused => "De velden zijn niet opgeslagen",
         MoreWords::CmdMoreRecalls => "Brain: eerdere oproepen laden",

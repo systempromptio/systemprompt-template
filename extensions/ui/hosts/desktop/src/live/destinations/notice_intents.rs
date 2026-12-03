@@ -75,12 +75,8 @@ pub(in super::super) fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &No
             open_fact(app, id, title);
             return;
         },
-        Lead::Document(id) => {
-            WorkSubject::Document { id, title }
-        },
-        Lead::Decision(id) => {
-            WorkSubject::Decision { id, title }
-        },
+        Lead::Document(id) => WorkSubject::Document { id, title },
+        Lead::Decision(id) => WorkSubject::Decision { id, title },
         Lead::Detail => WorkSubject::Notice {
             id: row.0.clone(),
             title,
@@ -92,7 +88,7 @@ pub(in super::super) fn open_notice(app: &mut LiveApp, row: &RowRef, notice: &No
 // Why: a fact the Brain's listing does not hold yet is read by its id, so
 // the pane shows it rather than an empty detail.
 fn open_fact(app: &mut LiveApp, id: String, title: String) {
-    let listed = app.brain.fact_id(&RowRef(id.clone())).is_some();
+    let listed = crate::live::destinations::brain::fact_id(&RowRef(id.clone())).is_some();
     work::work(
         app,
         WorkIntent::Open(WorkSubject::Fact {

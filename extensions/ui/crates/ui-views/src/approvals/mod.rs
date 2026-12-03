@@ -27,10 +27,10 @@ mod view;
 
 use systemprompt_ui_components::theme::rune::TextEdit;
 
+pub use answers::widening_cards;
 pub use bindings::approvals_bindings_in;
 pub use cards::{QUEUE_CARDS_KEY, queue_cards};
 pub use page::approvals_page;
-pub use answers::widening_cards;
 pub use request::{Confirming, REQUEST_KEY, request_cards};
 pub use systemprompt_ui_sections::approvals::ApprovalsIntent;
 pub use systemprompt_ui_sections::approvals::model::{

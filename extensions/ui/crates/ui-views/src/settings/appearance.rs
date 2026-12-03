@@ -95,7 +95,8 @@ fn colour_themes<S: 'static>(
                     .a11y_hidden(),
             );
         let item = if on {
-            item.fill(t.colors.interaction_selected).focus_selected(true)
+            item.fill(t.colors.interaction_selected)
+                .focus_selected(true)
         } else {
             item
         };

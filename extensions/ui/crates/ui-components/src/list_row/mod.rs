@@ -163,16 +163,14 @@ impl ListRow {
         } else {
             TextRole::Body
         };
-        let title = text(self.title.clone())
-            .key("title")
-            .font(title_role.style(t, SizeClass::Regular))
-            .color(title_ink)
-            .w_full();
-        let title = if self.lines > 1 {
-            title.max_lines(self.lines)
-        } else {
-            title.truncate()
-        };
+        let title = clamped(
+            text(self.title.clone())
+                .key("title")
+                .font(title_role.style(t, SizeClass::Regular))
+                .color(title_ink)
+                .w_full(),
+            self.lines,
+        );
         let mut copy = copy_column(t).a11y_hidden().child(title);
         let mut description = String::new();
         if let Some(subtitle) = self.subtitle {
@@ -230,6 +228,14 @@ impl ListRow {
             Some(press) => press(root.press_on_return(), key),
             None => root,
         }
+    }
+}
+
+fn clamped(title: El, lines: usize) -> El {
+    if lines > 1 {
+        title.max_lines(lines)
+    } else {
+        title.truncate()
     }
 }
 

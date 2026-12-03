@@ -28,6 +28,7 @@ const HUB_GROWTH: f32 = 0.03;
 const FOLD_AT: usize = 12;
 const LOADING_ROWS: usize = 3;
 const LEAST_ROWS: f32 = 8.0;
+const PANE_ROWS: f32 = 5.0;
 
 const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
@@ -194,7 +195,7 @@ fn canvas<S: 'static>(
     .locale(locale)
     .size_class(size)
     .extras(extras)
-    .fill(t.layout.row_tall * LEAST_ROWS)
+    .fill(t.layout.row_tall * if page.place == Place::Pane { PANE_ROWS } else { LEAST_ROWS })
     .build(t, &model, &page.graph);
     col()
         .key("brain-graph-canvas")
@@ -208,6 +209,15 @@ fn canvas<S: 'static>(
                 .wrap(),
         )
         .child(view)
+}
+
+pub(super) fn inspector_beside(page: &BrainPage, size: SizeClass) -> bool {
+    page.place == Place::Centre && !size.is_compact()
+}
+
+pub(super) fn graph_fills(page: &BrainPage, size: SizeClass) -> bool {
+    page.tab == super::BrainTab::Graph
+        && (page.subjects.open.is_none() || inspector_beside(page, size))
 }
 
 pub(super) fn graph_tab<S: 'static>(
@@ -253,8 +263,8 @@ pub(super) fn graph_tab<S: 'static>(
         out.push(drawn.w_full());
         return out;
     };
-    let side = inspector(t, page, open, (size, locale), host.send);
-    let beside = page.place == Place::Centre && size == SizeClass::Wide;
+    let opened = inspector(t, page, open, (size, locale), host.send);
+    let beside = inspector_beside(page, size);
     let area = if beside {
         row()
             .key("brain-graph-page")
@@ -263,7 +273,7 @@ pub(super) fn graph_tab<S: 'static>(
             .min_h(t.layout.space.none)
             .gap(t.layout.space.md)
             .child(drawn)
-            .child(side.w(t.layout.sidebar_width))
+            .child(opened.w(t.layout.sidebar_width))
     } else {
         col()
             .key("brain-graph-page")
@@ -272,7 +282,7 @@ pub(super) fn graph_tab<S: 'static>(
             .min_h(t.layout.space.none)
             .gap(t.layout.space.md)
             .child(drawn.w_full())
-            .child(side.w_full())
+            .child(opened.w_full())
     };
     out.push(area);
     out

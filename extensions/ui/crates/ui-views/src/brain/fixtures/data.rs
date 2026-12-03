@@ -1,13 +1,13 @@
 //! The Brain the pictures draw: kinds, topics, facts, an overview and one
 //! fact's body and fields.
 
-use systemprompt_screens::brain::Load;
 use crate::brain::{
     BrainOverview, FactBody, FactFieldKind, FactRow, FactState, FieldInput, FieldsForm, FilterChip,
     KindField, KindHealth, KindInfo, TimelineLine, TopicInfo,
 };
 use crate::drive::When;
 use crate::transcript::RowRef;
+use systemprompt_screens::brain::Load;
 
 const MIN: i64 = 60_000;
 
@@ -95,12 +95,10 @@ pub fn topics() -> Vec<TopicInfo> {
 }
 
 fn fact(
-    id: &str,
-    statement: &str,
+    (id, statement): (&str, &str),
     (kind, name): (&str, &str),
     subject: &str,
-    state: FactState,
-    ago: i64,
+    (state, ago): (FactState, i64),
     topics: &[&str],
 ) -> FactRow {
     FactRow {
@@ -129,57 +127,57 @@ pub fn facts() -> Vec<FactRow> {
     let c = ("price_point", "Price point");
     vec![
         fact(
-            "f1",
-            "Acme renews on the enterprise tier each March, with the price fixed for the first year",
+            (
+                "f1",
+                "Acme renews on the enterprise tier each March, with the price fixed for the first year",
+            ),
             d,
             "client:acme",
-            FactState::Confirmed,
-            2 * 60 * MIN,
+            (FactState::Confirmed, 2 * 60 * MIN),
             &["renewals"],
         ),
         fact(
-            "f2",
-            "Zenith moved its billing contact to the finance inbox in October",
+            (
+                "f2",
+                "Zenith moved its billing contact to the finance inbox in October",
+            ),
             d,
             "client:zenith",
-            FactState::Proposed,
-            26 * 60 * MIN,
+            (FactState::Proposed, 26 * 60 * MIN),
             &["billing"],
         ),
         fact(
-            "f3",
-            "Invoices go to the finance inbox, never to the account owner",
+            (
+                "f3",
+                "Invoices go to the finance inbox, never to the account owner",
+            ),
             p,
             "person:dana",
-            FactState::Confirmed,
-            3 * 24 * 60 * MIN,
+            (FactState::Confirmed, 3 * 24 * 60 * MIN),
             &["billing"],
         ),
         fact(
-            "f4",
-            "Release notes are written in plain English with no marketing phrasing",
+            (
+                "f4",
+                "Release notes are written in plain English with no marketing phrasing",
+            ),
             p,
             "person:ada",
-            FactState::Candidate,
-            8 * 24 * 60 * MIN,
+            (FactState::Candidate, 8 * 24 * 60 * MIN),
             &["writing"],
         ),
         fact(
-            "f5",
-            "Acme pays 48,000 a year on the enterprise tier",
+            ("f5", "Acme pays 48,000 a year on the enterprise tier"),
             c,
             "client:acme",
-            FactState::Disputed,
-            40 * MIN,
+            (FactState::Disputed, 40 * MIN),
             &["billing"],
         ),
         fact(
-            "f6",
-            "Northwind asked for net 60 payment terms",
+            ("f6", "Northwind asked for net 60 payment terms"),
             d,
             "client:northwind",
-            FactState::Stale,
-            45 * 24 * 60 * MIN,
+            (FactState::Stale, 45 * 24 * 60 * MIN),
             &["billing"],
         ),
     ]

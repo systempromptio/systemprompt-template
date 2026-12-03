@@ -125,7 +125,12 @@ impl<S: 'static> GraphView<S> {
         let segments: Vec<([f32; 2], [f32; 2])> = model
             .edges
             .iter()
-            .filter_map(|e| Some((scene.at.get(e.from.as_str())?.0, scene.at.get(e.to.as_str())?.0)))
+            .filter_map(|e| {
+                Some((
+                    scene.at.get(e.from.as_str())?.0,
+                    scene.at.get(e.to.as_str())?.0,
+                ))
+            })
             .collect();
         let spots = place(
             self.asks(model, scene, state),

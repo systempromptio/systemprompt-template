@@ -46,10 +46,10 @@ fn title(recall: &Recall, locale: Locale) -> String {
         .rsplit_once(", ")
         .map_or(recall.when.absolute.as_str(), |(_, time)| time);
     let line = strings::recall_line(locale, &recall.client, time);
-    recall
-        .project
-        .as_ref()
-        .map_or_else(|| line.clone(), |project| format!("{line} \u{b7} {project}"))
+    recall.project.as_ref().map_or_else(
+        || line.clone(),
+        |project| format!("{line} \u{b7} {project}"),
+    )
 }
 
 fn day<S: 'static>(
@@ -97,7 +97,13 @@ fn day<S: 'static>(
             .description(recall.when.absolute.clone()),
         );
         if let Some((at, load)) = open {
-            root = root.child(opened(t, page, (at, &recall.session, load), (size, locale), send));
+            root = root.child(opened(
+                t,
+                page,
+                (at, &recall.session, load),
+                (size, locale),
+                send,
+            ));
         }
     }
     root

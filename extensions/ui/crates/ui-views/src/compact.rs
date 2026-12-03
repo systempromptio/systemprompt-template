@@ -6,8 +6,8 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::grouped::{self, GroupedCard};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::theme::rune::{El, TextStyle, col, el, row, text};
+use systemprompt_ui_components::typography::TextRole;
 
 // Why: enough placeholder rows to fill a phone's first screen.
 const SKELETON_ROWS: usize = 6;

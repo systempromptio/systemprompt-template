@@ -234,7 +234,11 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reconfirm => "Re-confirm",
         BrainWords::Retire => "Retire",
         BrainWords::NoProposals => "No proposals are waiting.",
-        BrainWords::AcceptConfig => "Accepting records your decision; apply it by updating the Brain configuration.",
-        BrainWords::AcceptFacts => "Accepting records your decision. The changes are not applied automatically yet.",
+        BrainWords::AcceptConfig => {
+            "Accepting records your decision; apply it by updating the Brain configuration."
+        },
+        BrainWords::AcceptFacts => {
+            "Accepting records your decision. The changes are not applied automatically yet."
+        },
     }
 }

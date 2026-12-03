@@ -15,11 +15,10 @@ use systemprompt_ui_components::locale::Locale;
 
 use super::strings::{ApprovalWords as W, word};
 use super::{ApprovalsIntent, ApprovalsModel, Dispatch, QueueLoad, WaitingApproval};
-use crate::notifications::age;
 use crate::governance::{
-    Failure, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height,
-    two_line_height,
+    Failure, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height, two_line_height,
 };
+use crate::notifications::age;
 
 pub const APPROVALS_KEY: &str = "approvals";
 pub const APPROVALS_HEADING: &str = "approvals-heading";

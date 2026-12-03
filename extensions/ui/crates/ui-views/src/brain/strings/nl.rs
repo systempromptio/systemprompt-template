@@ -246,7 +246,11 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reconfirm => "Opnieuw bevestigen",
         BrainWords::Retire => "Intrekken",
         BrainWords::NoProposals => "Er wachten geen voorstellen.",
-        BrainWords::AcceptConfig => "Accepteren legt je besluit vast; voer het door door de Brain-configuratie bij te werken.",
-        BrainWords::AcceptFacts => "Accepteren legt je besluit vast. De wijzigingen worden nog niet automatisch doorgevoerd.",
+        BrainWords::AcceptConfig => {
+            "Accepteren legt je besluit vast; voer het door door de Brain-configuratie bij te werken."
+        },
+        BrainWords::AcceptFacts => {
+            "Accepteren legt je besluit vast. De wijzigingen worden nog niet automatisch doorgevoerd."
+        },
     }
 }

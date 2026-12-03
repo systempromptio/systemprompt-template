@@ -31,7 +31,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
             "The subjects your facts are about, and the links facts draw between them."
         },
         MoreWords::GraphEmptyTitle => "No links yet",
-        MoreWords::GraphEmpty => "Links come from facts whose fields name another subject, such as a decision that names its client. When such facts exist, they appear here.",
+        MoreWords::GraphEmpty => {
+            "Links come from facts whose fields name another subject, such as a decision that names its client. When such facts exist, they appear here."
+        },
         MoreWords::SubjectsOne => "{{count}} subject",
         MoreWords::SubjectsOther => "{{count}} subjects",
         MoreWords::LinksOne => "{{count}} link",
@@ -40,7 +42,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::GraphCountCut => "{{subjects}}, {{links}}; showing the most connected",
         MoreWords::Unsorted => "No kind",
         MoreWords::GraphFind => "Find a subject",
-        MoreWords::GraphFindHint => "Find a subject",
+        MoreWords::GraphFindHint => "Find a subject by name or kind:id",
         MoreWords::Depth => "How far to look",
         MoreWords::DepthOne => "Neighbours",
         MoreWords::DepthTwo => "Two steps",
@@ -62,7 +64,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::NothingGiven => "No facts were given.",
         MoreWords::FactsHeld => "{{count}} facts",
         MoreWords::Resolve => "Resolve",
-        MoreWords::ResolveAsk => "Decide this dispute. Upholding it retires the fact. Dismissing it confirms the fact again once no other dispute about it is open.",
+        MoreWords::ResolveAsk => {
+            "Decide this dispute. Upholding it retires the fact. Dismissing it confirms the fact again once no other dispute about it is open."
+        },
         MoreWords::ResolveNote => "Note for the record (optional)",
         MoreWords::Uphold => "Uphold: retire the fact",
         MoreWords::Dismiss => "Dismiss: the fact stands",
@@ -72,7 +76,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
         MoreWords::Replay => "Try on past events",
         MoreWords::ReplayTitle => "What this proposal would have done",
-        MoreWords::ReplaySaid => "Events replayed over the last 30 days: {{events}}. New: {{create}}, revised: {{revise}}, disputed: {{dispute}}, unchanged: {{unchanged}}.",
+        MoreWords::ReplaySaid => {
+            "Events replayed over the last 30 days: {{events}}. New: {{create}}, revised: {{revise}}, disputed: {{dispute}}, unchanged: {{unchanged}}."
+        },
         MoreWords::ReplayFailed => "Could not replay: {{skipped}}.",
         MoreWords::Close => "Close",
         MoreWords::FieldOptional => "{{label}} (optional)",
@@ -90,7 +96,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Saving => "Saving…",
         MoreWords::Erase => "Erase",
         MoreWords::Erasing => "Erasing…",
-        MoreWords::EraseAsk => "Erase this fact permanently? It is deleted and can never be recorded again. This cannot be undone.",
+        MoreWords::EraseAsk => {
+            "Erase this fact permanently? It is deleted and can never be recorded again. This cannot be undone."
+        },
         MoreWords::EraseYes => "Erase for good",
         MoreWords::EditRefused => "The fields were not saved",
         MoreWords::CmdMoreRecalls => "Brain: load earlier recalls",

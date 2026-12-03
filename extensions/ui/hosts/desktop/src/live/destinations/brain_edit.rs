@@ -5,7 +5,7 @@ use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId};
 use systemprompt_models::brain::BrainFact;
 use systemprompt_ui_views::brain::{
-    BrainIntent, FactAction, FieldInput, FactFieldKind, FieldsForm, KindField,
+    BrainIntent, FactAction, FactFieldKind, FieldInput, FieldsForm, KindField,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -25,23 +25,25 @@ fn declared(app: &LiveApp, fact: &BrainFact) -> Vec<KindField> {
         .into_iter()
         .flatten()
         .find(|k| k.kind == fact.kind)
-        .map(|k| kind_info(k).fields)
-        .unwrap_or_else(|| {
-            fact.fields
-                .keys()
-                .map(|name| KindField {
-                    name: name.clone(),
-                    label: title(name),
-                    kind: FactFieldKind::Text,
-                    required: false,
-                    fixed: false,
-                })
-                .collect()
-        })
+        .map_or_else(
+            || {
+                fact.fields
+                    .keys()
+                    .map(|name| KindField {
+                        name: name.clone(),
+                        label: title(name),
+                        kind: FactFieldKind::Text,
+                        required: false,
+                        fixed: false,
+                    })
+                    .collect()
+            },
+            |k| kind_info(k).fields,
+        )
 }
 
 fn begin_edit(app: &mut LiveApp, at: &RowRef) {
-    let Some(id) = app.brain.fact_id(at) else {
+    let Some(id) = crate::live::destinations::brain::fact_id(at) else {
         return;
     };
     let Some(fact) = app.brain.known_fact(&id).cloned() else {
