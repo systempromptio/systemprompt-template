@@ -51,7 +51,7 @@ pub(super) fn limit(all: &[Drawn], at: usize) -> f32 {
     let key = all[at].key.as_deref().unwrap_or_default();
     if key.starts_with(PICKER_ROW) {
         PICKER_ROW_MAX
-    } else if TWO_LINE_ROWS.iter().any(|p| key.starts_with(p)) && lines(all, at) >= 2 {
+    } else if TWO_LINE_ROWS.iter().any(|p| key.starts_with(p)) && tops(all, at) >= 2 {
         TWO_LINE_MAX
     } else if !BARS.contains(&all[at].role.as_str()) && lines(all, at) >= 2 {
         SUBTITLED_MAX
@@ -68,6 +68,19 @@ const fn within(all: &[Drawn], mut i: usize, at: usize) -> bool {
         i = p;
     }
     false
+}
+
+// Why: the distinct text tops drawn inside a row, the F-D31 reading.
+fn tops(all: &[Drawn], at: usize) -> usize {
+    let mut tops: Vec<f32> = all
+        .iter()
+        .enumerate()
+        .filter(|(i, d)| d.text.is_some() && within(all, *i, at))
+        .map(|(_, d)| d.rect[1])
+        .collect();
+    tops.sort_by(f32::total_cmp);
+    tops.dedup_by(|a, b| (*a - *b).abs() <= TOLERANCE);
+    tops.len()
 }
 
 // Why: the text lines drawn inside a row, as the most texts stacked with
