@@ -4,7 +4,7 @@
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::notice::InlineNotice;
-use systemprompt_ui_components::tabs::segmented::SegmentedProps;
+use systemprompt_ui_components::tabs::track::SegmentTrack;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_sections::knowledge::{KnowledgeIntent, KnowledgeLoad, PageRead};
 use systemprompt_ui_views::knowledge::language::language_name;
@@ -19,15 +19,14 @@ fn languages(c: &Ctx<'_>, s: &PhoneState, page: &PageRead) -> Option<El> {
     if page.langs.len() < 2 {
         return None;
     }
-    let selected = page.langs.iter().position(|l| l == &page.lang);
-    let names = page.langs.iter().map(|l| language_name(l)).collect();
-    Some(
-        SegmentedProps::new("kb-languages", word(s, W::Language), names)
-            .selected(selected)
-            .view(c.t, |s: &mut PhoneState, index| {
-                s.knowledge_intent(KnowledgeIntent::Language(index));
-            }),
-    )
+    let track = SegmentTrack::new("kb-languages", word(s, W::Language));
+    let track = page.langs.iter().fold(track, |track, lang| {
+        let key = format!("kb-language-{lang}");
+        track.segment(key, language_name(lang), lang == &page.lang)
+    });
+    Some(track.view(c.t, |s: &mut PhoneState, index, _| {
+        s.knowledge_intent(KnowledgeIntent::Language(index));
+    }))
 }
 
 fn body(c: &Ctx<'_>, s: &PhoneState, page: &PageRead) -> El {

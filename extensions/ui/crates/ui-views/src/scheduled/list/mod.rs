@@ -101,7 +101,7 @@ pub fn scheduled_list_under<S: 'static>(
         .children((!model.rows.is_empty()).then(|| toolbar::filters(t, model, edit, host, size)))
         .children(toolbar::bulk_bar(t, model, size, send))
         .child(content(t, model, size, send, layer));
-    menu::list_delete(t, model, send, layer);
+    menu::list_delete(t, model, size, send, layer);
     col()
         .key(SCHEDULED_LIST_KEY)
         .role("region")

@@ -129,10 +129,12 @@ fn delete_title(model: &ScheduledList, ask: &DeleteAsk) -> String {
 pub fn delete_dialog<S: 'static>(
     t: &Tokens,
     (title, open, l): (String, bool, Locale),
+    size: SizeClass,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) {
     Dialog::new(DELETE_DIALOG_KEY, title)
+        .size_class(size)
         .open(open)
         .description(word(l, W::DeleteBody))
         .on_close(move |s: &mut S| send(s, ScheduledIntent::CancelDelete))
@@ -151,6 +153,7 @@ pub fn delete_dialog<S: 'static>(
 pub(crate) fn list_delete<S: 'static>(
     t: &Tokens,
     model: &ScheduledList,
+    size: SizeClass,
     send: Dispatch<S>,
     layer: &mut Vec<El>,
 ) {
@@ -160,5 +163,5 @@ pub(crate) fn list_delete<S: 'static>(
         .map_or((String::new(), false), |ask| {
             (delete_title(model, ask), true)
         });
-    delete_dialog(t, (title, open, model.locale), send, layer);
+    delete_dialog(t, (title, open, model.locale), size, send, layer);
 }

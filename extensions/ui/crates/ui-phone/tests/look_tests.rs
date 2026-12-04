@@ -128,6 +128,33 @@ fn no_screen_has_text_under_its_contrast_floor_in_either_scheme() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+// What a finger presses. A link inside running text is exempt: it is as
+// tall as its line.
+fn pressed_by_a_finger(e: &ElementInfo) -> bool {
+    let shown = !e.exiting && !e.inert && e.rect[2] > 0.0 && e.rect[3] > 0.0;
+    shown
+        && matches!(
+            e.role,
+            "button" | "radio" | "tab" | "checkbox" | "switch" | "menuitem"
+        )
+}
+
+#[test]
+fn every_pressable_on_every_screen_is_at_least_the_touch_target() {
+    let mut small = Vec::new();
+    for (name, scene) in scenes::ALL {
+        let mut rt = run(scene(), COMPACT, false);
+        settle(&mut rt);
+        for e in rt.elements().iter().filter(|e| pressed_by_a_finger(e)) {
+            let [_, _, w, h] = e.target;
+            if w + 0.5 < TOUCH || h + 0.5 < TOUCH {
+                small.push(format!("{name}: {:?} ({}) is {w} by {h}", e.key, e.role));
+            }
+        }
+    }
+    assert!(small.is_empty(), "{}", small.join("\n"));
+}
+
 #[test]
 fn every_avatar_row_is_at_least_the_touch_target() {
     for (name, scene) in scenes::ALL {

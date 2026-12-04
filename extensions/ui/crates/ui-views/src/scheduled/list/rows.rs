@@ -107,6 +107,11 @@ pub(crate) fn routine_row<S: 'static>(
         send(s, ScheduledIntent::ToggleSelect(pick_id.clone()));
     })
     .min_h(touch_height(t, size));
+    let select = if size.is_compact() {
+        select.min_w(size.hit_target(t))
+    } else {
+        select
+    };
     // Why: a host that presents a row's menu itself (a phone's sheet) is
     // handed the commands; the popover stays shut under it.
     let open = model.menu.as_ref() == Some(&r.id) && model.chrome == PageChrome::InPage;

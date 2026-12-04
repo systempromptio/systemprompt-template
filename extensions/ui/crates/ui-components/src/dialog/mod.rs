@@ -40,6 +40,7 @@ pub struct Dialog {
     close_label: Option<String>,
     close_disabled: bool,
     click_outside: bool,
+    size: SizeClass,
     dismiss: Option<(Dismiss, Attach<El>)>,
 }
 
@@ -55,8 +56,17 @@ impl Dialog {
             close_label: None,
             close_disabled: false,
             click_outside: true,
+            size: SizeClass::Regular,
             dismiss: None,
         }
+    }
+
+    // Why: at Compact the actions and the close control are pressed by a
+    // finger, so each is at least the touch target.
+    #[must_use]
+    pub const fn size_class(mut self, size: SizeClass) -> Self {
+        self.size = size;
+        self
     }
 
     #[must_use]
@@ -142,7 +152,7 @@ impl Dialog {
             panel = panel.child(col().key("body").w_full().gap(s.xs).children(body));
         }
         if !self.actions.is_empty() {
-            panel = panel.child(footer(t, std::mem::take(&mut self.actions)));
+            panel = panel.child(footer(t, std::mem::take(&mut self.actions), self.size));
         }
         let panel = shape(t, panel);
         let panel = match (modal, self.close_disabled) {
@@ -222,6 +232,7 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
             .disabled(d.close_disabled)
             .build(k)
             .key("close");
+        let close = finger(t, d.size, close, true);
         head = head.child(if d.close_disabled {
             close
         } else {
@@ -234,7 +245,16 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
 // Why: A destructive dialog opens on its first non-destructive action (the
 // Cancel) so Return never confirms by accident; any other opens on its
 // primary action.
-fn footer(t: &Tokens, actions: Vec<DialogAction>) -> El {
+fn finger(t: &Tokens, size: SizeClass, el: El, square: bool) -> El {
+    if !size.is_compact() {
+        return el;
+    }
+    let hit = size.hit_target(t);
+    let el = el.min_h(hit);
+    if square { el.min_w(hit) } else { el }
+}
+
+fn footer(t: &Tokens, actions: Vec<DialogAction>, size: SizeClass) -> El {
     let destructive = actions.iter().any(|a| a.kind == ActionKind::Danger);
     let target = if destructive {
         actions.iter().position(|a| a.kind != ActionKind::Danger)
@@ -250,6 +270,6 @@ fn footer(t: &Tokens, actions: Vec<DialogAction>) -> El {
             actions
                 .into_iter()
                 .enumerate()
-                .map(|(i, a)| a.build(t, Some(i) == target)),
+                .map(|(i, a)| finger(t, size, a.build(t, Some(i) == target), false)),
         )
 }

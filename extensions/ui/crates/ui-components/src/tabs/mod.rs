@@ -6,6 +6,7 @@
 
 mod fit;
 pub mod segmented;
+pub mod track;
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;

@@ -154,7 +154,7 @@ pub fn scheduled_detail<S: 'static>(
     let cx = (size, l);
     let s = &t.layout.space;
     let title = one(l, W::DeleteTitle, ("name", &model.routine.name));
-    delete_dialog(t, (title, model.confirm, l), send, layer);
+    delete_dialog(t, (title, model.confirm, l), size, send, layer);
     // Why: a host's bar holds the way back; the page offers its own
     // only where none does.
     let back = (model.chrome == PageChrome::InPage).then(|| {
