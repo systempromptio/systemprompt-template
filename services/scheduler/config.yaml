@@ -36,6 +36,25 @@ scheduler:
       schedule: "0 * * * * *"
       enabled: true
 
+    # Session schedules (agent-runs): every minute, each schedule whose next
+    # instant has passed starts its Remote session as its owner. Without this
+    # entry the job is registered but never scheduled, so a schedule a person
+    # creates on the phone or desktop never fires.
+    - name: session_schedule_fire
+      extension: core
+      owner: admin
+      schedule: "0 * * * * *"
+      enabled: true
+
+    # Held calls (agent-runs): every minute, denies a held call no one
+    # answered before it expired. Without this entry a lapsed hold stays
+    # pending in the owner's approvals list.
+    - name: session_approval_timeout
+      extension: core
+      owner: admin
+      schedule: "0 * * * * *"
+      enabled: true
+
     - name: oauth_cleanup
       extension: core
       owner: admin
