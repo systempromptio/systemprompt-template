@@ -67,7 +67,7 @@ pub use run::{DriveUiEffect, DriveUiEvent, on_event, run};
 pub use share_heard::follow as follow_share;
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
-pub use watch::{answered, focused, follow, hinted};
+pub use watch::{answered, focused, follow, hinted, reread_unreached};
 
 #[cfg(test)]
 pub(crate) use browser::page as browser_page;

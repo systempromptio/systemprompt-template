@@ -9,7 +9,7 @@ use systemprompt_identifiers::DocumentId;
 use super::super::super::destinations::drive::is_open;
 use super::super::super::{Effect, LiveApp};
 use super::super::actions::{DriveAnswer, DriveRequest};
-use systemprompt_ui_sections::drive::{DriveIntent, dispatch};
+use systemprompt_ui_sections::drive::{DriveIntent, DriveProblem, dispatch};
 
 use super::browser_notice;
 use super::run::DriveUiEffect;
@@ -25,6 +25,15 @@ fn read(app: &mut LiveApp) {
     dispatch(app, DriveIntent::Refresh);
     if let Some(id) = open_document(app) {
         app.push(Effect::DriveAction(DriveRequest::Comments(id)));
+    }
+}
+
+// Why: a Drive read made before the instance was applied found no client
+// and said the Drive is unavailable; the sync that applies one reads again,
+// so the page does not wait on the person's Try again.
+pub fn reread_unreached(app: &mut LiveApp) {
+    if app.drive.section.failed == Some(DriveProblem::Unreachable) {
+        dispatch(app, DriveIntent::Refresh);
     }
 }
 

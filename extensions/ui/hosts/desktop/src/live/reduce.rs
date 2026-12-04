@@ -111,6 +111,7 @@ impl LiveApp {
         if matches!(status, SyncStatus::Synced { .. }) {
             self.push(Effect::LoadModels);
             super::destinations::discover_on_sync(self);
+            super::drive::ui::reread_unreached(self);
         }
         self.sync_heard(&status);
         self.sync = Some(status);

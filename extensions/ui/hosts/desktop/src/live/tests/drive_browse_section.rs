@@ -2,11 +2,15 @@
 //! it: New document, New sheet and New deck each make their document and
 //! open it; the page's state comes from the list's own read, so an old
 //! refusal never locks an empty scope; Select all takes only the rows
-//! shown; and files dropped over a folder upload into it with their
-//! progress listed.
+//! shown; files dropped over a folder upload into it with their progress
+//! listed; and a Drive read before the instance was applied is read again
+//! at the sync that applies it.
 
 use std::path::PathBuf;
 
+use chrono::Utc;
+use systemprompt_device::protocol::ids::AccountId;
+use systemprompt_device::view::{SyncCounts, SyncStatus};
 use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_models::documents::client::{DriveCreated, DriveListing};
 use systemprompt_ui_views::components::multiselect::Pick;
@@ -240,4 +244,23 @@ fn files_dropped_over_a_folder_upload_into_it_with_their_progress() {
     );
     assert_eq!(browser_page(&app, 1.0).uploads.len(), 1);
     relisted(&mut app, listing("markdown", "text/markdown"));
+}
+
+#[test]
+fn a_drive_read_before_the_instance_was_applied_is_read_again_at_the_sync() {
+    let mut app = browsing("markdown", "text/markdown");
+    app.drive.section.failed = Some(systemprompt_ui_sections::drive::DriveProblem::Unreachable);
+    app.take_effects();
+    app.on(Event::Sync(SyncStatus::Synced {
+        account: AccountId::new("acct-1"),
+        at: Utc::now(),
+        counts: SyncCounts::default(),
+    }));
+    let asked = app.take_effects();
+    assert!(
+        asked
+            .iter()
+            .any(|e| matches!(e, Effect::Drive(_) | Effect::DriveAction(_))),
+        "the Drive reads again: {asked:?}"
+    );
 }
