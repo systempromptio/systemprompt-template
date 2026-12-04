@@ -99,8 +99,7 @@ fn a_selected_row_keeps_the_title_weight_of_a_plain_row() {
             .into_iter()
             .find(|e| e.key.as_deref() == Some("title") && e.path.contains(row))
             .and_then(|e| e.text_style)
-            .map(|s| s.weight)
-            .unwrap_or_else(|| panic!("no title in {row}"))
+            .map_or_else(|| panic!("no title in {row}"), |s| s.weight)
     };
     assert!(
         (weight("chosen") - weight("plain")).abs() < f32::EPSILON,

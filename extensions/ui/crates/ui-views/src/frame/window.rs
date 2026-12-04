@@ -210,10 +210,7 @@ fn regular<K, S: 'static>(
         // Why: a page paints the page ground only as wide as its column
         // scrolls, so the frame lays the same ground under the whole area
         // and no lighter band shows beside a page's measure.
-        systemprompt_ui_components::page::ground(
-            t,
-            col().key("page").w_full().h_full().child(main),
-        )
+        systemprompt_ui_components::page::ground(t, col().key("page").w_full().h_full().child(main))
     } else {
         let column = reading(t, home, (main, composer), s.lg, (Some(width), locale));
         systemprompt_ui_components::surface::content(

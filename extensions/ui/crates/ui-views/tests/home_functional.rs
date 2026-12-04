@@ -296,7 +296,10 @@ fn home_rows_carry_what_the_model_holds_beside_the_title() {
         first.notice = Some(RowNotice::Failed);
     }
     let rt = home(h);
-    assert!(has(&rt, "row-failed"), "a failed session says so on its row");
+    assert!(
+        has(&rt, "row-failed"),
+        "a failed session says so on its row"
+    );
 }
 
 #[test]

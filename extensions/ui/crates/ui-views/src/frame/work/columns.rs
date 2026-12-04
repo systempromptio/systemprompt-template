@@ -208,28 +208,13 @@ pub fn columns<S: 'static>(
     body
 }
 
-fn divider<S: 'static>(
-    t: &Tokens,
-    (side, width, holding): (Side, f32, bool),
-    r: Range,
-    (send, access): (WorkDispatch<S>, ColumnAccess<S>),
-    locale: Locale,
-) -> El {
+// Why: the divider arrives with its column and lands at once; only the
+// column's width moves (N1). At rest it is one subtle hairline: the band
+// wears its side's ground, so no gutter strip or second edge shows. Hovered
+// it tints, pressed it takes the selection, held or focused from the
+// keyboard its hairline is focus ink; no ring is drawn over the pane.
+fn grip(t: &Tokens, side: Side, key: &'static str, holding: bool) -> El {
     let k = &t.kit;
-    let s = &t.layout.space;
-    let (key, label, sign) = match side {
-        Side::Sidebar => (
-            "divider-sidebar",
-            WorkWords::ResizeSidebar.text(locale),
-            1.0,
-        ),
-        Side::Pane => ("divider-pane", WorkWords::ResizePane.text(locale), -1.0),
-    };
-    // Why: the divider arrives with its column and lands at once; only the
-    // column's width moves (N1). At rest it is one subtle hairline: the
-    // band wears its side's ground, so no gutter strip or second edge shows.
-    // Hovered it tints, pressed it takes the selection, held or focused from
-    // the keyboard its hairline is focus ink; no ring is drawn over the pane.
     let ink = if holding {
         k.c.border_focus
     } else {
@@ -252,7 +237,28 @@ fn divider<S: 'static>(
     } else {
         grip
     };
-    grip.role("separator")
+    grip.child(line)
+}
+
+fn divider<S: 'static>(
+    t: &Tokens,
+    (side, width, holding): (Side, f32, bool),
+    r: Range,
+    (send, access): (WorkDispatch<S>, ColumnAccess<S>),
+    locale: Locale,
+) -> El {
+    let k = &t.kit;
+    let s = &t.layout.space;
+    let (key, label, sign) = match side {
+        Side::Sidebar => (
+            "divider-sidebar",
+            WorkWords::ResizeSidebar.text(locale),
+            1.0,
+        ),
+        Side::Pane => ("divider-pane", WorkWords::ResizePane.text(locale), -1.0),
+    };
+    grip(t, side, key, holding)
+        .role("separator")
         .label(label)
         .range_value(f64::from(width), f64::from(r.min), f64::from(r.max))
         .range_step(f64::from(STEP))
@@ -262,7 +268,6 @@ fn divider<S: 'static>(
         .hover_fill(k.c.hover)
         .press_fill(t.colors.interaction_selected)
         .no_focus_ring()
-        .child(line)
         .on_drag(move |st: &mut S, d: &mut Drag, _| {
             let held = access(st);
             match d.phase {

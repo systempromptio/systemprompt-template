@@ -75,15 +75,20 @@ fn no_two_series_are_alike() {
     assert!(close.is_empty(), "{}", close.join("\n"));
 }
 
-// Why: a series may lighten or darken between schemes but not turn; the
-// tolerance covers the accent's own drift as it is made to read on each
-// panel, and a colour this grey has no hue to keep.
+// Why: a series may lighten or darken between schemes but turns no more
+// than the accent it is anchored on does between them; the tolerance
+// covers the gamut's pull, and a colour this grey has no hue to keep.
 const SAME_HUE: f32 = 0.2;
 const GREY: f32 = 0.02;
 
 fn hue(c: Color) -> Option<f32> {
     let [_, a, b, _] = c.to_oklab();
     (a.hypot(b) >= GREY).then(|| b.atan2(a))
+}
+
+fn turn(x: f32, y: f32) -> f32 {
+    let d = (x - y).rem_euclid(std::f32::consts::TAU);
+    d.min(std::f32::consts::TAU - d)
 }
 
 #[test]
@@ -98,17 +103,19 @@ fn each_series_keeps_its_hue_across_light_and_dark() {
                 own.coloured(choice.id)
                     .unwrap_or_else(|e| panic!("{} over {}: {e}", choice.id, brand.id()))
             };
-            let light = theme.tokens(false).chart.series;
-            let dark = theme.tokens(true).chart.series;
-            for (i, (x, y)) in light.iter().zip(dark.iter()).enumerate() {
+            let (lt, dt) = (theme.tokens(false), theme.tokens(true));
+            let drift = match (hue(lt.kit.c.border_active), hue(dt.kit.c.border_active)) {
+                (Some(x), Some(y)) => turn(x, y),
+                _ => 0.0,
+            };
+            for (i, (x, y)) in lt.chart.series.iter().zip(dt.chart.series.iter()).enumerate() {
                 let (Some(x), Some(y)) = (hue(*x), hue(*y)) else {
                     continue;
                 };
-                let d = (x - y).rem_euclid(std::f32::consts::TAU);
-                let d = d.min(std::f32::consts::TAU - d);
-                if d > SAME_HUE {
+                let d = turn(x, y);
+                if (d - drift).abs() > SAME_HUE {
                     turned.push(format!(
-                        "{} over {}: series {i} turns {d:.2} rad",
+                        "{} over {}: series {i} turns {d:.2} rad, the accent {drift:.2}",
                         choice.id,
                         brand.id()
                     ));

@@ -59,9 +59,10 @@ fn the_rules_and_decisions_are_two_cards_one_above_the_other() {
             (rules[3] - decisions[3]).abs() < 0.5,
             "{size:?}: the two headings share one style"
         );
+        let card = find(&rt, "governance-rules-card").rect;
         assert!(
-            (rules[0] - decisions[0]).abs() < 0.5 && rules[1] < decisions[1],
-            "{size:?}: stacked, the rules stand over the decisions at one edge"
+            (card[0] - decisions[0]).abs() < 0.5 && rules[1] < decisions[1],
+            "{size:?}: stacked, the rules card stands over the decisions heading at one edge"
         );
         let search = find(&rt, "governance-search").rect;
         assert!(
@@ -143,6 +144,15 @@ fn no_rules_of_its_own_is_a_designed_state_that_leads_to_the_rules() {
         .contains(&GovernanceIntent::OpenRules)));
 }
 
+fn pill_fill(rt: &Runtime<Centre>) -> systemprompt_ui_views::components::theme::rune::Color {
+    let chip = find(rt, "governance-filter-session");
+    rt.elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("pill") && e.path.starts_with(&chip.path))
+        .unwrap_or_else(|| panic!("the session chip has no pill"))
+        .fill
+}
+
 #[test]
 fn the_session_toggle_turns_back_to_every_decision() {
     let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
@@ -157,10 +167,7 @@ fn the_session_toggle_turns_back_to_every_decision() {
     };
     let off = run(resting, centre_view, REGULAR, false);
     let mut rt = run(state, centre_view, REGULAR, false);
-    assert_ne!(
-        find(&rt, "governance-filter-session").fill,
-        find(&off, "governance-filter-session").fill
-    );
+    assert_ne!(pill_fill(&rt), pill_fill(&off));
     Run::tap(&mut rt, "governance-filter-session");
     rt.frame(0.0);
     assert!(read(&mut rt, |s: &Centre| s

@@ -18,8 +18,7 @@ mod words;
 
 pub use bindings::update_flow_bindings_in;
 pub use close::{
-    KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, keep_running_note,
-    keep_running_settings_row,
+    KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, keep_running_note, keep_running_settings_row,
 };
 pub use flow::{UPDATE_FLOW_KEY, update_flow};
 pub use pill::{UPDATE_PILL_KEY, update_pill};

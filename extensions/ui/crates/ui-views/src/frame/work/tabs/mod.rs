@@ -42,7 +42,7 @@ fn tab_width(t: &Tokens) -> f32 {
 pub(super) fn needed(t: &Tokens, title: &str) -> f32 {
     let s = &t.layout.space;
     let text = t.kit.ty.ui.size * CHAR_EMS * title.chars().count() as f32;
-    let chrome = t.icons.md * 2.0 + s.sm * 2.0 + s.xs * 2.0;
+    let chrome = (t.icons.md + s.sm + s.xs) * 2.0;
     (text + chrome).min(tab_width(t))
 }
 

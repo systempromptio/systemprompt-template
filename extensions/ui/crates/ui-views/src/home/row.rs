@@ -46,22 +46,24 @@ pub(super) fn session<S: 'static>(
         .center_y()
         .radius(t.layout.control_radius)
         .hover_fill(k.c.hover)
-        .child(motion::connected(
-            t,
-            text(title.to_owned())
-                .key("title")
-                .font(TextRole::Body.style(t, size))
-                .color(k.c.text_base)
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .truncate()
-                .help_when_truncated(title)
-                .a11y_hidden(),
-            "row",
-            entry.id.as_ref(),
-        )
-        .grow(1.0));
+        .child(
+            motion::connected(
+                t,
+                text(title.to_owned())
+                    .key("title")
+                    .font(TextRole::Body.style(t, size))
+                    .color(k.c.text_base)
+                    .grow(1.0)
+                    .shrink()
+                    .min_w(s.none)
+                    .truncate()
+                    .help_when_truncated(title)
+                    .a11y_hidden(),
+                "row",
+                entry.id.as_ref(),
+            )
+            .grow(1.0),
+        );
     root = marks(t, root, entry, (size, locale));
     if entry.busy {
         root = root.child(

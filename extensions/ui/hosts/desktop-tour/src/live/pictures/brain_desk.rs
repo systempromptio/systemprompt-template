@@ -5,7 +5,9 @@ use serde_json::{Value, json};
 use systemprompt_ui_desktop::live::destinations::brain::{self, BrainEvent};
 use systemprompt_ui_desktop::live::{Event, LiveApp};
 use systemprompt_ui_views::brain::fixtures::data_more;
-use systemprompt_ui_views::brain::{BrainIntent, BrainTab, Dispute, MemoryProposal, ProposalEffect};
+use systemprompt_ui_views::brain::{
+    BrainIntent, BrainTab, Dispute, MemoryProposal, ProposalEffect,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::states::decode;

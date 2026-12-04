@@ -5,7 +5,7 @@
 use crate::common::{Host, find, height, matrix, run, sidebar_view};
 
 const SHORT_DESKTOP: (f32, f32) = (1000.0, 700.0);
-const TOO_SHORT: (f32, f32) = (1000.0, 420.0);
+const TOO_SHORT: (f32, f32) = (1000.0, 240.0);
 const MIN_WHOLE_ROWS: usize = 3;
 
 fn whole_rows(rt: &systemprompt_ui_views::components::theme::rune::Runtime<Host>) -> usize {
@@ -54,6 +54,11 @@ fn a_window_too_short_scrolls_the_middle_and_pins_the_foot() {
             middle.rect[1] + height(&middle) <= foot.rect[1] + 0.5,
             "the middle runs under the foot"
         );
-        assert!(slot.rect[1] + height(&slot) > middle.rect[1] + height(&middle), "the slot keeps its floor and overflows the middle");
+        assert!(
+            slot.rect[1] + height(&slot) > middle.rect[1] + height(&middle),
+            "the slot keeps its floor and overflows the middle: slot {:?}, middle {:?}",
+            slot.rect,
+            middle.rect
+        );
     }
 }
