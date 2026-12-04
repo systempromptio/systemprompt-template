@@ -2,6 +2,7 @@
 //! carried out: an editing intent becomes the kit's command, the chrome's
 //! own menus stay in the chrome, and Retry, Read and Edit reach the session.
 
+use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::components::anchored_popover::Anchor;
 use systemprompt_ui_views::components::editor::{BlockKind, EditCommand};
 use systemprompt_ui_views::drive::workspace::DocModeIntent;
@@ -145,6 +146,9 @@ pub fn collab_intent(app: &mut LiveApp, intent: CollabIntent) {
         // waits on a scroll hook there.
         CollabIntent::FollowPeer(row) => {
             tracing::debug!(peer = %row.0, "following a caret is not joined yet");
+        },
+        CollabIntent::SignIn => {
+            super::super::super::accounts::intent(app, AccountsIntent::RenewSession);
         },
     }
 }

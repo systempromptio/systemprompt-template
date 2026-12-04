@@ -154,6 +154,24 @@ fn try_now_on_the_offline_strip_sends_the_retry() {
 }
 
 #[test]
+fn a_refused_session_offers_the_sign_in_and_no_browser() {
+    let mut rt = run(
+        app(BRAND, false, SizeClass::Regular, N::Unavailable),
+        view,
+        REGULAR,
+        false,
+    );
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let said = N::Unavailable.say(locale).to_lowercase();
+        assert!(!said.contains("brows") && !said.contains("naveg"), "{said}");
+    }
+    Run::tap(&mut rt, "collab-sign-in");
+    rt.frame(0.0);
+    let sent = crate::views_support::read(&mut rt, |a| a.intents.clone());
+    assert_eq!(sent, vec![CollabIntent::SignIn]);
+}
+
+#[test]
 fn the_faces_say_who_is_here_and_where() {
     let rt: Runtime<App> = run(
         app(BRAND, false, SizeClass::Regular, N::Saved),
@@ -187,6 +205,6 @@ fn each_remote_caret_is_named_beside_the_block() {
 #[test]
 fn every_collab_intent_is_bound_in_every_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(collab_bindings(locale).len(), 3);
+        assert_eq!(collab_bindings(locale).len(), 4);
     }
 }

@@ -27,6 +27,7 @@ systemprompt_ui_components::catalogue_keys! {
         RevokedCause,
         Unavailable,
         UnavailableCause,
+        SignIn,
         ReadOnly,
         CommentOnly,
         TryNow,
@@ -41,6 +42,7 @@ systemprompt_ui_components::catalogue_keys! {
         CaretHere,
         CmdRetry,
         CmdFollow,
+        CmdSignIn,
     }
 }
 

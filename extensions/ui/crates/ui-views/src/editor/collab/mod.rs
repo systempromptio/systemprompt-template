@@ -44,6 +44,9 @@ pub enum CollabIntent {
     RetryNow,
     // Why: the focused face's peer key; the host scrolls to that caret.
     FollowPeer(RowRef),
+    // Why: the instance refused the session to this credential; the host
+    // opens the person's own sign-in.
+    SignIn,
 }
 
 /// How a collab view hands an intent to the host's state.

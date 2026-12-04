@@ -26,8 +26,11 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::RevokedCause => {
             "Ya no tienes acceso a este documento. Los cambios aún no guardados no se conservaron."
         },
-        CollabWords::Unavailable => "La edición en vivo no está disponible para este documento.",
-        CollabWords::UnavailableCause => "Léelo aquí o ábrelo en el navegador.",
+        CollabWords::Unavailable => "La edición no está disponible con este inicio de sesión.",
+        CollabWords::UnavailableCause => {
+            "Inicia sesión con tu cuenta para editar este documento aquí. Mientras tanto puedes seguir leyéndolo."
+        },
+        CollabWords::SignIn => "Iniciar sesión con tu cuenta",
         CollabWords::ReadOnly => "Puedes leer este documento, no editarlo.",
         CollabWords::CommentOnly => "Puedes comentar este documento, no editarlo.",
         CollabWords::TryNow => "Intentar ahora",
@@ -42,5 +45,6 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::CaretHere => "{{name}} está aquí",
         CollabWords::CmdRetry => "Reconectar ahora con el documento en vivo",
         CollabWords::CmdFollow => "Ir a donde está esta persona en el documento",
+        CollabWords::CmdSignIn => "Iniciar sesión con tu cuenta para editar este documento",
     }
 }

@@ -32,10 +32,11 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::RevokedCause => {
             "Vous n’avez plus accès à ce document. Les modifications non enregistrées n’ont pas été conservées."
         },
-        CollabWords::Unavailable => {
-            "La modification en direct n’est pas disponible pour ce document."
+        CollabWords::Unavailable => "La modification n’est pas disponible avec cette connexion.",
+        CollabWords::UnavailableCause => {
+            "Connectez-vous avec votre compte pour modifier ce document ici. Vous pouvez continuer à le lire en attendant."
         },
-        CollabWords::UnavailableCause => "Lisez-le ici, ou ouvrez-le dans le navigateur.",
+        CollabWords::SignIn => "Se connecter avec votre compte",
         CollabWords::ReadOnly => "Vous pouvez lire ce document, pas le modifier.",
         CollabWords::CommentOnly => "Vous pouvez commenter ce document, pas le modifier.",
         CollabWords::TryNow => "Réessayer",
@@ -50,5 +51,8 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::CaretHere => "{{name}} est ici",
         CollabWords::CmdRetry => "Se reconnecter maintenant au document en direct",
         CollabWords::CmdFollow => "Aller là où se trouve cette personne dans le document",
+        CollabWords::CmdSignIn => {
+            "Se connecter avec votre compte pour modifier ce document"
+        },
     }
 }
