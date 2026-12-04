@@ -80,8 +80,8 @@ pub(crate) use run::choose_files;
 pub(crate) use share::{panel as share_panel, share as share_intent};
 #[cfg(test)]
 pub(crate) use tabs::{moved as tab_moved, tab as tab_intent};
-#[cfg(test)]
 pub(crate) use workspace::anchor_of as comment_anchor;
+#[cfg(test)]
 pub(crate) use workspace::document as workspace_document;
 #[cfg(test)]
 pub(crate) use workspace_intents::workspace as workspace_intent;
