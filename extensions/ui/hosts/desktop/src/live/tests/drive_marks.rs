@@ -215,6 +215,21 @@ fn a_thread_on_a_node_only_the_read_names_sits_beside_the_block_with_its_words()
 }
 
 #[test]
+fn the_outline_chord_opens_the_flyout_where_the_rail_has_no_room() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    app.window.frame.width = 480.0;
+    app.work.side.width = 0.0;
+    workspace_intent(&mut app, WorkspaceIntent::ToggleOutline);
+    assert!(
+        app.drive.ui.workspace.panes.over,
+        "the chord opens the outline over the page"
+    );
+    workspace_intent(&mut app, WorkspaceIntent::ToggleOutline);
+    assert!(!app.drive.ui.workspace.panes.over, "and puts it away again");
+}
+
+#[test]
 fn the_popup_closes_when_its_thread_is_no_longer_listed() {
     let mut server = server();
     let mut app = opened(&mut server);

@@ -198,17 +198,20 @@ pub fn editing_in(
     })
 }
 
-// Why: a sheet or a deck draws its own toolbar; the one Read or Edit switch
-// sits on its row over it, held back with why below edit access.
+// Why: a sheet or a deck draws its own toolbar and has no read mode of its
+// own, so a switch over it chose nothing; below edit access the row says
+// why the desk only reads, and with it there is no row at all.
 #[must_use]
 pub fn framed_desk(app: &LiveApp, t: &Tokens, at: (&DocumentId, SizeClass), body: El) -> El {
-    col()
+    let frame = col()
         .key("workspace-framed")
         .w_full()
         .grow(1.0)
-        .min_h(t.layout.space.none)
-        .child(mode_bar(app, t, at))
-        .child(body)
+        .min_h(t.layout.space.none);
+    if can_edit(app, at.0) {
+        return frame.child(body);
+    }
+    frame.child(mode_bar(app, t, at)).child(body)
 }
 
 fn mode_bar(app: &LiveApp, t: &Tokens, (id, size): (&DocumentId, SizeClass)) -> El {

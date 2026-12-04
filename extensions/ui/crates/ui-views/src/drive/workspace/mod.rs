@@ -32,6 +32,7 @@ pub use bindings::{doc_mode_bindings, workspace_bindings};
 pub use margin::{margin_marks, margin_threads};
 pub(crate) use mention::mention_text;
 pub use mode::doc_mode_switch;
+pub use outline::fits as outline_fits;
 pub use model::{
     BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread,
     DocThreads, ThreadAnchor, WorkspaceDocument,
