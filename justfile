@@ -1075,7 +1075,7 @@ e2e-seed *ARGS:
 seed-mock *ARGS:
     PROFILE={{FLAVOUR}} bash scripts/seed-mock-data.sh {{ARGS}}
 
-# Fill a fresh LOCAL instance so the desktop app has rows on every screen: the brain and notifications planes applied, twelve org-scope Brain facts over the statuses, three stream notices, Drive folders and documents, Knowledge, and three extra members. Idempotent; refuses a non-local instance; HTTP APIs and the CLI only (scripts/harness/seed-local.sh)
+# Fill a fresh LOCAL instance so the desktop app has rows on every screen: the brain and notifications planes applied, twelve org-scope Brain facts over the statuses, three stream notices, Drive folders and documents, and three extra members. Idempotent; refuses a non-local instance; HTTP APIs and the CLI only (scripts/harness/seed-local.sh)
 harness-seed INSTANCE="http://localhost:8080" PROFILE="full": (flavour-stage PROFILE)
     bash scripts/harness/seed-local.sh {{INSTANCE}} {{PROFILE}}
 

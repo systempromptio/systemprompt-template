@@ -56,7 +56,6 @@ pub(super) const INBOX_PANE: Script<LiveApp> = at(pictures::inbox_pane);
 pub(super) const SCHEDULED_LIST: Script<LiveApp> = at(pictures::scheduled_list);
 pub(super) const SCHEDULED_DETAIL: Script<LiveApp> = at(pictures::scheduled_detail);
 pub(super) const SCHEDULED_FORM: Script<LiveApp> = at(pictures::scheduled_form);
-pub(super) const KNOWLEDGE: Script<LiveApp> = at(pictures::knowledge);
 pub(super) const REMOTE_PAIRING: Script<LiveApp> = at(pictures::remote_pairing);
 pub(super) const ACCOUNTS: Script<LiveApp> = at(pictures::accounts);
 pub(super) const SIGNIN_WELCOME: Script<LiveApp> = at(pictures::signin_welcome);

@@ -41,7 +41,6 @@ Status is one of: **Done**; **Withheld** (the phone lists it and says why it can
 | Drive | Scopes, search, sort, folders, open, rename, move, copy, share, trash, new folder, Markdown and text reader, comments, revisions | Done, through `DrivePort` |
 | Drive | New document | Withheld: `NewDocument` |
 | Drive | Upload, download, copy text, page view of a document | Done on iOS through the host seams; Withheld on Android: `Upload`, `Download`, `Clipboard`, `PageView` |
-| Knowledge | Spaces, one level at a time, read a page in its languages, search and answer, new page, edit, bin | Done, through `KnowledgePort`; Withheld (`Reading`) while the session has no knowledge access |
 | Settings | Account, agents, permission policy (read-only), appearance, notifications, updates, about, sign out | Done, through `SettingsPort` |
 | Settings | Models and providers, MCP servers | Withheld: `Models`, `Servers`; neither list reaches the phone |
 | Settings | Licences, copy a value | Withheld: `Licences`; `Clipboard` where the host has none |
@@ -66,7 +65,6 @@ A section is shared only when both hosts drive it through its port. The phone im
 | Settings | Open: `live/settings*.rs` is the desktop's own state |
 | Conversation | Open: the desktop's composer, history and stream are its own |
 | Brain | Open: `live/destinations/brain*.rs` over the harness's `BrainService` |
-| Knowledge | Open: `live/knowledge` |
 | Scheduled runs desk | Open: the desktop draws the runs of a schedule (`ui-views/src/scheduled/runs`); the phone's port answers `Runs` Withheld, so the desk has one host |
 
 ## Android host seams

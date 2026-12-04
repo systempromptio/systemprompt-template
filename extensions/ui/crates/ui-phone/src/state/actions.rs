@@ -5,7 +5,6 @@ use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::approvals::{self, ApprovalsIntent};
 use systemprompt_ui_sections::brain::{self, BrainIntent};
-use systemprompt_ui_sections::knowledge::KnowledgeIntent;
 use systemprompt_ui_sections::governance::{self, GovernanceIntent};
 use systemprompt_ui_sections::notifications::{self, NotificationIntent};
 use systemprompt_ui_sections::settings::SettingsIntent;
@@ -47,7 +46,6 @@ impl PhoneState {
             || self.drive_back()
             || self.governance_back()
             || self.brain_back()
-            || self.knowledge_back()
             || self.conversation_back()
         {
             return true;
@@ -61,7 +59,6 @@ impl PhoneState {
             Screen::Notice(_) => self.notice_intent(NotificationIntent::CloseOpening),
             Screen::Decision(_) => self.governance_intent(GovernanceIntent::Close),
             Screen::Fact(_) => self.brain_intent(BrainIntent::Close),
-            Screen::KnowledgeDocument(_) => self.knowledge_intent(KnowledgeIntent::Close),
             Screen::Run(_) => self.send(Intent::CloseRun),
             Screen::Setting(_) => self.follow_settings_route(),
             Screen::Chat => self.new_chat(),

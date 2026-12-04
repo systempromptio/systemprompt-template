@@ -1,9 +1,8 @@
 //! The whole-window places: Scheduled listing a dozen routines, one open
-//! and the new routine's form; the knowledge base; remote control showing a
+//! and the new routine's form; remote control showing a
 //! pairing code; and the instances page.
 
 use serde_json::{Value, json};
-use systemprompt_ui_desktop::live::knowledge::{self, KnowledgeEvent};
 use systemprompt_ui_desktop::live::scheduled::{self, ScheduledEvent};
 use systemprompt_ui_desktop::live::{Event, LiveApp, accounts, remote};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
@@ -82,17 +81,6 @@ pub(super) fn scheduled_form(o: &Observed) -> Result<LiveApp, SceneError> {
     if app.scheduled.form.is_none() {
         return Err(SceneError::Unmet("the routine form did not open"));
     }
-    Ok(settled(app))
-}
-
-pub(super) fn knowledge(o: &Observed) -> Result<LiveApp, SceneError> {
-    let mut app = signed_in(o)?;
-    knowledge::open(&mut app);
-    if !knowledge::is_open(&app) {
-        return Err(SceneError::Unmet("the knowledge base did not open"));
-    }
-    let tree = decode(json!({ "spaces": [] }))?;
-    app.on(Event::Knowledge(KnowledgeEvent::Tree(Ok(tree))));
     Ok(settled(app))
 }
 

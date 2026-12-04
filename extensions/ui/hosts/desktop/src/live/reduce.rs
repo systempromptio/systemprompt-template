@@ -28,7 +28,6 @@ impl LiveApp {
             Event::Members(heard) => super::members::heard(self, heard),
             Event::Scheduled(heard) => super::scheduled::on_event(self, heard),
             Event::Desks(heard) => super::scheduled::desks::on_event(self, heard),
-            Event::Knowledge(heard) => super::knowledge::on_event(self, heard),
             Event::DriveAction(answer) => super::drive::ui::answered(self, answer),
             Event::DriveUi(heard) => super::drive::ui::on_event(self, &heard),
             Event::DriveEdit(heard) => super::drive::edit::on_event(self, heard),

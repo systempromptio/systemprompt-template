@@ -37,10 +37,6 @@ pub(super) async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
                 SessionChange::Delete => history.delete(id).await,
             }
         },
-        Intent::Knowledge(intent) => {
-            super::knowledge::run(inner, intent).await;
-            Ok(())
-        },
         _ => Ok(()),
     }
 }

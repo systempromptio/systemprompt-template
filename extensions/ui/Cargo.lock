@@ -7770,28 +7770,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "systemprompt-knowledge-wire"
-version = "0.87.0"
-dependencies = [
- "async-trait",
- "axum",
- "bytes",
- "chrono",
- "futures",
- "futures-util",
- "reqwest",
- "rustls",
- "schemars",
- "serde",
- "serde_json",
- "systemprompt-identifiers",
- "thiserror 2.0.21",
- "tokio",
- "url",
- "uuid",
-]
-
-[[package]]
 name = "systemprompt-messaging-wire"
 version = "0.87.0"
 dependencies = [
@@ -8056,7 +8034,6 @@ dependencies = [
  "systemprompt-harness",
  "systemprompt-harness-brand",
  "systemprompt-identifiers",
- "systemprompt-knowledge-wire",
  "systemprompt-messaging-wire",
  "systemprompt-models",
  "systemprompt-routines",
@@ -8145,7 +8122,6 @@ dependencies = [
  "systemprompt-client",
  "systemprompt-harness",
  "systemprompt-identifiers",
- "systemprompt-knowledge-wire",
  "systemprompt-mobile",
  "systemprompt-mobile-app",
  "systemprompt-models",

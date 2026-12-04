@@ -29,8 +29,6 @@ pub enum Update {
     Preferences(PreferencesSnapshot),
     // Why: what a Drive call answered, as its section hears it.
     Drive(Box<systemprompt_ui_sections::drive::DriveAnswer>),
-    // Why: what a knowledge call answered, as its section hears it.
-    Knowledge(Box<systemprompt_ui_sections::knowledge::KnowledgeAnswer>),
     // Why: what a Governance read answered, as its section hears it.
     Governance(Box<GovernanceAnswer>),
     // Why: what the Brain's host heard back, as its section hears it.

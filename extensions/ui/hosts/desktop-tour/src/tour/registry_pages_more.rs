@@ -1,5 +1,5 @@
 //! The page states, part two: Governance, the inbox, Scheduled, the
-//! knowledge base, remote control, the instances page and the sign-in
+//! remote control, the instances page and the sign-in
 //! gate, each in its frame from the live window's reducer over a reading
 //! made by hand (`live::pictures`).
 //!
@@ -98,14 +98,6 @@ pub(super) const STATES: &[TourState] = &[
         title: "Scheduled, a new routine",
         purpose: "The form for a new routine",
         script: Screen::Live(&pages::SCHEDULED_FORM),
-        ..PAGE
-    },
-    TourState {
-        id: "page-knowledge",
-        screen: "knowledge",
-        title: "Knowledge base",
-        purpose: "The knowledge base with no spaces yet",
-        script: Screen::Live(&pages::KNOWLEDGE),
         ..PAGE
     },
     TourState {

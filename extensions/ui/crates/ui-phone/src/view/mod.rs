@@ -10,7 +10,6 @@ mod chrome;
 mod drive;
 mod governance;
 mod home;
-mod knowledge;
 mod nav;
 mod notices;
 pub mod overlay;

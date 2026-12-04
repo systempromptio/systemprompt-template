@@ -5,7 +5,6 @@ extensions/cli/kit-export/gates/lint-json-value.allow 1
 extensions/mcp/systemprompt/gates/lint-json-value.allow 5
 extensions/mcp/systemprompt/gates/lint-repo-construction.allow 1
 extensions/mobile/core/gates/lint-core-globals.allow 4
-extensions/ui/crates/knowledge-wire/gates/check-dead-pub.allow 1
 extensions/ui/crates/ui-components/gates/check-duplicate-types.allow 3
 extensions/ui/crates/ui-gallery/gates/check-library-bans.allow 2
 extensions/ui/crates/ui-gallery/gates/lint-core-globals.allow 2

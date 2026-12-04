@@ -16,7 +16,6 @@ pub mod frame;
 pub mod governance;
 pub mod hello;
 pub mod home;
-pub mod knowledge;
 mod look;
 pub mod notifications;
 pub mod pickers;

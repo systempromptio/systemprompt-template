@@ -7,7 +7,6 @@ mod brain;
 mod conversation;
 mod drive;
 mod governance;
-mod knowledge;
 mod notifications;
 mod scheduled;
 mod settings;

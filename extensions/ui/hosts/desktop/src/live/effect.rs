@@ -97,8 +97,6 @@ pub enum Effect {
     Scheduled(super::scheduled::ScheduledEffect),
     // Why: the runs views' farm calls and the plans' file changes.
     Desks(super::scheduled::desks::DesksEffect),
-    // Why: the knowledge base page's client calls, file dialog and downloads.
-    Knowledge(super::knowledge::KnowledgeEffect),
     // Why: the instances' ledger, probes, sign-ins again, switch and removal.
     Instances(super::accounts::InstancesEffect),
     // Why: remote control's switch, pairing code, renames, revokes and countdown.
@@ -208,7 +206,6 @@ pub enum Event {
     Members(super::members::MemberEvent),
     Scheduled(super::scheduled::ScheduledEvent),
     Desks(super::scheduled::desks::DesksEvent),
-    Knowledge(super::knowledge::KnowledgeEvent),
     Rules(RulesEvent),
     Servers(ServersEvent),
     Catalog(CatalogEvent),

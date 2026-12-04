@@ -43,9 +43,6 @@ pub enum Screen {
     Fact(String),
     Documents,
     Document(String),
-    Knowledge,
-    // Why: one knowledge document, by its id, pushed over the knowledge base.
-    KnowledgeDocument(String),
     Preferences,
     // Why: one page of Settings, pushed over the list as any page is.
     Setting(SettingsSection),
@@ -70,8 +67,6 @@ impl Screen {
                 | Self::ScheduleCredentials
                 | Self::Chat
                 | Self::Document(_)
-                | Self::Knowledge
-                | Self::KnowledgeDocument(_)
                 | Self::Setting(_)
         )
     }
@@ -107,8 +102,6 @@ impl Screen {
             Self::Fact(_) => "screen-fact",
             Self::Documents => "screen-documents",
             Self::Document(_) => "screen-document",
-            Self::Knowledge => "screen-knowledge",
-            Self::KnowledgeDocument(_) => "screen-knowledge-document",
             Self::Preferences => "screen-preferences",
             Self::Setting(_) => "screen-setting",
             Self::Remote => "screen-remote",

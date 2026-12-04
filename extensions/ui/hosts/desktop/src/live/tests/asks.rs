@@ -189,7 +189,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
             .filter(|id| id != "messages" && id != "members")
             .collect()
     };
-    assert_eq!(ids(&app), ["scheduled", "knowledge", "settings"]);
+    assert_eq!(ids(&app), ["scheduled", "settings"]);
     app.on(Event::Enabled(Some(vec!["drive".to_owned()])));
     let listed: Vec<_> = app
         .destinations()
@@ -203,12 +203,11 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
             "governance",
             "drive",
             "scheduled",
-            "knowledge",
             "notifications",
             "settings"
         ]
     );
-    let working = |id: &str| matches!(id, "drive" | "scheduled" | "knowledge" | "settings");
+    let working = |id: &str| matches!(id, "drive" | "scheduled" | "settings");
     assert!(
         listed
             .iter()
@@ -224,7 +223,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
         },
     });
     app.on(Event::Discovered(drive));
-    assert_eq!(ids(&app), ["drive", "scheduled", "knowledge", "settings"]);
+    assert_eq!(ids(&app), ["drive", "scheduled", "settings"]);
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
     assert!(app.destinations().is_empty());
 }

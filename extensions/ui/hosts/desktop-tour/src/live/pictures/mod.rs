@@ -101,7 +101,6 @@ pictures! {
     scheduled_list => "page-scheduled-list", places::scheduled_list;
     scheduled_detail => "page-scheduled-detail", places::scheduled_detail;
     scheduled_form => "page-scheduled-form", places::scheduled_form;
-    knowledge => "page-knowledge", places::knowledge;
     remote_pairing => "page-remote-pairing", places::remote_pairing;
     accounts => "page-accounts", places::accounts;
     signin_welcome => "page-signin-welcome", signin::welcome;

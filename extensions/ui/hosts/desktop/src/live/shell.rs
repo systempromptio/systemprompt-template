@@ -95,9 +95,9 @@ fn centre(
             whole: true,
         };
     }
-    if super::scheduled::is_open(app) || super::knowledge::is_open(app) {
+    if super::scheduled::is_open(app) {
         return Centre {
-            main: super::knowledge::centre_page(app, t, size, layer),
+            main: super::scheduled::page(app, t, size, layer),
             composer: None,
             whole: true,
         };

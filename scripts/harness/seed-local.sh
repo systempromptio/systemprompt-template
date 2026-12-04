@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # seed-local.sh: fills a fresh LOCAL instance so the desktop app has something
-# on every screen it draws: Brain, Notifications, Drive, Knowledge and the
+# on every screen it draws: Brain, Notifications, Drive and the
 # member list. Run it through "just harness-seed [INSTANCE] [PROFILE]".
 #
 #   scripts/harness/seed-local.sh [INSTANCE] [PROFILE]
@@ -10,7 +10,7 @@
 # defaults to HARNESS_WALK_PROFILE or full and names the flavour build
 # (target/flavour-PROFILE/debug/systemprompt) and its profile. HARNESS_WALK_ADMIN
 # (a user id) picks the account the rows belong to, default the first admin.
-# HARNESS_SEED_ONLY (planes, members, brain, notify, drive, knowledge, messages, space
+# HARNESS_SEED_ONLY (planes, members, brain, notify, drive, messages, space
 # separated) seeds only those parts.
 #
 # Everything goes through the public HTTP APIs and the systemprompt CLI, never
@@ -24,7 +24,6 @@
 #              disputed and retired (stale and superseded: see seed-local-brain.sh)
 #   notify     three stream notices for the admin
 #   drive      two folders, five documents of mixed formats
-#   knowledge  one space of four documents
 #   messages   one direct message and one private group, both sides posting
 #              (full flavour only; skipped where /api/messaging is absent)
 #
@@ -51,7 +50,6 @@ wants() {
 . "$here/seed-local-brain.sh"
 . "$here/seed-local-drive.sh"
 . "$here/seed-local-notify.sh"
-. "$here/seed-local-knowledge.sh"
 . "$here/seed-local-messages.sh"
 
 seed_init
@@ -78,7 +76,6 @@ fi
 
 if wants brain; then seed_brain; fi
 if wants drive; then seed_drive; fi
-if wants knowledge; then seed_knowledge; fi
 if wants notify; then seed_notifications; fi
 if wants messages; then seed_messages; fi
 

@@ -79,8 +79,6 @@ mod history;
 mod inbox;
 mod instance_down;
 mod key_trust;
-mod knowledge_join;
-mod knowledge_join_access;
 mod layers;
 mod layout;
 mod links;

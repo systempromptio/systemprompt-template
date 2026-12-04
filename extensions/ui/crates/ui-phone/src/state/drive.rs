@@ -194,8 +194,7 @@ impl PhoneState {
     }
 
     // Why: the route stack made to show the section's page while the Drive
-    // is the destination and no other page (the knowledge base) stands over
-    // it. True when it moved.
+    // is the destination. True when it moved.
     fn follow_drive_page(&mut self) -> bool {
         let ours = matches!(self.routes.top(), Screen::Documents | Screen::Document(_));
         if !ours || self.routes.root() != &Screen::Documents {

@@ -111,8 +111,7 @@ pub fn palette_entries(app: &LiveApp) -> Vec<PaletteEntry> {
 
 // Why: a chosen remote entry, run as its control runs it; false when the
 // entry is not remote control's.
-// Why: the palette entry that moves the window to Remote, which the
-// Knowledge guard asks about first.
+// Why: the palette entry that moves the window to Remote.
 pub fn opens(id: &str) -> bool {
     id == OPEN
 }

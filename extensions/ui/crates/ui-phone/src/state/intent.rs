@@ -60,7 +60,6 @@ pub enum Intent {
         change: SessionChange,
     },
     Drive(Box<crate::live::drive::DriveCall>),
-    Knowledge(systemprompt_ui_sections::knowledge::KnowledgeRequest),
     Governance(governance::GovernanceCall),
     // Why: a request of the Brain section, carried out as the client's own.
     Brain(systemprompt_ui_sections::brain::BrainRequest),

@@ -73,9 +73,6 @@ fn window_command(app: &mut LiveApp, intent: &FrameIntent) {
 
 pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
     pressed("frame", &intent);
-    if !super::knowledge::may_leave(app, super::knowledge::Leave::Frame(intent.clone())) {
-        return;
-    }
     match intent {
         FrameIntent::Work(intent) => work::work(app, intent),
         FrameIntent::NewSession => {
@@ -123,9 +120,6 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         },
         FrameIntent::OpenDestination(id) if id == SETTINGS_ID => app.open_settings(None),
         FrameIntent::OpenDestination(id) if id == super::accounts::ID => super::accounts::open(app),
-        FrameIntent::OpenDestination(id) if id == super::knowledge::ID => {
-            super::knowledge::open(app);
-        },
         FrameIntent::OpenDestination(id) if id == super::scheduled::ID => {
             super::scheduled::open(app);
         },

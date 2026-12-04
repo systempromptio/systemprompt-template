@@ -44,7 +44,7 @@ profile's flavour build (`target/flavour-<profile>/debug/systemprompt`), seeds o
 and the `systemprompt` CLI, and finds what an earlier run left by subject and text, title, name or slug, so
 a second run seeds nothing twice. It mints keys the way `seed-destinations.sh` does (a PAT from the CLI,
 exchanged at `/v1/auth/bridge/pat`; the JSON APIs refuse the PAT itself). `HARNESS_SEED_ONLY` takes any of
-`planes members brain notify drive knowledge`.
+`planes members brain notify drive`.
 
 | Part | Seeds |
 |---|---|
@@ -53,7 +53,6 @@ exchanged at `/v1/auth/bridge/pat`; the JSON APIs refuse the PAT itself). `HARNE
 | brain | twelve facts of four kinds at **org scope**, which every signed-in member reads (a user-scope fact is its author's alone): 2 candidate, 2 proposed, 5 confirmed, 1 disputed, 2 retired. **Stale and superseded are not seeded**: stale is set only when a document revision lands under a fact extracted from that document, superseded only by the store folding a revision; no route or command does either |
 | notify | three `stream.published` notices on `instance-updates` for the admin, published by `harness-announcer` (admin role only while the seed runs), since nobody is told of their own notice. The kinds a person's act raises (share, mention, issue) are not seeded: core refuses them to a script's bridge credential |
 | drive | folders "Team space" and "Client work", five documents (Markdown, text, CSV, HTML, Word); nothing is shared, for the same reason |
-| knowledge | the space "Harness handbook", four documents (one nested), readable by role `user` |
 
 **Scheduled tasks are not seeded.** The desktop reads them from the routines API at
 `/api/dynwork/routines/v1` (`GET changes`, `PUT routines/{id}` with an `If-Match` revision, `PUT runs/{id}`),

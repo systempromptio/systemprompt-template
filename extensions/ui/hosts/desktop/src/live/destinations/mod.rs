@@ -189,8 +189,6 @@ pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
         super::drive::ui::page_key(app, ev)
     } else if governance::is_open(app) {
         table_key(app, ev, &governance_bindings(), governance::intent)
-    } else if super::knowledge::is_open(app) {
-        super::knowledge::page_key(app, ev)
     } else if super::scheduled::is_open(app) {
         super::scheduled::page_key(app, ev)
     } else if notifications::is_open(app) {

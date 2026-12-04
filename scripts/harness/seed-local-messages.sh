@@ -58,7 +58,7 @@ seed_messages() {
         post_json /api/messaging/conversations \
             "{\"kind\":\"channel\",\"name\":\"launch-team\",\"visibility\":\"private\",\"members\":[$(str "$ada"),$(str "$grace")]}"
         group="$(json "doc['id']")"
-        say_as "$token" "$group" "Launch checklist is in Knowledge under Release checklist. Pilot feedback closes on Saturday."
+        say_as "$token" "$group" "Launch checklist is in Drive under Release checklist. Pilot feedback closes on Saturday."
         say_as "$ada_token" "$group" "Docs are done on my side. @harness-grace can you confirm the maintenance window?"
         row seeded "group launch-team (Ada, Grace; two messages)"
     fi

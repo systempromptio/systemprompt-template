@@ -67,9 +67,9 @@ fn over(c: &Ctx<'_>, s: &PhoneState) {
     }
 }
 
-fn slots(c: &Ctx<'_>, s: &PhoneState) -> DriveSlots {
+const fn slots() -> DriveSlots {
     DriveSlots {
-        under_title: vec![super::knowledge::entry(c, s)],
+        under_title: Vec::new(),
         page_frame: None,
     }
 }
@@ -80,10 +80,10 @@ fn slots(c: &Ctx<'_>, s: &PhoneState) -> DriveSlots {
 pub(super) fn page(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
     let covered = *screen == Screen::Documents && s.routes.depth() > 1;
     let body = if covered {
-        drive_section_root::<PhoneState>(c.t, &s.drive, (c.size, send), slots(c, s))
+        drive_section_root::<PhoneState>(c.t, &s.drive, (c.size, send), slots())
     } else {
         over(c, s);
-        drive_section_page::<PhoneState>(c.t, &s.drive, (c.size, send), slots(c, s))
+        drive_section_page::<PhoneState>(c.t, &s.drive, (c.size, send), slots())
     };
     states::scroll_page(c, s, "drive", W::Title.text(s.locale), vec![body])
 }

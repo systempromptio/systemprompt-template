@@ -246,11 +246,6 @@
       "label": "Scheduled tasks"
     },
     {
-      "key": "destination-knowledge",
-      "role": "link",
-      "label": "Knowledge"
-    },
-    {
       "key": "destination-members",
       "role": "link",
       "label": "Members"

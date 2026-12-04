@@ -152,7 +152,6 @@ final class WalkUITests: XCTestCase {
         detail(app, "nav-runs", "run-", 0, "24-run")
         detail(app, "nav-schedules", "scheduled-new", 0, "25-schedule-new")
         detail(app, "nav-schedules", "routine-", 0, "25-schedule-detail")
-        detail(app, "nav-documents", "open-knowledge", 0, "27-knowledge")
         detail(app, "nav-documents", "drive-entry-", 0, "28-folder")
         detail(app, "nav-documents", "drive-entry-", 2, "29-document-docx")
         detail(app, "nav-documents", "drive-entry-", 3, "30-document-markdown")

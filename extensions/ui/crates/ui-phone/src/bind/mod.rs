@@ -11,7 +11,6 @@ pub mod drive;
 pub mod faults;
 pub mod governance;
 mod inbox;
-pub mod knowledge;
 mod lapse;
 mod preferences;
 mod queue;
@@ -67,7 +66,6 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             s.preferences = preferences(s.locale, &snapshot);
             s.dark = s.preferences.theme.dark();
         },
-        Update::Knowledge(answer) => systemprompt_ui_sections::knowledge::answer(s, *answer),
         Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
         Update::Brain(answer) => systemprompt_ui_sections::brain::answer(s, *answer),
         Update::SignInUnavailable(failure) => {

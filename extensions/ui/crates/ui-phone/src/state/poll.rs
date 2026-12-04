@@ -32,7 +32,6 @@ impl PhoneState {
             }
         }
         self.refresh_settings();
-        self.follow_knowledge();
         if let Some(text) = self.copying.take() {
             tx.copy(text);
         }

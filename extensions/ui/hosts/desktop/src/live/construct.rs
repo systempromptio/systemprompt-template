@@ -14,7 +14,7 @@ use systemprompt_ui_views::pickers::PickerState;
 
 use super::{
     Admissions, LiveApp, Page, SettingsState, Start, accounts, composer, destinations, edits, gate,
-    history, knowledge, members, navigation, platform_requests, prefs, publishing, scheduled,
+    history, members, navigation, platform_requests, prefs, publishing, scheduled,
     shell_extras, sync_wait, toasts, update, work,
 };
 
@@ -102,7 +102,6 @@ impl LiveApp {
             scheduled: scheduled::ScheduledState::default(),
             scheduled_source: scheduled::ScheduledSource::default(),
             desks: scheduled::desks::ScheduledDesks::default(),
-            knowledge: knowledge::KnowledgeState::default(),
             palette: PaletteState::default(),
             recent_projects: prefs.recent_projects,
             work,

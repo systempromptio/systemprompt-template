@@ -87,8 +87,6 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Brain => say(W::Brain),
         Screen::Fact(_) => say(W::Fact),
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
-        Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
-        Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
         Screen::Preferences => say(W::Settings),
         Screen::Setting(section) => section.title_in(s.locale).to_owned(),
         Screen::Remote => super::remote::remote_title(&s.remote),
