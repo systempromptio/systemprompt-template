@@ -102,9 +102,10 @@ fn a_dot_in_a_row_only_ever_means_running() {
             "a dot on the selected row that is not running"
         );
         let dot = at(&rt, &format!("{running}/running"));
-        let neutral = systemprompt_ui_components::feedback::Tone::Neutral
-            .colors(t)
-            .solid;
+        let neutral = systemprompt_ui_components::indicators::dot_ink(
+            t,
+            systemprompt_ui_components::feedback::Tone::Neutral,
+        );
         assert_eq!(dot.fill, neutral, "the neutral status-dot ink");
         assert!(
             dot.rect[2] <= t.layout.space.sm + 0.5,
