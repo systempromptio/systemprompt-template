@@ -19,6 +19,8 @@ pub struct ActionRow {
     label: String,
     glyph: Option<&'static Icon>,
     danger: bool,
+    // Why: `Some` on a choice of several: whether it is the one chosen.
+    checked: Option<bool>,
     press: Option<Attach>,
 }
 
@@ -30,6 +32,7 @@ impl ActionRow {
             label: label.into(),
             glyph: None,
             danger: false,
+            checked: None,
             press: None,
         }
     }
@@ -43,6 +46,13 @@ impl ActionRow {
     #[must_use]
     pub const fn danger(mut self, danger: bool) -> Self {
         self.danger = danger;
+        self
+    }
+
+    // Why: a choice among several, a check at its trailing end when chosen.
+    #[must_use]
+    pub const fn checked(mut self, checked: bool) -> Self {
+        self.checked = Some(checked);
         self
     }
 
@@ -96,15 +106,26 @@ impl ActionRow {
                 .truncate()
                 .a11y_hidden(),
         );
+        if self.checked == Some(true) {
+            root = root.child(
+                icon(&crate::theme::rune_kit::glyphs::CHECK, t.icons.md)
+                    .key("check")
+                    .color(p.signal)
+                    .a11y_hidden(),
+            );
+        }
         let Some(press) = self.press else {
             return root.role("text").disabled(true);
+        };
+        let root = match self.checked {
+            Some(on) => root.role("menuitemcheckbox").checked(on),
+            None => root.role("button"),
         };
         press(crate::motion::pressable(
             t,
             crate::focus::ring(
                 t,
-                root.role("button")
-                    .focusable(true)
+                root.focusable(true)
                     .hover(t.kit.c.hover)
                     .press_fill(p.pressed),
             ),

@@ -144,14 +144,7 @@ pub struct RoutineRow {
     pub elsewhere: bool,
 }
 
-/// Who draws a page's title and its way back: the page itself, or a host
-/// whose own bar holds both and presents a row's menu itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum PageChrome {
-    #[default]
-    InPage,
-    Host,
-}
+pub use crate::chrome::PageChrome;
 
 /// Where the list's or the detail's read stands.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

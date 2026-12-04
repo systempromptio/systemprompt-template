@@ -145,5 +145,5 @@ async fn a_brain_the_instance_has_off_reads_as_its_reason() {
     })
     .await;
     rt.frame(1.0 / 60.0);
-    assert!(has(&rt, "brain-refused") && !has(&rt, "brain-add"));
+    assert!(has(&rt, "brain-refused") && !has(&rt, systemprompt_ui_phone::view::CREATE_KEY));
 }

@@ -9,7 +9,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::drive::model::{DriveScope, SortKey};
+use systemprompt_ui_sections::chrome::PageChrome;
+use systemprompt_ui_sections::drive::model::SortKey;
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState, Upload, UploadStage};
 
 use super::kit::{act, held, press, props};
@@ -41,7 +42,7 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
         };
         let sort = sort_label(state);
         // Why: only the person's own folders take something new.
-        let adds = state.scope == DriveScope::Mine && !state.is_searching();
+        let adds = state.takes_new();
         let new = props(
             ("drive-new", W::New.text(l), ButtonKind::Primary),
             Some(&glyphs::PLUS),
@@ -60,7 +61,8 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
             .child(el().grow(1.0));
         // Why: a Compact bar shows New only where something can be added;
         // a wider one keeps its place and draws it unavailable.
-        return if adds || !size.is_compact() {
+        let in_page = state.chrome == PageChrome::InPage;
+        return if in_page && (adds || !size.is_compact()) {
             bar.child(held(t, size, new))
         } else {
             bar
@@ -143,7 +145,6 @@ fn upload_line<P: DrivePort + 'static>(
             .build(t),
     )
 }
-
 
 pub(super) fn banners<P: DrivePort + 'static>(
     t: &Tokens,

@@ -7,6 +7,8 @@ use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{Connection, EventLine, ListPhase, RunScope, StartOutcome};
 use systemprompt_ui_phone::{HapticKind, Intent, Screen};
 
+use systemprompt_ui_phone::view::CREATE_KEY;
+
 use crate::support::{
     COMPACT, context, find, has, minutes_ago, run, run_row, settle, signed_in, tap, words,
 };
@@ -181,7 +183,7 @@ fn the_start_form_starts_a_run_once_and_is_felt() {
     state.runs.phase = ListPhase::Empty;
     crate::support::with_agents(&mut state, &["builder"]);
     let mut rt = run(state, COMPACT, false);
-    tap(&mut rt, "start-run");
+    tap(&mut rt, CREATE_KEY);
     settle(&mut rt);
     assert_eq!(rt.state.routes.top(), &Screen::StartRun);
     assert_eq!(Screen::StartRun.key(), "screen-start-run");
@@ -212,14 +214,14 @@ fn backing_out_of_the_start_form_keeps_its_draft() {
     let mut state = listed();
     crate::support::with_agents(&mut state, &["builder", "writer"]);
     let mut rt = run(state, COMPACT, false);
-    tap(&mut rt, "start-run");
+    tap(&mut rt, CREATE_KEY);
     settle(&mut rt);
     tap(&mut rt, "start-agent-writer");
     rt.update(|s, _| s.start_draft.prompt = TextEdit::new("Tidy the docs"));
     assert!(rt.state.back(), "back pops the form's page");
     assert_eq!(rt.state.routes.top(), &Screen::Runs);
     settle(&mut rt);
-    tap(&mut rt, "start-run");
+    tap(&mut rt, CREATE_KEY);
     settle(&mut rt);
     assert_eq!(rt.state.start_draft.prompt.text, "Tidy the docs");
     assert_eq!(rt.state.start_draft.agent.as_deref(), Some("writer"));
@@ -278,4 +280,24 @@ fn a_refused_start_is_said_and_an_unavailable_mode_names_why() {
 fn a_run_with_no_outputs_says_so() {
     let rt = run(opened(), COMPACT, false);
     assert!(has(&rt, "outputs-heading") && has(&rt, "outputs-empty"));
+}
+
+#[test]
+fn the_bar_holds_the_plus_that_starts_a_run_and_drops_it_when_a_start_is_blocked() {
+    let rt = run(listed(), COMPACT, false);
+    assert!(has(&rt, CREATE_KEY) && !has(&rt, "start-run"));
+    assert_eq!(find(&rt, CREATE_KEY).label.as_deref(), Some("Start a run"));
+    let mut blocked = listed();
+    blocked.runs.start_blocked = Some("Remote runs are off on this instance.".to_owned());
+    let rt = run(blocked, COMPACT, false);
+    assert!(!has(&rt, CREATE_KEY) && has(&rt, "start-blocked"));
+}
+
+#[test]
+fn the_schedules_bar_holds_the_plus_and_the_page_draws_no_button_of_its_own() {
+    let (mut state, _) = signed_in(COMPACT);
+    state.routes.reset(Screen::Schedules);
+    let rt = run(state, COMPACT, false);
+    assert!(has(&rt, CREATE_KEY) && !has(&rt, "scheduled-new"));
+    assert_eq!(find(&rt, CREATE_KEY).label.as_deref(), Some("New schedule"));
 }

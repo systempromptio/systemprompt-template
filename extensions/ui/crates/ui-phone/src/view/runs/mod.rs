@@ -138,13 +138,6 @@ fn starting(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .build(c.t),
         );
     }
-    out.push(super::touch(
-        ButtonProps::new("start-run", W::StartARun.text(c.locale))
-            .size(super::control(c.size))
-            .kind(ButtonKind::Primary)
-            .view(c.t, PhoneState::open_start),
-        c,
-    ));
     out
 }
 

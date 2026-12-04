@@ -41,5 +41,6 @@ mod shell_tests;
 mod signin_tests;
 mod support;
 mod title_tests;
+mod titles_tests;
 mod transcript_tests;
 mod words_tests;

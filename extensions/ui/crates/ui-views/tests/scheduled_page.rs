@@ -132,7 +132,7 @@ fn a_refused_change_says_what_and_why_above_the_page() {
     assert_still(&rt);
     let title = find(&rt, SCHEDULED_NOTICE_KEY).label.unwrap_or_default();
     assert!(
-        title.contains("The scheduled task was not changed"),
+        title.contains("The change was not saved"),
         "{title}"
     );
     assert_eq!(

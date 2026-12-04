@@ -12,6 +12,7 @@ use super::model::{
 use super::problem::{DriveNotice, DriveProblem};
 use super::sharing::ShareState;
 use super::shown::{Filters, Layout, Upload};
+use crate::chrome::PageChrome;
 use crate::row::RowRef;
 
 /// One change on its way to the host, so its answer finds what it changed.
@@ -162,6 +163,7 @@ pub struct Trashed {
 #[derive(Debug, Clone, Default)]
 pub struct DriveState {
     pub locale: Locale,
+    pub chrome: PageChrome,
     pub scope: DriveScope,
     // Why: the folders opened from the top, the last the one shown.
     pub trail: Vec<Crumb>,
@@ -223,6 +225,12 @@ impl DriveState {
     #[must_use]
     pub fn is_searching(&self) -> bool {
         !self.query.is_empty()
+    }
+
+    // Why: only the person's own folders take something new.
+    #[must_use]
+    pub fn takes_new(&self) -> bool {
+        self.scope == DriveScope::Mine && !self.is_searching()
     }
 
     pub(super) fn pending(&self, id: &RowRef) -> Option<&Pending> {

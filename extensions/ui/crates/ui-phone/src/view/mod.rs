@@ -14,6 +14,7 @@ mod knowledge;
 mod nav;
 mod notices;
 pub mod overlay;
+mod page_action;
 mod preferences;
 pub mod remote;
 mod runs;
@@ -39,6 +40,7 @@ pub use chrome::{
     PAGE_TITLE_KEY, TOGGLE_KEY,
 };
 pub use overlay::Overlay;
+pub use page_action::CREATE_KEY;
 pub use preferences::SHEET_KEY;
 pub(crate) use scheduled::words as scheduled_words;
 pub use shell::DRAWER_KEY;
