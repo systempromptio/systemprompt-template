@@ -7,7 +7,6 @@ use std::sync::Arc;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::drive::workspace::DocBody;
-use systemprompt_ui_views::slides::SlidesIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::{LiveApp, platform_requests, work};
@@ -21,17 +20,7 @@ pub(super) fn open_id(app: &LiveApp) -> Option<(DocumentId, String)> {
         .map(|o| (o.id.clone(), o.name.clone()))
 }
 
-// Why: a deck presents its own slides; the workspace's presenting view
-// has no body for one and said the file does not show here.
 pub(super) fn present(app: &mut LiveApp, on: bool) {
-    if super::desks::deck_open(app) {
-        let intent = if on {
-            SlidesIntent::Present
-        } else {
-            SlidesIntent::ExitPresent
-        };
-        return super::desks::slides_intent(app, intent);
-    }
     app.drive.ui.workspace.presenting = on;
     platform_requests::present(app, on);
 }

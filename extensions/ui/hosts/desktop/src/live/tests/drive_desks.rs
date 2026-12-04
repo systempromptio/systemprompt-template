@@ -11,7 +11,6 @@ use systemprompt_drive::collab::rich::LiveBlockKind;
 use systemprompt_drive::collab::sheet::LiveCellWrite;
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId, UserId};
 use systemprompt_models::documents::AccessLevel;
-use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::sheet::SheetAccess;
 use systemprompt_ui_views::slides::{DeckFrame, SlideOp};
@@ -21,7 +20,7 @@ use super::super::drive::actions::DriveAnswer;
 use super::super::drive::edit::{EditEffect, EditEvent, PushFailure, flush, on_event};
 use super::super::drive::sheet::pasted;
 use super::super::drive::slides::slides_apply;
-use super::super::drive::ui::{follow_desks, workspace_intent};
+use super::super::drive::ui::follow_desks;
 use super::super::{Effect, Event, LiveApp, intents};
 use super::drive_join::{DOC, listing, open_document};
 use super::signed_in;
@@ -482,26 +481,4 @@ fn deck_edits_made_offline_go_again_after_the_rejoin() {
             .iter()
             .any(|s| s.id == shape.id && s.frame.y == frame.y)
     );
-}
-
-#[test]
-fn present_on_a_deck_presents_its_slides() {
-    let mut server = Server::deck();
-    let mut app = opened("pptx", DECK_MIME, &mut server);
-    workspace_intent(&mut app, WorkspaceIntent::Present);
-    let presenting = |app: &LiveApp| {
-        app.drive
-            .ui
-            .desks
-            .deck
-            .as_ref()
-            .is_some_and(|d| d.state().presenting().is_some())
-    };
-    assert!(presenting(&app), "the deck presents its own slides");
-    assert!(
-        !app.drive.ui.workspace.presenting,
-        "the workspace's own presenting view stays away"
-    );
-    workspace_intent(&mut app, WorkspaceIntent::ExitPresent);
-    assert!(!presenting(&app), "and Exit puts the editor back");
 }
