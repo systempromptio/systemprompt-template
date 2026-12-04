@@ -1,0 +1,175 @@
+{
+  "story": "table/regions",
+  "purpose": "Five regions with words at the start and figures at the end of their cells, alternate rows on the first layer and the row count under it.",
+  "nodes": [
+    {
+      "key": "table",
+      "role": "table",
+      "label": "Revenue by region",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "table-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "table-header",
+      "role": "row",
+      "label": "Region Owner Revenue (USD) Growth (%)"
+    },
+    {
+      "key": "table-head-0",
+      "role": "column-header",
+      "label": "Region"
+    },
+    {
+      "key": "table-head-1",
+      "role": "column-header",
+      "label": "Owner"
+    },
+    {
+      "key": "table-head-2",
+      "role": "column-header",
+      "label": "Revenue (USD)"
+    },
+    {
+      "key": "table-head-3",
+      "role": "column-header",
+      "label": "Growth (%)"
+    },
+    {
+      "key": "table-row-0",
+      "role": "row",
+      "label": "North America Ada Okafor 1284500 12.4"
+    },
+    {
+      "key": "table-cell-0-0",
+      "role": "cell",
+      "label": "North America"
+    },
+    {
+      "key": "table-cell-0-1",
+      "role": "cell",
+      "label": "Ada Okafor"
+    },
+    {
+      "key": "table-cell-0-2",
+      "role": "cell",
+      "label": "1284500"
+    },
+    {
+      "key": "table-cell-0-3",
+      "role": "cell",
+      "label": "12.4"
+    },
+    {
+      "key": "table-row-1",
+      "role": "row",
+      "label": "Europe Lena Fischer 968250.75 8.1"
+    },
+    {
+      "key": "table-cell-1-0",
+      "role": "cell",
+      "label": "Europe"
+    },
+    {
+      "key": "table-cell-1-1",
+      "role": "cell",
+      "label": "Lena Fischer"
+    },
+    {
+      "key": "table-cell-1-2",
+      "role": "cell",
+      "label": "968250.75"
+    },
+    {
+      "key": "table-cell-1-3",
+      "role": "cell",
+      "label": "8.1"
+    },
+    {
+      "key": "table-row-2",
+      "role": "row",
+      "label": "Asia Pacific Kenji Sato 1102000 15.9"
+    },
+    {
+      "key": "table-cell-2-0",
+      "role": "cell",
+      "label": "Asia Pacific"
+    },
+    {
+      "key": "table-cell-2-1",
+      "role": "cell",
+      "label": "Kenji Sato"
+    },
+    {
+      "key": "table-cell-2-2",
+      "role": "cell",
+      "label": "1102000"
+    },
+    {
+      "key": "table-cell-2-3",
+      "role": "cell",
+      "label": "15.9"
+    },
+    {
+      "key": "table-row-3",
+      "role": "row",
+      "label": "Latin America Sofia Reyes 312480.5 -2.3"
+    },
+    {
+      "key": "table-cell-3-0",
+      "role": "cell",
+      "label": "Latin America"
+    },
+    {
+      "key": "table-cell-3-1",
+      "role": "cell",
+      "label": "Sofia Reyes"
+    },
+    {
+      "key": "table-cell-3-2",
+      "role": "cell",
+      "label": "312480.5"
+    },
+    {
+      "key": "table-cell-3-3",
+      "role": "cell",
+      "label": "-2.3"
+    },
+    {
+      "key": "table-row-4",
+      "role": "row",
+      "label": "Middle East and Africa Omar Haddad 205900 4.7"
+    },
+    {
+      "key": "table-cell-4-0",
+      "role": "cell",
+      "label": "Middle East and Africa"
+    },
+    {
+      "key": "table-cell-4-1",
+      "role": "cell",
+      "label": "Omar Haddad"
+    },
+    {
+      "key": "table-cell-4-2",
+      "role": "cell",
+      "label": "205900"
+    },
+    {
+      "key": "table-cell-4-3",
+      "role": "cell",
+      "label": "4.7"
+    }
+  ],
+  "focus": []
+}

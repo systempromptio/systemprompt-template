@@ -1,10 +1,10 @@
 {
   "story": "empty-state/default",
-  "purpose": "An empty state with an icon, description and its one action.",
+  "purpose": "An empty list: one muted line where the rows would start, no icon and no heading.",
   "nodes": [
     {
       "key": "empty",
-      "role": "group",
+      "role": "label",
       "label": "No sessions yet",
       "states": {
         "disabled": false,
@@ -15,14 +15,7 @@
         "invalid": false,
         "busy": false
       }
-    },
-    {
-      "key": "new",
-      "role": "button",
-      "label": "New session"
     }
   ],
-  "focus": [
-    "new"
-  ]
+  "focus": []
 }

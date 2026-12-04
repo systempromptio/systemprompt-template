@@ -1,0 +1,82 @@
+{
+  "story": "toolbar/full",
+  "purpose": "Every tool in its group, parted by dividers, the toggled one filled, a style menu and a trailing mode switch.",
+  "nodes": [
+    {
+      "key": "toolbar",
+      "role": "toolbar",
+      "label": "Formatting",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "undo",
+      "role": "button",
+      "label": "Undo"
+    },
+    {
+      "key": "history",
+      "role": "button",
+      "label": "History"
+    },
+    {
+      "key": "raise",
+      "role": "button",
+      "label": "Raise",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "branch",
+      "role": "button",
+      "label": "Branch"
+    },
+    {
+      "key": "link",
+      "role": "button",
+      "label": "Link"
+    },
+    {
+      "key": "grid",
+      "role": "button",
+      "label": "Table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "mode",
+      "role": "radio-group",
+      "label": "Mode"
+    },
+    {
+      "key": "segment0",
+      "role": "radio-button",
+      "label": "Edit",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "segment1",
+      "role": "radio-button",
+      "label": "Suggest"
+    }
+  ],
+  "focus": [
+    "undo",
+    "history",
+    "raise",
+    "branch",
+    "link",
+    "segment0"
+  ]
+}

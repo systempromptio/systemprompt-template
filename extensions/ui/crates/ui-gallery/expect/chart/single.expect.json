@@ -1,0 +1,26 @@
+{
+  "story": "chart/single",
+  "purpose": "A line with one value draws a dot rather than nothing.",
+  "nodes": [
+    {
+      "key": "chart",
+      "role": "figure",
+      "label": "Revenue by quarter",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "chart-plot",
+      "role": "image",
+      "label": "Revenue by quarter. 2026: Q1 1010"
+    }
+  ],
+  "focus": []
+}

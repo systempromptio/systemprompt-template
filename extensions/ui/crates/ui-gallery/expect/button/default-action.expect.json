@@ -1,0 +1,23 @@
+{
+  "story": "button/default-action",
+  "purpose": "The window's default button: Return presses it; still one named, enabled button.",
+  "nodes": [
+    {
+      "key": "save",
+      "role": "default-button",
+      "label": "Save",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "save"
+  ]
+}

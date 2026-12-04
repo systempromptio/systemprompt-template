@@ -1,0 +1,48 @@
+{
+  "story": "dock-frame/default",
+  "purpose": "A request in the composer's place with one primary action.",
+  "nodes": [
+    {
+      "key": "dock-frame",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "frame-request-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "frame-request-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "deny",
+      "role": "button",
+      "label": "Deny"
+    },
+    {
+      "key": "always",
+      "role": "button",
+      "label": "Always allow"
+    },
+    {
+      "key": "once",
+      "role": "button",
+      "label": "Allow once"
+    }
+  ],
+  "focus": [
+    "deny",
+    "always",
+    "once"
+  ]
+}

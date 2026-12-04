@@ -1,0 +1,26 @@
+{
+  "story": "chart/bar",
+  "purpose": "Two years of quarterly revenue as grouped bars on round-number ticks, with a legend.",
+  "nodes": [
+    {
+      "key": "chart",
+      "role": "figure",
+      "label": "Revenue by quarter",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "chart-plot",
+      "role": "image",
+      "label": "Revenue by quarter. 2025: Q1 820, Q2 905.5, Q3 990, Q4 1140; 2026: Q1 1010, Q2 1150, Q3 1210.5, Q4 1380"
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,586 @@
+{
+  "story": "graph/clustered",
+  "purpose": "Six subjects, one with 48 facts, each packed as its own cluster with names placed clear of each other and a legend in the corner.",
+  "nodes": [
+    {
+      "key": "graph",
+      "role": "group",
+      "label": "Knowledge",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "graph-node-fact:0-00",
+      "role": "button",
+      "label": "Decision Billing note number 0"
+    },
+    {
+      "key": "graph-node-fact:0-01",
+      "role": "button",
+      "label": "Fact Billing note number 1"
+    },
+    {
+      "key": "graph-node-fact:0-02",
+      "role": "button",
+      "label": "Preference Billing note number 2"
+    },
+    {
+      "key": "graph-node-fact:0-03",
+      "role": "button",
+      "label": "Decision Billing note number 3"
+    },
+    {
+      "key": "graph-node-fact:0-04",
+      "role": "button",
+      "label": "Fact Billing note number 4"
+    },
+    {
+      "key": "graph-node-fact:0-05",
+      "role": "button",
+      "label": "Preference Billing note number 5"
+    },
+    {
+      "key": "graph-node-fact:0-06",
+      "role": "button",
+      "label": "Decision Billing note number 6"
+    },
+    {
+      "key": "graph-node-fact:0-07",
+      "role": "button",
+      "label": "Fact Billing note number 7"
+    },
+    {
+      "key": "graph-node-fact:0-08",
+      "role": "button",
+      "label": "Preference Billing note number 8"
+    },
+    {
+      "key": "graph-node-fact:0-09",
+      "role": "button",
+      "label": "Decision Billing note number 9"
+    },
+    {
+      "key": "graph-node-fact:0-10",
+      "role": "button",
+      "label": "Fact Billing note number 10"
+    },
+    {
+      "key": "graph-node-fact:0-11",
+      "role": "button",
+      "label": "Preference Billing note number 11"
+    },
+    {
+      "key": "graph-node-fact:0-12",
+      "role": "button",
+      "label": "Decision Billing note number 12"
+    },
+    {
+      "key": "graph-node-fact:0-13",
+      "role": "button",
+      "label": "Fact Billing note number 13"
+    },
+    {
+      "key": "graph-node-fact:0-14",
+      "role": "button",
+      "label": "Preference Billing note number 14"
+    },
+    {
+      "key": "graph-node-fact:0-15",
+      "role": "button",
+      "label": "Decision Billing note number 15"
+    },
+    {
+      "key": "graph-node-fact:0-16",
+      "role": "button",
+      "label": "Fact Billing note number 16"
+    },
+    {
+      "key": "graph-node-fact:0-17",
+      "role": "button",
+      "label": "Preference Billing note number 17"
+    },
+    {
+      "key": "graph-node-fact:0-18",
+      "role": "button",
+      "label": "Decision Billing note number 18"
+    },
+    {
+      "key": "graph-node-fact:0-19",
+      "role": "button",
+      "label": "Fact Billing note number 19"
+    },
+    {
+      "key": "graph-node-fact:0-20",
+      "role": "button",
+      "label": "Preference Billing note number 20"
+    },
+    {
+      "key": "graph-node-fact:0-21",
+      "role": "button",
+      "label": "Decision Billing note number 21"
+    },
+    {
+      "key": "graph-node-fact:0-22",
+      "role": "button",
+      "label": "Fact Billing note number 22"
+    },
+    {
+      "key": "graph-node-fact:0-23",
+      "role": "button",
+      "label": "Preference Billing note number 23"
+    },
+    {
+      "key": "graph-node-fact:0-24",
+      "role": "button",
+      "label": "Decision Billing note number 24"
+    },
+    {
+      "key": "graph-node-fact:0-25",
+      "role": "button",
+      "label": "Fact Billing note number 25"
+    },
+    {
+      "key": "graph-node-fact:0-26",
+      "role": "button",
+      "label": "Preference Billing note number 26"
+    },
+    {
+      "key": "graph-node-fact:0-27",
+      "role": "button",
+      "label": "Decision Billing note number 27"
+    },
+    {
+      "key": "graph-node-fact:0-28",
+      "role": "button",
+      "label": "Fact Billing note number 28"
+    },
+    {
+      "key": "graph-node-fact:0-29",
+      "role": "button",
+      "label": "Preference Billing note number 29"
+    },
+    {
+      "key": "graph-node-fact:0-30",
+      "role": "button",
+      "label": "Decision Billing note number 30"
+    },
+    {
+      "key": "graph-node-fact:0-31",
+      "role": "button",
+      "label": "Fact Billing note number 31"
+    },
+    {
+      "key": "graph-node-fact:0-32",
+      "role": "button",
+      "label": "Preference Billing note number 32"
+    },
+    {
+      "key": "graph-node-fact:0-33",
+      "role": "button",
+      "label": "Decision Billing note number 33"
+    },
+    {
+      "key": "graph-node-fact:0-34",
+      "role": "button",
+      "label": "Fact Billing note number 34"
+    },
+    {
+      "key": "graph-node-fact:0-35",
+      "role": "button",
+      "label": "Preference Billing note number 35"
+    },
+    {
+      "key": "graph-node-fact:0-36",
+      "role": "button",
+      "label": "Decision Billing note number 36"
+    },
+    {
+      "key": "graph-node-fact:0-37",
+      "role": "button",
+      "label": "Fact Billing note number 37"
+    },
+    {
+      "key": "graph-node-fact:0-38",
+      "role": "button",
+      "label": "Preference Billing note number 38"
+    },
+    {
+      "key": "graph-node-fact:0-39",
+      "role": "button",
+      "label": "Decision Billing note number 39"
+    },
+    {
+      "key": "graph-node-fact:0-40",
+      "role": "button",
+      "label": "Fact Billing note number 40"
+    },
+    {
+      "key": "graph-node-fact:0-41",
+      "role": "button",
+      "label": "Preference Billing note number 41"
+    },
+    {
+      "key": "graph-node-fact:0-42",
+      "role": "button",
+      "label": "Decision Billing note number 42"
+    },
+    {
+      "key": "graph-node-fact:0-43",
+      "role": "button",
+      "label": "Fact Billing note number 43"
+    },
+    {
+      "key": "graph-node-fact:0-44",
+      "role": "button",
+      "label": "Preference Billing note number 44"
+    },
+    {
+      "key": "graph-node-fact:0-45",
+      "role": "button",
+      "label": "Decision Billing note number 45"
+    },
+    {
+      "key": "graph-node-fact:0-46",
+      "role": "button",
+      "label": "Fact Billing note number 46"
+    },
+    {
+      "key": "graph-node-fact:0-47",
+      "role": "button",
+      "label": "Preference Billing note number 47"
+    },
+    {
+      "key": "graph-node-fact:1-00",
+      "role": "button",
+      "label": "Decision Onboarding note number 0"
+    },
+    {
+      "key": "graph-node-fact:1-01",
+      "role": "button",
+      "label": "Fact Onboarding note number 1"
+    },
+    {
+      "key": "graph-node-fact:1-02",
+      "role": "button",
+      "label": "Preference Onboarding note number 2"
+    },
+    {
+      "key": "graph-node-fact:1-03",
+      "role": "button",
+      "label": "Decision Onboarding note number 3"
+    },
+    {
+      "key": "graph-node-fact:1-04",
+      "role": "button",
+      "label": "Fact Onboarding note number 4"
+    },
+    {
+      "key": "graph-node-fact:1-05",
+      "role": "button",
+      "label": "Preference Onboarding note number 5"
+    },
+    {
+      "key": "graph-node-fact:1-06",
+      "role": "button",
+      "label": "Decision Onboarding note number 6"
+    },
+    {
+      "key": "graph-node-fact:1-07",
+      "role": "button",
+      "label": "Fact Onboarding note number 7"
+    },
+    {
+      "key": "graph-node-fact:1-08",
+      "role": "button",
+      "label": "Preference Onboarding note number 8"
+    },
+    {
+      "key": "graph-node-fact:2-00",
+      "role": "button",
+      "label": "Decision Security review note number 0"
+    },
+    {
+      "key": "graph-node-fact:2-01",
+      "role": "button",
+      "label": "Fact Security review note number 1"
+    },
+    {
+      "key": "graph-node-fact:2-02",
+      "role": "button",
+      "label": "Preference Security review note number 2"
+    },
+    {
+      "key": "graph-node-fact:2-03",
+      "role": "button",
+      "label": "Decision Security review note number 3"
+    },
+    {
+      "key": "graph-node-fact:2-04",
+      "role": "button",
+      "label": "Fact Security review note number 4"
+    },
+    {
+      "key": "graph-node-fact:2-05",
+      "role": "button",
+      "label": "Preference Security review note number 5"
+    },
+    {
+      "key": "graph-node-fact:2-06",
+      "role": "button",
+      "label": "Decision Security review note number 6"
+    },
+    {
+      "key": "graph-node-fact:2-07",
+      "role": "button",
+      "label": "Fact Security review note number 7"
+    },
+    {
+      "key": "graph-node-fact:2-08",
+      "role": "button",
+      "label": "Preference Security review note number 8"
+    },
+    {
+      "key": "graph-node-fact:2-09",
+      "role": "button",
+      "label": "Decision Security review note number 9"
+    },
+    {
+      "key": "graph-node-fact:2-10",
+      "role": "button",
+      "label": "Fact Security review note number 10"
+    },
+    {
+      "key": "graph-node-fact:2-11",
+      "role": "button",
+      "label": "Preference Security review note number 11"
+    },
+    {
+      "key": "graph-node-fact:2-12",
+      "role": "button",
+      "label": "Decision Security review note number 12"
+    },
+    {
+      "key": "graph-node-fact:2-13",
+      "role": "button",
+      "label": "Fact Security review note number 13"
+    },
+    {
+      "key": "graph-node-fact:3-00",
+      "role": "button",
+      "label": "Decision Release process note number 0"
+    },
+    {
+      "key": "graph-node-fact:3-01",
+      "role": "button",
+      "label": "Fact Release process note number 1"
+    },
+    {
+      "key": "graph-node-fact:3-02",
+      "role": "button",
+      "label": "Preference Release process note number 2"
+    },
+    {
+      "key": "graph-node-fact:3-03",
+      "role": "button",
+      "label": "Decision Release process note number 3"
+    },
+    {
+      "key": "graph-node-fact:3-04",
+      "role": "button",
+      "label": "Fact Release process note number 4"
+    },
+    {
+      "key": "graph-node-fact:3-05",
+      "role": "button",
+      "label": "Preference Release process note number 5"
+    },
+    {
+      "key": "graph-node-fact:4-00",
+      "role": "button",
+      "label": "Decision Customer Acme note number 0"
+    },
+    {
+      "key": "graph-node-fact:4-01",
+      "role": "button",
+      "label": "Fact Customer Acme note number 1"
+    },
+    {
+      "key": "graph-node-fact:4-02",
+      "role": "button",
+      "label": "Preference Customer Acme note number 2"
+    },
+    {
+      "key": "graph-node-fact:4-03",
+      "role": "button",
+      "label": "Decision Customer Acme note number 3"
+    },
+    {
+      "key": "graph-node-fact:4-04",
+      "role": "button",
+      "label": "Fact Customer Acme note number 4"
+    },
+    {
+      "key": "graph-node-fact:4-05",
+      "role": "button",
+      "label": "Preference Customer Acme note number 5"
+    },
+    {
+      "key": "graph-node-fact:4-06",
+      "role": "button",
+      "label": "Decision Customer Acme note number 6"
+    },
+    {
+      "key": "graph-node-fact:4-07",
+      "role": "button",
+      "label": "Fact Customer Acme note number 7"
+    },
+    {
+      "key": "graph-node-fact:4-08",
+      "role": "button",
+      "label": "Preference Customer Acme note number 8"
+    },
+    {
+      "key": "graph-node-fact:4-09",
+      "role": "button",
+      "label": "Decision Customer Acme note number 9"
+    },
+    {
+      "key": "graph-node-fact:4-10",
+      "role": "button",
+      "label": "Fact Customer Acme note number 10"
+    },
+    {
+      "key": "graph-node-fact:5-00",
+      "role": "button",
+      "label": "Decision Hiring note number 0"
+    },
+    {
+      "key": "graph-node-fact:5-01",
+      "role": "button",
+      "label": "Fact Hiring note number 1"
+    },
+    {
+      "key": "graph-node-fact:5-02",
+      "role": "button",
+      "label": "Preference Hiring note number 2"
+    },
+    {
+      "key": "graph-node-fact:5-03",
+      "role": "button",
+      "label": "Decision Hiring note number 3"
+    },
+    {
+      "key": "graph-node-subject:Billing",
+      "role": "button",
+      "label": "Billing"
+    },
+    {
+      "key": "graph-node-subject:Customer Acme",
+      "role": "button",
+      "label": "Customer Acme"
+    },
+    {
+      "key": "graph-node-subject:Hiring",
+      "role": "button",
+      "label": "Hiring"
+    },
+    {
+      "key": "graph-node-subject:Onboarding",
+      "role": "button",
+      "label": "Onboarding"
+    },
+    {
+      "key": "graph-node-subject:Release process",
+      "role": "button",
+      "label": "Release process"
+    },
+    {
+      "key": "graph-node-subject:Security review",
+      "role": "button",
+      "label": "Security review"
+    },
+    {
+      "key": "graph-node-topic:compliance",
+      "role": "button",
+      "label": "compliance"
+    },
+    {
+      "key": "graph-node-topic:deploys",
+      "role": "button",
+      "label": "deploys"
+    },
+    {
+      "key": "graph-node-topic:pricing",
+      "role": "button",
+      "label": "pricing"
+    },
+    {
+      "key": "graph-zoom",
+      "role": "toolbar",
+      "label": "Zoom"
+    },
+    {
+      "key": "graph-zoom-in",
+      "role": "button",
+      "label": "Zoom in"
+    },
+    {
+      "key": "graph-zoom-out",
+      "role": "button",
+      "label": "Zoom out"
+    },
+    {
+      "key": "graph-zoom-reset",
+      "role": "button",
+      "label": "Reset the view"
+    },
+    {
+      "key": "graph-legend",
+      "role": "list",
+      "label": "Legend"
+    },
+    {
+      "key": "graph-legend-0",
+      "role": "list-item",
+      "label": "Subject or topic, colour"
+    },
+    {
+      "key": "graph-legend-1",
+      "role": "list-item",
+      "label": "About or filed under, solid line"
+    },
+    {
+      "key": "graph-legend-2",
+      "role": "list-item",
+      "label": "Same source, dashed line"
+    },
+    {
+      "key": "graph-legend-3",
+      "role": "list-item",
+      "label": "Decision, colour"
+    },
+    {
+      "key": "graph-legend-4",
+      "role": "list-item",
+      "label": "Fact, colour"
+    },
+    {
+      "key": "graph-legend-5",
+      "role": "list-item",
+      "label": "Preference, colour"
+    }
+  ],
+  "focus": [
+    "graph-node-fact:0-00",
+    "graph-zoom-in",
+    "graph-zoom-out",
+    "graph-zoom-reset"
+  ]
+}

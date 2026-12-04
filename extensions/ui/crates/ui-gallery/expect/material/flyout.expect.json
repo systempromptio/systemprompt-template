@@ -1,0 +1,20 @@
+{
+  "story": "material/flyout",
+  "purpose": "A flyout frosts what lies behind it over a translucent window.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

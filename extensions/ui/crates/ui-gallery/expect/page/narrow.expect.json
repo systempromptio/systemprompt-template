@@ -32,7 +32,7 @@
       "label": "Toolbar"
     },
     {
-      "key": "fit-query",
+      "key": "input",
       "role": "text-input",
       "label": "Search"
     },
@@ -62,7 +62,7 @@
   ],
   "focus": [
     "fit-add",
-    "fit-query",
+    "input",
     "fit-filter-0",
     "fit-filter-1",
     "fit-filter-2",

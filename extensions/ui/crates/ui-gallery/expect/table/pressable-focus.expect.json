@@ -17,6 +17,45 @@
       }
     },
     {
+      "key": "table",
+      "role": "table",
+      "label": "Revenue by region"
+    },
+    {
+      "key": "table-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "table-header",
+      "role": "row",
+      "label": "Region Revenue (USD)"
+    },
+    {
+      "key": "table-head-0",
+      "role": "column-header",
+      "label": "Region"
+    },
+    {
+      "key": "table-head-1",
+      "role": "column-header",
+      "label": "Revenue (USD)"
+    },
+    {
+      "key": "table-row-0",
+      "role": "row",
+      "label": "North 1200"
+    },
+    {
+      "key": "table-cell-0-0",
+      "role": "cell",
+      "label": "North"
+    },
+    {
+      "key": "table-cell-0-1",
+      "role": "cell",
+      "label": "1200"
+    },
+    {
       "key": "table-cell-1-0",
       "role": "cell",
       "label": "South"
@@ -25,6 +64,21 @@
       "key": "table-cell-1-1",
       "role": "cell",
       "label": "860"
+    },
+    {
+      "key": "table-row-2",
+      "role": "row",
+      "label": "East 990"
+    },
+    {
+      "key": "table-cell-2-0",
+      "role": "cell",
+      "label": "East"
+    },
+    {
+      "key": "table-cell-2-1",
+      "role": "cell",
+      "label": "990"
     }
   ],
   "focus": [

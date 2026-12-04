@@ -1,0 +1,20 @@
+{
+  "story": "material/flyout-opaque",
+  "purpose": "A flyout on the opaque overlay fill under reduced transparency.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

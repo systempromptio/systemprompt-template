@@ -1,6 +1,7 @@
-//! The Compact segmented track: a few mutually exclusive choices side by
-//! side on one sunken track, each a touch-height segment, the chosen one
-//! raised. It is the phone's form of [`super::segmented`], whose kit
+//! The Compact segmented track.
+//!
+//! A few mutually exclusive choices side by side on one sunken track, each
+//! a touch-height segment, the chosen one raised. It is the phone's form of [`super::segmented`], whose kit
 //! control draws under a touch target; as a tab list its segments are tabs,
 //! otherwise radios.
 
