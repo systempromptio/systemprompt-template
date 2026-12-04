@@ -9,14 +9,14 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::states::decode;
 use super::super::{Observed, SceneError, settled};
-use super::brain::{FACTS, WHEN, fact_id, listed};
+use super::brain::{WHEN, fact_id, listed, statement};
 
 const PRINCIPAL: &str = "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45";
 
-const RECALLS: [(&str, &str, u32, u32); 3] = [
-    ("Claude Code", "2026-11-20T09:40:00Z", 3, 3),
-    ("Claude Desktop", "2026-11-20T09:02:00Z", 4, 0),
-    ("Claude Code", "2026-11-19T08:29:00Z", 8, 5),
+const RECALLS: [(&str, &str, &str, u32, u32); 3] = [
+    ("Claude Code", "a91f02c4", "2026-11-20T09:40:00Z", 3, 3),
+    ("Claude Desktop", "77be1d90", "2026-11-20T09:02:00Z", 4, 0),
+    ("Claude Code", "0c3e88aa", "2026-11-19T08:29:00Z", 8, 5),
 ];
 
 const NODES: [(&str, &str, &str, u32, &str); 11] = [
@@ -49,12 +49,15 @@ fn recall_id(n: usize) -> String {
     format!("7c1e5a90-3b2d-4f6a-9e81-{n:012x}")
 }
 
-fn recall(n: usize, (client, at, injected, withheld): (&str, &str, u32, u32)) -> Value {
+fn recall(
+    n: usize,
+    (client, session, at, injected, withheld): (&str, &str, &str, u32, u32),
+) -> Value {
     json!({
         "id": recall_id(n),
         "at": at,
         "principal_user_id": PRINCIPAL,
-        "session_id": null,
+        "session_id": session,
         "gateway_conversation_id": null,
         "client": client,
         "project": (n == 0).then_some("enterprise-demo"),
@@ -71,16 +74,23 @@ fn injected(fact: usize, kind: &str, outcome: &str) -> Value {
         "fact_id": fact_id(fact),
         "revision": 1,
         "kind": kind,
-        "statement": FACTS[fact].2,
+        "statement": statement(fact),
         "rerank": fact + 1,
         "outcome": outcome
     })
 }
 
-fn health(id: &str, live: i64, due: i64, cited: Option<f64>, corrected: Option<f64>) -> Value {
+fn health(
+    id: &str,
+    name: &str,
+    live: i64,
+    due: i64,
+    cited: Option<f64>,
+    corrected: Option<f64>,
+) -> Value {
     json!({
         "kind": id,
-        "description": null,
+        "description": name,
         "counts": {
             "candidate": 0,
             "proposed": due,
@@ -99,6 +109,33 @@ fn health(id: &str, live: i64, due: i64, cited: Option<f64>, corrected: Option<f
         "corrected_rate": corrected,
         "open_disputes": 0
     })
+}
+
+pub(super) fn overview(is_admin: bool) -> Value {
+    let mut body = json!({
+        "scope": "global",
+        "totals": {
+            "candidate": 0,
+            "proposed": 7,
+            "confirmed": 1_275,
+            "disputed": 2,
+            "stale": 0,
+            "superseded": 31,
+            "retired": 12
+        },
+        "kinds": [
+            health("decision", "Decision", 812, 4, Some(0.42), Some(0.03)),
+            health("preference", "Preference", 391, 1, Some(0.18), None),
+            health("price_point", "Price point", 81, 2, None, None),
+        ],
+        "personal_facts": 46,
+        "open_proposals": 7,
+        "open_disputes": 2,
+        "recalls_30d": 640,
+        "injected_30d": 3_912
+    });
+    body["is_admin"] = Value::Bool(is_admin);
+    body
 }
 
 pub(super) fn tabbed(o: &Observed, tab: BrainTab) -> Result<LiveApp, SceneError> {
@@ -125,29 +162,8 @@ fn recalled(o: &Observed) -> Result<LiveApp, SceneError> {
 
 pub(super) fn brain_overview(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = tabbed(o, BrainTab::Overview)?;
-    let overview = decode(json!({
-        "scope": "global",
-        "totals": {
-            "candidate": 0,
-            "proposed": 7,
-            "confirmed": 1_275,
-            "disputed": 2,
-            "stale": 0,
-            "superseded": 31,
-            "retired": 12
-        },
-        "kinds": [
-            health("decision", 812, 4, Some(0.42), Some(0.03)),
-            health("preference", 391, 1, Some(0.18), None),
-            health("price_point", 81, 2, None, None),
-        ],
-        "personal_facts": 46,
-        "open_proposals": 7,
-        "open_disputes": 2,
-        "recalls_30d": 640,
-        "injected_30d": 3_912
-    }))?;
-    app.on(Event::Brain(BrainEvent::Overview(Box::new(Ok(overview)))));
+    let body = decode(overview(false))?;
+    app.on(Event::Brain(BrainEvent::Overview(Box::new(Ok(body)))));
     Ok(settled(app))
 }
 
@@ -200,7 +216,7 @@ pub(super) fn brain_recall(o: &Observed) -> Result<LiveApp, SceneError> {
     detail["reranker"] = Value::Null;
     detail["injected"] = json!([
         injected(0, "decision", "cited"),
-        injected(7, "decision", "corrected"),
+        injected(4, "price_point", "corrected"),
         injected(2, "preference", "none"),
     ]);
     detail["withheld"] = json!([

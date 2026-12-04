@@ -44,7 +44,6 @@ pub(super) const HOME_EMPTY: Script<LiveApp> = at(pictures::home_empty);
 pub(super) const HOME_SESSIONS: Script<LiveApp> = at(pictures::home_sessions);
 pub(super) const BRAIN_FACTS: Script<LiveApp> = at(pictures::brain_facts);
 pub(super) const BRAIN_FACT: Script<LiveApp> = at(pictures::brain_fact);
-pub(super) const BRAIN_PROPOSALS: Script<LiveApp> = at(pictures::brain_proposals);
 pub(super) const BRAIN_PANE: Script<LiveApp> = at(pictures::brain_pane);
 pub(super) const GOVERNANCE_LIST: Script<LiveApp> = at(pictures::governance_list);
 pub(super) const GOVERNANCE_OPEN: Script<LiveApp> = at(pictures::governance_open);

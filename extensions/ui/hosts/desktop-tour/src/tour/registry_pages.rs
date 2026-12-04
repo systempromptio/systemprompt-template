@@ -119,7 +119,7 @@ pub(super) const STATES: &[TourState] = &[
         id: "page-brain-facts",
         screen: "brain",
         title: "Brain, facts",
-        purpose: "A dozen facts with long and short statements, one pinned, some proposed",
+        purpose: "The example facts in every state, one pinned, with their kinds named",
         script: Screen::Live(&pages::BRAIN_FACTS),
         ..PAGE
     },
@@ -127,16 +127,8 @@ pub(super) const STATES: &[TourState] = &[
         id: "page-brain-fact",
         screen: "brain",
         title: "Brain, a fact open",
-        purpose: "One fact open with its statement, origin and timeline",
+        purpose: "The list with one row highlighted and that fact open in the working pane",
         script: Screen::Live(&pages::BRAIN_FACT),
-        ..PAGE
-    },
-    TourState {
-        id: "page-brain-proposals",
-        screen: "brain",
-        title: "Brain, proposals",
-        purpose: "Four proposals waiting, each with Accept and Reject",
-        script: Screen::Live(&pages::BRAIN_PROPOSALS),
         ..PAGE
     },
     TourState {

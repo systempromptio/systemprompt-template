@@ -89,7 +89,6 @@ pictures! {
     home_sessions => "page-home-sessions", sections::home_sessions;
     brain_facts => "page-brain-facts", brain::brain_facts;
     brain_fact => "page-brain-fact", brain::brain_fact;
-    brain_proposals => "page-brain-proposals", brain::brain_proposals;
     brain_pane => "page-brain-pane", sections::brain_pane;
     governance_list => "page-governance-list", sections::governance_list;
     governance_open => "page-governance-open", sections::governance_open;

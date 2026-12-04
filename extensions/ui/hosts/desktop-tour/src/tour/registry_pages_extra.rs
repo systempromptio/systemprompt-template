@@ -48,7 +48,7 @@ pub(super) const STATES: &[TourState] = &[
         id: "page-brain-review",
         screen: "brain",
         title: "Brain, review",
-        purpose: "Two open disputes and two proposals waiting",
+        purpose: "Two resolvable disputes and, read as an admin, two proposals waiting",
         script: Screen::Live(&pages::BRAIN_REVIEW),
         ..PAGE
     },

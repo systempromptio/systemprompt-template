@@ -1,10 +1,12 @@
-//! Brain switched on with a dozen facts listed, with one fact open over
-//! them, and with its queue of proposals waiting.
+//! Brain switched on with the example facts and kinds listed, and one fact
+//! open in the working pane over them.
 
 use serde_json::{Value, json};
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_desktop::live::destinations::brain::{self, BrainEffect, BrainEvent};
 use systemprompt_ui_desktop::live::{Effect, Event, LiveApp, work};
+use systemprompt_ui_views::brain::fixtures::data;
+use systemprompt_ui_views::brain::{BrainIntent, FactFieldKind, FactRow, KindInfo};
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -14,67 +16,72 @@ use super::super::{Observed, SceneError, settled, signed_in};
 pub(super) const WHEN: &str = "2026-11-20T09:30:00Z";
 const OWNER: &str = "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45";
 
-pub(super) const FACTS: [(&str, &str, &str); 12] = [
-    ("decision", "launch", "The launch moved to Thursday"),
-    ("owner", "billing", "Sam owns the billing service"),
-    ("preference", "copy", "Product copy never says platform"),
-    (
-        "decision",
-        "warehouse",
-        "The nightly export to the data warehouse runs at 01:00 UTC and must finish before the European operations team starts at 07:00",
-    ),
-    (
-        "fact",
-        "release",
-        "Release notes go out on the first Monday",
-    ),
-    (
-        "owner",
-        "security",
-        "Ada reviews every change to the permission rules",
-    ),
-    ("fact", "q3", "Q3"),
-    (
-        "decision",
-        "pricing",
-        "The pricing page leads with the self-hosted plan",
-    ),
-    (
-        "preference",
-        "tests",
-        "Flaky tests are quarantined, never deleted",
-    ),
-    (
-        "fact",
-        "rotterdam",
-        "Customer interviews in Rotterdam are on the 14th",
-    ),
-    ("owner", "onboarding", "Priya owns the onboarding checklist"),
-    ("fact", "retro", "Retros happen every second Friday"),
-];
-
-const PROPOSALS: [&str; 4] = [
-    "Record that the launch moved to Thursday",
-    "Retire the fact that the export runs at 02:00",
-    "Merge two facts about who owns billing into one fact naming Sam as the owner of the service and its queue",
-    "Pin the copy rule",
-];
+pub(super) const OPEN: usize = 0;
 
 pub(super) fn fact_id(n: usize) -> String {
     format!("m_00000000-0000-4000-9000-{n:012x}")
 }
 
-pub(super) fn fact(n: usize, (kind, subject, statement): (&str, &str, &str)) -> Value {
+pub(super) fn fixture_index(id: &str) -> usize {
+    data::facts()
+        .iter()
+        .position(|f| f.id.0 == id)
+        .unwrap_or_default()
+}
+
+pub(super) fn statement(n: usize) -> String {
+    data::facts()
+        .get(n)
+        .map(|f| f.statement.clone())
+        .unwrap_or_default()
+}
+
+const fn field_type(kind: FactFieldKind) -> &'static str {
+    match kind {
+        FactFieldKind::Text => "text",
+        FactFieldKind::Entity => "entity",
+        FactFieldKind::Date => "date",
+        FactFieldKind::Number => "number",
+        FactFieldKind::Bool => "bool",
+        FactFieldKind::Choice => "enum",
+    }
+}
+
+fn kind(info: &KindInfo) -> Value {
+    let fields: Vec<Value> = info
+        .fields
+        .iter()
+        .map(|f| json!({ "name": f.name, "type": field_type(f.kind), "required": f.required }))
+        .collect();
+    json!({
+        "kind": info.id,
+        "subject": info.subject,
+        "description": info.name,
+        "fields": fields,
+        "topics": [],
+        "review_after_days": null
+    })
+}
+
+pub(super) fn kinds() -> Value {
+    Value::Array(data::kinds().iter().map(kind).collect())
+}
+
+pub(super) fn fact(n: usize, row: &FactRow) -> Value {
+    let (subject_kind, subject_id) = row
+        .subject
+        .split_once(':')
+        .unwrap_or(("topic", row.subject.as_str()));
     json!({
         "id": fact_id(n),
-        "kind": kind,
-        "subject": { "kind": "topic", "id": subject },
+        "kind": row.kind,
+        "subject": { "kind": subject_kind, "id": subject_id },
         "scope": { "level": "org" },
-        "statement": statement,
+        "statement": row.statement,
         "fields": {},
         "source": { "type": "entered_by", "user_id": OWNER },
-        "topics": [],
-        "status": if n % 5 == 3 { "proposed" } else { "confirmed" },
+        "topics": row.topics,
+        "status": row.status.key(),
         "confirmed_by": null,
         "confirmed_at": null,
         "importance_base": 0.5,
@@ -87,10 +94,11 @@ pub(super) fn fact(n: usize, (kind, subject, statement): (&str, &str, &str)) -> 
         "identity_hash": format!("identity-{n}"),
         "statement_hash": format!("statement-{n}"),
         "revision": 1,
-        "pinned": n == 2,
+        "pinned": row.pinned,
         "owner_user_id": null,
         "created_at": WHEN,
-        "updated_at": WHEN
+        "updated_at": WHEN,
+        "can_govern": row.can_govern
     })
 }
 
@@ -122,7 +130,12 @@ pub(super) fn listed(o: &Observed) -> Result<LiveApp, SceneError> {
             _ => None,
         })
         .ok_or(SceneError::Unmet("the Brain asked for no facts"))?;
-    let facts: Vec<Value> = FACTS.iter().enumerate().map(|(n, f)| fact(n, *f)).collect();
+    app.on(Event::Brain(BrainEvent::Kinds(Ok(decode(kinds())?))));
+    let facts: Vec<Value> = data::facts()
+        .iter()
+        .enumerate()
+        .map(|(n, f)| fact(n, f))
+        .collect();
     let page = decode(json!({ "facts": facts, "next": null }))?;
     app.on(Event::Brain(BrainEvent::Facts {
         generation,
@@ -135,44 +148,33 @@ pub(super) fn brain_facts(o: &Observed) -> Result<LiveApp, SceneError> {
     listed(o).map(settled)
 }
 
-pub(super) fn brain_fact(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn opened(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = listed(o)?;
-    let at = RowRef(fact_id(3));
+    let at = RowRef(fact_id(OPEN));
     brain::show_fact(&mut app, &at);
+    brain::intent(&mut app, BrainIntent::OpenFact(at));
     let id = app
         .brain
         .listing
         .selected
         .clone()
         .ok_or(SceneError::Unmet("the fact did not open"))?;
-    let body = decode(fact(3, FACTS[3]))?;
+    let rows = data::facts();
+    let row = rows.get(OPEN).ok_or(SceneError::Unmet("no fact to open"))?;
+    let mut body = fact(OPEN, row);
+    body["statement"] = json!(data::body().statement);
+    let body = decode(body)?;
     app.on(Event::Brain(BrainEvent::Fact {
         id,
         fact: Box::new(Ok(body)),
         timeline: Ok(Vec::new()),
     }));
-    Ok(settled(app))
+    if app.brain.detail.is_none() {
+        return Err(SceneError::Unmet("the fact is not in the working pane"));
+    }
+    Ok(app)
 }
 
-pub(super) fn brain_proposals(o: &Observed) -> Result<LiveApp, SceneError> {
-    let mut app = switched_on(o)?;
-    let queued = PROPOSALS
-        .iter()
-        .enumerate()
-        .map(|(n, summary)| {
-            decode(json!({
-                "id": format!("0b6f2d4e-1a3c-4e5f-8a7b-{n:012x}"),
-                "analysis": "coverage",
-                "kind": "fact_actions",
-                "status": "open",
-                "summary": summary,
-                "body": {},
-                "created_at": WHEN,
-                "decided_by": null,
-                "decided_at": null
-            }))
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    app.on(Event::Brain(BrainEvent::Proposals(Ok(queued))));
-    Ok(settled(app))
+pub(super) fn brain_fact(o: &Observed) -> Result<LiveApp, SceneError> {
+    opened(o).map(settled)
 }
