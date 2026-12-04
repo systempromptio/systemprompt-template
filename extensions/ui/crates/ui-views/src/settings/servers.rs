@@ -19,24 +19,22 @@ use crate::governance::{muted_line, touch_height};
 
 const fn tone(state: &ServerState) -> Tone {
     match state {
-        ServerState::Connecting => Tone::Info,
+        ServerState::Connecting | ServerState::Disabled => Tone::Neutral,
         ServerState::Connected { .. } => Tone::Success,
         ServerState::Failed { .. } => Tone::Danger,
         ServerState::NeedsSignIn => Tone::Warning,
-        ServerState::Disabled => Tone::Neutral,
     }
 }
 
 fn server_row(
     t: &Tokens,
-    (model, l): (&SettingsModel<'_>, Locale),
+    l: Locale,
     r: &ServerRow,
     size: SizeClass,
 ) -> El {
     let s = &t.layout.space;
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(l, &r.state);
-    let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
     let cause = match &r.state {
         ServerState::Failed { cause } => Some(
             typography::meta(t, size, cause.clone())
@@ -71,9 +69,7 @@ fn server_row(
         .center_y()
         .a11y_hidden()
         .child(
-            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone())
-                .pulse(live)
-                .build(t),
+            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone()).build(t),
         )
         .child(text)
         .child(
@@ -104,7 +100,7 @@ pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size
     }
     let rows = list
         .iter()
-        .map(|r| server_row(t, (model, l), r, size))
+        .map(|r| server_row(t, l, r, size))
         .collect();
     let list = col()
         .key("servers")

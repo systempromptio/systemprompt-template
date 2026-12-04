@@ -1,7 +1,7 @@
 //! The keyboard shortcuts sheet: every group's binding table as one
 //! searchable list, only the intents that have a key, each binding drawn
 //! as a quiet line in the platform's notation, the rows on
-//! the card heading's leading edge. An intent reached only from the
+//! the section heading's leading edge, each group a flat section. An intent reached only from the
 //! command palette is listed there, not here. The frame's table names its
 //! commands; the other tables name an intent by its palette title in the
 //! reader's language or, failing that, by its variant in words. A phone has no
@@ -234,12 +234,21 @@ pub(super) fn shortcuts<S: 'static>(
                 &format!("shortcut-group-{g}"),
                 rows,
             ));
-        sheet = sheet.child(super::layout::card(
-            t,
-            &format!("shortcuts-{g}"),
-            Some(group.title),
-            vec![list],
-        ));
+        sheet = sheet.child(
+            col()
+                .key(format!("shortcuts-{g}"))
+                .role("group")
+                .label(group.title)
+                .w_full()
+                .min_w(s.none)
+                .gap(s.xs)
+                .child(
+                    typography::section_title(t, size, group.title)
+                        .key(format!("shortcuts-{g}-title"))
+                        .a11y_hidden(),
+                )
+                .child(list),
+        );
     }
     if !any {
         sheet = sheet.child(muted_line(
