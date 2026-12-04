@@ -21,9 +21,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::PinnedDescription => "Vastgezet, {{status}}, {{meta}}",
         BrainWords::Retry => "Opnieuw proberen",
         BrainWords::NextLoad => "Controleer de verbinding en probeer het opnieuw.",
-        BrainWords::Empty => {
-            "Nog geen feiten; geaccepteerde geheugenvoorstellen komen hier terecht."
-        },
+        BrainWords::Empty => "Nog geen feiten.",
         BrainWords::NoMatches => "Geen overeenkomende feiten.",
         BrainWords::Unavailable => "Brain niet beschikbaar",
         BrainWords::OfflineTitle => "Offline",
@@ -66,13 +64,13 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reject => "Afwijzen",
         BrainWords::Accepting => "Vastleggen",
         BrainWords::Rejecting => "Wordt afgewezen",
-        BrainWords::Approved => "Voorstel geaccepteerd; de Brain onthoudt het nu.",
+        BrainWords::Approved => "Voorstel geaccepteerd; je besluit is vastgelegd.",
         BrainWords::Rejected => "Voorstel afgewezen; er is niets onthouden.",
         BrainWords::RefusedTitle => "Beslissing geweigerd",
         BrainWords::NextRefused => "Het voorstel staat weer in de wachtrij; beslis opnieuw.",
         BrainWords::PendingOne => "{{count}} voorstel wacht",
         BrainWords::PendingOther => "{{count}} voorstellen wachten",
-        BrainWords::From => "Van {{source}}, {{ago}}",
+        BrainWords::From => "Bron: {{source}}, {{ago}}",
         BrainWords::FactMeta => "{{kind}}, {{source}}, {{when}}",
         BrainWords::Named => "{{what}}: {{name}}",
         BrainWords::FailNoInstance => "Er is geen instantie met de Brain verbonden",
@@ -109,10 +107,9 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::OpenFact => "Het feit openen",
         BrainWords::Confirm => "Bevestigen",
         BrainWords::Confirming => "Wordt bevestigd",
-        BrainWords::Remove => "Verwijderen",
-        BrainWords::Removing => "Wordt verwijderd",
+        BrainWords::Removing => "Bezig met intrekken",
         BrainWords::RemoveAsk => {
-            "Dit feit uit de Brain verwijderen? Het wordt niet meer opgehaald."
+            "Dit feit intrekken? Het blijft bewaard maar wordt nooit meer opgehaald."
         },
         BrainWords::Keep => "Behouden",
         BrainWords::Pin => "Vastmaken",
@@ -128,7 +125,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         },
         BrainWords::CmdConfirm => "Dit feit bevestigen",
         BrainWords::CmdPin => "Dit feit vastmaken of losmaken",
-        BrainWords::CmdRemove => "Dit feit verwijderen",
+        BrainWords::CmdRemove => "Dit feit intrekken",
         BrainWords::CmdRemoveYes => "Het feit dat erom vraagt verwijderen",
         BrainWords::CmdKeep => "Het feit behouden",
         BrainWords::CmdShowCards => "De Brain als kaarten tonen",
@@ -159,7 +156,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::StatusDisputed => "Betwist",
         BrainWords::StatusStale => "Verouderd",
         BrainWords::StatusSuperseded => "Vervangen",
-        BrainWords::StatusRetired => "Verwijderd",
+        BrainWords::StatusRetired => "Ingetrokken",
         BrainWords::WithheldScope => "het hoort bij een andere persoon, project of groep",
         BrainWords::WithheldSource => "de bron mag hier niet worden getoond",
         BrainWords::WithheldAgentCapped => "deze agent mag feiten van deze soort niet ophalen",
@@ -187,7 +184,9 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::OverviewEmpty => "Nog geen feiten om samen te vatten.",
         BrainWords::Why => "Waarom het wordt opgehaald",
         BrainWords::WhyLoading => "Lezen waarom het wordt opgehaald",
-        BrainWords::WhyRecalled => "Opgehaald zodra het werk waar het over gaat ter sprake komt.",
+        BrainWords::WhyRecalled => {
+            "Niets aan dit feit zelf houdt het tegen; ophalen weegt het nog af tegen het werk van de sessie en het budget."
+        },
         BrainWords::WhyWithheld => "Achtergehouden bij het ophalen: {{reason}}.",
         BrainWords::WhyTerms => "Waaruit de score bestaat",
         BrainWords::TermBase => "Belang van de soort",
@@ -211,7 +210,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
             "Deze instantie declareert geen soorten feiten die je kunt toevoegen."
         },
         BrainWords::FormSubject => "Onderwerp",
-        BrainWords::FormSubjectHint => "Het id, bijvoorbeeld acme",
+        BrainWords::FormSubjectHint => "Het id, zoals in {{subject}}:<id>",
         BrainWords::FormSend => "Toevoegen",
         BrainWords::FormSending => "Bezig met toevoegen",
         BrainWords::FormCancel => "Annuleren",
@@ -234,7 +233,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::WithheldHead => "Achtergehouden",
         BrainWords::Cited => "Geciteerd",
         BrainWords::Ignored => "Gegeven maar niet gebruikt",
-        BrainWords::WasWrong => "Dat klopte niet",
+        BrainWords::WasWrong => "Betwisten…",
         BrainWords::CmdOpenRecall => "Deze ophaling openen",
         BrainWords::ReviewTitle => {
             "Wat een beslissing nodig heeft: betwiste feiten, feiten die herzien moeten worden en voorstellen."
@@ -244,7 +243,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::ReviewDue => "Te beoordelen",
         BrainWords::NothingDue => "Geen feit hoeft te worden beoordeeld.",
         BrainWords::Reconfirm => "Opnieuw bevestigen",
-        BrainWords::Retire => "Intrekken",
+        BrainWords::Remove | BrainWords::Retire => "Intrekken",
         BrainWords::NoProposals => "Er wachten geen voorstellen.",
         BrainWords::AcceptConfig => {
             "Accepteren legt je besluit vast; voer het door door de Brain-configuratie bij te werken."

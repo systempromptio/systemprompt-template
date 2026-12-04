@@ -35,7 +35,11 @@ async fn reads(service: &BrainService, effect: BrainEffect) -> BrainEvent {
             let result = service.search(&ask).await.map_err(|e| failure(&e));
             BrainEvent::Searched { generation, result }
         },
-        BrainEffect::Recalls { mine, after } => {
+        BrainEffect::Recalls {
+            generation,
+            mine,
+            after,
+        } => {
             let appending = after.is_some();
             let ask = RecallsQuery {
                 mine,
@@ -43,7 +47,11 @@ async fn reads(service: &BrainService, effect: BrainEffect) -> BrainEvent {
                 after,
             };
             let result = service.recalls(&ask).await.map_err(|e| failure(&e));
-            BrainEvent::Recalls { appending, result }
+            BrainEvent::Recalls {
+                generation,
+                appending,
+                result,
+            }
         },
         BrainEffect::Recall(id) => {
             let result = service.recall(&id).await.map_err(|e| failure(&e));
@@ -52,9 +60,10 @@ async fn reads(service: &BrainService, effect: BrainEffect) -> BrainEvent {
                 result: Box::new(result),
             }
         },
-        BrainEffect::Graph(query) => BrainEvent::Graph(Box::new(
-            service.graph(&query).await.map_err(|e| failure(&e)),
-        )),
+        BrainEffect::Graph { generation, query } => BrainEvent::Graph {
+            generation,
+            result: Box::new(service.graph(&query).await.map_err(|e| failure(&e))),
+        },
         BrainEffect::Subject(subject) => {
             let result = service
                 .subject(&subject, Some(PAGE), None)

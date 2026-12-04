@@ -125,7 +125,7 @@ pub fn refused(
 ) -> El {
     let callout = Callout::new(
         key.to_owned(),
-        CalloutTone::Info,
+        CalloutTone::Warning,
         PageWords::Refused.text(locale),
         cause,
     )

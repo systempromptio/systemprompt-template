@@ -91,6 +91,18 @@ pub(super) fn typed(form: &FieldsForm) -> serde_json::Map<String, serde_json::Va
         .collect()
 }
 
+pub(super) fn edits(form: &FieldsForm) -> serde_json::Map<String, serde_json::Value> {
+    form.fields
+        .iter()
+        .filter(|f| !f.fixed)
+        .filter_map(|f| match value(f) {
+            Some(v) => Some((f.name.clone(), v)),
+            None if !f.required => Some((f.name.clone(), serde_json::Value::Null)),
+            None => None,
+        })
+        .collect()
+}
+
 fn save(app: &mut LiveApp) {
     let Some(id) = app.brain.editing.clone() else {
         return;
@@ -101,7 +113,7 @@ fn save(app: &mut LiveApp) {
     }
     form.sending = true;
     form.refused = None;
-    let fields = Box::new(typed(form));
+    let fields = Box::new(edits(form));
     app.push(Effect::Brain(BrainEffect::Edit { id, fields }));
 }
 
@@ -158,7 +170,9 @@ fn resolved(app: &mut LiveApp, id: &BrainDisputeId, result: Result<(), BrainFail
 fn edited(app: &mut LiveApp, id: BrainFactId, result: Result<(), BrainFailure>) {
     match result {
         Ok(()) => {
-            app.brain.editing = None;
+            if app.brain.editing.as_ref() == Some(&id) {
+                app.brain.editing = None;
+            }
             reload_facts(app);
             app.push(Effect::Brain(BrainEffect::Fact(id)));
         },

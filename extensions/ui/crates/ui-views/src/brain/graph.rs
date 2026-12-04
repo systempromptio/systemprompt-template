@@ -28,7 +28,7 @@ const HUB_GROWTH: f32 = 0.03;
 const FOLD_AT: usize = 12;
 const LOADING_ROWS: usize = 3;
 const LEAST_ROWS: f32 = 8.0;
-const PANE_ROWS: f32 = 5.0;
+const PANE_ROWS: f32 = 9.0;
 
 const fn extent(size: SizeClass, place: Place) -> [f32; 2] {
     match (place, size) {
@@ -224,6 +224,8 @@ pub(super) fn inspector_beside(page: &BrainPage, size: SizeClass) -> bool {
 
 pub(super) fn graph_fills(page: &BrainPage, size: SizeClass) -> bool {
     page.tab == super::BrainTab::Graph
+        && page.place == Place::Centre
+        && !size.is_compact()
         && (page.subjects.open.is_none() || inspector_beside(page, size))
 }
 

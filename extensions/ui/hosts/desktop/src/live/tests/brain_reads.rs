@@ -168,7 +168,9 @@ fn words_search_core_and_an_empty_box_lists_again() {
 fn recalls_are_grouped_by_day_and_page_on() {
     let mut app = open_brain();
     super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Activity));
+    let generation = app.brain.reads.recalls_asked;
     app.on(Event::Brain(BrainEvent::Recalls {
+        generation,
         appending: false,
         result: Ok(json(serde_json::json!({
             "recalls": [{"id": RECALL, "at": Utc::now(), "principal_user_id": "u1",
@@ -195,7 +197,10 @@ fn recalls_are_grouped_by_day_and_page_on() {
 #[test]
 fn the_graph_is_core_subjects_and_a_node_opens_its_facts() {
     let mut app = open_brain();
-    app.on(Event::Brain(BrainEvent::Graph(Box::new(Ok(json(serde_json::json!({
+    let generation = app.brain.reads.graph_asked;
+    app.on(Event::Brain(BrainEvent::Graph {
+        generation,
+        result: Box::new(Ok(json(serde_json::json!({
         "nodes": [
             {"subject_kind": "client", "subject_id": "acme", "display_name": "Acme", "fact_count": 4, "kinds": ["decision"], "topics": []},
             {"subject_kind": "person", "subject_id": "ada", "fact_count": 1, "kinds": ["preference"], "topics": []}
@@ -203,7 +208,8 @@ fn the_graph_is_core_subjects_and_a_node_opens_its_facts() {
         "edges": [{"from": {"kind": "client", "id": "acme"}, "to": {"kind": "person", "id": "ada"},
                    "via_kind": "decision", "via_field": "owner", "fact_id": FACT}],
         "truncated": false
-    })))))));
+    })))),
+    }));
     let model = app.brain.model(true, Utc::now());
     let Load::Ready(graph) = &model.subjects.graph else {
         panic!("graph read")
@@ -285,4 +291,54 @@ fn a_refused_resolution_and_a_refused_read_say_so() {
     ))));
     let model = app.brain.model(true, Utc::now());
     assert_eq!(model.disputes, Load::Failed(BrainFailure::Forbidden));
+}
+
+#[test]
+fn a_slow_graph_answer_does_not_overwrite_a_newer_query() {
+    let mut app = open_brain();
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Graph));
+    let old = app.brain.reads.graph_asked;
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Overview));
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Graph));
+    assert!(
+        app.brain.reads.graph_asked > old,
+        "a new query takes a new generation"
+    );
+    app.on(Event::Brain(BrainEvent::Graph {
+        generation: old,
+        result: Box::new(Ok(json(
+            serde_json::json!({"nodes": [], "edges": [], "truncated": false}),
+        ))),
+    }));
+    assert!(
+        matches!(app.brain.reads.graph, Load::Loading),
+        "the stale answer is dropped"
+    );
+}
+
+#[test]
+fn an_old_audience_page_neither_replaces_nor_extends_the_new_list() {
+    let mut app = open_brain();
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Activity));
+    let old = app.brain.reads.recalls_asked;
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Overview));
+    super::super::destinations::brain::intent(&mut app, BrainIntent::Tab(BrainTab::Activity));
+    let page = || {
+        json(serde_json::json!({
+            "recalls": [{"id": RECALL, "at": Utc::now(), "principal_user_id": "u1",
+                         "client": "Claude Code", "tokens": 10, "injected_count": 1, "withheld_count": 0}],
+            "next": null
+        }))
+    };
+    for appending in [false, true] {
+        app.on(Event::Brain(BrainEvent::Recalls {
+            generation: old,
+            appending,
+            result: Ok(page()),
+        }));
+    }
+    assert!(
+        matches!(app.brain.reads.recalls, Load::Loading),
+        "pages of the old query are dropped"
+    );
 }

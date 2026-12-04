@@ -429,3 +429,56 @@ fn the_centre_s_layout_is_kept_by_the_window() {
         BrainLayout::Graph
     );
 }
+
+#[test]
+fn clearing_an_optional_field_sends_null_so_core_removes_it() {
+    use systemprompt_ui_views::brain::{FactFieldKind, FieldInput, FieldsForm, KindField};
+    let mut app = listed("confirmed", false);
+    let id = fact_id(&app);
+    let field = |name: &str, required| KindField {
+        name: name.to_owned(),
+        label: name.to_owned(),
+        kind: FactFieldKind::Text,
+        required,
+        fixed: false,
+    };
+    app.brain.editing = Some(id);
+    app.brain.edit_form = FieldsForm {
+        fields: vec![
+            FieldInput::of(&field("summary", true), "kept"),
+            FieldInput::of(&field("note", false), ""),
+        ],
+        ..FieldsForm::default()
+    };
+    app.take_effects();
+    brain::intent(&mut app, BrainIntent::SaveFields);
+    let sent = app
+        .take_effects()
+        .into_iter()
+        .find_map(|e| match e {
+            Effect::Brain(BrainEffect::Edit { fields, .. }) => Some(*fields),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("an edit is sent"));
+    assert_eq!(sent.get("note"), Some(&serde_json::Value::Null));
+    assert_eq!(
+        sent.get("summary"),
+        Some(&serde_json::Value::String("kept".to_owned()))
+    );
+}
+
+#[test]
+fn a_late_save_of_another_fact_keeps_the_open_edit() {
+    let mut app = listed("confirmed", false);
+    let id = fact_id(&app);
+    let other = systemprompt_identifiers::BrainFactId::try_new(
+        "m_9c2d3e4f5a6b4c7d8e9f0a1b2c3d4e5f".to_owned(),
+    )
+    .unwrap_or_else(|_| panic!("an id"));
+    app.brain.editing = Some(id.clone());
+    app.on(Event::Brain(BrainEvent::Edited {
+        id: other,
+        result: Ok(()),
+    }));
+    assert_eq!(app.brain.editing, Some(id), "the open edit stays open");
+}

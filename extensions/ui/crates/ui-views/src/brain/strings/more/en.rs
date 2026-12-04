@@ -74,10 +74,10 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Cancel => "Cancel",
         MoreWords::ResolveRefused => "The dispute was not resolved",
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
-        MoreWords::Replay => "Try on past events",
-        MoreWords::ReplayTitle => "What this proposal would have done",
+        MoreWords::Replay => "Replay the last 30 days",
+        MoreWords::ReplayTitle => "What the current rules did over the last 30 days",
         MoreWords::ReplaySaid => {
-            "Events replayed over the last 30 days: {{events}}. New: {{create}}, revised: {{revise}}, disputed: {{dispute}}, unchanged: {{unchanged}}."
+            "Events read again with the current rules over the last 30 days: {{events}}. They would create {{create}}, revise {{revise}} and dispute {{dispute}} facts; {{unchanged}} stay as they are. Nothing was changed."
         },
         MoreWords::ReplayFailed => "Could not replay: {{skipped}}.",
         MoreWords::Close => "Close",
@@ -116,7 +116,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdUphold => "Brain: uphold the dispute and retire the fact",
         MoreWords::CmdDismiss => "Brain: dismiss the dispute, the fact stands",
         MoreWords::CmdCancelResolve => "Brain: stop resolving",
-        MoreWords::CmdReplay => "Brain: try this proposal on past events",
+        MoreWords::CmdReplay => "Brain: replay the last 30 days with the current rules",
         MoreWords::CmdCloseReplay => "Brain: close the replay",
         MoreWords::CmdAskErase => "Brain: erase this fact",
         MoreWords::CmdErase => "Brain: erase this fact for good",

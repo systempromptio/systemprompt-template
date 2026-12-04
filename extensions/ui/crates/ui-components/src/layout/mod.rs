@@ -80,7 +80,7 @@ impl SectionHeader {
             .key(self.key)
             .w_full()
             .min_h(t.layout.min_hit_target)
-            .px(s.md)
+            .pr(s.md)
             .gap(s.sm)
             .center_y()
             .child(

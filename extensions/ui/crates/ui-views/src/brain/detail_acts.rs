@@ -16,7 +16,7 @@ use systemprompt_screens::brain::Load;
 use super::cards::small;
 use super::detail_edit::{editor, erasure, governing};
 use super::model::{DisputeReason, FactAction, FactActs, FactRow, WhyBody};
-use super::strings::BrainWords as W;
+use super::strings::{BrainWords as W, MoreWords as M};
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::pair;
 
@@ -225,7 +225,17 @@ pub(super) fn acts<S: 'static>(
         .key("fact-acts")
         .w_full()
         .gap(t.layout.space.xs)
-        .child(SectionHeader::new("acts-head", W::Actions.text(locale)).build(t));
+        .child(
+            SectionHeader::new(
+                "acts-head",
+                if acts.editing.is_some() {
+                    M::EditFields.text(locale)
+                } else {
+                    W::Actions.text(locale)
+                },
+            )
+            .build(t),
+        );
     if let Some(failure) = acts.refused {
         root = root.child(
             Callout::new(

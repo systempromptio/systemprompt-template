@@ -6,9 +6,9 @@
 //! chip has the same shape, the same insets and the same type, so a status and
 //! a filter read as one family.
 //!
-//! A filter chip unchosen is a quiet outline: no fill, the divider hairline
-//! and the base ink. Chosen, it takes the shared selection tint, an accent
-//! hairline and the accent ink at the medium weight, so the chosen one is
+//! A filter chip unchosen stands on the opaque control fill with no outline
+//! and the base ink. Chosen, it takes the shared selection tint and the
+//! accent ink at the medium weight, with no outline, so the chosen one is
 //! always the louder of the two in either scheme. The accent fill is the
 //! one primary action's alone, so no chip ever takes it. The label never
 //! touches the border: the horizontal inset is at least half the pill's

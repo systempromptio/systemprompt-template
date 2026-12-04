@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::model::{BrainOverview, BrainPage, KindHealth, Place};
+use super::model::{BrainOverview, BrainPage, KindHealth};
 use super::page::{act, intro, read_state, tiles};
 use super::reads::{grid_rows, per_row};
 use super::strings::{BrainWords as W, MoreWords as M, number, percent};
@@ -59,26 +59,6 @@ fn rate(value: Option<f64>, locale: Locale) -> String {
     value.map_or_else(|| NOT_MEASURED.to_owned(), |r| percent(locale, r))
 }
 
-const CITED: usize = 3;
-const CORRECTED: usize = 4;
-
-const fn hidden(page: &BrainPage, size: SizeClass) -> &'static [usize] {
-    match (page.place, size) {
-        (Place::Pane, _) | (_, SizeClass::Compact) => &[CITED, CORRECTED],
-        (_, SizeClass::Regular) => &[CORRECTED],
-        (_, SizeClass::Wide) => &[],
-    }
-}
-
-fn shown<T>(cells: Vec<T>, hidden: &[usize]) -> Vec<T> {
-    cells
-        .into_iter()
-        .enumerate()
-        .filter(|(i, _)| !hidden.contains(i))
-        .map(|(_, c)| c)
-        .collect()
-}
-
 fn kind_row(kind: &KindHealth, locale: Locale) -> Vec<String> {
     vec![
         kind.name.clone(),
@@ -120,30 +100,21 @@ fn never<S: 'static>(
 
 fn table<S: 'static>(
     t: &Tokens,
-    (page, view): (&BrainPage, &BrainOverview),
+    (_, view): (&BrainPage, &BrainOverview),
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let hide = hidden(page, size);
     let column = |key: &str, words: &str, numeric: bool| TableColumn::new(key, words, numeric);
     let grid = DataTable::new(format!("{OVERVIEW_KEY}-kinds"), W::KindTable.text(locale))
-        .columns(shown(
-            vec![
-                column("kind", W::ColKind.text(locale), false),
-                column("facts", M::ColFacts.text(locale), true),
-                column("recalled", W::ColRecalled.text(locale), true),
-                column("cited", W::ColCited.text(locale), true),
-                column("corrected", W::ColCorrected.text(locale), true),
-                column("due", W::ReviewDue.text(locale), true),
-            ],
-            hide,
-        ))
-        .rows(
-            view.kinds
-                .iter()
-                .map(|k| shown(kind_row(k, locale), hide))
-                .collect(),
-        )
+        .columns(vec![
+            column("kind", W::ColKind.text(locale), false),
+            column("facts", M::ColFacts.text(locale), true),
+            column("recalled", W::ColRecalled.text(locale), true),
+            column("cited", W::ColCited.text(locale), true),
+            column("corrected", W::ColCorrected.text(locale), true),
+            column("due", W::ReviewDue.text(locale), true),
+        ])
+        .rows(view.kinds.iter().map(|k| kind_row(k, locale)).collect())
         .empty(W::OverviewEmpty.text(locale))
         .build(t);
     let picks = row()

@@ -63,6 +63,8 @@ pub struct BrainReads {
     pub graph: Load<BrainGraph>,
     pub subject: Option<SubjectFacts>,
     pub replay: Option<(BrainProposalId, Load<ReplayReport>)>,
+    pub graph_asked: u64,
+    pub recalls_asked: u64,
 }
 
 #[derive(Debug, Clone)]

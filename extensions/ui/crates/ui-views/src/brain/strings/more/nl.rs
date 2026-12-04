@@ -72,10 +72,10 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Cancel => "Annuleren",
         MoreWords::ResolveRefused => "De betwisting is niet afgehandeld",
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
-        MoreWords::Replay => "Op eerdere gebeurtenissen proberen",
-        MoreWords::ReplayTitle => "Wat dit voorstel zou hebben gedaan",
+        MoreWords::Replay => "De afgelopen 30 dagen opnieuw afspelen",
+        MoreWords::ReplayTitle => "Wat de huidige regels in de afgelopen 30 dagen deden",
         MoreWords::ReplaySaid => {
-            "Opnieuw afgespeelde gebeurtenissen in de afgelopen 30 dagen: {{events}}. Nieuw: {{create}}, herzien: {{revise}}, betwist: {{dispute}}, ongewijzigd: {{unchanged}}."
+            "Gebeurtenissen opnieuw gelezen met de huidige regels in de afgelopen 30 dagen: {{events}}. Ze zouden {{create}} feiten maken, {{revise}} herzien en {{dispute}} betwisten; {{unchanged}} blijven zoals ze zijn. Er is niets gewijzigd."
         },
         MoreWords::ReplayFailed => "Niet af te spelen: {{skipped}}.",
         MoreWords::Close => "Sluiten",
@@ -114,7 +114,9 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdUphold => "Brain: betwisting toekennen en feit intrekken",
         MoreWords::CmdDismiss => "Brain: betwisting afwijzen, het feit blijft",
         MoreWords::CmdCancelResolve => "Brain: stoppen met afhandelen",
-        MoreWords::CmdReplay => "Brain: dit voorstel op eerdere gebeurtenissen proberen",
+        MoreWords::CmdReplay => {
+            "Brain: de afgelopen 30 dagen opnieuw afspelen met de huidige regels"
+        },
         MoreWords::CmdCloseReplay => "Brain: herhaling sluiten",
         MoreWords::CmdAskErase => "Brain: dit feit wissen",
         MoreWords::CmdErase => "Brain: dit feit definitief wissen",

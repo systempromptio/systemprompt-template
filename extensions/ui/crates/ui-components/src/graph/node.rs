@@ -124,7 +124,7 @@ impl<S: 'static> GraphView<S> {
         Plural::new(GraphWords::DescribeOne, GraphWords::DescribeOther).say(
             self.locale,
             degree,
-            &[("role", role), ("group", &group)],
+            &[("name", &node.label), ("role", role), ("group", &group)],
         )
     }
 

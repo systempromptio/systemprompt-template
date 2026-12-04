@@ -76,7 +76,7 @@ pub(super) fn fact_form<S: 'static>(
                 "form-subject",
                 M::FormSubjectOf.say(locale, &[("subject", &kind.subject)]),
             )
-            .hint(W::FormSubjectHint.text(locale))
+            .hint(W::FormSubjectHint.say(locale, &[("subject", &kind.subject)]))
             .error(form.fields.invalid.clone())
             .view(t, &form.subject, host.subject);
             body = body.child(subject).children(inputs(
