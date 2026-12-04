@@ -86,6 +86,41 @@ impl BlockEditor {
         self.read_only
     }
 
+    // Why: the part block `index` is drawn as, which a press elsewhere (an
+    // outline's heading, a comment) scrolls into view.
+    #[must_use]
+    pub fn block_part(&self, index: usize) -> Option<String> {
+        self.doc
+            .blocks()
+            .get(index)
+            .map(|b| super::view::row_key(&self.id, b.key))
+    }
+
+    // Why: the caret cell's field, which such a press focuses.
+    #[must_use]
+    pub fn field_part(&self) -> String {
+        self.field_key()
+    }
+
+    // Why: the caret at the start of block `index`, as a press on its
+    // heading in an outline asks.
+    pub fn go_to(&mut self, index: usize) {
+        if index >= self.doc.blocks().len() {
+            return;
+        }
+        self.pull();
+        self.doc.seal();
+        self.doc.place(
+            super::model::DocPos {
+                block: index,
+                cell: 0,
+                offset: 0,
+            },
+            false,
+        );
+        self.load();
+    }
+
     // Why: read-only draws no field, so the field may lag the model; it is
     // rebuilt from the model when editing comes back.
     pub fn set_read_only(&mut self, on: bool) {

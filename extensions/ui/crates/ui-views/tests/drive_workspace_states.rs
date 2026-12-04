@@ -116,21 +116,21 @@ fn a_reader_without_share_sees_share_disabled_with_the_reason() {
 #[test]
 fn the_index_lists_the_headings_and_goes_to_one() {
     let mut rt = open(regular());
-    assert!(has(&rt, "workspace-index"));
-    tap(&mut rt, "heading-h-2");
+    assert!(has(&rt, "workspace-outline"));
+    tap(&mut rt, "outline-item-1");
     assert!(sent(&mut rt).contains(&WorkspaceIntent::GoToHeading(RowRef("h-2".to_owned()))));
 }
 
 #[test]
 fn a_marked_paragraph_opens_its_thread_and_comment_opens_the_popup() {
     let mut rt = open(regular());
-    assert!(has(&rt, "mark-1"));
-    assert!(!has(&rt, "mark-0"));
-    tap(&mut rt, "mark-1");
+    assert!(has(&rt, "comment-mark-1"));
+    assert!(!has(&rt, "comment-mark-0"));
+    tap(&mut rt, "comment-mark-1");
     assert!(sent(&mut rt).contains(&WorkspaceIntent::OpenThread(RowRef("t-1".to_owned()))));
     tap(&mut rt, "comment-on-0");
     assert!(
-        has(&rt, "comment-popup-content"),
+        has(&rt, "comment-popup"),
         "the popup opens at the paragraph"
     );
 }
@@ -140,7 +140,7 @@ fn hiding_the_marks_hides_them_from_the_document() {
     let mut app = regular();
     app.doc.panes.marks = false;
     let rt = open(app);
-    assert!(!has(&rt, "mark-1"));
+    assert!(!has(&rt, "comment-mark-1"));
     assert!(!has(&rt, "comment-on-0"));
 }
 

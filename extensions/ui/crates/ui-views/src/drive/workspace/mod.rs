@@ -4,7 +4,8 @@
 //! stand, who else is here, the contents, comments, present and details
 //! icons, and Share), under it the row the body supplies (the read or edit
 //! switch while reading, the editor's toolbar ending in it while editing),
-//! then the contents rail, the document and the tabbed drawer. A press
+//! then the outline rail, the document with its comment marks in the
+//! margin, and the tabbed drawer. A press
 //! never changes the document here; it hands the host a [`WorkspaceIntent`]
 //! or a [`DocModeIntent`].
 
@@ -14,10 +15,11 @@ mod comments;
 mod drawer;
 mod formats;
 mod history;
-mod index;
+mod margin;
 mod mention;
 mod mode;
 mod model;
+mod outline;
 mod pane_bar;
 mod popup;
 mod reply;
@@ -29,9 +31,10 @@ mod words;
 pub use bindings::{doc_mode_bindings, workspace_bindings};
 pub(crate) use mention::mention_text;
 pub use mode::doc_mode_switch;
+pub use margin::{margin_marks, margin_threads};
 pub use model::{
-    BarMenus, CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
-    ThreadAnchor, WorkspaceDocument,
+    BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread,
+    DocThreads, ThreadAnchor, WorkspaceDocument,
 };
 pub use sharing::drive_workspace_sharing;
 
@@ -52,6 +55,8 @@ pub const WORKSPACE_KEY: &str = "drive-workspace";
 pub enum WorkspaceIntent {
     Back,
     ToggleOutline,
+    // Why: Escape or a press outside the outline's flyout puts it away.
+    CloseOutline,
     ToggleMarks,
     ToggleDrawer,
     // Why: the drawer opened on this tab, or put away when it already shows
@@ -86,6 +91,11 @@ pub enum WorkspaceIntent {
     CommentOn(RowRef),
     SendComment,
     OpenThread(RowRef),
+    // Why: a thread chosen in the drawer's list; the press scrolls the page
+    // to its paragraph and the host marks it selected.
+    SelectThread(RowRef),
+    // Why: Escape or a press outside the comment popup closes it.
+    ClosePopup,
     ReplyTo(RowRef),
     SendReply,
     CancelReply,

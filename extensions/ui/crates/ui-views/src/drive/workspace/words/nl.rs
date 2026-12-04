@@ -68,6 +68,8 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         },
         WorkspaceWords::NoResolved => "Geen opgeloste opmerkingen.",
         WorkspaceWords::NewComment => "Nieuwe opmerking",
+        WorkspaceWords::SendComment => "Versturen",
+        WorkspaceWords::OutlineCurrent => "{{heading}} (u bent hier)",
         WorkspaceWords::ReadOnly => "Je kunt dit document en de opmerkingen lezen, niet schrijven.",
         WorkspaceWords::PdfNoComments => "Een pdf neemt geen opmerkingen aan.",
         WorkspaceWords::AnchorOn => "Over ‘{{quote}}’",

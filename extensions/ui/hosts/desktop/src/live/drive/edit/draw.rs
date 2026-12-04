@@ -6,8 +6,9 @@
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
 use systemprompt_ui_views::components::editor::{
-    BlockEditor, EditorLens, PeerMark, editor_view_peers,
+    BlockEditor, BlockKey, EditorLens, PeerMark, editor_view_margin,
 };
+use systemprompt_ui_views::components::margin_mark::MarginMark;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_views::drive::workspace::DocEditing;
@@ -96,11 +97,23 @@ fn peers(app: &LiveApp, live: &LiveEdit) -> Vec<PeerMark> {
     all
 }
 
+type Marks = Vec<(usize, MarginMark<LiveApp>)>;
+
+// Why: the workspace's marks name blocks by their place; the kit's margin
+// names them by key.
+fn keyed(app: &LiveApp, marks: Marks) -> Vec<(BlockKey, MarginMark<LiveApp>)> {
+    let blocks = app.drive.ui.edit.editor.doc().blocks();
+    marks
+        .into_iter()
+        .filter_map(|(i, mark)| Some((blocks.get(i)?.key, mark)))
+        .collect()
+}
+
 fn body(
     app: &LiveApp,
     t: &'static Tokens,
     (size, width): (SizeClass, f32),
-    layer: &mut Vec<El>,
+    (marks, layer): (Marks, &mut Vec<El>),
 ) -> Option<El> {
     let edit = &app.drive.ui.edit;
     let live = edit.live.as_ref()?;
@@ -136,7 +149,12 @@ fn body(
         .min_h(t.layout.space.none)
         .gap(t.layout.space.xs)
         .child(head)
-        .child(editor_view_peers(t, &edit.editor, LENS, peers(app, live)));
+        .child(editor_view_margin(
+            t,
+            &edit.editor,
+            (LENS, peers(app, live)),
+            keyed(app, marks),
+        ));
     let parts = EditorParts {
         bubble: &edit.bubble,
         link: &edit.link,
@@ -151,13 +169,13 @@ fn body(
 // Why: every reader of a text document holds a session; while it joins
 // the bar says so and the last read body stays drawn, and once it holds a
 // replica the editor is the body, read only below edit access, laid out in
-// the width of the pane that holds it.
+// the width of the pane that holds it, with the comment marks in its margin.
 #[must_use]
 pub fn editing_in(
     app: &LiveApp,
     t: &'static Tokens,
     (id, size, width): (&DocumentId, SizeClass, f32),
-    layer: &mut Vec<El>,
+    (marks, layer): (Marks, &mut Vec<El>),
 ) -> Option<DocEditing<LiveApp>> {
     if !is_text(app, id) {
         return None;
@@ -173,7 +191,9 @@ pub fn editing_in(
         can_edit: can_edit(app, id),
         editing: live.is_some_and(|l| l.wanted == CollabMode::Edit),
         send: mode_intent,
-        editor: joined.then(|| body(app, t, (size, width), layer)).flatten(),
+        editor: joined
+            .then(|| body(app, t, (size, width), (marks, layer)))
+            .flatten(),
         status,
     })
 }

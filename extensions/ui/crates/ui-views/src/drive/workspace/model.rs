@@ -28,10 +28,17 @@ pub struct WorkspaceDocument {
     pub head: Option<RowRef>,
     pub outline: Vec<DocHeading>,
     pub reading: Option<usize>,
+    // Why: the part each paragraph (each block while editing) is drawn as,
+    // which a press on its heading or its thread scrolls into view, and the
+    // field such a press focuses while editing.
+    pub blocks: Vec<String>,
+    pub focus: Option<String>,
     pub body: DocBody,
     pub threads: DocThreads,
     pub filter: CommentFilter,
     pub comment: ThreadAct,
+    pub popup: Option<CommentPopup>,
+    pub selected: Option<RowRef>,
     pub people: Vec<Person>,
     pub facts: Vec<(String, String)>,
     pub revisions: Vec<RevisionLine>,
@@ -59,12 +66,22 @@ pub struct DocPresence {
     pub name: String,
 }
 
-/// One heading of the document's index, at its level from the top one.
+/// One heading of the document's outline, at its level from the top one,
+/// and the paragraph (the block while editing) it heads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DocHeading {
     pub id: RowRef,
+    pub paragraph: usize,
     pub level: u8,
     pub text: String,
+}
+
+/// The comment popup open beside a paragraph's margin: the thread pressed,
+/// or none for a new comment there.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommentPopup {
+    pub paragraph: usize,
+    pub thread: Option<RowRef>,
 }
 
 /// Which of the workspace's panes show beside the document.
@@ -154,7 +171,12 @@ pub struct DocThread {
 impl DocThread {
     #[must_use]
     pub fn marks(&self, paragraph: usize) -> bool {
-        !self.resolved && self.anchor.as_ref().and_then(|a| a.paragraph) == Some(paragraph)
+        !self.resolved && self.paragraph() == Some(paragraph)
+    }
+
+    #[must_use]
+    pub fn paragraph(&self) -> Option<usize> {
+        self.anchor.as_ref().and_then(|a| a.paragraph)
     }
 }
 

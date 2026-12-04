@@ -5,6 +5,7 @@
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::margin_mark::{MarginMark, margin};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -14,9 +15,10 @@ use systemprompt_ui_components::typography;
 
 use super::bar::action;
 use super::formats::{pdf_bar, picture, read_only};
-use super::index::index;
+use super::margin::margin_marks;
 use super::model::{DocBody, WorkspaceDocument};
-use super::words::{WorkspaceWords as W, count};
+use super::outline::rail;
+use super::words::WorkspaceWords as W;
 use super::{Send, WorkspaceIntent};
 use crate::drive::PREVIEW_MEASURE;
 use crate::transcript::RowRef;
@@ -29,16 +31,19 @@ pub(super) const BODY_LINES: usize = 4;
 
 pub(super) type Ctx<S> = (SizeClass, Locale, Send<S>);
 
+type Marks<'a, S> = Option<&'a [(usize, MarginMark<S>)]>;
+
+// Why: `beside` says whether the outline rail has room beside the page.
 pub(super) fn main<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    size: SizeClass,
+    (size, beside): (SizeClass, bool),
     send: Send<S>,
 ) -> El {
     let s = &t.layout.space;
     let mut main = row().key("workspace-main").w_full().grow(1.0).min_h(s.none);
-    if doc.panes.outline && !doc.outline.is_empty() {
-        main = main.child(index(t, doc, size, send));
+    if beside {
+        main = main.child(rail(t, doc, size, send));
     }
     let page = col()
         .key(VIEWER_KEY)
@@ -101,7 +106,9 @@ pub(super) fn presenting<S: 'static>(
 }
 
 fn body<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, marks: bool, cx: Ctx<S>) -> El {
-    let (size, locale, _) = cx;
+    let (size, locale, send) = cx;
+    let shown = marks.then(|| margin_marks(doc, send));
+    let marks = shown.as_deref();
     let slot = col().key("workspace-body").w_full().gap(t.layout.space.sm);
     match &doc.body {
         DocBody::Loading => slot
@@ -175,14 +182,14 @@ pub(super) fn download<S: 'static>(t: &Tokens, (size, locale, send): Ctx<S>) -> 
     )
 }
 
-// Why: a paragraph with open threads on it carries its mark, which opens
-// them; with the marks shown a reader who may comment gets Comment beside
-// every paragraph, which asks the host to open the popup there.
+// Why: with the marks shown every paragraph has the margin, holding its
+// mark when threads sit on it, and a reader who may comment gets Comment
+// beside it, which asks the host to open the popup at that margin.
 fn paragraph<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     (i, words): (usize, El),
-    marks: bool,
+    marks: Marks<'_, S>,
     (size, locale, send): Ctx<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -191,29 +198,11 @@ fn paragraph<S: 'static>(
         .w_full()
         .gap(s.sm)
         .child(col().grow(1.0).shrink().min_w(s.none).child(words));
-    if !marks {
+    let Some(marks) = marks else {
         return para;
-    }
-    let here: Vec<&RowRef> = doc
-        .threads
-        .list()
-        .iter()
-        .filter(|th| th.marks(i))
-        .map(|th| &th.id)
-        .collect();
+    };
+    let mark = marks.iter().find(|(p, _)| *p == i).map(|(_, m)| m);
     let mut aside = col().key(format!("para-marks-{i}")).gap(s.xxs);
-    if let Some(first) = here.first() {
-        aside = aside.child(action(
-            t,
-            (
-                &format!("mark-{i}"),
-                &count(W::MarksHere, locale, here.len()),
-                ButtonKind::Secondary,
-            ),
-            (false, size),
-            (send, WorkspaceIntent::OpenThread((*first).clone())),
-        ));
-    }
     if doc.can_comment {
         aside = aside.child(action(
             t,
@@ -226,5 +215,5 @@ fn paragraph<S: 'static>(
             (send, WorkspaceIntent::CommentOn(RowRef(i.to_string()))),
         ));
     }
-    para.child(aside)
+    para.child(aside).child(margin(t, i, mark))
 }

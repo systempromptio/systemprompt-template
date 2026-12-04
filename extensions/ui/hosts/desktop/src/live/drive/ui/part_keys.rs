@@ -1,12 +1,15 @@
 //! The open document's parts keyed by an index or an id, which the driven
 //! window reports so a walk can wait on or press them: each thread's reply
-//! and resolve, the share panel's people, invite choices and links, the
+//! and resolve, the outline's headings and the comment marks beside the
+//! document, the share panel's people, invite choices and links, the
 //! workbook's tabs and cells in view, and the deck's filmstrip.
 
 use systemprompt_ui_views::drive::share::ShareLevel;
 
+use systemprompt_ui_views::drive::workspace::margin_threads;
+
 use super::super::super::LiveApp;
-use super::workspace::found;
+use super::workspace::{document, found};
 
 // Why: the cells a walk presses lie in the first screens of the grid; past
 // them a cell is reached by scrolling, which a walk does by key.
@@ -31,6 +34,17 @@ fn threads(app: &LiveApp, keys: &mut Vec<String>) {
             format!("reply-cancel-{id}"),
         ]);
     }
+}
+
+// Why: the outline's headings and the marks, as the workspace draws them
+// for the open document, whether it is read or edited.
+fn outline_and_marks(app: &LiveApp, keys: &mut Vec<String>) {
+    let Some(open) = app.drive.open.as_ref() else {
+        return;
+    };
+    let doc = document(app, &open.id, &open.name);
+    keys.extend((0..doc.outline.len()).map(|n| format!("outline-item-{n}")));
+    keys.extend(margin_threads(&doc).into_iter().map(|(n, _)| format!("comment-mark-{n}")));
 }
 
 fn share(app: &LiveApp, keys: &mut Vec<String>) {
@@ -89,6 +103,7 @@ fn desks(app: &LiveApp, keys: &mut Vec<String>) {
 pub fn part_keys(app: &LiveApp) -> Vec<String> {
     let mut keys = Vec::new();
     threads(app, &mut keys);
+    outline_and_marks(app, &mut keys);
     share(app, &mut keys);
     desks(app, &mut keys);
     keys

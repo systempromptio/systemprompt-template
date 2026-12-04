@@ -5,10 +5,11 @@ use systemprompt_ui_components::drawer_tabs::DrawerTabsHost;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col, row};
 
 use super::model::{DocPanes, WorkspaceDocument};
 use super::words::WorkspaceWords as W;
+use super::outline::{self, Rail};
 use super::{
     DocEditing, Send, WORKSPACE_KEY, WorkspaceHost, WorkspaceIntent, WorkspaceParts, bar, drawer,
     mode, pane_bar, popup, viewer,
@@ -48,10 +49,30 @@ fn mode_bar<S: 'static>(
     )
 }
 
+// Why: the outline rail at the left of the live editor, as beside the
+// read body.
+fn beside_editor<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, (editor, send): (El, Send<S>)) -> El {
+    let s = &t.layout.space;
+    row()
+        .key("workspace-main")
+        .w_full()
+        .grow(1.0)
+        .min_h(s.none)
+        .child(outline::rail(t, doc, size, send))
+        .child(
+            col()
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .h_full()
+                .child(editor),
+        )
+}
+
 fn reading<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    size: SizeClass,
+    (size, beside): (SizeClass, bool),
     (row, send): (El, Send<S>),
 ) -> El {
     col()
@@ -60,7 +81,7 @@ fn reading<S: 'static>(
         .grow(1.0)
         .min_h(t.layout.space.none)
         .child(row)
-        .child(viewer::main(t, doc, size, send))
+        .child(viewer::main(t, doc, (size, beside), send))
 }
 
 pub(super) fn workspace<S: DrawerTabsHost + 'static>(
@@ -98,6 +119,11 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
         doc
     };
     popup::comment_popup(t, doc, parts, host, layer);
+    let rail = outline::place(t, doc, (parts.width, doc.panes.drawer && !pane));
+    if rail == Rail::Over {
+        outline::over(t, doc, parts.size, send, layer);
+    }
+    let beside = rail == Rail::Beside;
     let (switch, editor, status) = editing.map_or((None, None, None), |e| {
         let switch = bar::Switch {
             can_edit: e.can_edit,
@@ -110,20 +136,21 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     // toolbar or on its own row; while the session is still joining the
     // last read body stays drawn under that same row, so one switch shows.
     let main = match (editor, switch) {
+        (Some(editor), _) if beside => beside_editor(t, doc, parts.size, (editor, send)),
         (Some(editor), _) => editor,
         (None, Some(sw)) => reading(
             t,
             doc,
-            parts.size,
+            (parts.size, beside),
             (mode_bar(t, doc, parts.size, &sw), send),
         ),
         (None, None) if matches!(place, WorkPlace::Pane { .. }) => {
-            viewer::main(t, doc, parts.size, send)
+            viewer::main(t, doc, (parts.size, beside), send)
         },
         (None, None) => reading(
             t,
             doc,
-            parts.size,
+            (parts.size, beside),
             (mode::held::<S>(t, doc.locale, parts.size), send),
         ),
     };

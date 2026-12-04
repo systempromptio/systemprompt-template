@@ -10,7 +10,9 @@
 //! Every kind draws the one control radius.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
+use systemprompt_ui_theme::rune::{
+    Color, El, Icon, TextStyle, Transition, Tx, el, icon, row, text,
+};
 use systemprompt_ui_theme::rune_kit::{ControlSize, State};
 
 use crate::feedback::Tone;
@@ -151,6 +153,16 @@ impl ButtonProps {
     }
 
     pub fn view<S: 'static>(&self, tokens: &Tokens, on_press: impl Fn(&mut S) + 'static) -> El {
+        self.view_tx(tokens, move |state: &mut S, _: &mut Tx| on_press(state))
+    }
+
+    // Why: a press that also moves the window (scrolls a part into view,
+    // moves the focus) needs the transaction the press runs in.
+    pub fn view_tx<S: 'static>(
+        &self,
+        tokens: &Tokens,
+        on_press: impl Fn(&mut S, &mut Tx) + 'static,
+    ) -> El {
         let kit = &tokens.kit;
         // Why: the disabled look is drawn here rather than by the kit, which
         // dims at once as a static layer while the fill springs, so a button
@@ -164,7 +176,7 @@ impl ButtonProps {
             button = button.label_with(label_row(tokens, self));
         }
         if !self.busy && !self.disabled {
-            button = button.on_press(on_press);
+            button = button.on_press_tx(on_press);
         }
         let el = forced(
             tokens,

@@ -4,14 +4,14 @@
 //! or Reopen. A press in flight shows on its button; one the instance
 //! refused says why under the thread.
 
-use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, Tx, col, row};
 use systemprompt_ui_components::typography;
 
 use super::bar::action;
@@ -170,17 +170,44 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
         )
 }
 
-fn anchor(t: &Tokens, th: &DocThread, (size, locale): Cx) -> Option<El> {
+// Why: the words a thread is anchored to are a press that selects it,
+// scrolls the page to its paragraph and marks the paragraph's mark current.
+fn anchor<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    th: &DocThread,
+    (size, locale): Cx,
+    send: Send<S>,
+) -> Option<El> {
     let a = th.anchor.as_ref()?;
-    let words = if a.paragraph.is_some() {
-        one(W::AnchorOn, locale, ("quote", &a.quote))
-    } else {
-        W::CommentGone.text(locale).to_owned()
+    let Some(paragraph) = a.paragraph else {
+        let gone = W::CommentGone.text(locale);
+        return Some(typography::meta(t, size, gone).key("thread-anchor").wrap());
     };
-    Some(typography::meta(t, size, words).key("thread-anchor").wrap())
+    let kind = if doc.selected.as_ref() == Some(&th.id) {
+        ButtonKind::Secondary
+    } else {
+        ButtonKind::Ghost
+    };
+    let id = th.id.clone();
+    let target = doc.blocks.get(paragraph).cloned();
+    let select = ButtonProps::new(
+        format!("thread-select-{}", th.id.as_str()),
+        one(W::AnchorOn, locale, ("quote", &a.quote)),
+    )
+    .kind(kind)
+    .size(ButtonSize::Small)
+    .truncate()
+    .view_tx(t, move |state: &mut S, tx: &mut Tx| {
+        send(state, WorkspaceIntent::SelectThread(id.clone()));
+        if let Some(part) = &target {
+            tx.scroll_into_view(part.clone());
+        }
+    });
+    Some(row().key("thread-anchor").w_full().child(select))
 }
 
-fn thread<S: 'static>(
+pub(super) fn thread<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     th: &DocThread,
@@ -198,7 +225,7 @@ fn thread<S: 'static>(
         .label(W::Comments.text(locale))
         .w_full()
         .gap(s.xs);
-    if let Some(quote) = anchor(t, th, cx) {
+    if let Some(quote) = anchor(t, doc, th, cx, send) {
         group = group.child(quote);
     }
     group = group.child(

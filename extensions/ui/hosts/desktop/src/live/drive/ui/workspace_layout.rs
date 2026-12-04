@@ -10,7 +10,7 @@ use systemprompt_ui_views::drive::workspace::DocBody;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::{LiveApp, platform_requests, work};
-use super::workspace;
+use super::{workspace, workspace_live};
 use crate::platform::save_dialog::SaveRequest;
 
 pub(super) fn open_id(app: &LiveApp) -> Option<(DocumentId, String)> {
@@ -51,7 +51,11 @@ pub(super) fn go_to(app: &mut LiveApp, row: &RowRef) {
         return;
     };
     let outline = workspace::document(app, &id, &name).outline;
-    app.drive.ui.workspace.reading = outline.iter().position(|h| &h.id == row);
+    let at = outline.iter().position(|h| &h.id == row);
+    app.drive.ui.workspace.reading = at;
+    if let Some(block) = at.and_then(|i| outline.get(i)).map(|h| h.paragraph) {
+        workspace_live::go_to(app, &id, block);
+    }
 }
 
 // Why: an open PDF steps through its rendered pages; the count bounds it.

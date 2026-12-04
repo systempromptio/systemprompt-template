@@ -11,6 +11,7 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use super::keys::{on_key, on_paste};
+use super::margin::{Margin, beside, mark_version};
 use super::model::{BlockKey, BlockKind};
 use super::peers::{PeerMark, flags, highlights, in_block};
 use super::pointer::{press, selected};
@@ -22,7 +23,7 @@ use crate::size_class::SizeClass;
 use crate::theme::rune::{
     El, GrowthSpec, ScrollSpec, SelectionChange, Tx, col, memo, row, text_input,
 };
-use crate::theme::{Embedded, Tokens, UiTheme};
+use crate::theme::Tokens;
 use crate::typography::TextRole;
 
 /// How a view reaches its editor in the caller's state.
@@ -156,9 +157,8 @@ fn cells<S: 'static>(
 fn body<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
-    i: usize,
-    number: Option<usize>,
-    lens: EditorLens<S>,
+    (i, number): (usize, Option<usize>),
+    (lens, margin): (EditorLens<S>, &Margin<S>),
     marks: &[(usize, &PeerMark)],
 ) -> El {
     let b = &s.doc.blocks()[i];
@@ -177,12 +177,12 @@ fn body<S: 'static>(
     if let Some(mark) = marker(t, s, i, number, lens) {
         line = line.child(mark);
     }
+    let block = col().children(flags(t, marks)).child(line.child(content));
     col()
         .key(row_key(&s.id, b.key))
         .w_full()
         .py(t.layout.space.xs)
-        .children(flags(t, marks))
-        .child(line.child(content))
+        .child(beside(t, margin, (i, b.key), block))
 }
 
 fn number(s: &BlockEditor, i: usize) -> Option<usize> {
@@ -202,7 +202,7 @@ fn version<'a>(
     s: &'a BlockEditor,
     i: usize,
     number: Option<usize>,
-    marks: Vec<(usize, &'a PeerMark)>,
+    (marks, margin): (Vec<(usize, &'a PeerMark)>, &'a Margin<impl Sized + 'static>),
 ) -> impl Hash + 'a {
     let b = &s.doc.blocks()[i];
     let sel: Vec<_> = (0..b.cells.len())
@@ -218,6 +218,7 @@ fn version<'a>(
         s.read_only,
         theme,
         marks,
+        mark_version(margin, (i, b.key)),
     )
 }
 
@@ -225,49 +226,29 @@ fn block_row<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
     i: usize,
-    lens: EditorLens<S>,
+    (lens, margin): (EditorLens<S>, &Margin<S>),
     peers: &[PeerMark],
 ) -> El {
     let number = number(s, i);
     let marks = in_block(peers, s.doc.blocks()[i].key);
     if i == s.doc.caret().block && !s.read_only {
-        return body(t, s, i, number, lens, &marks);
+        return body(t, s, (i, number), (lens, margin), &marks);
     }
     let key = row_key(&s.id, s.doc.blocks()[i].key);
-    memo(key, version(t, s, i, number, marks.clone()), || {
-        body(t, s, i, number, lens, &marks)
+    memo(key, version(t, s, i, number, (marks.clone(), margin)), || {
+        body(t, s, (i, number), (lens, margin), &marks)
     })
 }
 
-// Why: kept for the hosts that have not yet passed their frame's tokens;
-// it draws with the Systemprompt brand's light set whatever the window
-// shows, so a caller moves to `editor_view_with`.
-#[must_use]
-pub fn editor_view<S: 'static>(s: &BlockEditor, lens: EditorLens<S>) -> El {
-    editor_view_with(
-        UiTheme::embedded(Embedded::Systemprompt).tokens(false),
-        s,
-        lens,
-    )
-}
-
-#[must_use]
-pub fn editor_view_with<S: 'static>(
+// Why: the document's rows in their one scroll; the entry points the
+// kit offers are in `margin`.
+pub(crate) fn rows<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
     lens: EditorLens<S>,
+    peers: Rc<[PeerMark]>,
+    margin: Margin<S>,
 ) -> El {
-    editor_view_peers(t, s, lens, Vec::new())
-}
-
-#[must_use]
-pub fn editor_view_peers<S: 'static>(
-    t: &'static Tokens,
-    s: &BlockEditor,
-    lens: EditorLens<S>,
-    peers: Vec<PeerMark>,
-) -> El {
-    let peers: Rc<[PeerMark]> = peers.into();
     let rows = col()
         .key(format!("{}-rows", s.id))
         .w_full()
@@ -280,7 +261,7 @@ pub fn editor_view_peers<S: 'static>(
                 let s = (lens.read)(st);
                 Cow::Owned(row_key(&s.id, s.doc.blocks()[i].key))
             },
-            move |st: &S, i| block_row(t, (lens.read)(st), i, lens, &peers),
+            move |st: &S, i| block_row(t, (lens.read)(st), i, (lens, &margin), &peers),
         )
         .virtual_rows_version((s.doc.shape, s.read_only, std::ptr::from_ref(t).addr()))
         .selection_group(true)

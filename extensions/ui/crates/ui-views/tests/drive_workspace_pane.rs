@@ -86,7 +86,7 @@ fn the_editor_in_a_narrow_pane_has_the_panes_whole_width() {
         PANE.0
     );
     assert!(
-        !has(&rt, "workspace-index"),
+        !has(&rt, "workspace-outline"),
         "the contents column stays out of the pane"
     );
 }

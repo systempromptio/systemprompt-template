@@ -43,10 +43,11 @@ fn line(comment: &Comment, now: DateTime<Utc>) -> CommentLine {
 // Why: an anchor names a node as the read's lines do, bare or with the
 // line's hash after a colon.
 fn names(mark: &AnchorChoice, node: &str) -> bool {
-    mark.node == node
-        || node
-            .rsplit_once(':')
-            .is_some_and(|(bare, _)| bare == mark.node)
+    !mark.node.is_empty()
+        && (mark.node == node
+            || node
+                .rsplit_once(':')
+                .is_some_and(|(bare, _)| bare == mark.node))
 }
 
 // Why: the last preview read may predate the node a fresh comment names, so
@@ -68,7 +69,9 @@ pub(crate) fn anchor(
     })
 }
 
-// Why: the open document's blocks in the live editor, each named by its node.
+// Why: the open document's blocks in the live editor, one per block so a
+// place in the list is the block's, each named by its node (empty for a
+// block the replica has not named yet).
 #[must_use]
 pub(super) fn live_marks(app: &LiveApp, id: &DocumentId) -> Vec<AnchorChoice> {
     let edit = &app.drive.ui.edit;
@@ -84,17 +87,20 @@ pub(super) fn live_marks(app: &LiveApp, id: &DocumentId) -> Vec<AnchorChoice> {
         .doc()
         .blocks()
         .iter()
-        .filter_map(|block| {
-            let node = source.node_of(block.key)?;
+        .map(|block| {
+            let node = source
+                .node_of(block.key)
+                .map(|n| n.as_str().to_owned())
+                .unwrap_or_default();
             let text = block
                 .cells
                 .first()
                 .map(|c| c.text.trim())
                 .unwrap_or_default();
-            Some(AnchorChoice {
-                node: node.as_str().to_owned(),
+            AnchorChoice {
+                node,
                 excerpt: text.to_owned(),
-            })
+            }
         })
         .collect()
 }

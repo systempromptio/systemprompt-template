@@ -68,6 +68,8 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         },
         WorkspaceWords::NoResolved => "No hay comentarios resueltos.",
         WorkspaceWords::NewComment => "Nuevo comentario",
+        WorkspaceWords::SendComment => "Enviar",
+        WorkspaceWords::OutlineCurrent => "{{heading}} (está aquí)",
         WorkspaceWords::ReadOnly => "Puedes leer este documento y sus comentarios, no escribirlos.",
         WorkspaceWords::PdfNoComments => "Un PDF no admite comentarios.",
         WorkspaceWords::AnchorOn => "Sobre «{{quote}}»",

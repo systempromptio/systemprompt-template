@@ -10,6 +10,7 @@
 
 mod commands;
 mod keys;
+mod margin;
 mod model;
 mod peers;
 mod pointer;
@@ -28,7 +29,8 @@ pub use model::{
 pub use peers::PeerMark;
 pub use source::{DocumentSource, SourceChange};
 pub use state::BlockEditor;
-pub use view::{EditorLens, editor_view, editor_view_peers, editor_view_with};
+pub use margin::{editor_view, editor_view_margin, editor_view_peers, editor_view_with};
+pub use view::EditorLens;
 
 #[cfg(test)]
 mod fixture;

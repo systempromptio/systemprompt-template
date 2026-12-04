@@ -19,7 +19,7 @@ use systemprompt_ui_views::drive::section::drive_dialogs;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover_anchored};
 use systemprompt_ui_views::drive::workspace::{
     DocEditing, WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
-    drive_workspace_pane, drive_workspace_sharing,
+    drive_workspace_pane, drive_workspace_sharing, margin_marks,
 };
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{TabHost, doc_tabs};
@@ -285,7 +285,10 @@ pub(super) fn sheet(
     }
     let editing = match desk {
         Some(body) => Some(framed(app, t, (id, size), body)),
-        None => edit::editing_in(app, t, (id, size, parts.width), layer),
+        None => {
+            let marks = margin_marks(&doc, WORKSPACE_HOST.send);
+            edit::editing_in(app, t, (id, size, parts.width), (marks, layer))
+        },
     };
     match (editing, seat) {
         (Some(e), Seat::Centre) => {

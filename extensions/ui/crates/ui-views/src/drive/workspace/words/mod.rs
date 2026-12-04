@@ -53,6 +53,8 @@ systemprompt_ui_components::catalogue_keys! {
         NoOpen,
         NoResolved,
         NewComment,
+        SendComment,
+        OutlineCurrent,
         ReadOnly,
         PdfNoComments,
         AnchorOn,

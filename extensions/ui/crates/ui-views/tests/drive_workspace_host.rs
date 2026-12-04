@@ -11,7 +11,7 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, row}
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
-    BarMenus, CommentFilter, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
+    BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
     ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts,
     drive_workspace_centre, drive_workspace_side_shared,
 };
@@ -98,16 +98,20 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
         outline: vec![
             DocHeading {
                 id: RowRef("h-1".to_owned()),
+                paragraph: 0,
                 level: 1,
                 text: "Terms".to_owned(),
             },
             DocHeading {
                 id: RowRef("h-2".to_owned()),
+                paragraph: 1,
                 level: 2,
                 text: "Renewal".to_owned(),
             },
         ],
         reading: Some(0),
+        blocks: vec!["para-0".to_owned(), "para-1".to_owned()],
+        focus: None,
         body,
         threads: DocThreads::Ready(vec![
             thread("t-1", Some(1), false),
@@ -115,6 +119,8 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
         ]),
         filter: CommentFilter::Open,
         comment: ThreadAct::Idle,
+        popup: None,
+        selected: None,
         people: vec![Person {
             id: "u-ana".to_owned(),
             name: "Ana".to_owned(),
@@ -169,12 +175,32 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
     match intent {
         WorkspaceIntent::ShowOpenComments => app.doc.filter = CommentFilter::Open,
         WorkspaceIntent::ShowResolvedComments => app.doc.filter = CommentFilter::Resolved,
-        WorkspaceIntent::CommentOn(_) => app.popup.offer(Anchor {
-            x: 40.0,
-            y: 120.0,
-            w: 200.0,
-            h: 20.0,
-        }),
+        WorkspaceIntent::CommentOn(row) => {
+            app.popup.offer(Anchor {
+                x: 40.0,
+                y: 120.0,
+                w: 200.0,
+                h: 20.0,
+            });
+            app.doc.popup = row.0.parse().ok().map(|paragraph| CommentPopup {
+                paragraph,
+                thread: None,
+            });
+        },
+        WorkspaceIntent::OpenThread(id) => {
+            let at = app.doc.threads.list().iter().find(|th| th.id == id).and_then(|th| th.paragraph());
+            app.doc.popup = at.map(|paragraph| CommentPopup {
+                paragraph,
+                thread: Some(id),
+            });
+        },
+        WorkspaceIntent::ClosePopup => {
+            app.popup.close();
+            app.doc.popup = None;
+        },
+        WorkspaceIntent::SelectThread(id) => app.doc.selected = Some(id),
+        WorkspaceIntent::ToggleOutline => app.doc.panes.outline = !app.doc.panes.outline,
+        WorkspaceIntent::CloseOutline => app.doc.panes.outline = false,
         WorkspaceIntent::ReplyTo(id) => {
             if let DocThreads::Ready(list) = &mut app.doc.threads {
                 for th in list.iter_mut() {

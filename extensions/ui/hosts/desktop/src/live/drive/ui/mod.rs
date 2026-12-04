@@ -32,6 +32,8 @@ mod watch;
 mod workspace;
 mod workspace_intents;
 mod workspace_layout;
+mod workspace_live;
+mod workspace_marks;
 mod workspace_place;
 mod workspace_threads;
 
@@ -47,6 +49,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::BrowserFilters;
 use systemprompt_ui_views::drive::share::{OwnerTransfer, Revoking};
 use systemprompt_ui_views::drive::workspace::DocPanes;
+use systemprompt_ui_views::transcript::RowRef;
 use systemprompt_ui_views::frame::work::tabs::DocTabs;
 
 use super::super::LiveApp;
@@ -105,6 +108,10 @@ pub struct WorkspaceUi {
     pub note: TextEdit,
     pub reply: MentionState,
     pub comment_on: Option<usize>,
+    // Why: the thread the popup holds, none for a new comment; and the
+    // thread chosen in the drawer or by a mark, whose mark shows current.
+    pub popup_thread: Option<RowRef>,
+    pub selected: Option<RowRef>,
     pub drawer: DrawerTabsState,
     // Why: in the working pane the drawer is a page the overflow menu's Info
     // asks for, and `more` is whether that menu is open.
@@ -124,6 +131,8 @@ impl Default for WorkspaceUi {
             note: TextEdit::default(),
             reply: MentionState::default(),
             comment_on: None,
+            popup_thread: None,
+            selected: None,
             drawer: DrawerTabsState::from_tokens(current().tokens(false)),
             info: false,
             more: false,

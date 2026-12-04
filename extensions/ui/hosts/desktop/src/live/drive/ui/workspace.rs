@@ -8,7 +8,7 @@ use systemprompt_ui_sections::drive::model::{Access, DocKind};
 use systemprompt_ui_sections::drive::{Body, Reader};
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
-    BarMenus, DocBody, DocHeading, DocPanes, DocPresence, WorkspaceDocument,
+    BarMenus, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, WorkspaceDocument,
 };
 use systemprompt_ui_views::editor::DocSave;
 use systemprompt_ui_views::editor::collab::CollabPeer;
@@ -16,6 +16,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
 use super::super::port::anchors;
+use super::workspace_live;
 use super::workspace_threads::{facts, filter, live_marks, revisions, threads};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,6 +131,7 @@ fn outline(body: &DocBody) -> Vec<DocHeading> {
             let text = p.trim_start_matches('#').trim();
             (level > 0 && !text.is_empty()).then(|| DocHeading {
                 id: RowRef(i.to_string()),
+                paragraph: i,
                 level: u8::try_from(level).unwrap_or(u8::MAX),
                 text: text.to_owned(),
             })
@@ -152,6 +154,15 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
     let allows = |at: Access| level.is_some_and(|held| held >= at);
     let body = body(app, id);
     let held = reader(app, id);
+    let (outline, reading) = workspace_live::outline(app, id).unwrap_or_else(|| (outline(&body), ui.reading));
+    let live = live_marks(app, id);
+    // Why: while the editor is the body a thread is anchored to the block
+    // its node names, so its mark sits beside that block.
+    let threads = if workspace_live::joined(app, id) {
+        threads(held, &live, anchors(app))
+    } else {
+        threads(held, anchors(app), &live)
+    };
     WorkspaceDocument {
         id: RowRef(id.to_string()),
         name: held.map_or_else(|| name.to_owned(), |r| r.name.clone()),
@@ -173,11 +184,21 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
         head: held
             .and_then(|r| r.opened.as_ref())
             .map(|o| RowRef(o.head.0.clone())),
-        outline: outline(&body),
-        reading: ui.reading,
-        threads: threads(held, anchors(app), &live_marks(app, id)),
+        outline,
+        reading,
+        blocks: workspace_live::blocks(app, id, &body),
+        focus: workspace_live::focus(app, id),
+        threads,
         filter: filter(held),
         comment: super::workspace_threads::sending(held),
+        popup: ui
+            .comment_on
+            .filter(|_| ui.popup.spot().is_some())
+            .map(|paragraph| CommentPopup {
+                paragraph,
+                thread: ui.popup_thread.clone(),
+            }),
+        selected: ui.selected.clone(),
         people: app
             .drive
             .actions
@@ -232,9 +253,17 @@ pub(crate) fn peers<'a>(app: &'a LiveApp, id: &DocumentId) -> Vec<&'a CollabPeer
         .unwrap_or_default()
 }
 
-// Why: the node a new comment on a paragraph is pinned to.
+// Why: the node a new comment on a paragraph is pinned to; while the
+// editor is the body the paragraph is its block.
 #[must_use]
 pub(crate) fn anchor_of(app: &LiveApp, paragraph: usize) -> Option<String> {
+    let open = app.drive.open.as_ref().map(|o| o.id.clone());
+    if let Some(id) = open.filter(|id| workspace_live::joined(app, id)) {
+        return live_marks(app, &id)
+            .get(paragraph)
+            .filter(|m| !m.node.is_empty())
+            .map(|m| m.node.clone());
+    }
     anchors(app).get(paragraph).map(|a| a.node.clone())
 }
 

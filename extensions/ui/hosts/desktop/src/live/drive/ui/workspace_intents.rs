@@ -16,10 +16,8 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::destinations::drive;
 use super::super::super::{LiveApp, work};
 use super::browser_notice::refuse;
-use super::workspace_layout::{
-    download, go_to, open_id, open_tab, page, present, show_info, toggle_info,
-};
-use super::{share, workspace, workspace_place};
+use super::workspace_layout::{download, go_to, open_id, open_tab, page, present, toggle_info};
+use super::{share, workspace, workspace_marks, workspace_place};
 
 // Why: the document closes in the section and in the window together.
 pub(super) fn close(app: &mut LiveApp) {
@@ -41,6 +39,7 @@ fn comment_on(app: &mut LiveApp, row: &RowRef) {
     let frame = app.window.frame;
     let ui = &mut app.drive.ui.workspace;
     ui.comment_on = Some(paragraph);
+    ui.popup_thread = None;
     ui.popup.offer(Anchor {
         x: frame.width / 2.0,
         y: frame.height / 2.0,
@@ -115,16 +114,6 @@ fn restore(app: &mut LiveApp, row: RowRef) {
     dispatch(app, I::ConfirmRestoreRevision);
 }
 
-fn thread(app: &mut LiveApp, centred: bool) {
-    dispatch(app, I::FilterComments(Filter::Open));
-    app.drive.ui.workspace.drawer.select(DrawerTab::Comments);
-    if centred {
-        work::centre::show_side(app);
-    } else {
-        show_info(app);
-    }
-}
-
 fn section(app: &mut LiveApp, intent: WorkspaceIntent) {
     match intent {
         WorkspaceIntent::Back => close(app),
@@ -166,11 +155,19 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
             let ui = &mut app.drive.ui.workspace;
             ui.name_menu = !ui.name_menu;
         },
-        WorkspaceIntent::OpenTab(tab) => open_tab(app, tab, centred),
+        WorkspaceIntent::OpenTab(tab) => {
+            if tab == DrawerTab::Comments {
+                workspace_marks::close_popup(app);
+            }
+            open_tab(app, tab, centred);
+        },
         WorkspaceIntent::OpenInDrive => work::pane_doc::open_in_drive(app),
         WorkspaceIntent::ToggleDrawer if centred => work::centre::toggle_side(app),
-        WorkspaceIntent::OpenThread(_) => thread(app, centred),
+        WorkspaceIntent::OpenThread(row) => workspace_marks::mark(app, row, centred),
+        WorkspaceIntent::SelectThread(row) => workspace_marks::select(app, row),
+        WorkspaceIntent::ClosePopup => workspace_marks::close_popup(app),
         WorkspaceIntent::ToggleOutline => panes.outline = !panes.outline,
+        WorkspaceIntent::CloseOutline => panes.outline = false,
         WorkspaceIntent::ToggleMarks => panes.marks = !panes.marks,
         WorkspaceIntent::ToggleDrawer => toggle_info(app),
         WorkspaceIntent::GoToHeading(row) => go_to(app, &row),

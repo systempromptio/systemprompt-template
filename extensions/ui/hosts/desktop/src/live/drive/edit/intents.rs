@@ -61,6 +61,7 @@ fn comment(app: &mut LiveApp) {
     let block = app.drive.ui.edit.editor.doc().caret().block;
     let ui = &mut app.drive.ui.workspace;
     ui.comment_on = Some(block);
+    ui.popup_thread = None;
     ui.popup.offer(at);
 }
 
