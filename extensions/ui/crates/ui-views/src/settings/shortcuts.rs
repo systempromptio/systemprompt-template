@@ -1,6 +1,6 @@
 //! The keyboard shortcuts sheet: every group's binding table as one
 //! searchable list, only the intents that have a key, each binding drawn
-//! as the palette's quiet keycaps in the platform's notation, the rows on
+//! as a quiet line in the platform's notation, the rows on
 //! the card heading's leading edge. An intent reached only from the
 //! command palette is listed there, not here. The frame's table names its
 //! commands; the other tables name an intent by its palette title in the
@@ -8,7 +8,6 @@
 //! keyboard to learn, so the section is not offered at Compact.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::palette::keycaps;
 use systemprompt_ui_components::shortcut::{Platform, format};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -188,7 +187,7 @@ fn shortcut(
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(keycaps(t, &said))
+        .child(typography::meta(t, size, said).a11y_hidden())
 }
 
 pub(super) fn shortcuts<S: 'static>(

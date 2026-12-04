@@ -50,7 +50,7 @@ impl Strip<'_> {
             .focus_group()
             .h(m.height)
             .center_y()
-            .radius(m.radius)
+            .radius(t.layout.control_radius)
             .fill(t.kit.c.layer_01)
             .padding(m.inset)
             .gap(m.gap);
@@ -121,7 +121,7 @@ impl Strip<'_> {
             .h(metrics.height - metrics.inset - metrics.inset)
             .px(metrics.padding_x)
             .center()
-            .radius((metrics.radius - metrics.inset).max(t.layout.space.none))
+            .radius((t.layout.control_radius - metrics.inset).max(t.layout.space.none))
             .child(
                 text(words.clone())
                     .key("label")

@@ -6,6 +6,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::indicators::Spinner;
+use systemprompt_ui_components::layout::hairline_frame;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::qr::QrView;
@@ -91,11 +92,13 @@ fn qr_plate(t: &Tokens, code: &ShownPairingCode, l: Locale, size: SizeClass) -> 
         .size_class(size)
         .module(t.layout.space.xxs)
         .build(t);
-    row()
-        .key("remote-pair-qr-plate")
-        .radius(t.layout.control_radius)
-        .border(t.layout.hairline, t.kit.c.border_base)
-        .child(qr)
+    hairline_frame(
+        t,
+        row()
+            .key("remote-pair-qr-plate")
+            .radius(t.layout.control_radius),
+    )
+    .child(qr)
 }
 
 fn shown<S: 'static>(
