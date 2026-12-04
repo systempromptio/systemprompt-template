@@ -170,13 +170,15 @@ impl Composer {
         let p = &t.phone;
         let s = &t.layout.space;
         let mut controls = row().key("composer-controls").w_full().center_y();
+        if self.unavailable.is_none() {
+            if let Some(agent) = &self.agent {
+                controls =
+                    controls.child(chip::agent_chip(t, agent, self.flight.as_ref(), on_agent));
+            }
+            controls = controls.children(self.controls.iter().cloned());
+        }
         let field = self.unavailable.as_ref().map_or_else(
             || {
-                if let Some(agent) = &self.agent {
-                    controls =
-                        controls.child(chip::agent_chip(t, agent, self.flight.as_ref(), on_agent));
-                }
-                controls = controls.children(self.controls.iter().cloned());
                 auto_grow(
                     text_input(edit, t.kit.ty.body)
                         .key(self.key.clone())
