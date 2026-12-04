@@ -2,7 +2,6 @@
 //! hand focus to the row pressed and keep a long title inside the row.
 
 use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::table::{DataTable, TableColumn};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, text};
@@ -38,11 +37,8 @@ fn long(t: &Tokens) -> El {
         t,
         col().role("listbox").label("Sessions").child(
             ListRow::new("long", LONG)
-                .subtitle("2 hours ago")
-                .tall()
                 .meta("12 MB")
                 .trailing(text("12").key("trail"))
-                .size_class(SizeClass::Compact)
                 .on_press_focus(crate::story::ignore)
                 .build(t),
         ),
@@ -66,10 +62,10 @@ pub(super) const STORIES: &[Story] = &[
         |t, _| table(t)
     ),
     story!(
-        "list-row/long-compact",
-        "List row, long title, compact",
+        "list-row/long",
+        "List row, long title",
         "long",
-        "A phone row whose long title truncates; the meta and trailing parts stay in the row.",
+        "A row whose long title truncates; the meta and trailing parts stay in the row.",
         |t, _| long(t)
     ),
 ];

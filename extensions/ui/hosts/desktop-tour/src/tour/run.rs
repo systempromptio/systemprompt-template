@@ -18,7 +18,7 @@ use systemprompt_ui_tour::expect::{self, Expectation, Subject};
 use systemprompt_ui_tour::{Capture, TourError, files};
 
 use super::known::{self, ListedFailure, rule_id};
-use super::{TourState, states};
+use super::{TourState, all};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -180,7 +180,7 @@ fn check_state(
 }
 
 fn chosen(groups: &[String]) -> Vec<&'static TourState> {
-    states()
+    all()
         .filter(|s| groups.is_empty() || groups.iter().any(|g| g == s.group))
         .collect()
 }

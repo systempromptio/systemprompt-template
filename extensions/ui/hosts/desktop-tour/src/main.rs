@@ -186,7 +186,7 @@ fn tour_run(cli: &Cli, mode: Mode) -> Result<(), RunError> {
             cells,
         });
     }
-    let states = tour::states()
+    let states = tour::all()
         .filter(|s| cli.groups.is_empty() || cli.groups.iter().any(|g| g == s.group))
         .count();
     println!("ui-tour: {states} states, {cells} cells, every tree assertion holds");

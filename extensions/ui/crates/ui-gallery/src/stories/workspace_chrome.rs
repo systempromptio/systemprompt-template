@@ -114,7 +114,7 @@ pub(super) const STORIES: &[Story] = &[
         "A narrow toolbar: the low priority tools have moved into an open More menu.",
         |t, _| toolbar(
             t,
-            Some((t.layout.space.xxxl * NARROW_STEPS, SizeClass::Compact)),
+            Some((t.layout.space.xxxl * NARROW_STEPS, SizeClass::Regular)),
             true
         )
     ),
