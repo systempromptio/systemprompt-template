@@ -5,6 +5,7 @@
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::drive::AnchorChoice;
+use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_sections::drive::model::{Comment, CommentFilter as Filter};
 use systemprompt_ui_sections::drive::{DriveSay, Reader};
 use systemprompt_ui_views::components::locale::Catalogue;
@@ -39,21 +40,72 @@ fn line(comment: &Comment, now: DateTime<Utc>) -> CommentLine {
     }
 }
 
-fn anchor(comment: &Comment, marks: &[AnchorChoice]) -> Option<ThreadAnchor> {
+// Why: an anchor names a node as the read's lines do, bare or with the
+// line's hash after a colon.
+fn names(mark: &AnchorChoice, node: &str) -> bool {
+    mark.node == node
+        || node
+            .rsplit_once(':')
+            .is_some_and(|(bare, _)| bare == mark.node)
+}
+
+// Why: the last preview read may predate the node a fresh comment names, so
+// the live editor's blocks answer an anchor the preview does not hold.
+pub(crate) fn anchor(
+    comment: &Comment,
+    marks: &[AnchorChoice],
+    live: &[AnchorChoice],
+) -> Option<ThreadAnchor> {
     let node = comment.anchor.as_ref()?;
-    let at = marks.iter().position(|m| &m.node == node);
+    let found = [marks, live].into_iter().find_map(|list| {
+        list.iter()
+            .position(|m| names(m, node))
+            .map(|i| (i, &list[i]))
+    });
     Some(ThreadAnchor {
-        paragraph: at,
-        quote: at
-            .and_then(|i| marks.get(i))
-            .map(|m| m.excerpt.clone())
-            .unwrap_or_default(),
+        paragraph: found.map(|(i, _)| i),
+        quote: found.map(|(_, m)| m.excerpt.clone()).unwrap_or_default(),
     })
+}
+
+// Why: the open document's blocks in the live editor, each named by its node.
+#[must_use]
+pub(super) fn live_marks(app: &LiveApp, id: &DocumentId) -> Vec<AnchorChoice> {
+    let edit = &app.drive.ui.edit;
+    let Some(source) = edit
+        .live
+        .as_ref()
+        .filter(|l| &l.id == id)
+        .and_then(|l| l.source.as_ref())
+    else {
+        return Vec::new();
+    };
+    edit.editor
+        .doc()
+        .blocks()
+        .iter()
+        .filter_map(|block| {
+            let node = source.node_of(block.key)?;
+            let text = block
+                .cells
+                .first()
+                .map(|c| c.text.trim())
+                .unwrap_or_default();
+            Some(AnchorChoice {
+                node: node.as_str().to_owned(),
+                excerpt: text.to_owned(),
+            })
+        })
+        .collect()
 }
 
 // Why: every thread is handed over; the view lists those the filter asks.
 #[must_use]
-pub(super) fn threads(reader: Option<&Reader>, marks: &[AnchorChoice]) -> DocThreads {
+pub(super) fn threads(
+    reader: Option<&Reader>,
+    marks: &[AnchorChoice],
+    live: &[AnchorChoice],
+) -> DocThreads {
     let Some((reader, all)) = reader.and_then(|r| r.comments.as_ref().map(|all| (r, all))) else {
         return DocThreads::Loading;
     };
@@ -66,7 +118,7 @@ pub(super) fn threads(reader: Option<&Reader>, marks: &[AnchorChoice]) -> DocThr
             let replies = reader.replies_to(&root.id);
             DocThread {
                 id: RowRef(root.id.0.clone()),
-                anchor: anchor(root, marks),
+                anchor: anchor(root, marks, live),
                 comments: std::iter::once(root)
                     .chain(replies)
                     .map(|c| line(c, now))

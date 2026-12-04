@@ -1,9 +1,10 @@
 //! The browser's list: one table row per document or folder under a header
 //! of sortable columns (the selection, the name with its glyph and type, the
-//! owner, who is editing now, when it changed, and its menu under no title).
-//! The name is a link that opens its row; a press elsewhere selects it, a
-//! double press or Enter opens it, and a narrow pane keeps the name and the
-//! menu. A row being renamed draws its name's field in the name's place.
+//! owner, who is editing now while anyone is, when it changed, and its menu
+//! under no title). The name is a link that opens its row; a press elsewhere
+//! selects it, a double press or Enter opens it, and a narrow pane keeps the
+//! name and the menu. A row being renamed draws its name's field in the
+//! name's place.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
@@ -35,6 +36,7 @@ const FACT_SHARE: f32 = 1.0;
 
 const COL_NAME: &str = "name";
 const COL_UPDATED: &str = "updated";
+const COL_EDITING: &str = "editing";
 
 fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
     let l = page.locale;
@@ -44,17 +46,23 @@ fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
         SortDirection::Ascending
     };
     let by = |sort: BrowserSort| (page.sort == sort).then_some(dir);
-    vec![
+    let mut columns = vec![
         ViewColumn::new(COL_NAME, W::ColName.text(l), ColumnWidth::Flex(NAME_SHARE))
             .sorted(by(BrowserSort::Name)),
         ViewColumn::new("owner", W::ColOwner.text(l), ColumnWidth::Flex(FACT_SHARE))
             .priority(ColumnPriority::Secondary),
-        ViewColumn::new(
-            "editing",
-            W::ColEditing.text(l),
-            ColumnWidth::Flex(FACT_SHARE),
-        )
-        .priority(ColumnPriority::Secondary),
+    ];
+    if editing_shown(page) {
+        columns.push(
+            ViewColumn::new(
+                COL_EDITING,
+                W::ColEditing.text(l),
+                ColumnWidth::Flex(FACT_SHARE),
+            )
+            .priority(ColumnPriority::Secondary),
+        );
+    }
+    columns.extend([
         ViewColumn::new(
             COL_UPDATED,
             W::ColUpdated.text(l),
@@ -69,7 +77,14 @@ fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
             String::new(),
             ColumnWidth::Fixed(size.hit_target(t)),
         ),
-    ]
+    ]);
+    columns
+}
+
+// Why: who is editing now is drawn only while some row shown has an editor;
+// a column empty on every row is left out.
+fn editing_shown(page: &BrowserPage) -> bool {
+    page.items.iter().any(|item| !item.editors.is_empty())
 }
 
 fn name_cell<S: 'static>(
@@ -176,21 +191,25 @@ pub(super) fn table<S: 'static>(
 ) -> El {
     let l = page.locale;
     let send = host.send;
+    let editing = editing_shown(page);
     let rows = page
         .items
         .iter()
         .map(|item| {
             let menu = row_menu(t, page, item, (size, send), layer);
             let more = W::More.say(l, &[("name", &item.name)]);
+            let mut cells = vec![
+                name_cell(t, page, item, (input, host), size),
+                owner_cell(t, page, item, size),
+            ];
+            if editing {
+                cells.push(faces_cell(t, page, item));
+            }
+            cells.push(updated_cell(t, page, item, size));
+            cells.push(Cell::element(more, menu));
             ViewRow::new(item.id.as_str(), item.name.clone())
                 .selected(page.is_selected(&item.id))
-                .cells(vec![
-                    name_cell(t, page, item, (input, host), size),
-                    owner_cell(t, page, item, size),
-                    faces_cell(t, page, item),
-                    updated_cell(t, page, item, size),
-                    Cell::element(more, menu),
-                ])
+                .cells(cells)
         })
         .collect();
     let all = page.all_selected();

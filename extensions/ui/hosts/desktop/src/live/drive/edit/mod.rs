@@ -15,6 +15,7 @@ mod chrome;
 mod draw;
 mod follow;
 mod intents;
+mod leave;
 mod live;
 mod menus;
 mod run;
@@ -26,6 +27,7 @@ use std::time::Duration;
 use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
 use systemprompt_models::documents::{AwarenessCursor, AwarenessState};
+use systemprompt_ui_sections::drive::DriveProblem as SectionProblem;
 use systemprompt_ui_views::components::anchored_popover::AnchoredState;
 use systemprompt_ui_views::components::editor::{BlockEditor, EditDoc};
 use systemprompt_ui_views::components::locale::Locale;
@@ -36,6 +38,7 @@ use systemprompt_ui_views::editor::collab::{CollabPushRefusal, CollabSession};
 pub use draw::{editing_in, framed_desk};
 pub use follow::flush;
 pub use intents::{collab_intent, editor_intent, mode_intent};
+pub use leave::retry as retry_leave;
 pub use live::LiveEdit;
 pub use run::{on_event, run};
 pub(crate) use transport::{Leaving, carry};
@@ -119,6 +122,10 @@ pub enum EditEvent {
         at: u64,
         probe: bool,
     },
+    Left {
+        id: DocumentId,
+        result: Result<(), SectionProblem>,
+    },
 }
 
 impl EditEvent {
@@ -128,7 +135,8 @@ impl EditEvent {
             Self::Joined { id, .. }
             | Self::Pushed { id, .. }
             | Self::Live { id, .. }
-            | Self::Due { id, .. } => id,
+            | Self::Due { id, .. }
+            | Self::Left { id, .. } => id,
         }
     }
 }
@@ -144,6 +152,12 @@ pub struct DocEdit {
     // Why: the document the reader switched to Read on; it is not joined
     // again until they choose Edit.
     pub reading: Option<DocumentId>,
+    // Why: a document left after updates were sent, until the leave answers;
+    // one whose leave was refused, with the reason; and one Retry joins
+    // again to leave.
+    pub leaving: Option<DocumentId>,
+    pub unsaved: Option<(DocumentId, SectionProblem)>,
+    pub retrying: Option<DocumentId>,
     // Why: the word before the caret when the menus last followed it.
     word: String,
 }
@@ -160,6 +174,9 @@ impl Default for DocEdit {
             address: TextEdit::default(),
             live: None,
             reading: None,
+            leaving: None,
+            unsaved: None,
+            retrying: None,
             word: String::new(),
         }
     }

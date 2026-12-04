@@ -3,6 +3,7 @@
 
 use systemprompt_drive::collab::deck::{LiveShape, LiveShapeKind, LiveSlide, ShapeFrame};
 use systemprompt_drive::collab::{LiveModelError, LiveReplica};
+use systemprompt_identifiers::DocumentNodeId;
 use systemprompt_ui_views::slides::{
     DeckFrame, DeckLayout, DeckParagraph, DeckShape, DeckShapeKind, DeckSlide, SlideOp,
 };
@@ -61,11 +62,58 @@ const fn frame(f: DeckFrame) -> ShapeFrame {
     }
 }
 
+// Why: core's own new slide names one fixed layout, which a deck read from
+// a file may not hold; a copy of the shown slide keeps a layout the deck has,
+// its title and body take the new words and every other shape goes.
+fn insert_like(
+    replica: &mut LiveReplica,
+    at: usize,
+    like: &DocumentNodeId,
+    [title, body]: [&str; 2],
+) -> Result<(), LiveModelError> {
+    let fresh = replica.duplicate_slide(like)?;
+    replica.move_slide(&fresh, at)?;
+    let shapes = replica
+        .read_deck()
+        .into_iter()
+        .find(|s| s.id == fresh)
+        .map_or_else(Vec::new, |s| s.shapes);
+    for shape in shapes {
+        let words = match shape.kind {
+            LiveShapeKind::Title => title,
+            LiveShapeKind::Body => body,
+            _ => {
+                replica.delete_shape(&shape.id)?;
+                continue;
+            },
+        };
+        let mut blocks = shape.paragraphs.iter();
+        let Some(first) = blocks.next() else {
+            continue;
+        };
+        for extra in blocks {
+            replica.delete_block(&extra.id)?;
+        }
+        replica.delete_text(&first.id, 0..first.text().chars().count())?;
+        replica.insert_text(&first.id, 0, words)?;
+    }
+    Ok(())
+}
+
 pub fn write(replica: &mut LiveReplica, op: &SlideOp) -> Result<(), LiveModelError> {
     match op {
-        SlideOp::InsertSlide { at, title, body } => {
-            replica.insert_slide(*at, title, body).map(drop)
-        },
+        SlideOp::InsertSlide {
+            at,
+            title,
+            body,
+            like: Some(like),
+        } => insert_like(replica, *at, like, [title, body]),
+        SlideOp::InsertSlide {
+            at,
+            title,
+            body,
+            like: None,
+        } => replica.insert_slide(*at, title, body).map(drop),
         SlideOp::DuplicateSlide { slide } => replica.duplicate_slide(slide).map(drop),
         SlideOp::DeleteSlide { slide } => replica.delete_slide(slide),
         SlideOp::MoveSlide { slide, to } => replica.move_slide(slide, *to),

@@ -143,6 +143,11 @@ pub(crate) fn browser(app: &mut LiveApp, intent: B) {
         // Why: the instance offers no access request route (N13), and the
         // conversation's scope needs the context the session is bound to.
         B::AskForAccess | B::ShowConversation => {},
+        B::RetryLeave => super::super::edit::retry_leave(app),
+        B::DismissNotice => {
+            app.drive.ui.edit.unsaved = None;
+            go(app, [I::DismissNotice, I::DismissTrashed]);
+        },
         other => {
             let intents = carried(app, other);
             go(app, intents);

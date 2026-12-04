@@ -1,4 +1,5 @@
-//! Drawing a toolbar: its groups, dividers, More menu and trailing slot.
+//! Drawing a toolbar: its groups, dividers, More menu and trailing slot,
+//! which wraps under the groups rather than clip when the row runs short.
 
 use super::{Tool, ToolItem, ToolbarProps, ToolbarWords};
 use crate::icon_button::{IconButtonKind, IconButtonProps};
@@ -38,6 +39,7 @@ impl<I: Clone + 'static> ToolbarProps<I> {
             .px(s.sm)
             .gap(s.xs)
             .center_y()
+            .flex_wrap()
             .fill(fill(t, Elevation::Flat))
             .border_sides([s.none, s.none, edge(t), s.none], t.kit.c.border_base);
         let mut spill = Vec::new();

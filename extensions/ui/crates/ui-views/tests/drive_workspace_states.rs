@@ -162,7 +162,8 @@ fn the_comments_tab_filters_open_and_resolved_with_resolve_and_reopen() {
 fn reply_opens_the_mention_field_under_the_thread() {
     let mut rt = open(regular());
     tap(&mut rt, "thread-reply-t-1");
-    assert!(has(&rt, "workspace-reply"));
+    assert!(has(&rt, "thread-reply"));
+    assert!(has(&rt, "reply-cancel-t-1"));
     tap(&mut rt, "reply-send-t-1");
     assert!(sent(&mut rt).contains(&WorkspaceIntent::SendReply));
 }

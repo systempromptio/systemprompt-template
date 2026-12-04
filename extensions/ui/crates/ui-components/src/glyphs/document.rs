@@ -1,5 +1,5 @@
-//! The document glyphs: details, present, list and grid views, sort, upload and
-//! the file kinds.
+//! The document glyphs: details, present, list and grid views, sort, upload,
+//! download and the file kinds.
 
 use crate::theme::rune::Icon;
 
@@ -67,4 +67,17 @@ pub static DECK: Icon = Icon {
     name: "sp-deck",
     view: 16.0,
     body: r#"<path d="M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M9.5 1.5V4.5H12.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M5.5 8H10.5V11.5H5.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};
+
+
+pub static PDF: Icon = Icon {
+    name: "sp-pdf",
+    view: 16.0,
+    body: r#"<path d="M3.5 1.5H9.5L12.5 4.5V14.5H3.5Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M9.5 1.5V4.5H12.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M6 12.5V7.5H8.25C9.5 7.5 9.5 10 8.25 10H6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
+};
+
+pub static DOWNLOAD: Icon = Icon {
+    name: "sp-download",
+    view: 16.0,
+    body: r#"<path d="M8 2.5V11M4.5 7.5L8 11L11.5 7.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M2.5 10.5V13.5H13.5V10.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>"#,
 };

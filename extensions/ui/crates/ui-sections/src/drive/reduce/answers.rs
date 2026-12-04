@@ -13,18 +13,37 @@ fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
     s.notice = Some(DriveNotice { title, problem });
 }
 
+// Why: a row read again takes the place of the one held, so a page over
+// rows already shown never draws one twice.
+fn extend(held: &mut Vec<Entry>, entries: Vec<Entry>) {
+    for entry in entries {
+        match held.iter_mut().find(|e| e.id == entry.id) {
+            Some(slot) => *slot = entry,
+            None => held.push(entry),
+        }
+    }
+}
+
 // Why: a first page replaces the list and lets go of every change the host
-// kept (the read shows it now); a later page extends it.
+// kept (the read shows it now); a later page extends it. A first page read
+// again over rows paged in after it keeps those rows drawn below it until
+// they are paged again, so a refresh never takes rows away from under the
+// person; a row the first page no longer holds is let go.
 fn listed(s: &mut DriveState, listing: Listing, extends: bool) {
     s.failed = None;
     s.more = listing.more;
     s.loading_more = false;
     match (&mut s.entries, extends) {
-        (Some(held), true) => held.extend(listing.entries),
-        _ => {
-            s.entries = Some(listing.entries);
+        (Some(held), true) => extend(held, listing.entries),
+        (held, false) => {
+            let paged = held.take().filter(|_| listing.more).unwrap_or_default();
+            let mut entries = listing.entries;
+            let tail: Vec<Entry> = paged.into_iter().skip(entries.len()).collect();
+            extend(&mut entries, tail);
+            s.entries = Some(entries);
             s.optimism.retain(|change| !change.settled);
         },
+        (None, true) => s.entries = Some(listing.entries),
     }
     if let Some(picked) = s.selected.take() {
         let kept = picked.into_iter().filter(|id| s.entry(id).is_some());

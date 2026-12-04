@@ -30,6 +30,9 @@ pub struct LiveEdit {
     pub(super) unsent: VecDeque<Unsent>,
     pub(super) throttle: CollabThrottle,
     pub(super) caret: Option<DocPos>,
+    // Why: an update left this window in the session, so a refused leave
+    // may have lost it.
+    pub(super) sent: bool,
     started: Instant,
     now: u64,
 }
@@ -57,6 +60,7 @@ impl LiveEdit {
             unsent: VecDeque::new(),
             throttle: CollabThrottle::default(),
             caret: None,
+            sent: false,
             started,
             now: 0,
         }

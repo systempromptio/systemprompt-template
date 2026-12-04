@@ -7,6 +7,7 @@ mod browse;
 mod edits;
 mod made;
 mod reader;
+mod reread;
 mod share;
 mod threads;
 mod uploads;

@@ -15,6 +15,10 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, Icon, el, row};
 use crate::toolbar::Tool;
 
+// Why: the room the name keeps however narrow the bar, in body-text ems:
+// a few letters and the ellipsis, so the document stays recognisable.
+const NAME_EMS: f32 = 6.0;
+
 /// The element keys of the bar's own parts, so a caller keeps the anchors
 /// its scripted walks and tests address.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -205,7 +209,7 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         if parts.status
             && let Some(status) = self.status
         {
-            bar = bar.child(row().key("status").min_w(s.none).shrink().child(status));
+            bar = bar.child(row().key("status").child(status));
         }
         bar = bar.child(el().key("spacer").grow(1.0));
         if let Some(faces) = self.faces {
@@ -242,15 +246,13 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         let toggle = on_name.clone();
         let trigger = ButtonProps::new(self.keys.name.clone(), self.name.clone())
             .kind(ButtonKind::Ghost)
+            .truncate()
             .view(t, move |st: &mut S| toggle(st, !open))
             .min_h(self.size.hit_target(t));
         let items = std::mem::take(&mut self.name_menu);
+        let least = t.kit.ty.ui.size * NAME_EMS;
         if items.is_empty() {
-            return row()
-                .key("name-slot")
-                .min_w(t.layout.space.none)
-                .shrink()
-                .child(trigger);
+            return row().key("name-slot").shrink().min_w(least).child(trigger);
         }
         let mut menu = Menu::new("name-menu", self.name.clone(), trigger)
             .open(open)
@@ -260,9 +262,9 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         }
         row()
             .key("name-slot")
-            .min_w(t.layout.space.none)
             .shrink()
-            .child(menu.build(t, layer))
+            .min_w(least)
+            .child(menu.build(t, layer).shrink().min_w(t.layout.space.none))
     }
 }
 

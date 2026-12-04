@@ -46,6 +46,8 @@ pub(super) const fn text(key: W) -> &'static str {
         W::LinksTitle => "Lien public",
         W::LinksHint => "Toute personne ayant le lien peut lire ce document sans se connecter.",
         W::LinksExpiry => "Le lien expire",
+        W::ReasonRefused => "Le partage n’est pas disponible depuis cette session : {{reason}}",
+        W::LinksRefused => "Le lien n’a pas été créé : {{reason}}",
         W::LinksCreate => "Créer le lien",
         W::LinksNew => "Nouveau lien public",
         W::LinksOnce => "Copiez-le maintenant : il ne sera plus affiché.",

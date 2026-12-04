@@ -61,6 +61,11 @@ pub enum BrowserNotice {
         title: String,
         cause: String,
     },
+    // Why: a document was left while the instance still owed the session's
+    // last changes; Retry joins it again and leaves.
+    Unsaved {
+        cause: String,
+    },
 }
 
 /// The change a failure met.

@@ -1,6 +1,6 @@
-// A browser of 250 documents: the arrows walk the table's rows and the
-// focused row is scrolled into view, so a row far down the list is on screen
-// when focus reaches it.
+// A browser of 250 documents: the arrows and Page Down walk the table's rows
+// and the focused row is scrolled into view, so a row far down the list is on
+// screen when focus reaches it.
 
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, TextEdit, col};
@@ -17,6 +17,8 @@ use crate::views_support::{BRAND, REGULAR, find, focused, press, run, settle, to
 
 const ROWS: usize = 250;
 const STEPS: usize = 60;
+const PAGES: usize = 6;
+const PAGE_ROWS: usize = 10;
 
 struct App {
     brand: Embedded,
@@ -105,4 +107,29 @@ fn the_arrows_keep_the_focused_row_in_view() {
         row.visible[1] + row.visible[3] <= REGULAR.1,
         "row {STEPS} is inside the window"
     );
+}
+
+#[test]
+fn page_down_moves_the_focus_a_page_of_rows_and_keeps_it_in_view() {
+    let app = App {
+        brand: BRAND,
+        page: page(),
+        rename: TextEdit::default(),
+        search: TextEdit::default(),
+        sent: Vec::new(),
+    };
+    let mut rt = run(app, view, REGULAR, false);
+    settle(&mut rt);
+    let first = row_key(0);
+    rt.update(|_, tx| tx.focus(first.clone(), true));
+    rt.frame(0.0);
+    for _ in 0..PAGES {
+        press(&mut rt, Key::PageDown);
+    }
+    settle(&mut rt);
+    let far = row_key(PAGES * PAGE_ROWS);
+    assert_eq!(focused(&rt).as_deref(), Some(far.as_str()));
+    let row = find(&rt, &far);
+    assert!(row.visible[3] > 0.0, "{:?}", row.visible);
+    assert!(row.visible[1] + row.visible[3] <= REGULAR.1);
 }

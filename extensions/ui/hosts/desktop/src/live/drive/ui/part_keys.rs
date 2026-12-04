@@ -28,6 +28,7 @@ fn threads(app: &LiveApp, keys: &mut Vec<String>) {
             format!("thread-reply-{id}"),
             format!("thread-resolve-{id}"),
             format!("reply-send-{id}"),
+            format!("reply-cancel-{id}"),
         ]);
     }
 }

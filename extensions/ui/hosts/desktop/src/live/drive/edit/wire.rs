@@ -9,7 +9,8 @@ use systemprompt_ui_views::editor::collab::{
     CollabPushRefusal, PresenceMode,
 };
 
-use super::{JoinRefusal, PushFailure};
+use super::{JoinRefusal, PushFailure, SectionProblem};
+use systemprompt_ui_sections::scheduled::InstanceFault;
 
 pub(crate) const fn level(level: AccessLevel) -> CollabAccess {
     match level {
@@ -36,6 +37,16 @@ pub(super) const fn join_refusal(refusal: &CollabRefusal) -> JoinRefusal {
         other if unreachable(other) => JoinRefusal::Unreachable,
         _ => JoinRefusal::Failed,
     }
+}
+
+pub(super) const fn leave_problem(refusal: &CollabRefusal) -> SectionProblem {
+    SectionProblem::Instance(match refusal {
+        CollabRefusal::Revoked { .. } | CollabRefusal::Drive(DriveError::Forbidden { .. }) => {
+            InstanceFault::Forbidden
+        },
+        other if unreachable(other) => InstanceFault::Network,
+        _ => InstanceFault::Answer(None),
+    })
 }
 
 pub(super) fn push_failure(refusal: &CollabRefusal) -> PushFailure {

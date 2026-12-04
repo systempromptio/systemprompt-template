@@ -20,7 +20,7 @@ use crate::work_support::{BRAND, assert_labelled, click, find, has, run, tokens}
 
 const ZONES: [&str; 2] = ["Europe/London", "Europe/Paris"];
 
-struct Host {
+pub(crate) struct Host {
     panel: SharePanel,
     invite: MentionState,
     expiry: DateTimeState,
@@ -44,7 +44,7 @@ fn send(h: &mut Host, i: ShareIntent) {
     h.intents.push(i);
 }
 
-fn view(h: &Host, _: &mut Cx<Host>) -> El {
+pub(crate) fn view(h: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(BRAND, false);
     let host = ShareHost {
         invite,
@@ -79,7 +79,7 @@ fn grantee(id: &str, name: &str, level: ShareLevel) -> Grantee {
     }
 }
 
-fn panel(locale: Locale) -> SharePanel {
+pub(crate) fn panel(locale: Locale) -> SharePanel {
     let mut p = SharePanel::new(DocumentId::new("doc-1"), "Plan", locale);
     p.mine = true;
     p.links_offered = true;
@@ -118,7 +118,7 @@ fn panel(locale: Locale) -> SharePanel {
     p
 }
 
-fn host(panel: SharePanel) -> Host {
+pub(crate) fn host(panel: SharePanel) -> Host {
     let wall = parse("2027-01-31 12:00").expect("a wall time");
     Host {
         panel,

@@ -5,6 +5,7 @@
 use systemprompt_ui_components::card_grid::{CardGrid, GridCard};
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::drag_list::DragState;
+use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -39,13 +40,17 @@ pub(super) fn touch(t: &Tokens, control: El, size: SizeClass) -> El {
     control.min_h(least).min_w(least)
 }
 
-pub(super) const fn glyph(kind: DocType) -> &'static Icon {
+#[must_use]
+pub const fn glyph(kind: DocType) -> &'static Icon {
     match kind {
         DocType::Folder => &glyphs::FOLDER,
-        DocType::Document | DocType::Markdown | DocType::Pdf => &glyphs::FILE_TEXT,
+        DocType::Document | DocType::Markdown => &glyphs::FILE_TEXT,
+        DocType::Sheet => &sp_glyphs::SHEET,
+        DocType::Slides => &sp_glyphs::DECK,
         DocType::Html => &glyphs::FILE_CODE,
-        DocType::Image | DocType::Slides => &glyphs::FILE_IMAGE,
-        DocType::Sheet | DocType::Other => &glyphs::FILE,
+        DocType::Pdf => &sp_glyphs::PDF,
+        DocType::Image => &glyphs::FILE_IMAGE,
+        DocType::Other => &glyphs::FILE,
     }
 }
 

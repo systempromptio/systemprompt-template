@@ -286,6 +286,11 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     };
     page.editing = editing(s);
     page.notice = notice(s);
+    if let Some((_, problem)) = app.drive.ui.edit.unsaved {
+        page.notice = Some(BrowserNotice::Unsaved {
+            cause: problem.text(s.locale),
+        });
+    }
     page.owners = owners(&items);
     page.items = items;
     page.path = s

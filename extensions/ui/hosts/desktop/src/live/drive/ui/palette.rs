@@ -14,7 +14,7 @@ use systemprompt_ui_views::slides::slides_bindings;
 use systemprompt_ui_views::transcript::{Binding, Reach};
 
 use super::super::super::destinations::drive::LABEL;
-use super::super::super::{LiveApp, work};
+use super::super::super::{Effect, LiveApp, work};
 use super::super::edit;
 use super::super::sheet::sheet_intent;
 use super::workspace::{DocFace, face};
@@ -124,6 +124,22 @@ pub fn entries(app: &LiveApp) -> Vec<PaletteEntry> {
         .collect()
 }
 
+// Why: a chosen entry leaves focus where the palette was opened from; a
+// rename the command started takes it, so the name is typed into its field
+// and Return ends it.
+fn focus_rename(app: &mut LiveApp) {
+    let tab = app
+        .drive
+        .ui
+        .desks
+        .sheet
+        .as_ref()
+        .and_then(|d| d.state().renaming_tab());
+    if let Some(i) = tab {
+        app.push(Effect::FocusReason(format!("sheet-rename-{i}-input")));
+    }
+}
+
 pub fn run(app: &mut LiveApp, id: &str) -> bool {
     let Some((name, at)) = id
         .strip_prefix(PREFIX)
@@ -149,7 +165,10 @@ pub fn run(app: &mut LiveApp, id: &str) -> bool {
             workspace_intents::workspace,
         ),
         Family::Mode => run_at(app, &doc_mode_bindings(l), at, edit::mode_intent),
-        Family::Sheet => run_at(app, &sheet_bindings(l), at, sheet_intent),
+        Family::Sheet => {
+            run_at(app, &sheet_bindings(l), at, sheet_intent);
+            focus_rename(app);
+        },
         Family::Slides => run_at(app, &slides_bindings(l), at, desks::slides_intent),
         Family::Share => run_at(app, &share_bindings(l), at, share::share),
         Family::Live => run_at(app, &live_bindings(l), at, keys::live),

@@ -31,7 +31,11 @@ pub(super) fn links(app: &mut LiveApp, id: &DocumentId, intent: ShareIntent) {
     let ui = &mut app.drive.ui.share;
     match intent {
         ShareIntent::CreateLink => {
+            if ui.refused.is_some() {
+                return;
+            }
             ui.link_shown = true;
+            ui.link_refused = None;
             let request = PublicLinkRequest {
                 password: None,
                 days: days(app),

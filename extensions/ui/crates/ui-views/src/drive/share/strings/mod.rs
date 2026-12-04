@@ -30,6 +30,8 @@ systemprompt_ui_components::catalogue_keys! {
         ReasonSignIn,
         ReasonLevel,
         ReasonGovernance,
+        ReasonRefused,
+        LinksRefused,
         SignIn,
         Governance,
         CopyLink,

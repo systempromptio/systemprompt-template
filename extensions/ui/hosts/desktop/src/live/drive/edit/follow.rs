@@ -84,7 +84,11 @@ fn me(app: &LiveApp) -> UserId {
 // Why: leaving closes the live channel and tells core, which saves what
 // the session holds as a revision.
 pub(super) fn leave(app: &mut LiveApp) {
-    if app.drive.ui.edit.live.is_some() {
+    let edit = &mut app.drive.ui.edit;
+    if let Some(live) = edit.live.as_ref() {
+        if live.sent {
+            edit.leaving = Some(live.id.clone());
+        }
         feed(app, CollabEvent::Leave);
     }
     app.drive.ui.edit.live = None;
@@ -148,6 +152,7 @@ pub(super) fn sent(app: &mut LiveApp, ops: Vec<EditOp>) {
                 update: update.clone(),
                 ops,
             });
+            live.sent = true;
             feed(app, CollabEvent::Local(update));
         },
         Ok(None) => {},

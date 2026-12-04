@@ -24,7 +24,7 @@ mod toolbar;
 mod uploads;
 
 pub use bindings::browser_bindings;
-pub use items::item_key;
+pub use items::{glyph as kind_glyph, item_key};
 pub use model::{
     Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserOpen, BrowserPage, BrowserScope,
     BrowserSort, BrowserSync, DocType, Owner, Thumb,
@@ -116,6 +116,7 @@ pub enum BrowserIntent {
     ToggleSyncIssues,
     Resolve(RowRef),
     UndoTrash,
+    RetryLeave,
 }
 
 impl From<SyncAct> for BrowserIntent {

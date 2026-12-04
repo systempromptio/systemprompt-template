@@ -53,6 +53,9 @@ pub enum ShareOffer {
     Level(ShareLevel),
     SignIn,
     Governance,
+    // Why: the instance refused this session the share reads; `refusal`
+    // holds its reason.
+    Refused,
 }
 
 /// One person with access: granted here, or through a folder above.
@@ -127,6 +130,7 @@ pub struct SharePanel {
     pub transfer: Option<OwnerTransfer>,
     pub busy: bool,
     pub refusal: Option<String>,
+    pub link_refused: Option<String>,
 }
 
 impl SharePanel {
@@ -150,6 +154,7 @@ impl SharePanel {
             transfer: None,
             busy: false,
             refusal: None,
+            link_refused: None,
         }
     }
 
@@ -166,6 +171,10 @@ impl SharePanel {
             ShareOffer::Level(level) => W::ReasonLevel.say(l, &[("level", level.word(l))]),
             ShareOffer::SignIn => W::ReasonSignIn.text(l).to_owned(),
             ShareOffer::Governance => W::ReasonGovernance.text(l).to_owned(),
+            ShareOffer::Refused => W::ReasonRefused.say(
+                l,
+                &[("reason", self.refusal.as_deref().unwrap_or_default())],
+            ),
         }
     }
 

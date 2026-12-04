@@ -16,7 +16,7 @@ use super::{WorkspaceHost, WorkspaceIntent, WorkspaceParts};
 use crate::drive::ThreadAct;
 use crate::transcript::explain;
 
-const REPLY_FIELD_KEY: &str = "workspace-reply";
+const REPLY_FIELD_KEY: &str = "thread-reply";
 
 type Cx = (SizeClass, Locale);
 
@@ -42,7 +42,6 @@ pub(super) fn reply<S: 'static>(
     let id = th.id.as_str();
     let sending = th.reply == ThreadAct::Sending;
     let field = MentionField::new(REPLY_FIELD_KEY, W::ReplyField.text(locale))
-        .placeholder(W::ReplyField.text(locale))
         .people(doc.people.clone())
         .locale(locale)
         .size_class(size)

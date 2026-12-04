@@ -123,6 +123,30 @@ fn an_added_slide_is_written_and_its_push_reaches_another_replica() {
 }
 
 #[test]
+fn an_added_slide_takes_the_shown_slide_s_layout_and_only_its_title_and_body() {
+    let snapshot = seed();
+    let mut window = Window::over(&snapshot);
+    dispatch(&mut window, &SlidesIntent::AddTextBox);
+    dispatch(&mut window, &SlidesIntent::AddSlide);
+    let held = window.desk().copy().replica().unwrap().read_deck();
+    assert_eq!(held.len(), 2);
+    assert!(held[0].layout.is_some());
+    assert_eq!(held[1].layout, held[0].layout);
+    let words: Vec<String> = held[1]
+        .shapes
+        .iter()
+        .map(|s| {
+            s.paragraphs
+                .iter()
+                .map(|b| b.text())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .collect();
+    assert_eq!(words, ["New slide", "First point"]);
+}
+
+#[test]
 fn a_moved_shape_lands_in_the_replica_once_released() {
     let snapshot = seed();
     let mut window = Window::over(&snapshot);

@@ -13,10 +13,12 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::model::{Grantee, ShareLevel, SharePanel};
+use super::model::{Grantee, ShareLevel, ShareOffer, SharePanel};
 use super::strings::ShareWords as W;
 use super::{ShareFields, ShareHost, ShareIntent};
 use crate::transcript::RowRef;
+
+pub(super) const NO_KEYS: [&str; 0] = [];
 
 pub(super) fn invite<S: 'static>(
     t: &Tokens,
@@ -26,8 +28,14 @@ pub(super) fn invite<S: 'static>(
 ) -> El {
     let l = panel.locale;
     let named = fields.invite.edit.pills().any(|(_, id)| id != AGENT_ID);
+    let refused = panel.offer == ShareOffer::Refused;
+    let placeholder = if refused {
+        panel.reason()
+    } else {
+        W::Invite.text(l).to_owned()
+    };
     let field = MentionField::new("share-invite", W::Invite.text(l))
-        .placeholder(W::Invite.text(l))
+        .placeholder(placeholder)
         .people(fields.found.to_vec())
         .agent(false)
         .locale(l)
@@ -35,7 +43,11 @@ pub(super) fn invite<S: 'static>(
         .disabled(!panel.live())
         .view(t, fields.invite, host.invite);
     let send = host.send;
-    let button = ButtonProps::new("share-invite-send", W::InviteSend.text(l))
+    let mut button = ButtonProps::new("share-invite-send", W::InviteSend.text(l));
+    if refused {
+        button = button.tooltip(panel.reason(), NO_KEYS);
+    }
+    let button = button
         .kind(ButtonKind::Primary)
         .size(ButtonSize::Small)
         .disabled(!panel.live() || !named)

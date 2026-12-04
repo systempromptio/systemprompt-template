@@ -85,6 +85,7 @@ pub fn focused(app: &mut LiveApp) {
 // comments mark the threads read.
 pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
     super::super::port::heard(app, &answer);
+    super::share_heard::heard(app, &answer);
     let follow_up = match &answer {
         DriveAnswer::Listed { generation, result }
         | DriveAnswer::Searched { generation, result }

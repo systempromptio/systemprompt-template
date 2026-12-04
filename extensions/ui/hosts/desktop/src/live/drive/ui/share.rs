@@ -33,9 +33,12 @@ const fn access_of(level: AccessLevel) -> ShareLevel {
     }
 }
 
-fn offer(app: &LiveApp, id: &DocumentId) -> ShareOffer {
+pub(super) fn offer(app: &LiveApp, id: &DocumentId) -> ShareOffer {
     if app.accounts.active_account().is_none() {
         return ShareOffer::SignIn;
+    }
+    if app.drive.ui.share.refused.is_some() {
+        return ShareOffer::Refused;
     }
     let abilities = app.drive.actions.abilities(id);
     if abilities.allows(DriveAbility::Share) {
@@ -79,6 +82,8 @@ pub(crate) fn panel(app: &LiveApp, id: &DocumentId, name: &str) -> SharePanel {
         .filter(|d| &d.document.id == id)
         .map(|d| d.document.owner_user_id.to_string());
     panel.offer = offer(app, id);
+    panel.refusal = ui.refused.map(|problem| problem.text(app.locale));
+    panel.link_refused = ui.link_refused.map(|problem| problem.text(app.locale));
     panel.people = people(app);
     panel.invites = actions
         .invites
@@ -106,7 +111,7 @@ pub(crate) fn panel(app: &LiveApp, id: &DocumentId, name: &str) -> SharePanel {
             password: l.has_password,
         })
         .collect();
-    panel.links_offered = panel.live();
+    panel.links_offered = panel.live() || panel.offer == ShareOffer::Refused;
     panel.new_link = ui
         .link_shown
         .then(|| actions.made_link.as_ref().map(|m| m.path.clone()))
@@ -131,6 +136,9 @@ pub(crate) fn open_on(app: &mut LiveApp, row: &RowRef) {
     ui.document = Some(id.clone());
     ui.open = true;
     ui.link_shown = false;
+    ui.refused = None;
+    ui.link_refused = None;
+    ui.searched.clear();
     push(app, DriveRequest::Grants(id.clone()));
     push(app, DriveRequest::Invites(id.clone()));
     push(app, DriveRequest::PublicLinks(id));

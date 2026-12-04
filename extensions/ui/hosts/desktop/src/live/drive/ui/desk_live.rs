@@ -153,6 +153,7 @@ pub(crate) fn on_event(app: &mut LiveApp, event: EditEvent) {
             Some(signal) => Heard::Event(CollabEvent::Live(signal)),
             None => return,
         },
+        EditEvent::Left { .. } => return,
         EditEvent::Due { at, probe, .. } => {
             let event = if probe {
                 CollabEvent::Online(true)

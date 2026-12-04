@@ -11,8 +11,10 @@
 //! reads `<dir>/commands.jsonl` as the driver appends to it: `{"text": "..."}`
 //! types into the focused field and `{"key": "Enter"}` presses a named key, and
 //! `{"chord": "Mod+K"}` a key with its modifiers, all through Rune's own key
-//! routing. Presses of the pointer are the driver's: it posts them to this
-//! window as the system would. Nothing here runs without the flag.
+//! routing; `{"reveal": "KEY"}` scrolls a part into view and `{"page": "KEY"}`
+//! a list by a page, a part reported under an alias found by its real key.
+//! Presses of the pointer are the driver's: it posts them to this window as the
+//! system would. Nothing here runs without the flag.
 
 use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -40,6 +42,8 @@ pub mod slides;
 pub mod ui;
 
 pub use command::keys_of;
+use command::{Scroll, scroll_of};
+pub(super) use row_keys::part_key;
 #[cfg(test)]
 pub(super) use row_keys::row_keys;
 
@@ -130,6 +134,16 @@ fn follow(commands: &Path, handle: &AppHandle<LiveApp>, stop: &StopSignal) {
         pending.push_str(&fresh);
         while let Some(end) = pending.find('\n') {
             let line: String = pending.drain(..=end).collect();
+            if let Some(scroll) = scroll_of(line.trim()) {
+                tracing::debug!(?scroll, "the driver scrolls");
+                handle.update(move |app, tx| match scroll {
+                    Scroll::Reveal(part) => tx.scroll_into_view(part_key(app, &part)),
+                    Scroll::Page { part, pages } => {
+                        tx.scroll_page(part_key(app, &part), pages);
+                    },
+                });
+                continue;
+            }
             let keys = keys_of(line.trim());
             if keys.is_empty() {
                 continue;

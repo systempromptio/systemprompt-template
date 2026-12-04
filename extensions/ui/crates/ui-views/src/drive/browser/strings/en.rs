@@ -175,6 +175,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ColEditing => "Editing now",
         BrowserWords::ColUpdated => "Updated",
         BrowserWords::Toolbar => "Find and arrange",
+        BrowserWords::NoticeUnsaved => "The last changes may not have been saved: {{cause}}",
         BrowserWords::NoticeTold => "{{title}}: {{cause}}",
         BrowserWords::UntitledDocument => "Untitled document",
         BrowserWords::UntitledSheet => "Untitled sheet",
