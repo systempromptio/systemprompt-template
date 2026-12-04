@@ -5,7 +5,7 @@
 //! puts the section's row back with the reason said.
 
 use systemprompt_models::documents::client::DriveCreated;
-use systemprompt_ui_sections::drive::model::DocKind;
+use systemprompt_ui_sections::drive::model::{DocKind, DriveScope};
 use systemprompt_ui_sections::drive::{DriveIntent, NoticeTitle, dispatch, enter};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::transcript::RowRef;
@@ -13,7 +13,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::destinations::drive::DriveProblem;
 use super::super::drive::actions::{DriveAnswer, DriveRequest};
 use super::super::{Effect, Event, LiveApp};
-use super::drive_join::{DOC, browsing, listing};
+use super::drive_join::{DOC, answered, browsing, listing};
 
 fn requests(app: &mut LiveApp) -> Vec<DriveRequest> {
     app.take_effects()
@@ -37,15 +37,17 @@ fn read_generation(asked: &[DriveRequest]) -> u64 {
 
 fn section_listed(app: &mut LiveApp) {
     enter(app, Locale::En);
-    let generation = read_generation(&requests(app));
-    app.on(Event::DriveAction(DriveAnswer::Listed {
-        generation,
-        result: Ok(listing("markdown", "text/markdown")),
-    }));
+    requests(app);
+    answered(app, listing("markdown", "text/markdown"), Vec::new());
 }
 
 fn names(app: &LiveApp) -> Vec<String> {
-    app.drive.section.shown().into_iter().map(|e| e.name).collect()
+    app.drive
+        .section
+        .shown()
+        .into_iter()
+        .map(|e| e.name)
+        .collect()
 }
 
 #[test]
@@ -53,8 +55,8 @@ fn a_read_the_section_asks_for_is_answered_into_it_and_a_superseded_one_drops() 
     let mut app = browsing("markdown", "text/markdown");
     enter(&mut app, Locale::En);
     let first = read_generation(&requests(&mut app));
-    assert_ne!(first, app.drive.actions.generation);
-    dispatch(&mut app, DriveIntent::Refresh);
+    assert_eq!(first, app.drive.actions.generation);
+    dispatch(&mut app, DriveIntent::Show(DriveScope::Shared));
     let second = read_generation(&requests(&mut app));
     app.on(Event::DriveAction(DriveAnswer::Listed {
         generation: first,
@@ -115,7 +117,9 @@ fn a_document_a_sheet_and_a_deck_are_each_created_from_their_template() {
         }));
         let reread = requests(&mut app);
         assert!(
-            reread.iter().any(|r| matches!(r, DriveRequest::List { .. })),
+            reread
+                .iter()
+                .any(|r| matches!(r, DriveRequest::List { .. })),
             "{reread:?}"
         );
     }

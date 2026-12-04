@@ -47,6 +47,7 @@ mod drive;
 mod drive_actions;
 mod drive_browse;
 mod drive_browse_firsts;
+mod drive_browse_section;
 mod drive_browse_verbs;
 mod drive_desks;
 mod drive_desks_slots;

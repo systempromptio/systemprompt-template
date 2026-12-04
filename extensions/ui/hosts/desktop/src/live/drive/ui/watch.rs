@@ -9,7 +9,8 @@ use systemprompt_identifiers::DocumentId;
 use super::super::super::destinations::drive::is_open;
 use super::super::super::{Effect, LiveApp};
 use super::super::actions::{DriveAnswer, DriveRequest};
-use super::browser::list;
+use systemprompt_ui_sections::drive::{DriveIntent, dispatch};
+
 use super::browser_notice;
 use super::run::DriveUiEffect;
 
@@ -17,10 +18,11 @@ fn open_document(app: &LiveApp) -> Option<DocumentId> {
     app.drive.open.as_ref().map(|o| o.id.clone())
 }
 
-// Why: one read of the scope shown and the open document's comments.
+// Why: one read of the scope shown, through the section so its rows take
+// the answer, and the open document's comments.
 fn read(app: &mut LiveApp) {
     app.drive.actions.watch.began();
-    list(app);
+    dispatch(app, DriveIntent::Refresh);
     if let Some(id) = open_document(app) {
         app.push(Effect::DriveAction(DriveRequest::Comments(id)));
     }
@@ -34,7 +36,11 @@ pub fn follow(app: &mut LiveApp) {
     let began = shown && !app.drive.ui.watching;
     if began {
         app.drive.actions.watch.watch();
-        read(app);
+        app.drive.actions.watch.began();
+        super::super::port::begin(app);
+        if let Some(id) = open_document(app) {
+            app.push(Effect::DriveAction(DriveRequest::Comments(id)));
+        }
     } else if !shown && app.drive.ui.watching {
         app.drive.actions.watch.unwatch();
     }
@@ -85,7 +91,6 @@ pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
         | DriveAnswer::Searched { generation, result }
             if *generation == app.drive.actions.generation =>
         {
-            app.drive.ui.browser.listing = false;
             let watch = &mut app.drive.actions.watch;
             let again = watch.reading && watch.answered(result.is_ok(), Instant::now());
             again.then_some(None)

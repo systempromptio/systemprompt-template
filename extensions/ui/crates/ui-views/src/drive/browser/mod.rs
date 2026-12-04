@@ -45,6 +45,19 @@ pub fn untitled_folder(locale: Locale) -> &'static str {
     strings::BrowserWords::UntitledFolder.text(locale)
 }
 
+// Why: the name a new document of each kind starts with, as the Drive
+// names it before the person gives it one.
+#[must_use]
+pub fn untitled(locale: Locale, kind: DocType) -> &'static str {
+    let word = match kind {
+        DocType::Folder => strings::BrowserWords::UntitledFolder,
+        DocType::Sheet => strings::BrowserWords::UntitledSheet,
+        DocType::Slides => strings::BrowserWords::UntitledDeck,
+        _ => strings::BrowserWords::UntitledDocument,
+    };
+    word.text(locale)
+}
+
 pub const ROOT_ROW: &str = super::crumbs::ROOT_ID;
 
 /// What a press or a key in the Drive browser asks the host to do.
@@ -126,7 +139,7 @@ pub type Send<S> = fn(&mut S, BrowserIntent);
 pub struct BrowserHost<S> {
     pub send: Send<S>,
     pub filters: fn(&mut S) -> &mut BrowserFilters,
-    pub rename: fn(&mut S, usize) -> &mut TextEdit,
+    pub rename: fn(&mut S) -> &mut TextEdit,
     pub search: fn(&mut S) -> &mut TextEdit,
 }
 

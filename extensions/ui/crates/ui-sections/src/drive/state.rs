@@ -18,6 +18,14 @@ use crate::row::RowRef;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Ticket(pub(super) u64);
 
+impl Ticket {
+    // Why: a host names a ticket in a row key or a press it hands back.
+    #[must_use]
+    pub const fn number(self) -> u64 {
+        self.0
+    }
+}
+
 /// Which of the Drive's pages is shown.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum DrivePage {

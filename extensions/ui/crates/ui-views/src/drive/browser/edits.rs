@@ -1,14 +1,14 @@
-//! The browser's edits in progress: the rename field on the kit's row
-//! editor, the folder picker a move opens, and the bulk bar a selection
-//! brings.
+//! The browser's edits in progress: the rename field where the name
+//! stands, the folder picker a move opens, and the bulk bar a selection
+//! brings in the place of the scopes, at their height.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::row_editor::{EditorRow, EditorRowKind, RowEditor, RowEvents};
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, LiveRegion, col, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::{body_strong, section_title};
 
@@ -19,12 +19,6 @@ use super::model_edits::FolderChoice;
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent, ROOT_ROW};
 use crate::transcript::RowRef;
-
-const fn keep<S>(_: &mut S) {}
-
-// Why: the rename field is one row; its remove button keeps it, and the
-// Cancel beside it hands the host the intent.
-const fn drop_row<S>(_: &mut S, _: usize) {}
 
 fn act<S: 'static>(
     t: &Tokens,
@@ -43,6 +37,8 @@ fn act<S: 'static>(
     )
 }
 
+// Why: the name's own field, drawn where the name stands; Enter keeps the
+// name typed and Escape leaves the old one.
 pub(super) fn rename<S: 'static>(
     t: &Tokens,
     page: &BrowserPage,
@@ -53,27 +49,26 @@ pub(super) fn rename<S: 'static>(
     let locale = page.locale;
     let send = host.send;
     let key = item_key(item.id.as_str());
-    let events = RowEvents {
-        name: host.rename,
-        value: None,
-        add: keep::<S>,
-        remove: drop_row::<S>,
-    };
-    let editor = RowEditor::new(
+    let field = TextFieldProps::new(
         format!("{key}-rename"),
         W::RenameField.say(locale, &[("name", &item.name)]),
-        EditorRowKind::List,
-        events,
     )
-    .rows(vec![EditorRow {
-        name: input.rename,
-        value: None,
-        repeated: false,
-    }])
-    .max(1)
-    .locale(locale)
-    .size_class(size)
-    .build(t);
+    .labelless()
+    .autofocus()
+    .view_with(t, input.rename, host.rename, |field| {
+        field
+            .on_submit(move |s: &mut S, _| send(s, BrowserIntent::SaveRename))
+            .on_key(move |s: &mut S, ev: &KeyEvent, _| {
+                let cancel = matches!(ev.key, Key::Escape);
+                if cancel {
+                    send(s, BrowserIntent::CancelRename);
+                }
+                cancel
+            })
+    })
+    .grow(1.0)
+    .shrink()
+    .min_w(t.layout.space.none);
     row()
         .key(format!("{key}-renaming"))
         .role("group")
@@ -81,7 +76,7 @@ pub(super) fn rename<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs)
         .center_y()
-        .child(editor.grow(1.0))
+        .child(field)
         .child(act(
             t,
             (
@@ -199,11 +194,9 @@ pub(super) fn bulk<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs)
         .center_y()
-        .wrap()
         .child(body_strong(t, size, said).a11y_hidden())
         .child(row().grow(1.0));
-    let all = page.selected.len() == page.items.len();
-    if !all {
+    if !page.all_selected() {
         bar = bar.child(act(
             t,
             (

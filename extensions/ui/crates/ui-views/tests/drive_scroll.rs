@@ -29,7 +29,7 @@ struct App {
 const HOST: BrowserHost<App> = BrowserHost {
     send: |app, intent| app.sent.push(intent),
     filters: |app| &mut app.page.filters,
-    rename: |app, _| &mut app.rename,
+    rename: |app| &mut app.rename,
     search: |app| &mut app.search,
 };
 

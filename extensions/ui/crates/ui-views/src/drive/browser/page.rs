@@ -88,7 +88,9 @@ pub fn drive_browser<S: 'static>(
         if let Editing::Move { folders, .. } = &page.editing {
             sheet = sheet.child(mover(t, page, folders, size, host.send));
         }
-        if let Editing::Rename(id) = &page.editing {
+        // Why: the list draws the field in the row; the grid's cards have no
+        // name cell, so it stands over them.
+        if let (Editing::Rename(id), BrowserLayout::Grid) = (&page.editing, page.layout) {
             let item = page.items.iter().find(|i| &i.id == id);
             sheet = sheet.children(item.map(|item| rename(t, page, item, (input, host), size)));
         }
@@ -204,7 +206,7 @@ fn body<S: 'static>(
                 .label(W::Items.text(locale))
                 .w_full()
                 .child(grid(t, (page, input), host, size, layer)),
-            BrowserLayout::List => table(t, page, host, size, layer),
+            BrowserLayout::List => table(t, (page, input), host, size, layer),
         },
     }
 }

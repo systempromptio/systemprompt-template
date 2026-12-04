@@ -56,6 +56,11 @@ pub enum BrowserNotice {
         verb: NoticeVerb,
         cause: String,
     },
+    // Why: a change that did not hold, told in the host's own words.
+    Told {
+        title: String,
+        cause: String,
+    },
 }
 
 /// The change a failure met.

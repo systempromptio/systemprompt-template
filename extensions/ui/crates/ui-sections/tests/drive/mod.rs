@@ -5,6 +5,7 @@ mod answers;
 mod arrange;
 mod browse;
 mod edits;
+mod made;
 mod reader;
 mod share;
 mod uploads;

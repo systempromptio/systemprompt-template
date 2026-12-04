@@ -1,22 +1,22 @@
-//! Each verb of the browser carried through its intent to the Drive client's
-//! request and back: a rename in the row, trash with its undo, a move, what a
-//! person's access offers, a refusal told in words, the owners named, Load
-//! more, and the sync's presses.
+//! Each verb of the browser carried through the section to the Drive
+//! client's request and back: a rename in the row, trash with its undo, a
+//! move through the picker, what a person's access offers, a refusal told in
+//! words, the owners named, Load more, and the sync's presses.
 
 use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{DriveListing, DrivePerson};
-use systemprompt_ui_views::drive::browser::{
-    Access, BrowserIntent, BrowserNotice, Editing, NoticeVerb, Owner, ROOT_ROW,
-};
+use systemprompt_ui_sections::drive::{DriveIntent, DriveSheet, NoticeTitle, dispatch};
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
+use systemprompt_ui_views::drive::browser::{Access, BrowserIntent, BrowserNotice, Editing, Owner};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::drive::DriveProblem;
 use super::super::drive::actions::{DriveAnswer, DriveRequest};
 use super::super::drive::ui::{browser_intent, browser_page};
 use super::super::{Effect, Event, LiveApp};
-use super::drive_browse::{folder, requests};
-use super::drive_join::{DOC, browsing, listing};
+use super::drive_browse::{folder, requests, row, with_folder};
+use super::drive_join::{DOC, answered, browsing, listing};
 
 const REFUSED: DriveProblem = DriveProblem::Failed(DriveFailure::Forbidden);
 const OTHER_USER: &str = "3e4f5a6b-7c8d-4e9f-8a0b-2c3d4e5f6a7b";
@@ -40,27 +40,29 @@ fn listed_as(access: &str, owner: &str, cursor: Option<&str>) -> DriveListing {
     listed
 }
 
-fn relisted(app: &mut LiveApp, listed: DriveListing) {
-    let generation = app.drive.actions.generation;
-    app.on(Event::DriveAction(DriveAnswer::Listed {
-        generation,
-        result: Ok(listed),
-    }));
+pub(super) fn relisted(app: &mut LiveApp, listed: DriveListing) {
+    browser_intent(app, BrowserIntent::Retry);
+    answered(app, listed, Vec::new());
 }
 
-fn told(app: &LiveApp) -> Option<&BrowserNotice> {
-    app.drive.ui.browser.notice.as_ref()
+fn not_changed(app: &LiveApp) -> bool {
+    let title = NoticeTitle::NotChanged.words().text(Locale::En);
+    matches!(
+        browser_page(app, 1.0).notice,
+        Some(BrowserNotice::Told { title: ref said, .. }) if said == title
+    )
 }
 
 #[test]
 fn a_row_renames_in_place_and_a_refusal_puts_the_name_back_and_says_why() {
     let mut app = browsing("markdown", "text/markdown");
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Rename(doc_row()));
-    assert_eq!(app.drive.ui.browser.editing, Editing::Rename(doc_row()));
-    assert_eq!(app.drive.ui.browser.rename.text, "Plan.md");
-    app.drive.ui.browser.rename.text = "Roadmap.md".to_owned();
+    assert_eq!(browser_page(&app, 1.0).editing, Editing::Rename(doc_row()));
+    assert_eq!(app.drive.section.naming.text, "Plan.md");
+    app.drive.section.naming.text = "Roadmap.md".to_owned();
     browser_intent(&mut app, BrowserIntent::SaveRename);
-    assert_eq!(app.drive.ui.browser.editing, Editing::Idle);
+    assert_eq!(browser_page(&app, 1.0).editing, Editing::Idle);
     assert_eq!(browser_page(&app, 1.0).items[0].name, "Roadmap.md");
     let Some(DriveRequest::Rename { ticket, id, .. }) = requests(&mut app).pop() else {
         panic!("a rename was asked for");
@@ -71,33 +73,34 @@ fn a_row_renames_in_place_and_a_refusal_puts_the_name_back_and_says_why() {
         result: Err(REFUSED),
     }));
     assert_eq!(browser_page(&app, 1.0).items[0].name, "Plan.md");
-    assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Failed { verb: NoticeVerb::Rename, cause }) if cause.contains("access")
-    ));
+    assert!(not_changed(&app));
 }
 
 #[test]
 fn an_empty_name_keeps_the_field_open_and_asks_nothing() {
     let mut app = browsing("markdown", "text/markdown");
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Rename(doc_row()));
-    app.drive.ui.browser.rename.text = "  ".to_owned();
+    app.drive.section.naming.text = "  ".to_owned();
     browser_intent(&mut app, BrowserIntent::SaveRename);
-    assert_eq!(app.drive.ui.browser.editing, Editing::Rename(doc_row()));
+    assert_eq!(browser_page(&app, 1.0).editing, Editing::Rename(doc_row()));
     assert!(requests(&mut app).is_empty());
+    browser_intent(&mut app, BrowserIntent::CancelRename);
+    assert_eq!(browser_page(&app, 1.0).editing, Editing::Idle);
 }
 
 #[test]
 fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
     let mut app = browsing("markdown", "text/markdown");
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Trash(doc_row()));
     assert!(browser_page(&app, 1.0).items.is_empty(), "gone at once");
     let Some(DriveRequest::Trash { ticket, id, .. }) = requests(&mut app).pop() else {
         panic!("a trash was asked for");
     };
     assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Trashed { items, .. }) if items == &[doc_row()]
+        browser_page(&app, 1.0).notice,
+        Some(BrowserNotice::Trashed { ref items, .. }) if items == &[doc_row()]
     ));
     app.on(Event::DriveAction(DriveAnswer::Trashed {
         ticket,
@@ -106,7 +109,7 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
     }));
 
     browser_intent(&mut app, BrowserIntent::UndoTrash);
-    assert!(told(&app).is_none());
+    assert!(browser_page(&app, 1.0).notice.is_none());
     let asked = requests(&mut app);
     assert!(
         asked
@@ -118,8 +121,10 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
         id: doc_id(),
         result: Ok(Box::new(document)),
     }));
+    answered(&mut app, listing("markdown", "text/markdown"), Vec::new());
     assert_eq!(browser_page(&app, 1.0).items.len(), 1, "back in the list");
 
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Trash(doc_row()));
     let Some(DriveRequest::Trash { ticket, id, .. }) = requests(&mut app).pop() else {
         panic!("a trash was asked for");
@@ -130,18 +135,13 @@ fn trash_is_undone_by_one_press_and_a_refused_trash_is_told() {
         result: Err(REFUSED),
     }));
     assert_eq!(browser_page(&app, 1.0).items.len(), 1, "put back");
-    assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Failed {
-            verb: NoticeVerb::Trash,
-            ..
-        })
-    ));
+    assert!(not_changed(&app));
 }
 
 #[test]
 fn a_failed_restore_is_told() {
     let mut app = browsing("markdown", "text/markdown");
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Restore(doc_row()));
     assert!(
         requests(&mut app)
@@ -152,29 +152,37 @@ fn a_failed_restore_is_told() {
         id: doc_id(),
         result: Err(REFUSED),
     }));
-    assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Failed {
-            verb: NoticeVerb::Restore,
-            ..
-        })
-    ));
+    assert!(not_changed(&app));
 }
 
 #[test]
-fn a_move_goes_to_a_folder_or_the_root_and_a_refusal_is_told() {
-    let mut app = browsing("markdown", "text/markdown");
+fn a_move_goes_through_the_picker_to_a_folder_or_the_root_and_a_refusal_is_told() {
+    let mut app = with_folder();
+    browser_intent(&mut app, BrowserIntent::Move(doc_row()));
+    assert!(matches!(app.drive.section.sheet, DriveSheet::Move(_)));
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Subfolders(None)))
+    );
     app.on(Event::DriveAction(DriveAnswer::Subfolders {
         parent: None,
         result: Ok(vec![folder(ACME, None, "Acme")]),
     }));
-    browser_intent(&mut app, BrowserIntent::Move(doc_row()));
-    let Editing::Move { folders, .. } = &app.drive.ui.browser.editing else {
-        panic!("the move picker opens");
+    let DriveSheet::Move(picker) = &app.drive.section.sheet else {
+        panic!("the picker stays open");
     };
-    assert_eq!(folders[0].name, "Acme");
-    let target = folders[0].id.clone();
-    browser_intent(&mut app, BrowserIntent::MoveTo(target));
+    assert_eq!(
+        picker.folders.as_ref().map(|f| f[0].name.clone()),
+        Some("Acme".to_owned())
+    );
+    browser_intent(&mut app, BrowserIntent::MoveTo(row(ACME)));
+    assert!(
+        requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Subfolders(Some(f)) if f.as_str() == ACME))
+    );
+    dispatch(&mut app, DriveIntent::PickerConfirm);
     let Some(DriveRequest::Move { ticket, id, to }) = requests(&mut app).pop() else {
         panic!("a move was asked for");
     };
@@ -184,20 +192,19 @@ fn a_move_goes_to_a_folder_or_the_root_and_a_refusal_is_told() {
         id,
         result: Err(REFUSED),
     }));
-    assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Failed {
-            verb: NoticeVerb::Move,
-            ..
-        })
-    ));
+    assert!(not_changed(&app));
+    assert_eq!(browser_page(&app, 1.0).items.len(), 2, "put back");
+
     browser_intent(&mut app, BrowserIntent::Move(doc_row()));
-    browser_intent(&mut app, BrowserIntent::MoveTo(RowRef(ROOT_ROW.to_owned())));
+    dispatch(&mut app, DriveIntent::PickerConfirm);
     assert!(
         requests(&mut app)
             .iter()
             .any(|r| matches!(r, DriveRequest::Move { to: None, .. }))
     );
+    browser_intent(&mut app, BrowserIntent::Move(doc_row()));
+    browser_intent(&mut app, BrowserIntent::CancelMove);
+    assert!(!app.drive.section.sheet.is_open());
 }
 
 #[test]
@@ -217,14 +224,14 @@ fn a_row_offers_only_what_its_access_allows_and_a_forbidden_press_is_told() {
     relisted(&mut app, listed_as("edit", OTHER_USER, None));
     requests(&mut app);
     browser_intent(&mut app, BrowserIntent::Trash(doc_row()));
-    assert!(requests(&mut app).is_empty(), "nothing is sent");
-    assert!(matches!(
-        told(&app),
-        Some(BrowserNotice::Failed {
-            verb: NoticeVerb::Trash,
-            ..
-        })
-    ));
+    assert!(
+        !requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Trash { .. })),
+        "nothing is sent"
+    );
+    assert_eq!(browser_page(&app, 1.0).items.len(), 1);
+    assert!(not_changed(&app));
 }
 
 #[test]
@@ -250,8 +257,14 @@ fn an_owner_is_you_or_a_name_read_once_and_never_the_access_level() {
     );
     relisted(&mut app, listed_as("view", OTHER_USER, None));
     assert!(
-        requests(&mut app).is_empty(),
+        !requests(&mut app)
+            .iter()
+            .any(|r| matches!(r, DriveRequest::Owners(_))),
         "each owner is asked for once"
+    );
+    assert_eq!(
+        browser_page(&app, 1.0).items[0].owner,
+        Owner::Person("Ana".to_owned())
     );
 }
 

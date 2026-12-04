@@ -1,198 +1,152 @@
-//! Each press in the Drive browser carried out on the live state: the scope
-//! and the search, the folders, every verb on a row, the sync and the notice.
+//! Each press in the Drive browser carried out on the live state: turned
+//! into the section's intents and dispatched through its port, except the
+//! sync and its folder, which are the window's own, and the share panel,
+//! which the open document's workspace still draws.
 
+use systemprompt_ui_sections::drive::model::{DocKind, DriveScope, SortKey};
+use systemprompt_ui_sections::drive::{DriveIntent as I, DriveSheet, Layout, dispatch};
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::drive::browser::{
-    BrowserFilters, BrowserIntent, BrowserLayout, BrowserNotice, BrowserScope, BrowserSort, Editing,
+    BrowserFilters, BrowserIntent as B, BrowserSort, DocType,
 };
-use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive;
-use super::super::actions::DriveRequest;
-use super::browser::{
-    copy_link, id_of, list, move_to, mover, open, rename, retry_upload, save_rename, send, show,
-    ticket, trash_rows,
-};
-use super::browser_nav::{new_folder, up};
-use super::browser_notice::undo;
-use super::{run, share};
-
-fn toggle_select(app: &mut LiveApp, row: RowRef) {
-    let chosen = &mut app.drive.ui.browser.selected;
-    if let Some(at) = chosen.iter().position(|r| r == &row) {
-        chosen.remove(at);
-    } else {
-        chosen.push(row);
-    }
-}
-
-fn copy(app: &mut LiveApp, row: &RowRef) {
-    if let Some(id) = id_of(row) {
-        let folder = app.drive.actions.showing.clone();
-        send(
-            app,
-            Some(DriveRequest::Copy {
-                id,
-                name: None,
-                folder,
-                context: None,
-            }),
-        );
-    }
-}
-
-fn restore(app: &mut LiveApp, row: &RowRef) {
-    send(app, id_of(row).map(DriveRequest::Untrash));
-    if matches!(
-        app.drive.ui.browser.notice,
-        Some(BrowserNotice::Trashed { .. })
-    ) {
-        app.drive.ui.browser.notice = None;
-    }
-}
-
-fn selected_rows(app: &mut LiveApp) -> Vec<RowRef> {
-    std::mem::take(&mut app.drive.ui.browser.selected)
-}
-
-fn load_more(app: &mut LiveApp) {
-    let request = app.drive.actions.more();
-    send(app, request);
-}
-
-// Why: the search field is the browser's own, so its text is read as the
-// list is asked for, and clearing it asks for the scope again.
-fn clear_search(app: &mut LiveApp) {
-    app.drive.ui.browser.search.clear();
-    list(app);
-}
+use super::browser::{create, go, refilter, ticket};
+use super::browser_nav::{new_folder, open};
+use super::share;
 
 // Why: the sync, its problems and its folder are the Drive's own, shared by
 // every page that draws them, so they are carried out as its page's intents.
-fn sync(app: &mut LiveApp, intent: BrowserIntent) {
+fn sync(app: &mut LiveApp, intent: B) {
     let carried = match intent {
-        BrowserIntent::ChooseSyncFolder => DriveIntent::ChooseSyncFolder,
-        BrowserIntent::StopSync => DriveIntent::StopSync,
-        BrowserIntent::RetrySync => DriveIntent::RetrySync,
-        BrowserIntent::ToggleSyncIssues => DriveIntent::ToggleSyncIssues,
-        BrowserIntent::Resolve(row) => DriveIntent::Resolve(row),
+        B::ChooseSyncFolder => DriveIntent::ChooseSyncFolder,
+        B::StopSync => DriveIntent::StopSync,
+        B::RetrySync => DriveIntent::RetrySync,
+        B::ToggleSyncIssues => DriveIntent::ToggleSyncIssues,
+        B::Resolve(row) => DriveIntent::Resolve(row),
         _ => return,
     };
     drive::intent(app, carried);
 }
 
-fn cancel_upload(app: &mut LiveApp, row: &RowRef) {
-    if let Some(ticket) = ticket(row) {
-        app.drive.actions.uploads.cancel(ticket);
+const fn key_of(sort: BrowserSort) -> SortKey {
+    match sort {
+        BrowserSort::Updated => SortKey::Modified,
+        BrowserSort::Name => SortKey::Name,
+        BrowserSort::Type => SortKey::Kind,
     }
 }
 
-fn select_all(app: &mut LiveApp) {
-    let all = app
-        .drive
-        .actions
-        .items
-        .iter()
-        .map(|i| RowRef(i.id.to_string()))
-        .collect();
-    app.drive.ui.browser.selected = all;
+fn toggle(open: bool, ask: I) -> I {
+    if open { I::CloseSheet } else { ask }
 }
 
-fn move_selected(app: &mut LiveApp) {
-    let chosen = app.drive.ui.browser.selected.clone();
-    mover(app, chosen);
+fn close(open: bool) -> Vec<I> {
+    if open {
+        vec![I::CloseSheet]
+    } else {
+        Vec::new()
+    }
 }
 
-fn view_intent(app: &mut LiveApp, intent: BrowserIntent) {
-    let ui = &mut app.drive.ui.browser;
+fn carried(app: &LiveApp, intent: B) -> Vec<I> {
+    let s = &app.drive.section;
+    let sheet = &s.sheet;
     match intent {
-        BrowserIntent::ToggleLayout => {
-            ui.layout = match ui.layout {
-                BrowserLayout::List => BrowserLayout::Grid,
-                BrowserLayout::Grid => BrowserLayout::List,
-            };
+        B::ShowMine => vec![I::Show(DriveScope::Mine)],
+        B::ShowShared => vec![I::Show(DriveScope::Shared)],
+        B::ShowRecent => vec![I::Show(DriveScope::Recent)],
+        B::Up => vec![I::Up],
+        B::ToggleLayout => vec![I::SetLayout(match s.layout {
+            Layout::List => Layout::Grid,
+            Layout::Grid => Layout::List,
+        })],
+        B::CycleSort => vec![I::SortBy(match s.order.key {
+            SortKey::Modified => SortKey::Name,
+            SortKey::Name => SortKey::Kind,
+            SortKey::Kind => SortKey::Modified,
+        })],
+        B::ToggleSortMenu => vec![toggle(matches!(sheet, DriveSheet::Sort), I::AskSort)],
+        B::SortBy(order) => vec![I::SortBy(key_of(order))],
+        B::ToggleFilters => vec![I::ToggleFilters],
+        B::Refilter => refilter(app),
+        B::ToggleNewMenu => vec![toggle(matches!(sheet, DriveSheet::Create), I::AskCreate)],
+        B::Upload => vec![I::Upload],
+        B::CancelUpload(row) => ticket(app, &row).map(I::CancelUpload).into_iter().collect(),
+        B::RetryUpload(row) => ticket(app, &row).map(I::RetryUpload).into_iter().collect(),
+        B::DismissUpload(_) => vec![I::DismissUploads],
+        B::OpenMenu(row) => {
+            if matches!(sheet, DriveSheet::Menu(open) if open == &row) {
+                Vec::new()
+            } else {
+                vec![I::ToggleMenu(row)]
+            }
         },
-        BrowserIntent::CycleSort => {
-            ui.sort = match ui.sort {
-                BrowserSort::Updated => BrowserSort::Name,
-                BrowserSort::Name => BrowserSort::Type,
-                BrowserSort::Type => BrowserSort::Updated,
-            };
-        },
-        BrowserIntent::ToggleSortMenu => ui.sort_open = !ui.sort_open,
-        BrowserIntent::SortBy(order) => {
-            ui.sort = order;
-            ui.sort_open = false;
-        },
-        BrowserIntent::ToggleFilters => ui.filters_open = !ui.filters_open,
-        BrowserIntent::ClearFilters => ui.filters = BrowserFilters::default(),
-        BrowserIntent::ToggleNewMenu => ui.new_open = !ui.new_open,
-        BrowserIntent::OpenMenu(row) => ui.menu = Some(row),
-        BrowserIntent::CloseMenu => ui.menu = None,
-        BrowserIntent::CancelRename | BrowserIntent::CancelMove => ui.editing = Editing::Idle,
-        BrowserIntent::ClearSelection => ui.selected.clear(),
-        BrowserIntent::DismissNotice => ui.notice = None,
-        // Why: the filters are read as the page is built, so a change of
-        // them needs no read of its own.
-        _ => {},
+        B::CloseMenu => close(matches!(sheet, DriveSheet::Menu(_))),
+        B::Rename(row) => vec![I::AskRename(row)],
+        B::SaveRename => vec![I::SubmitName],
+        B::CancelRename => close(matches!(sheet, DriveSheet::Name(_))),
+        B::Move(row) => vec![I::AskMove(row)],
+        B::MoveTo(row) => vec![I::PickerOpen(row)],
+        B::CancelMove => close(matches!(sheet, DriveSheet::Move(_))),
+        B::Copy(row) => vec![I::AskCopy(row)],
+        // Why: the browser offers Undo after a trash rather than asking first.
+        B::Trash(row) => vec![I::AskTrash(row), I::ConfirmTrash],
+        B::TrashSelected => vec![I::AskTrashSelected, I::ConfirmTrash],
+        B::Restore(row) => vec![I::Restore(row)],
+        B::CopyLink(row) => vec![I::CopyLink(row)],
+        B::ToggleSelect(row) => vec![I::ToggleSelect(row)],
+        B::SelectAll => vec![I::SelectAll],
+        B::ClearSelection => vec![I::ClearSelection],
+        B::MoveSelected => vec![I::AskMoveSelected],
+        B::Retry => vec![I::Refresh],
+        B::Search => vec![I::Search],
+        B::ClearSearch => vec![I::ClearSearch],
+        B::LoadMore => vec![I::More],
+        B::DismissNotice => vec![I::DismissNotice, I::DismissTrashed],
+        B::UndoTrash => vec![I::UndoTrash],
+        // Why: the rest are carried out by `browser` itself.
+        _ => Vec::new(),
     }
 }
 
-pub(crate) fn browser(app: &mut LiveApp, intent: BrowserIntent) {
+// Why: after a press, a selection emptied by its last box ends, so a press
+// on a name opens again; a row's menu closes unless the press opened it.
+fn settle(app: &mut LiveApp, keeps_menu: bool) {
+    let s = &app.drive.section;
+    if s.selected.as_ref().is_some_and(Vec::is_empty) {
+        dispatch(app, I::ClearSelection);
+    }
+    if !keeps_menu && matches!(app.drive.section.sheet, DriveSheet::Menu(_)) {
+        dispatch(app, I::CloseSheet);
+    }
+}
+
+pub(crate) fn browser(app: &mut LiveApp, intent: B) {
     tracing::debug!(surface = "drive-browser", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
-    let keeps_menu = matches!(intent, BrowserIntent::OpenMenu(_));
-    if matches!(
-        intent,
-        BrowserIntent::NewDocument
-            | BrowserIntent::NewSheet
-            | BrowserIntent::NewSlides
-            | BrowserIntent::NewFolder
-    ) {
-        app.drive.ui.browser.new_open = false;
-    }
+    let keeps_menu = matches!(intent, B::OpenMenu(_));
     match intent {
-        BrowserIntent::ShowMine => show(app, BrowserScope::Mine),
-        BrowserIntent::ShowShared => show(app, BrowserScope::Shared),
-        BrowserIntent::ShowRecent => show(app, BrowserScope::Recent),
-        BrowserIntent::Up => up(app),
-        BrowserIntent::Open(row) => open(app, &row),
-        BrowserIntent::Retry | BrowserIntent::Search => list(app),
-        BrowserIntent::Upload => run::choose_files(app),
-        BrowserIntent::CancelUpload(row) => cancel_upload(app, &row),
-        BrowserIntent::RetryUpload(row) => retry_upload(app, &row),
-        BrowserIntent::DismissUpload(_) => app.drive.actions.uploads.clear_settled(),
-        BrowserIntent::Rename(row) => rename(app, &row),
-        BrowserIntent::SaveRename => save_rename(app),
-        BrowserIntent::Move(row) => mover(app, vec![row]),
-        BrowserIntent::MoveTo(folder) => move_to(app, &folder),
-        BrowserIntent::Copy(row) => copy(app, &row),
-        BrowserIntent::Trash(row) => trash_rows(app, vec![row]),
-        BrowserIntent::Restore(row) => restore(app, &row),
-        BrowserIntent::Share(row) | BrowserIntent::Transfer(row) => share::open_on(app, &row),
-        BrowserIntent::CopyLink(row) => copy_link(app, &row),
-        BrowserIntent::ToggleSelect(row) => toggle_select(app, row),
-        BrowserIntent::SelectAll => select_all(app),
-        BrowserIntent::TrashSelected => {
-            let rows = selected_rows(app);
-            trash_rows(app, rows);
+        B::ChooseSyncFolder | B::StopSync | B::RetrySync | B::ToggleSyncIssues | B::Resolve(_) => {
+            sync(app, intent);
         },
-        BrowserIntent::NewFolder => new_folder(app),
-        BrowserIntent::ClearSearch => clear_search(app),
-        BrowserIntent::LoadMore => load_more(app),
-        BrowserIntent::UndoTrash => undo(app),
-        BrowserIntent::ChooseSyncFolder
-        | BrowserIntent::StopSync
-        | BrowserIntent::RetrySync
-        | BrowserIntent::ToggleSyncIssues
-        | BrowserIntent::Resolve(_) => sync(app, intent),
-        BrowserIntent::MoveSelected => move_selected(app),
+        B::Share(row) | B::Transfer(row) => share::open_on(app, &row),
+        B::Open(row) => open(app, row),
+        B::NewDocument => create(app, Some(DocKind::Markdown), DocType::Document),
+        B::NewSheet => create(app, Some(DocKind::Sheet), DocType::Sheet),
+        B::NewSlides => create(app, Some(DocKind::Slides), DocType::Slides),
+        B::NewFolder => new_folder(app),
+        B::ClearFilters => {
+            app.drive.ui.browser.filters = BrowserFilters::default();
+            go(app, [I::ClearFilters]);
+        },
         // Why: the instance offers no access request route (N13), and the
         // conversation's scope needs the context the session is bound to.
-        BrowserIntent::AskForAccess | BrowserIntent::ShowConversation => {},
-        other => view_intent(app, other),
+        B::AskForAccess | B::ShowConversation => {},
+        other => {
+            let intents = carried(app, other);
+            go(app, intents);
+        },
     }
-    if !keeps_menu {
-        app.drive.ui.browser.menu = None;
-    }
+    settle(app, keeps_menu);
 }

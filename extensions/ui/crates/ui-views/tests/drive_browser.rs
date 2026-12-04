@@ -1,7 +1,7 @@
 // The Drive browser: every state at every size, brand and scheme, labelled
 // and still; rows and cards with their menus as the owner's access allows;
-// selection and its bulk bar; uploads with progress; rename on the kit's
-// row editor and the move picker; the host's thumbnail slot; every intent
+// selection and its bulk bar; uploads with progress; rename in its row
+// and the move picker; the host's thumbnail slot; every intent
 // on a key or in the palette; the words in each language.
 
 use systemprompt_ui_views::components::locale::Locale;
@@ -106,7 +106,7 @@ fn apply(app: &mut App, intent: BrowserIntent) {
 const HOST: BrowserHost<App> = BrowserHost {
     send: apply,
     filters,
-    rename: |a, _| &mut a.rename,
+    rename: |a| &mut a.rename,
     search: |a| &mut a.search,
 };
 

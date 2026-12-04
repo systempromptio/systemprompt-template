@@ -4,8 +4,8 @@
 //! actions hear is also taken into the section, so the section and the
 //! window's own Drive state follow the same instance side by side.
 //!
-//! A read the section asks for is numbered apart from the window's own, so
-//! an answer to a superseded read is dropped here and never reaches it.
+//! A read the section asks for carries the actions' generation, so an
+//! answer to a superseded read is dropped here and never reaches it.
 
 mod carry;
 mod convert;
@@ -18,7 +18,6 @@ mod uploads;
 use std::path::PathBuf;
 
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
-use systemprompt_models::documents::client::DriveScope as ModelScope;
 use systemprompt_ui_sections::drive::model::Entry;
 use systemprompt_ui_sections::drive::{
     Asked, DriveAnswer as Answer, DrivePort, DriveProblem as Problem, DriveRequest as Request,
@@ -33,9 +32,10 @@ use crate::live::destinations::drive::DriveProblem;
 use crate::platform::file_drop::DropUpload;
 
 pub(crate) use convert::heard;
+pub(crate) use entries::named;
+#[cfg(test)]
+pub(crate) use uploads::on_files as files_dropped;
 pub(crate) use uploads::{began as uploads_began, drop_zone};
-
-const SECTION_READS: u64 = 1 << 62;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Waited {
@@ -68,10 +68,9 @@ struct Reading {
 
 #[derive(Debug, Clone, Default)]
 pub struct DriveSession {
-    reads: u64,
+    // Why: the window's Drive opens on Mine the first time it shows.
+    begun: bool,
     reading: Option<Reading>,
-    cursor: Option<String>,
-    shown: Option<(ModelScope, Option<DocumentFolderId>)>,
     picking: Option<Option<DocumentFolderId>>,
     waits: Vec<Wait>,
     uploads: Vec<(UploadTicket, Ticket)>,
@@ -87,6 +86,16 @@ impl DrivePort for LiveApp {
     fn request(&mut self, request: Request) {
         carry::carry(self, request);
     }
+}
+
+// Why: the Drive shown: the list read in the window's language, on Mine
+// the first time, and wherever the person left it after that.
+pub(crate) fn begin(app: &mut LiveApp) {
+    if !std::mem::replace(&mut app.drive.session.begun, true) {
+        app.drive.section.scope = systemprompt_ui_sections::drive::model::DriveScope::Mine;
+    }
+    let locale = app.locale;
+    systemprompt_ui_sections::drive::enter(app, locale);
 }
 
 fn session(app: &mut LiveApp) -> &mut DriveSession {
@@ -148,8 +157,10 @@ fn folder_id(at: &RowRef) -> Option<DocumentFolderId> {
 }
 
 fn name_of(path: &std::path::Path) -> String {
-    path.file_name()
-        .map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned())
+    path.file_name().map_or_else(
+        || path.display().to_string(),
+        |n| n.to_string_lossy().into_owned(),
+    )
 }
 
 fn names(paths: &[PathBuf]) -> Vec<String> {

@@ -1,13 +1,13 @@
-//! Under the documents: Load more while the instance holds more, then a
-//! quiet strip over a hairline with the sync's line (its problem rows under
-//! it) and the sync folder's line, which the Drive keeps on this device.
-//! Offline, the sync reads as waiting.
+//! Under the documents: Load more while the instance holds more, then one
+//! compact status row over a hairline: the sync's line (its problem rows
+//! under it) at the leading edge and the sync folder, which the Drive keeps
+//! on this device, at the trailing edge. Offline, the sync reads as waiting.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, row};
 
 use super::super::model::DriveRead;
 use super::super::states::button;
@@ -48,20 +48,26 @@ pub(super) fn footer<S: 'static>(
         open: page.sync.issues_open,
         locale: page.locale,
     };
-    col()
+    row()
         .key("browser-footer")
         .w_full()
         .pt(s.sm)
-        .gap(s.xs)
+        .gap(s.md)
+        .center_y()
         .border_sides(
             [t.layout.hairline, s.none, s.none, s.none],
             t.kit.c.border_muted,
         )
-        .child(sync_line(t, &page.sync.progress, tray, size, press))
-        .child(folder_line(
-            t,
-            &page.sync.folder,
-            (size, page.locale),
-            press,
-        ))
+        .child(
+            sync_line(t, &page.sync.progress, tray, size, press)
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none),
+        )
+        .child(
+            folder_line(t, &page.sync.folder, (size, page.locale), press)
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none),
+        )
 }

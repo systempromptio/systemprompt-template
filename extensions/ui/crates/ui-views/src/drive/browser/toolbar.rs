@@ -1,14 +1,14 @@
-//! The browser's one toolbar row: the scopes, the search, the filter
-//! switch, the order and list or grid; while documents are selected the bulk
-//! bar stands in its place. Inside a folder the path leads it, and the type
-//! and owner filters unfold under it on the kit's multiselect.
+//! The browser's head: the scopes' line, where the bulk bar stands at the
+//! same height while documents are selected, then one toolbar line with the
+//! search at its leading edge and the filter switch, the order and list or
+//! grid at its trailing edge. Inside a folder the path leads it, and the
+//! type and owner filters unfold under it on the kit's multiselect.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::{MultiChoice, MultiSelect, Pick};
-use systemprompt_ui_components::page::Toolbar;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, row};
@@ -145,6 +145,9 @@ fn filter_switches<S: 'static>(
     out
 }
 
+// Why: one line: the search at the leading edge and the controls at the
+// trailing edge on its baseline; the line never wraps, so the search never
+// drops under the controls. At Compact the search keeps a line of its own.
 fn bar<S: 'static>(
     t: &Tokens,
     (page, input): (&BrowserPage, &BrowserInput<'_>),
@@ -152,24 +155,51 @@ fn bar<S: 'static>(
     size: SizeClass,
     layer: &mut Vec<El>,
 ) -> El {
-    if let Some(chosen) = bulk(t, page, size, host.send) {
-        return chosen;
+    let s = &t.layout.space;
+    let lead = if size.is_compact() {
+        row().grow(1.0)
+    } else {
+        row()
+            .grow(1.0)
+            .shrink()
+            .min_w(s.none)
+            .child(search(t, page, (input, host), size))
+    };
+    let controls = row()
+        .key("browser-toolbar-trailing")
+        .gap(s.xs)
+        .center_y()
+        .children(filter_switches(t, page, host, size))
+        .child(sort_menu(t, page, (size, host.send), layer))
+        .child(layout(t, page, host, size));
+    row()
+        .key("browser-toolbar")
+        .role("toolbar")
+        .label(W::Toolbar.text(page.locale))
+        .w_full()
+        .min_h(size.bar_height(t))
+        .gap(s.sm)
+        .center_y()
+        .child(lead.key("browser-toolbar-search"))
+        .child(controls)
+}
+
+// Why: the scopes' line and the bulk bar a selection brings take turns in
+// one place of one height, so the rows under them never move when the
+// first row is picked.
+fn turn<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size: SizeClass) -> El {
+    let line = bulk(t, page, size, host.send).unwrap_or_else(|| {
+        row()
+            .key("browser-scopes-line")
+            .w_full()
+            .center_y()
+            .child(scopes(t, page, host, size))
+    });
+    if size.is_compact() {
+        line.min_h(size.bar_height(t))
+    } else {
+        line.h(size.bar_height(t))
     }
-    let mut bar = Toolbar::new("browser-toolbar")
-        .size_class(size)
-        .locale(page.locale);
-    // Why: the scopes are a row of their own over the toolbar, and at
-    // Compact so is the search, so each keeps its line and the reading
-    // order holds however the row wraps.
-    if !size.is_compact() {
-        bar = bar.search(search(t, page, (input, host), size));
-    }
-    for switch in filter_switches(t, page, host, size) {
-        bar = bar.action(switch);
-    }
-    bar.action(sort_menu(t, page, (size, host.send), layer))
-        .action(layout(t, page, host, size))
-        .build(t)
 }
 
 pub(super) fn head<S: 'static>(
@@ -184,18 +214,13 @@ pub(super) fn head<S: 'static>(
         .w_full()
         .gap(t.layout.space.sm)
         .children(place(t, page, host, size))
-        .children(page.selected.is_empty().then(|| {
-            row()
-                .key("browser-scopes-line")
-                .w_full()
-                .child(scopes(t, page, host, size))
-        }))
+        .child(turn(t, page, host, size))
         .children(
-            (size.is_compact() && page.selected.is_empty())
+            size.is_compact()
                 .then(|| search(t, page, (input, host), size)),
         )
         .child(bar(t, (page, input), host, size, layer));
-    if page.open.filters && page.selected.is_empty() {
+    if page.open.filters {
         group = group.child(
             col()
                 .key("browser-filters")

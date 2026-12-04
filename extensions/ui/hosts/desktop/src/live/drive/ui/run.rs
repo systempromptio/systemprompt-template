@@ -8,10 +8,9 @@ use std::time::Duration;
 use rune::FileDialogError;
 use systemprompt_drive::client::ContentFormat;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
-use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveProblem, answer};
 use systemprompt_ui_sections::scheduled::InstanceFault;
-use systemprompt_ui_views::drive::browser::BrowserScope;
+use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 
 use super::super::super::runner::{ServiceLink, link, settle};
 use super::super::super::{Effect, Event, LiveApp, platform_requests};
@@ -73,10 +72,11 @@ pub(crate) fn choose_files(app: &mut LiveApp) {
 }
 
 fn chosen(app: &mut LiveApp, paths: &[PathBuf]) {
-    let folder = match &app.drive.ui.browser.scope {
-        BrowserScope::Folder { id, .. } => DocumentFolderId::try_new(id.0.clone()).ok(),
-        _ => None,
-    };
+    let folder = app
+        .drive
+        .section
+        .folder()
+        .and_then(|id| DocumentFolderId::try_new(id.0.clone()).ok());
     let jobs = app
         .drive
         .actions
@@ -91,7 +91,13 @@ fn chosen(app: &mut LiveApp, paths: &[PathBuf]) {
 fn downloaded(app: &mut LiveApp, name: &str, bytes: Option<&Vec<u8>>) {
     let Some(bytes) = bytes else {
         let problem = DriveProblem::Instance(InstanceFault::Answer(None));
-        answer(app, DriveAnswer::Refused { asked: Asked::Download, problem });
+        answer(
+            app,
+            DriveAnswer::Refused {
+                asked: Asked::Download,
+                problem,
+            },
+        );
         return;
     };
     let request = SaveRequest {

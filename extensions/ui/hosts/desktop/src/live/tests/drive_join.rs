@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_models::documents::client::{DriveComment, DriveListing};
+use systemprompt_models::documents::client::{DriveComment, DriveFolder, DriveListing};
 use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::drive::browser::{BrowserIntent, BrowserScope};
 use systemprompt_ui_views::drive::workspace::{DocBody, DocThreads, WorkspaceIntent};
@@ -54,11 +54,18 @@ fn requests(app: &mut LiveApp) -> Vec<DriveRequest> {
         .collect()
 }
 
-fn listed(app: &mut LiveApp, format: &str, mime: &str) {
+// Why: the read the section asked for, answered by its documents and the
+// folders of the place it shows; the section draws them once both land.
+pub(super) fn answered(app: &mut LiveApp, listed: DriveListing, folders: Vec<DriveFolder>) {
     let generation = app.drive.actions.generation;
     app.on(Event::DriveAction(DriveAnswer::Listed {
         generation,
-        result: Ok(listing(format, mime)),
+        result: Ok(listed),
+    }));
+    let parent = app.drive.actions.showing.clone();
+    app.on(Event::DriveAction(DriveAnswer::Subfolders {
+        parent,
+        result: Ok(folders),
     }));
 }
 
@@ -74,7 +81,7 @@ pub(super) fn browsing(format: &str, mime: &str) -> LiveApp {
         "{asked:?}"
     );
     assert_eq!(browser_page(&app, 1.0).read, DriveRead::Loading);
-    listed(&mut app, format, mime);
+    answered(&mut app, listing(format, mime), Vec::new());
     app
 }
 
@@ -95,7 +102,7 @@ fn the_browser_lists_its_scope_and_draws_the_answer() {
     assert_eq!(page.items.len(), 1);
     assert!(page.items.iter().all(|i| i.can_edit));
     browser_intent(&mut app, BrowserIntent::ShowShared);
-    assert_eq!(app.drive.ui.browser.scope, BrowserScope::Shared);
+    assert_eq!(browser_page(&app, 1.0).scope, BrowserScope::Shared);
     let asked = requests(&mut app);
     assert!(asked.iter().any(|r| matches!(
         r,
@@ -107,7 +114,7 @@ fn the_browser_lists_its_scope_and_draws_the_answer() {
 fn a_rename_the_instance_refuses_is_put_back() {
     let mut app = browsing("markdown", "text/markdown");
     browser_intent(&mut app, BrowserIntent::Rename(RowRef(DOC.to_owned())));
-    app.drive.ui.browser.rename.text = "Roadmap.md".to_owned();
+    app.drive.section.naming.text = "Roadmap.md".to_owned();
     browser_intent(&mut app, BrowserIntent::SaveRename);
     assert_eq!(browser_page(&app, 1.0).items[0].name, "Roadmap.md");
     let Some(DriveRequest::Rename { ticket, id, .. }) = requests(&mut app).pop() else {
@@ -141,7 +148,7 @@ fn files_chosen_upload_and_a_cancel_stops_them() {
         })
         .collect();
     assert_eq!(jobs.len(), 1);
-    let row = RowRef(jobs[0].ticket.0.to_string());
+    let row = browser_page(&app, 1.0).uploads[0].id.clone();
     browser_intent(&mut app, BrowserIntent::CancelUpload(row));
     assert!(jobs[0].cancel.is_cancelled());
     assert_eq!(
@@ -152,7 +159,7 @@ fn files_chosen_upload_and_a_cancel_stops_them() {
         &mut app,
         BrowserIntent::DismissUpload(RowRef(String::new())),
     );
-    assert!(app.drive.actions.uploads.items.is_empty());
+    assert!(browser_page(&app, 1.0).uploads.is_empty());
 }
 
 fn comment(body: &str, parent: Option<&str>) -> DriveComment {

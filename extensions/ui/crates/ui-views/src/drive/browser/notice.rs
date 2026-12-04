@@ -67,6 +67,10 @@ pub(super) fn notice<S: 'static>(
             "browser-notice",
             failed_word(*verb).say(locale, &[("cause", cause)]),
         ),
+        BrowserNotice::Told { title, cause } => InlineNotice::new(
+            "browser-notice",
+            W::NoticeTold.say(locale, &[("title", title), ("cause", cause)]),
+        ),
     };
     let dismiss = button(
         t,

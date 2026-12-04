@@ -1,92 +1,44 @@
-//! Folders in the browser: one opened from its row or from the path, left by
-//! the way up, made new, and its level read afresh with the listing. A scope
-//! that is a folder keeps its row's own id, so the path and the rows name a
-//! folder the same way.
+//! Moving about the browser through the section: a row opened (a folder
+//! entered, a crumb of the path taken back, a document opened in the
+//! workspace) and a new folder made where the person can see it.
 
-use systemprompt_identifiers::DocumentFolderId;
-use systemprompt_ui_views::drive::browser::{BrowserScope, untitled_folder};
+use systemprompt_ui_sections::drive::DriveIntent;
+use systemprompt_ui_sections::drive::model::DriveScope;
+use systemprompt_ui_views::drive::browser::{DocType, ROOT_ROW};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::super::destinations::drive_model::{Picked, folder_row, picked};
-use super::super::super::{Effect, LiveApp};
-use super::super::actions::DriveRequest;
-use super::browser::show;
+use super::super::super::LiveApp;
+use super::browser::{create, go, open_document};
 
-#[must_use]
-pub(super) fn folder_of(row: &RowRef) -> Option<DocumentFolderId> {
-    match picked(row)? {
-        Picked::Folder(raw) => DocumentFolderId::try_new(raw.to_owned()).ok(),
-        Picked::Root | Picked::Document(_) => None,
+// Why: a crumb names a folder on the path, the root none; a folder row is
+// entered, leaving the selection; a document opens in the window's
+// workspace, as every document the window opens does.
+pub(super) fn open(app: &mut LiveApp, row: RowRef) {
+    let s = &app.drive.section;
+    if row.as_str() == ROOT_ROW {
+        return go(app, [DriveIntent::OpenCrumb(None)]);
     }
-}
-
-#[must_use]
-pub(super) fn searching(app: &LiveApp) -> bool {
-    !app.drive.ui.browser.search.text.trim().is_empty()
-}
-
-pub(super) fn enter(app: &mut LiveApp, id: &DocumentFolderId) {
-    let name = app
-        .drive
-        .actions
-        .find_folder(id)
-        .map(|f| f.name.clone())
-        .unwrap_or_default();
-    show(
-        app,
-        BrowserScope::Folder {
-            id: folder_row(id),
-            name,
-        },
-    );
-}
-
-// Why: up from a folder is its parent, or the Drive's root when the parent
-// is the root or has not been read.
-pub(super) fn up(app: &mut LiveApp) {
-    let BrowserScope::Folder { id, .. } = &app.drive.ui.browser.scope else {
+    if s.trail.iter().any(|crumb| crumb.id == row) {
+        return go(app, [DriveIntent::OpenCrumb(Some(row))]);
+    }
+    let Some(entry) = s.entry(&row).cloned() else {
         return;
     };
-    let parent = folder_of(id)
-        .and_then(|open| app.drive.actions.find_folder(&open).cloned())
-        .and_then(|f| f.parent_id);
-    match parent {
-        Some(parent) => enter(app, &parent),
-        None => show(app, BrowserScope::Mine),
+    if entry.is_folder() {
+        let leave = s.is_selecting().then_some(DriveIntent::ClearSelection);
+        go(app, leave.into_iter().chain([DriveIntent::Open(row)]));
+    } else {
+        open_document(app, row.as_str(), &entry.name);
     }
 }
 
-// Why: a new folder is made in the folder shown, or at the Drive's root from
-// Mine; from a scope that is not a place to keep documents, Mine is shown
-// first so the folder appears where the person can see it.
+// Why: a new folder is made in the folder shown, or at the Drive's root
+// from Mine; from a scope that is not a place to keep documents, Mine is
+// shown first so the folder appears where the person can see it.
 pub(super) fn new_folder(app: &mut LiveApp) {
-    let parent = match &app.drive.ui.browser.scope {
-        BrowserScope::Folder { id, .. } => folder_of(id),
-        BrowserScope::Mine => None,
-        _ => {
-            show(app, BrowserScope::Mine);
-            None
-        },
-    };
-    let name = untitled_folder(app.locale).to_owned();
-    app.push(Effect::DriveAction(DriveRequest::CreateFolder {
-        name,
-        parent,
-    }));
-}
-
-// Why: the folders directly in the place shown, read beside its listing so a
-// folder made or given a new name elsewhere shows without the person leaving.
-pub(super) fn refresh_folders(app: &mut LiveApp) {
-    if searching(app) {
-        return;
+    let s = &app.drive.section;
+    if s.trail.is_empty() && s.scope != DriveScope::Mine {
+        go(app, [DriveIntent::Show(DriveScope::Mine)]);
     }
-    let parent = match &app.drive.ui.browser.scope {
-        BrowserScope::Mine => Some(None),
-        BrowserScope::Folder { id, .. } => folder_of(id).map(Some),
-        _ => None,
-    };
-    if let Some(parent) = parent {
-        app.push(Effect::DriveAction(DriveRequest::Subfolders(parent)));
-    }
+    create(app, None, DocType::Folder);
 }

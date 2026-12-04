@@ -1,8 +1,9 @@
 //! The browser's list: one table row per document or folder under a header
 //! of sortable columns (the selection, the name with its glyph and type, the
-//! owner, who is editing now, when it changed, and its menu). A press selects
-//! a row, a double press or Enter opens it, and a narrow pane keeps the name
-//! and the menu.
+//! owner, who is editing now, when it changed, and its menu under no title).
+//! The name is a link that opens its row; a press elsewhere selects it, a
+//! double press or Enter opens it, and a narrow pane keeps the name and the
+//! menu. A row being renamed draws its name's field in the name's place.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
@@ -15,11 +16,13 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row};
 use systemprompt_ui_components::typography::{body, caption};
 
+use super::edits::rename;
 use super::items::{access, glyph, item_key, owner_name, type_word};
 use super::menus::row_menu;
 use super::model::{BrowserItem, BrowserPage, BrowserSort};
+use super::model_edits::Editing;
 use super::strings::BrowserWords as W;
-use super::{BrowserHost, BrowserIntent};
+use super::{BrowserHost, BrowserInput, BrowserIntent};
 use crate::drive::ago_words;
 use crate::transcript::RowRef;
 
@@ -35,10 +38,15 @@ const COL_UPDATED: &str = "updated";
 
 fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
     let l = page.locale;
-    let by = |sort: BrowserSort, dir: SortDirection| (page.sort == sort).then_some(dir);
+    let dir = if page.descending {
+        SortDirection::Descending
+    } else {
+        SortDirection::Ascending
+    };
+    let by = |sort: BrowserSort| (page.sort == sort).then_some(dir);
     vec![
         ViewColumn::new(COL_NAME, W::ColName.text(l), ColumnWidth::Flex(NAME_SHARE))
-            .sorted(by(BrowserSort::Name, SortDirection::Ascending)),
+            .sorted(by(BrowserSort::Name)),
         ViewColumn::new("owner", W::ColOwner.text(l), ColumnWidth::Flex(FACT_SHARE))
             .priority(ColumnPriority::Secondary),
         ViewColumn::new(
@@ -53,18 +61,32 @@ fn columns(t: &Tokens, page: &BrowserPage, size: SizeClass) -> Vec<ViewColumn> {
             ColumnWidth::Flex(FACT_SHARE),
         )
         .priority(ColumnPriority::Secondary)
-        .sorted(by(BrowserSort::Updated, SortDirection::Descending)),
+        .sorted(by(BrowserSort::Updated)),
+        // Why: the menu column is one button wide and needs no title; a
+        // title there was cut to its first letter.
         ViewColumn::new(
             "more",
-            W::ColActions.text(l),
+            String::new(),
             ColumnWidth::Fixed(size.hit_target(t)),
         ),
     ]
 }
 
-fn name_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass) -> Cell {
+fn name_cell<S: 'static>(
+    t: &Tokens,
+    page: &BrowserPage,
+    item: &BrowserItem,
+    (input, host): (&BrowserInput<'_>, BrowserHost<S>),
+    size: SizeClass,
+) -> Cell {
     let l = page.locale;
     let key = item_key(item.id.as_str());
+    if page.editing == Editing::Rename(item.id.clone()) {
+        let said = W::RenameField.say(l, &[("name", &item.name)]);
+        return Cell::element(said, rename(t, page, item, (input, host), size));
+    }
+    let send = host.send;
+    let open = item.id.clone();
     let mut line = row()
         .key(key.clone())
         .grow(1.0)
@@ -82,7 +104,8 @@ fn name_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeClass
                 .key(format!("{key}-name"))
                 .truncate()
                 .shrink()
-                .a11y_hidden(),
+                .a11y_hidden()
+                .on_press(move |s: &mut S| send(s, BrowserIntent::Open(open.clone()))),
         );
     if !size.is_compact() {
         line = line.child(
@@ -146,7 +169,7 @@ fn updated_cell(t: &Tokens, page: &BrowserPage, item: &BrowserItem, size: SizeCl
 
 pub(super) fn table<S: 'static>(
     t: &Tokens,
-    page: &BrowserPage,
+    (page, input): (&BrowserPage, &BrowserInput<'_>),
     host: BrowserHost<S>,
     size: SizeClass,
     layer: &mut Vec<El>,
@@ -162,7 +185,7 @@ pub(super) fn table<S: 'static>(
             ViewRow::new(item.id.as_str(), item.name.clone())
                 .selected(page.is_selected(&item.id))
                 .cells(vec![
-                    name_cell(t, page, item, size),
+                    name_cell(t, page, item, (input, host), size),
                     owner_cell(t, page, item, size),
                     faces_cell(t, page, item),
                     updated_cell(t, page, item, size),
@@ -170,7 +193,7 @@ pub(super) fn table<S: 'static>(
                 ])
         })
         .collect();
-    let all = !page.items.is_empty() && page.selected.len() == page.items.len();
+    let all = page.all_selected();
     TableView::<S>::new(ITEMS_KEY, W::Items.text(l))
         .columns(columns(t, page, size))
         .rows(rows)

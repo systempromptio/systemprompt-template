@@ -1,9 +1,10 @@
 //! The Drive's new views joined to the live window.
 //!
-//! The browser in the Drive's place, the open document's workspace with its
-//! share popover and its tabs, and the live page of an HTML document, each
-//! drawn from [`DriveActions`](super::actions::DriveActions) and the state
-//! kept here, each press turned into the client call it asks for. The watch
+//! The browser in the Drive's place, drawn from the Drive section and each
+//! press dispatched through it; the open document's workspace with its
+//! share popover and its tabs, and the live page of an HTML document, drawn
+//! from [`DriveActions`](super::actions::DriveActions) and the state kept
+//! here, each press turned into the client call it asks for. The watch
 //! reads the open folder and document again on its cadence, and Upload asks
 //! the system for files.
 
@@ -35,12 +36,9 @@ use systemprompt_ui_views::components::anchored_popover::AnchoredState;
 use systemprompt_ui_views::components::date_time::DateTimeState;
 use systemprompt_ui_views::components::drawer_tabs::{DrawerTabsHost, DrawerTabsState};
 use systemprompt_ui_views::components::mention_field::MentionState;
-use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::drive::browser::{
-    BrowserFilters, BrowserLayout, BrowserNotice, BrowserScope, BrowserSort, Editing,
-};
+use systemprompt_ui_views::drive::browser::BrowserFilters;
 use systemprompt_ui_views::drive::share::{OwnerTransfer, Revoking};
 use systemprompt_ui_views::drive::workspace::{CommentFilter, DocPanes};
 use systemprompt_ui_views::frame::work::tabs::DocTabs;
@@ -59,13 +57,13 @@ pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted};
 
-pub(crate) use browser::copy_link;
 #[cfg(test)]
 pub(crate) use browser::page as browser_page;
-pub(crate) use run::choose_files;
+pub(crate) use browser::{copy_link, open_document};
 #[cfg(test)]
 pub(crate) use browser_intents::browser as browser_intent;
 pub(crate) use browser_rows::rows as browser_rows;
+pub(crate) use run::choose_files;
 #[cfg(test)]
 pub(crate) use share::{panel as share_panel, share as share_intent};
 #[cfg(test)]
@@ -79,26 +77,11 @@ pub(crate) use workspace_intents::workspace as workspace_intent;
 const LINK_DAYS: i64 = 7;
 const LINK_ZONE: &str = "UTC";
 
-/// The browser's own state: where it looks and how, and the edit under way.
+/// The browser's own state beside the section's: the picks the kit's filter
+/// controls write, told to the section as kinds and owners.
 #[derive(Debug, Clone, Default)]
 pub struct BrowserUi {
-    pub scope: BrowserScope,
-    pub layout: BrowserLayout,
-    pub sort: BrowserSort,
     pub filters: BrowserFilters,
-    pub filters_open: bool,
-    pub sort_open: bool,
-    pub selected: Vec<RowRef>,
-    pub menu: Option<RowRef>,
-    pub new_open: bool,
-    pub editing: Editing,
-    pub rename: TextEdit,
-    // Why: the search field's text, kept across a document opened and left.
-    pub search: TextEdit,
-    // Why: what the last change told, until it is dismissed or replaced.
-    pub notice: Option<BrowserNotice>,
-    // Why: a list asked for and not yet answered draws loading.
-    pub listing: bool,
 }
 
 /// The open document's workspace state beside what the Drive answered.
@@ -200,14 +183,5 @@ pub struct DriveUi {
 impl DrawerTabsHost for LiveApp {
     fn drawer_tabs(&mut self) -> &mut DrawerTabsState {
         &mut self.drive.ui.workspace.drawer
-    }
-}
-
-// Why: the browser's filters, read the same way by the view and the list.
-#[must_use]
-pub fn picks(pick: &Pick, value: &str) -> bool {
-    match pick {
-        Pick::All => true,
-        Pick::Some(values) => values.iter().any(|v| v == value),
     }
 }

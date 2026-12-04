@@ -2,7 +2,7 @@
 //! change kept or refused with its reason, the open document's parts, and
 //! who reaches the document being shared.
 
-use super::super::model::Listing;
+use super::super::model::{Entry, Listing};
 use super::super::port::{Asked, DriveAnswer, DrivePort};
 use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
 use super::super::state::{Body, DriveSheet, DriveState, Ticket};
@@ -29,6 +29,19 @@ fn listed(s: &mut DriveState, listing: Listing, extends: bool) {
     if let Some(picked) = s.selected.take() {
         let kept = picked.into_iter().filter(|id| s.entry(id).is_some());
         s.selected = Some(kept.collect());
+    }
+}
+
+// Why: a folder made shows in the list at once, so its name can be given
+// where it stands before the read answers; a document made is opened.
+fn made(s: &mut DriveState, entry: Entry) {
+    if !entry.is_folder() {
+        return;
+    }
+    if let Some(held) = s.entries.as_mut()
+        && !held.iter().any(|e| e.id == entry.id)
+    {
+        held.push(entry);
     }
 }
 
@@ -132,7 +145,11 @@ pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
                 picker.folders = Some(folders);
             }
         },
-        DriveAnswer::Kept(ticket) | DriveAnswer::Created { ticket, .. } => kept(port, ticket),
+        DriveAnswer::Kept(ticket) => kept(port, ticket),
+        DriveAnswer::Created { ticket, entry } => {
+            made(s, *entry);
+            kept(port, ticket);
+        },
         DriveAnswer::Uploading {
             ticket,
             name,

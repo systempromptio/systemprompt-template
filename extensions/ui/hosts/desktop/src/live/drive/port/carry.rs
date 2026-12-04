@@ -1,5 +1,5 @@
-//! Each request of the section handed to what carries it out: a read is
-//! numbered apart from the window's own and answered by folder and page,
+//! Each request of the section handed to what carries it out: a read goes
+//! out through the actions and is answered by folder and page,
 //! the move picker's folders are read, and every other request goes to
 //! the changes, the document and sharing calls, the uploads or the
 //! clipboard.
@@ -20,6 +20,9 @@ pub(super) fn push(app: &mut LiveApp, request: DriveRequest) {
     app.push(Effect::DriveAction(request));
 }
 
+// Why: the read goes out through the actions, so their listing (the open
+// document's facts read from it) follows the same read; its generation is
+// what an answer must carry to reach the section.
 fn read(app: &mut LiveApp, scope: DriveScope, at: Option<&RowRef>, query: String) {
     let folder = at.and_then(folder_id);
     let scope = match (scope, &folder) {
@@ -28,13 +31,19 @@ fn read(app: &mut LiveApp, scope: DriveScope, at: Option<&RowRef>, query: String
         (DriveScope::Shared, None) => ModelScope::Shared,
         (DriveScope::Mine, None) => ModelScope::Mine,
     };
-    let s = session(app);
-    s.reads = s.reads.wrapping_add(1);
-    let generation = super::SECTION_READS + s.reads;
     let lists_folders = query.is_empty() && matches!(scope, ModelScope::Folder | ModelScope::Mine);
-    s.cursor = None;
-    s.shown = Some((scope.clone(), folder.clone()));
-    s.reading = Some(Reading {
+    let request = if query.is_empty() {
+        app.drive.actions.list(scope, folder.clone())
+    } else {
+        let scope = if scope == ModelScope::Folder {
+            ModelScope::Mine
+        } else {
+            scope
+        };
+        app.drive.actions.search(query, scope)
+    };
+    let generation = app.drive.actions.generation;
+    session(app).reading = Some(Reading {
         generation,
         folder: folder.clone(),
         extends: false,
@@ -42,54 +51,25 @@ fn read(app: &mut LiveApp, scope: DriveScope, at: Option<&RowRef>, query: String
         folders: (!lists_folders).then(Vec::new),
     });
     if lists_folders {
-        push(app, DriveRequest::Subfolders(folder.clone()));
+        push(app, DriveRequest::Subfolders(folder));
     }
-    let request = if query.is_empty() {
-        DriveRequest::List {
-            generation,
-            scope,
-            folder,
-            cursor: None,
-        }
-    } else {
-        let scope = if scope == ModelScope::Folder {
-            ModelScope::Mine
-        } else {
-            scope
-        };
-        DriveRequest::Search {
-            generation,
-            text: query,
-            scope,
-        }
-    };
     push(app, request);
 }
 
 fn more(app: &mut LiveApp) {
-    let s = session(app);
-    let (Some(cursor), Some((scope, folder))) = (s.cursor.clone(), s.shown.clone()) else {
-        refuse(app, Asked::More, gone());
-        return;
+    let Some(request) = app.drive.actions.more() else {
+        return refuse(app, Asked::More, gone());
     };
-    s.reads = s.reads.wrapping_add(1);
-    let generation = super::SECTION_READS + s.reads;
-    s.reading = Some(Reading {
+    let generation = app.drive.actions.generation;
+    let folder = app.drive.actions.showing.clone();
+    session(app).reading = Some(Reading {
         generation,
-        folder: folder.clone(),
+        folder,
         extends: true,
         documents: None,
         folders: Some(Vec::new()),
     });
-    push(
-        app,
-        DriveRequest::List {
-            generation,
-            scope,
-            folder,
-            cursor: Some(cursor),
-        },
-    );
+    push(app, request);
 }
 
 fn folders(app: &mut LiveApp, parent: Option<RowRef>) {

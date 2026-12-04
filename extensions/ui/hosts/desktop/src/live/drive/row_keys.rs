@@ -61,6 +61,13 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
             .iter()
             .map(|i| browser_row(i.id.as_str())),
     );
+    keys.extend(
+        app.drive
+            .section
+            .uploads
+            .iter()
+            .map(|u| format!("browser-upload-{}", u.ticket.number())),
+    );
     if let Some(PreviewThreads::Ready(threads)) =
         app.drive.page.preview.as_ref().map(|p| &p.threads)
     {

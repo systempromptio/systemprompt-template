@@ -1,10 +1,13 @@
 //! The section's rows and facts read from what the instance answered: a
-//! document's or a folder's entry with its owner named, an opened
-//! document's facts and a person found.
+//! document's or a folder's entry with its owner named (and named later
+//! when the name is read after the row), an opened document's facts and a
+//! person found.
 
 use chrono::{DateTime, Utc};
-use systemprompt_identifiers::UserId;
-use systemprompt_models::documents::client::{DriveDetail, DriveDocument, DriveFolder, DrivePerson};
+use systemprompt_identifiers::{DocumentFolderId, DocumentId, UserId};
+use systemprompt_models::documents::client::{
+    DriveDetail, DriveDocument, DriveFolder, DrivePerson,
+};
 use systemprompt_ui_sections::drive::model::{Access, DocKind, Entry, EntryKind, Opened};
 use systemprompt_ui_sections::drive::sharing::Person;
 
@@ -35,6 +38,38 @@ pub(super) fn owner(app: &LiveApp, user: &UserId) -> String {
         .cloned()
         .flatten()
         .unwrap_or_default()
+}
+
+// Why: an owner's name is read after the listing that named the owner, so
+// a row read before it is given the name once it is known.
+pub(crate) fn named(app: &mut LiveApp) {
+    let actions = &app.drive.actions;
+    let names: Vec<(usize, String)> = app
+        .drive
+        .section
+        .entries
+        .iter()
+        .flatten()
+        .enumerate()
+        .filter(|(_, entry)| entry.owner.is_empty())
+        .filter_map(|(at, entry)| {
+            let user = if entry.is_folder() {
+                let id = DocumentFolderId::try_new(entry.id.0.clone()).ok()?;
+                actions.find_folder(&id).map(|f| &f.owner_user_id)
+            } else {
+                let id = DocumentId::try_new(entry.id.0.clone()).ok()?;
+                actions.owner_of(&id)
+            }?;
+            Some((at, actions.owner_name(user)?.to_owned()))
+        })
+        .collect();
+    if let Some(entries) = app.drive.section.entries.as_mut() {
+        for (at, name) in names {
+            if let Some(entry) = entries.get_mut(at) {
+                entry.owner = name;
+            }
+        }
+    }
 }
 
 pub(super) fn document(app: &LiveApp, d: &DriveDocument) -> Entry {

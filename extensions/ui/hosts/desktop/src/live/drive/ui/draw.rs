@@ -3,6 +3,7 @@
 //! workspace or, for an HTML page, its live page.
 
 use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_sections::drive::{DriveSheet, dispatch};
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
 use systemprompt_ui_views::components::date_time::DateTimeState;
 use systemprompt_ui_views::components::drag_list::DragState;
@@ -14,6 +15,7 @@ use systemprompt_ui_views::drive::browser::{
     BrowserFilters, BrowserHost, BrowserInput, drive_browser,
 };
 use systemprompt_ui_views::drive::live_page::live_page;
+use systemprompt_ui_views::drive::section::drive_dialogs;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover_anchored};
 use systemprompt_ui_views::drive::workspace::{
     WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
@@ -33,15 +35,15 @@ use super::workspace::{self, DocFace, document, face};
 use super::{browser, browser_intents, keys, share, tabs, workspace_intents};
 
 const fn search(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.ui.browser.search
+    &mut app.drive.section.search
 }
 
 const fn filters(app: &mut LiveApp) -> &mut BrowserFilters {
     &mut app.drive.ui.browser.filters
 }
 
-const fn rename(app: &mut LiveApp, _: usize) -> &mut TextEdit {
-    &mut app.drive.ui.browser.rename
+const fn rename(app: &mut LiveApp) -> &mut TextEdit {
+    &mut app.drive.section.naming
 }
 
 const fn popup(app: &mut LiveApp) -> &mut AnchoredState {
@@ -127,12 +129,17 @@ fn list_width(app: &LiveApp) -> f32 {
 pub fn drive_list(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     let page = browser::page(app, list_width(app));
     let thumb = |row: &RowRef| super::desks::thumb(app, row);
-    let ui = &app.drive.ui.browser;
+    let s = &app.drive.section;
     let input = BrowserInput {
-        rename: &ui.rename,
-        search: &ui.search,
+        rename: &s.naming,
+        search: &s.search,
         thumb: &thumb,
     };
+    // Why: the move picker is the section's own sheet, drawn as a dialog on
+    // the window's layer with its folders, the way up and the confirmation.
+    if matches!(s.sheet, DriveSheet::Move(_)) {
+        drive_dialogs::<LiveApp>(t, s, (size, dispatch::<LiveApp>), layer);
+    }
     super::super::port::drop_zone(drive_browser(t, (&page, &input), BROWSER_HOST, size, layer))
 }
 

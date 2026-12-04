@@ -7,10 +7,11 @@
 use std::path::PathBuf;
 
 use systemprompt_identifiers::DocumentFolderId;
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer as Answer, DriveIntent, Ticket, answer, dispatch};
+use systemprompt_ui_sections::drive::{
+    Asked, DriveAnswer as Answer, DriveIntent, Ticket, answer, dispatch,
+};
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::components::theme::rune::{El, Tx};
-use systemprompt_ui_views::drive::browser::BrowserScope;
 
 use super::super::actions::{DriveUploadJob, UploadTicket};
 use super::super::ui::DriveUiEffect;
@@ -56,19 +57,19 @@ fn start(app: &mut LiveApp, jobs: Vec<DriveUploadJob>) {
 }
 
 fn drop_folder(app: &LiveApp) -> DropFolder {
-    match &app.drive.ui.browser.scope {
-        BrowserScope::Folder { id, name } => DropFolder {
-            id: id.0.clone(),
-            name: name.clone(),
-        },
-        _ => DropFolder {
+    app.drive.section.trail.last().map_or_else(
+        || DropFolder {
             id: String::new(),
             name: String::new(),
         },
-    }
+        |open| DropFolder {
+            id: open.id.0.clone(),
+            name: open.name.clone(),
+        },
+    )
 }
 
-fn on_files(app: &mut LiveApp, paths: &[PathBuf]) {
+pub(crate) fn on_files(app: &mut LiveApp, paths: &[PathBuf]) {
     let target = app
         .platform
         .drop
@@ -86,7 +87,9 @@ fn on_files(app: &mut LiveApp, paths: &[PathBuf]) {
 pub(crate) fn drop_zone(zone: El) -> El {
     zone.on_drop_hover(|app: &mut LiveApp, over: bool, tx: &mut Tx| {
         let folder = drop_folder(app);
-        app.platform.drop.hovered(Some(&folder), over, tx.drag_paths());
+        app.platform
+            .drop
+            .hovered(Some(&folder), over, tx.drag_paths());
     })
     .on_drop_files(|app: &mut LiveApp, files: &[PathBuf], _: &mut Tx| on_files(app, files))
 }
@@ -109,7 +112,8 @@ pub(super) fn dropped(app: &mut LiveApp, parent: Option<&RowRef>) {
 }
 
 pub(super) fn cancel(app: &mut LiveApp, ticket: Ticket) {
-    let stopped = upload_ticket(app, ticket).is_some_and(|upload| app.drive.actions.uploads.cancel(upload));
+    let stopped =
+        upload_ticket(app, ticket).is_some_and(|upload| app.drive.actions.uploads.cancel(upload));
     if !stopped {
         refuse(app, Asked::UploadCancel(ticket), gone());
     }

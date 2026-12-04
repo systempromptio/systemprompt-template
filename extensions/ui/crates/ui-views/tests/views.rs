@@ -26,6 +26,7 @@ mod docks_keys;
 mod docks_states;
 mod dp;
 mod drive_browser;
+mod drive_browser_head;
 mod drive_browser_nav;
 mod drive_design;
 mod drive_host;

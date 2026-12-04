@@ -2,8 +2,9 @@
 //! field and folder picker, and a revision restored from History.
 
 use systemprompt_identifiers::DocumentRevisionId;
+use systemprompt_ui_sections::drive::NoticeTitle;
 use systemprompt_ui_views::drive::DriveIntent;
-use systemprompt_ui_views::drive::browser::{BrowserIntent, NoticeVerb};
+use systemprompt_ui_views::drive::browser::BrowserIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::destinations::drive;
@@ -44,7 +45,7 @@ pub(super) fn restore(app: &mut LiveApp, row: &RowRef) {
         .abilities(&id)
         .allows(DriveAbility::Restore)
     {
-        refuse(app, NoticeVerb::Restore);
+        refuse(app, NoticeTitle::NotRestored);
         return;
     }
     let Ok(revision) = DocumentRevisionId::try_new(row.0.clone()) else {

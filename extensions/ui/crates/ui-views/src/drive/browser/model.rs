@@ -179,6 +179,8 @@ pub struct BrowserPage {
     pub items: Vec<BrowserItem>,
     pub layout: BrowserLayout,
     pub sort: BrowserSort,
+    // Why: the order runs from the last; a header shows which way.
+    pub descending: bool,
     pub filters: BrowserFilters,
     pub open: BrowserOpen,
     pub owners: Vec<String>,
@@ -207,6 +209,7 @@ impl BrowserPage {
             items: Vec::new(),
             layout: BrowserLayout::default(),
             sort: BrowserSort::default(),
+            descending: false,
             filters: BrowserFilters::default(),
             open: BrowserOpen::default(),
             owners: Vec::new(),
@@ -235,6 +238,12 @@ impl BrowserPage {
             .iter()
             .filter(|i| self.is_selected(&i.id))
             .all(allows)
+    }
+
+    // Why: every row shown is picked; rows not shown never count.
+    #[must_use]
+    pub fn all_selected(&self) -> bool {
+        !self.items.is_empty() && self.items.iter().all(|i| self.is_selected(&i.id))
     }
 
     #[must_use]

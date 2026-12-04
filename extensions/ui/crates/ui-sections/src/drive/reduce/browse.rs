@@ -10,6 +10,7 @@ use super::super::state::{DriveSheet, DriveState};
 use super::{read_afresh, reader};
 use crate::row::RowRef;
 
+// Why: another scope leaves the search, as a folder entered does.
 pub(super) fn show<P: DrivePort>(port: &mut P, scope: DriveScope) {
     let s = port.drive();
     if s.scope == scope && s.trail.is_empty() {
@@ -17,6 +18,7 @@ pub(super) fn show<P: DrivePort>(port: &mut P, scope: DriveScope) {
     }
     s.scope = scope;
     s.trail.clear();
+    leave_search(s);
     read_afresh(port);
 }
 

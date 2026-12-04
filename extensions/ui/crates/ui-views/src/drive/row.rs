@@ -168,7 +168,9 @@ pub(super) fn entry<S: 'static>(
 }
 
 // Why: at Compact the modified line sits under the name; wider, it is a
-// column of its own.
+// column of its own. The name's slot starts from no width and takes the
+// room left, so a long name is cut in its row rather than widening the
+// row, and with it the page, past the window.
 fn with_ident(
     t: &Tokens,
     root: El,
@@ -193,6 +195,7 @@ fn with_ident(
         return root.child(
             col()
                 .key("ident-slot")
+                .w(s.none)
                 .grow(1.0)
                 .shrink()
                 .min_w(s.none)
@@ -203,6 +206,7 @@ fn with_ident(
     root.child(
         row()
             .key("ident-slot")
+            .w(s.none)
             .grow(1.0)
             .shrink()
             .min_w(s.none)

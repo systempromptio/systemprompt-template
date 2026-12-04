@@ -4,6 +4,7 @@
 //! and the selection kept while a document is opened and left.
 
 use systemprompt_models::documents::client::DriveFolder;
+use systemprompt_ui_sections::drive::DriveSheet;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods};
 use systemprompt_ui_views::drive::browser::{BrowserIntent, BrowserScope, Editing};
 use systemprompt_ui_views::frame::work::WorkSubject;
@@ -12,7 +13,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::drive::actions::{DriveAnswer, DriveRequest};
 use super::super::drive::ui::{browser_intent, browser_page, page_key};
 use super::super::{Effect, Event, LiveApp, work};
-use super::drive_join::{DOC, browsing};
+use super::drive_join::{DOC, answered, browsing, listing};
 
 const ME: &str = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
 const ACME: &str = "5e6f7a8b-0000-4000-8000-0000000000a1";
@@ -36,16 +37,21 @@ pub(super) fn requests(app: &mut LiveApp) -> Vec<DriveRequest> {
         .collect()
 }
 
-fn answer(app: &mut LiveApp, parent: Option<&str>, folders: Vec<DriveFolder>) {
-    let parent = parent.map(systemprompt_identifiers::DocumentFolderId::new);
-    app.on(Event::DriveAction(DriveAnswer::Subfolders {
-        parent,
-        result: Ok(folders),
-    }));
+// Why: the Drive opened on Mine with one folder beside its document.
+pub(super) fn with_folder() -> LiveApp {
+    let mut app = browsing("markdown", "text/markdown");
+    browser_intent(&mut app, BrowserIntent::Retry);
+    answered(
+        &mut app,
+        listing("markdown", "text/markdown"),
+        vec![folder(ACME, None, "Acme")],
+    );
+    requests(&mut app);
+    app
 }
 
-fn row(id: &str) -> RowRef {
-    RowRef(format!("folder:{id}"))
+pub(super) fn row(id: &str) -> RowRef {
+    RowRef(id.to_owned())
 }
 
 fn crumbs(app: &LiveApp) -> Vec<String> {
@@ -66,14 +72,16 @@ fn alt_up() -> KeyEvent {
     }
 }
 
+fn inside(app: &mut LiveApp, folders: Vec<DriveFolder>) {
+    answered(app, listing("markdown", "text/markdown"), folders);
+}
+
 #[test]
 fn folders_open_from_their_row_and_the_path_leads_back_by_crumb_and_by_key() {
-    let mut app = browsing("markdown", "text/markdown");
-    answer(&mut app, None, vec![folder(ACME, None, "Acme")]);
+    let mut app = with_folder();
     let page = browser_page(&app, 1.0);
     assert_eq!(page.items[0].name, "Acme", "folders lead the documents");
     assert_eq!(page.items[1].name, "Plan.md");
-    requests(&mut app);
 
     browser_intent(&mut app, BrowserIntent::Open(row(ACME)));
     let asked = requests(&mut app);
@@ -88,22 +96,24 @@ fn folders_open_from_their_row_and_the_path_leads_back_by_crumb_and_by_key() {
     );
     assert_eq!(crumbs(&app), ["Acme"]);
 
-    answer(&mut app, Some(ACME), vec![folder(Q1, Some(ACME), "Q1")]);
+    inside(&mut app, vec![folder(Q1, Some(ACME), "Q1")]);
     browser_intent(&mut app, BrowserIntent::Open(row(Q1)));
     assert_eq!(crumbs(&app), ["Acme", "Q1"]);
     browser_intent(&mut app, BrowserIntent::Open(row(ACME)));
     assert_eq!(crumbs(&app), ["Acme"], "a crumb is a way back");
 
+    inside(&mut app, vec![folder(Q1, Some(ACME), "Q1")]);
     browser_intent(&mut app, BrowserIntent::Open(row(Q1)));
     assert!(page_key(&mut app, &alt_up()), "the key goes up one folder");
     assert_eq!(crumbs(&app), ["Acme"]);
     browser_intent(&mut app, BrowserIntent::Up);
-    assert_eq!(app.drive.ui.browser.scope, BrowserScope::Mine);
+    assert_eq!(browser_page(&app, 1.0).scope, BrowserScope::Mine);
 }
 
 #[test]
 fn a_new_folder_is_made_where_the_person_is_and_named_in_place() {
     let mut app = browsing("markdown", "text/markdown");
+    requests(&mut app);
     browser_intent(&mut app, BrowserIntent::NewFolder);
     let asked = requests(&mut app);
     assert!(
@@ -116,22 +126,24 @@ fn a_new_folder_is_made_where_the_person_is_and_named_in_place() {
     app.on(Event::DriveAction(DriveAnswer::FolderCreated {
         result: Ok(folder(ACME, None, "Untitled folder")),
     }));
-    assert_eq!(app.drive.ui.browser.editing, Editing::Rename(row(ACME)));
-    assert_eq!(app.drive.ui.browser.rename.text, "Untitled folder");
-    app.drive.ui.browser.rename.text = "Plans".to_owned();
+    assert_eq!(browser_page(&app, 1.0).editing, Editing::Rename(row(ACME)));
+    assert_eq!(app.drive.section.naming.text, "Untitled folder");
+    app.drive.section.naming.text = "Plans".to_owned();
     browser_intent(&mut app, BrowserIntent::SaveRename);
     let asked = requests(&mut app);
     assert!(asked.iter().any(|r| matches!(
         r,
         DriveRequest::RenameFolder { id, name } if id.as_str() == ACME && name == "Plans"
     )));
+    assert!(!matches!(app.drive.section.sheet, DriveSheet::Name(_)));
     assert_eq!(browser_page(&app, 1.0).items[0].name, "Plans");
 }
 
 #[test]
 fn the_search_is_asked_again_by_every_read_until_it_is_cleared() {
     let mut app = browsing("markdown", "text/markdown");
-    app.drive.ui.browser.search.text = "plan".to_owned();
+    requests(&mut app);
+    app.drive.section.search.text = "plan".to_owned();
     browser_intent(&mut app, BrowserIntent::Search);
     let asked = requests(&mut app);
     assert!(asked.iter().any(|r| matches!(
@@ -151,7 +163,7 @@ fn the_search_is_asked_again_by_every_read_until_it_is_cleared() {
             .any(|r| matches!(r, DriveRequest::Search { .. }))
     );
     browser_intent(&mut app, BrowserIntent::ClearSearch);
-    assert_eq!(app.drive.ui.browser.search.text, "");
+    assert_eq!(app.drive.section.search.text, "");
     assert!(
         requests(&mut app)
             .iter()
@@ -161,14 +173,11 @@ fn the_search_is_asked_again_by_every_read_until_it_is_cleared() {
 
 #[test]
 fn the_place_search_and_selection_survive_a_document_opened_and_left() {
-    let mut app = browsing("markdown", "text/markdown");
-    answer(&mut app, None, vec![folder(ACME, None, "Acme")]);
+    let mut app = with_folder();
     browser_intent(&mut app, BrowserIntent::Open(row(ACME)));
-    app.drive.ui.browser.search.text = "plan".to_owned();
-    browser_intent(
-        &mut app,
-        BrowserIntent::ToggleSelect(RowRef(DOC.to_owned())),
-    );
+    inside(&mut app, Vec::new());
+    app.drive.section.search.text = "plan".to_owned();
+    browser_intent(&mut app, BrowserIntent::ToggleSelect(row(DOC)));
     requests(&mut app);
 
     let subject = WorkSubject::Document {
@@ -183,7 +192,7 @@ fn the_place_search_and_selection_survive_a_document_opened_and_left() {
 
     let page = browser_page(&app, 1.0);
     assert!(matches!(page.scope, BrowserScope::Folder { ref name, .. } if name == "Acme"));
-    assert_eq!(app.drive.ui.browser.search.text, "plan");
-    assert_eq!(page.selected, [RowRef(DOC.to_owned())]);
+    assert_eq!(app.drive.section.search.text, "plan");
+    assert_eq!(page.selected, [row(DOC)]);
     assert_eq!(crumbs(&app), ["Acme"]);
 }

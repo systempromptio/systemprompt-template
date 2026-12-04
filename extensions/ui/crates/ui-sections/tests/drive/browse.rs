@@ -41,6 +41,24 @@ fn another_scope_reads_it_from_the_top_with_nothing_left_drawn() {
 }
 
 #[test]
+fn another_scope_leaves_the_search() {
+    let mut fake = Fake::read();
+    fake.state.search.text = "plan".to_owned();
+    fake.press(DriveIntent::Search);
+    let asked = fake.press(DriveIntent::Show(DriveScope::Shared));
+    assert_eq!(
+        asked,
+        [DriveRequest::Read {
+            scope: DriveScope::Shared,
+            folder: None,
+            query: String::new(),
+        }]
+    );
+    assert!(fake.state.search.text.is_empty());
+    assert!(!fake.state.is_searching());
+}
+
+#[test]
 fn a_folder_opens_onto_the_path_and_up_leaves_it() {
     let mut fake = Fake::read();
     let asked = fake.press(DriveIntent::Open(at("plans")));
