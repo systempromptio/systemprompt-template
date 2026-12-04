@@ -18,6 +18,8 @@ impl SheetState {
             SheetIntent::AddSheet => self.add_sheet(),
             SheetIntent::RenameSheet => self.start_rename(self.active),
             SheetIntent::DeleteSheet => self.delete_sheet(self.active),
+            SheetIntent::EndRename { keep } => self.finish_rename(*keep),
+            SheetIntent::MoveSheet { from, to } => self.move_sheet(*from, *to),
             SheetIntent::NextSheet if len > 0 => self.select_sheet((self.active + 1) % len),
             SheetIntent::PreviousSheet if len > 0 => {
                 self.select_sheet((self.active + len - 1) % len);

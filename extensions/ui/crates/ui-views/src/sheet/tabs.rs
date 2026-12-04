@@ -23,7 +23,7 @@ fn drag<S: SheetHost>(s: &mut S) -> &mut DragState {
 }
 
 fn moved<S: SheetHost>(s: &mut S, from: usize, to: usize) {
-    s.sheet().move_sheet(from, to);
+    s.sheet_intent(SheetIntent::MoveSheet { from, to });
 }
 
 fn rename_edit<S: SheetHost>(s: &mut S) -> &mut TextEdit {
@@ -32,8 +32,8 @@ fn rename_edit<S: SheetHost>(s: &mut S) -> &mut TextEdit {
 
 fn rename_key<S: SheetHost>(s: &mut S, ev: &KeyEvent, _: &mut Tx) -> bool {
     match ev.key {
-        Key::Enter => s.sheet().finish_rename(true),
-        Key::Escape => s.sheet().finish_rename(false),
+        Key::Enter => s.sheet_intent(SheetIntent::EndRename { keep: true }),
+        Key::Escape => s.sheet_intent(SheetIntent::EndRename { keep: false }),
         _ => return false,
     }
     true
@@ -52,7 +52,7 @@ fn tab<S: SheetHost>(t: &Tokens, s: &SheetState, i: usize) -> El {
             .view_with(t, &s.rename_field, rename_edit::<S>, |input| {
                 input
                     .on_key(rename_key::<S>)
-                    .on_blur(|s: &mut S, _| s.sheet().finish_rename(true))
+                    .on_blur(|s: &mut S, _| s.sheet_intent(SheetIntent::EndRename { keep: true }))
             });
     }
     let words = if i == s.active {

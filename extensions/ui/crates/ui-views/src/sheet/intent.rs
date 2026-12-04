@@ -33,6 +33,12 @@ pub enum SheetIntent {
     DeleteSheet,
     NextSheet,
     PreviousSheet,
+    // Why: what the tabs and the grid do with no key of their own goes
+    // through the host like every other change, so the edit it queues
+    // leaves with it and does not wait for the next intent.
+    EndRename { keep: bool },
+    MoveSheet { from: usize, to: usize },
+    PasteText(String),
 }
 
 /// What the host does after an intent: put text on the clipboard, read the
