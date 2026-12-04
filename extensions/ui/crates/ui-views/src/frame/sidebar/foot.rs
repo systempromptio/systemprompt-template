@@ -122,7 +122,6 @@ pub(super) fn foot<S: 'static>(
     foot
 }
 
-
 pub(crate) fn destination<S: 'static>(
     t: &Tokens,
     d: &Destination,

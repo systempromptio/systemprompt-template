@@ -26,12 +26,7 @@ const fn tone(state: &ServerState) -> Tone {
     }
 }
 
-fn server_row(
-    t: &Tokens,
-    l: Locale,
-    r: &ServerRow,
-    size: SizeClass,
-) -> El {
+fn server_row(t: &Tokens, l: Locale, r: &ServerRow, size: SizeClass) -> El {
     let s = &t.layout.space;
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(l, &r.state);
@@ -68,9 +63,7 @@ fn server_row(
         .gap(s.sm)
         .center_y()
         .a11y_hidden()
-        .child(
-            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone()).build(t),
-        )
+        .child(StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone()).build(t))
         .child(text)
         .child(
             typography::meta(t, size, strings::source_word(l, r.source))
@@ -98,10 +91,7 @@ pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size
     if list.is_empty() {
         return muted_line(t, "servers-empty", Words::NoServers.text(l), size);
     }
-    let rows = list
-        .iter()
-        .map(|r| server_row(t, l, r, size))
-        .collect();
+    let rows = list.iter().map(|r| server_row(t, l, r, size)).collect();
     let list = col()
         .key("servers")
         .role("list")
