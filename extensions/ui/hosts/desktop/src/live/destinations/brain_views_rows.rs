@@ -247,7 +247,7 @@ pub(super) fn subject_graph(graph: &BrainGraph) -> SubjectGraph {
 }
 
 #[must_use]
-pub(super) fn dispute(view: &DisputeView, now: DateTime<Utc>, can_resolve: bool) -> Dispute {
+pub(super) fn dispute(view: &DisputeView, now: DateTime<Utc>) -> Dispute {
     Dispute {
         id: row(view.id.as_str()),
         fact: row(view.fact_id.as_str()),
@@ -255,7 +255,7 @@ pub(super) fn dispute(view: &DisputeView, now: DateTime<Utc>, can_resolve: bool)
         kind: view.fact_kind.as_str().to_owned(),
         reason: view.reason.clone(),
         when: when(view.opened_at, now),
-        can_resolve,
+        can_resolve: view.can_govern,
     }
 }
 

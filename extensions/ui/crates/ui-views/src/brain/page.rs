@@ -168,7 +168,7 @@ fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: 
 
 fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
     let locale = page.locale;
-    if page.place == Place::Pane || size != SizeClass::Wide {
+    if size.is_compact() {
         return narrow_tabs(t, page, size, send);
     }
     let names = BrainTab::ALL
@@ -179,7 +179,15 @@ fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatc
         .iter()
         .position(|tab| *tab == page.tab)
         .unwrap_or_default();
-    TabsProps::new(TABS_KEY, W::Tabs.text(locale), names)
+    let keys = BrainTab::ALL
+        .iter()
+        .map(|tab| format!("brain-section-{}", tab_name(*tab)))
+        .collect();
+    let mut strip = TabsProps::new(TABS_KEY, W::Tabs.text(locale), names).tab_keys(keys);
+    if page.place == Place::Pane || size != SizeClass::Wide {
+        strip = strip.compact();
+    }
+    strip
         .selected(at)
         .panel(tab_key(page.tab))
         .view(t, move |s: &mut S, index| {

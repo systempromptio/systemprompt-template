@@ -84,7 +84,7 @@ required-features = ["cli"]
 # One package, so its dependencies are declared here and not in a
 # [workspace.dependencies] table. scripts/core-pin.sh rewrites the rev.
 [dependencies]
-systemprompt-mobile = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "989919df1151b3cb8e5a604ddbe24655cf4a49f7" }
+systemprompt-mobile = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "9ef6c41973cfc204afb439abc071f8da17f83d30" }
 uniffi = "0.33"
 
 # Why: the Kotlin half of the certificate verifier is packaged by the app at

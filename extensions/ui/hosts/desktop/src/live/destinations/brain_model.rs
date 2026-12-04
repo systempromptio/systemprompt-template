@@ -23,16 +23,7 @@ impl BrainState {
 
     fn disputes(&self, now: DateTime<Utc>) -> Load<Vec<Dispute>> {
         map_load(&self.reads.disputes, |d| {
-            d.iter()
-                .map(|v| {
-                    let can = self
-                        .governs
-                        .get(&v.fact_id)
-                        .copied()
-                        .unwrap_or_else(|| self.admin());
-                    dispute(v, now, can)
-                })
-                .collect()
+            d.iter().map(|v| dispute(v, now)).collect()
         })
     }
 
