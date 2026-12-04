@@ -151,8 +151,16 @@ fn the_session_toggle_turns_back_to_every_decision() {
         app,
         search: TextEdit::default(),
     };
+    let resting = Centre {
+        app: GovernanceApp::new(BRAND, false, SizeClass::Regular),
+        search: TextEdit::default(),
+    };
+    let off = run(resting, centre_view, REGULAR, false);
     let mut rt = run(state, centre_view, REGULAR, false);
-    assert_eq!(find(&rt, "governance-filter-session").checked, Some(true));
+    assert_ne!(
+        find(&rt, "governance-filter-session").fill,
+        find(&off, "governance-filter-session").fill
+    );
     Run::tap(&mut rt, "governance-filter-session");
     rt.frame(0.0);
     assert!(read(&mut rt, |s: &Centre| s
