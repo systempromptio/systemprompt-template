@@ -74,6 +74,7 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     out.push(
         TextFieldProps::new("steer", "Steer the run")
             .placeholder("Tell the agent what to do next")
+            .soft()
             .view(c.t, &s.steer, |s: &mut PhoneState| &mut s.steer),
     );
     out.push(super::super::touch(

@@ -13,13 +13,17 @@ mod words;
 pub(crate) use list::knowledge;
 pub(crate) use reader::reader;
 
+use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Arg, Catalogue};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_sections::knowledge::KnowledgeIntent;
 
+use super::nav::glyph_box;
 use super::{Ctx, control, touch};
 use crate::state::PhoneState;
 use words::PhoneKnowledgeWords;
@@ -44,13 +48,15 @@ pub(crate) fn reader_title(s: &PhoneState) -> String {
 
 // Why: the knowledge base's way in, on the Documents page.
 pub(crate) fn entry(c: &Ctx<'_>, s: &PhoneState) -> El {
-    touch(
-        ButtonProps::new("open-knowledge", knowledge_title(s))
-            .size(control(c.size))
-            .kind(ButtonKind::Secondary)
-            .view(c.t, PhoneState::knowledge_enter),
-        c,
-    )
+    let row = GroupedRow::new("open-knowledge", knowledge_title(s))
+        .leading(glyph_box(c, &kit_glyphs::FILE_TEXT))
+        .chevron()
+        .on_press(PhoneState::knowledge_enter)
+        .build(c.t);
+    let inset = grouped::inset(c.t, Some(Avatar::default_side(c.t)));
+    GroupedCard::new("open-knowledge-card", inset)
+        .rows([row])
+        .build(c.t)
 }
 
 fn send(intent: KnowledgeIntent) -> impl Fn(&mut PhoneState) + Clone + 'static {

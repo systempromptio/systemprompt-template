@@ -10,6 +10,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::brain::{BrainIntent, BrainLoad, BrainState, FactRow};
 
 use super::look::{mark, status_words, when};
@@ -49,6 +50,8 @@ fn search<S: 'static>(t: &Tokens, state: &BrainState, size: SizeClass, host: Sec
     let field = TextFieldProps::new(SEARCH_KEY, W::Search.text(l))
         .labelless()
         .placeholder(W::SearchHint.text(l))
+        .leading_icon(&kit_glyphs::SEARCH)
+        .soft()
         .view_with(
             t,
             &state.search,
@@ -75,6 +78,7 @@ fn fact_row<S: 'static>(t: &Tokens, fact: &FactRow, (now, size, l): At, host: Se
         format!("{} · {age}", fact.subject)
     };
     GroupedRow::new(format!("fact-{}", fact.id), fact.statement.clone())
+        .title_lines(2)
         .subtitle(under)
         .trailing(mark(
             t,

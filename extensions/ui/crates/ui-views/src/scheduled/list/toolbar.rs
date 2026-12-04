@@ -9,6 +9,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography;
 
 use super::owners;
@@ -160,7 +161,13 @@ pub(crate) fn filters<S: 'static>(
     let send = host.send;
     let search = TextFieldProps::new(SCHEDULED_SEARCH_KEY, word_at(l, size, W::Search))
         .labelless()
-        .placeholder(word_at(l, size, W::Search))
+        .placeholder(word_at(l, size, W::Search));
+    let search = if size.is_compact() {
+        search.leading_icon(&kit_glyphs::SEARCH).soft()
+    } else {
+        search
+    };
+    let search = search
         .view_with(t, edit, host.search, |input| {
             input.on_submit(move |s: &mut S, _| send(s, ScheduledIntent::Search))
         })
