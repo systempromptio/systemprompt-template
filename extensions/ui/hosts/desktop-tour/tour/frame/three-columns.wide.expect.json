@@ -437,7 +437,6 @@
     "open-ses_00000000000000000000000001",
     "input",
     "session-ses_00000000000000000000000001",
-    "destination-drive",
-    "instance"
+    "destination-drive"
   ]
 }
