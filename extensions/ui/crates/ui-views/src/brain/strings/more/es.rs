@@ -129,5 +129,6 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::FactsHeldOne => "{{count}} hecho",
         MoreWords::SessionLine => "Sesión {{session}}",
         MoreWords::OpenKindFacts => "Abrir los hechos de un tipo",
+        MoreWords::KindRates => "Citado {{cited}}, corregido {{corrected}}",
     }
 }

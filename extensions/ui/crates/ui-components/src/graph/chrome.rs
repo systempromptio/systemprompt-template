@@ -109,13 +109,18 @@ impl<S: 'static> GraphView<S> {
 
     pub(super) fn chrome_reach(&self, t: &Tokens) -> f32 {
         let space = &t.layout.space;
-        let rows = self.extras.legend.len().max(1) as f32;
-        let line = self.metrics(t).line;
+        let line = self.metrics(t).line.max(space.sm);
         let bar = t.layout.min_hit_target + space.xs;
+        if self.extras.legend.is_empty() {
+            return bar;
+        }
+        let rows = self.extras.legend.len() as f32;
         if self.legend_below(t) {
-            bar + LEGEND_ROWS_BELOW.mul_add(line + space.xs, space.sm * 2.0)
+            let top = t.layout.min_hit_target + space.sm;
+            top + LEGEND_ROWS_BELOW.mul_add(line, space.xs * 2.0)
         } else {
-            rows.mul_add(line + space.xs, space.sm * 2.0).max(bar)
+            let column = rows.mul_add(line, (rows - 1.0) * space.xxs);
+            (space.xs * 3.0 + column).max(bar)
         }
     }
 

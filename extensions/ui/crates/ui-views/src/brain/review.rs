@@ -1,6 +1,7 @@
 //! The Review tab: disputes, facts due for review and proposals.
 
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -17,9 +18,17 @@ use super::page::intro;
 use super::proposals::queue;
 use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
-use crate::governance::muted_line;
 
 pub(super) const REVIEW_KEY: &str = "brain-review";
+
+pub(super) fn empty_line(t: &Tokens, key: &str, words: &str) -> El {
+    row()
+        .key(format!("{key}-row"))
+        .w_full()
+        .px(t.layout.space.md)
+        .py(t.layout.space.xs)
+        .child(EmptyState::new(key.to_owned(), words.to_owned()).build(t))
+}
 
 fn section(t: &Tokens, key: &str, title: &str, count: usize, rows: Vec<El>) -> El {
     col()
@@ -128,7 +137,7 @@ pub(super) fn review<S: 'static>(
         .map(|f| due_row(t, page, f, (size, locale), send))
         .collect();
     if due_rows.is_empty() {
-        due_rows.push(muted_line(t, "due-none", W::NothingDue.text(locale), size));
+        due_rows.push(empty_line(t, "due-none", W::NothingDue.text(locale)));
     }
     let (open_disputes, dispute_rows) = disputes(t, page, (size, locale), host);
     let mut out = vec![
@@ -145,7 +154,7 @@ pub(super) fn review<S: 'static>(
     if page.admin {
         let open = page.queue.open_count();
         let proposals = if open == 0 {
-            muted_line(t, "proposals-none", W::NoProposals.text(locale), size)
+            empty_line(t, "proposals-none", W::NoProposals.text(locale))
         } else {
             queue(t, page, (size, locale), send)
         };

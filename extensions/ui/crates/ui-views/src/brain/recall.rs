@@ -3,13 +3,13 @@
 
 use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::typography;
 
 use super::model::{BrainPage, RecallFact, RecallOpen, RecallOutcome};
 use super::page::read_state;
@@ -142,8 +142,15 @@ pub(super) fn opened<S: 'static>(
             _ => inner,
         },
     };
-    Card::new(format!("recall-open-{}", id.as_str()))
-        .description(M::SessionLine.say(locale, &[("session", session)]))
+    let s = &t.layout.space;
+    col()
+        .key(format!("recall-open-{}", id.as_str()))
+        .w_full()
+        .px(s.md)
+        .py(s.sm)
+        .gap(s.xs)
+        .child(
+            typography::meta(t, size, M::SessionLine.say(locale, &[("session", session)])).wrap(),
+        )
         .child(inner)
-        .build(t)
 }

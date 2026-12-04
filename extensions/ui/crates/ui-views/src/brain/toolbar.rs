@@ -119,18 +119,20 @@ fn status_group<S: 'static>(
     send: Dispatch<S>,
 ) -> El {
     let none_on = page.filters.iter().all(|c| !c.on);
-    let all = Chip::new("filter-all", M::AllStatuses.text(locale))
+    let mut all = Chip::new("filter-all", M::AllStatuses.text(locale))
         .size(ChipSize::Sm)
         .selected(none_on)
-        .count(status_count(page, None))
         .size_class(size)
         .on_press(move |state: &mut S| {
             send(
                 state,
                 BrainIntent::ToggleFilter(RowRef(ALL_STATUSES.to_owned())),
             );
-        })
-        .build(t);
+        });
+    if page.facts.ready().is_some() {
+        all = all.count(status_count(page, None));
+    }
+    let all = all.build(t);
     let chips = page.filters.iter().filter_map(|chip| {
         let state = FactState::from_key(chip.id.as_str())?;
         let count = status_count(page, Some(state));

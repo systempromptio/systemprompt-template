@@ -78,33 +78,39 @@ fn day<S: 'static>(
     for recall in &day.recalls {
         let id = recall.id.clone();
         let open = page.open_recall.as_ref().filter(|(at, _)| *at == recall.id);
-        root = root.child(
-            ListRow::new(
-                format!("recall-{}", recall.id.as_str()),
-                title(recall, locale),
-            )
-            .subtitle(strings::recall_counts(
-                locale,
-                usize::try_from(recall.given).unwrap_or(usize::MAX),
-                usize::try_from(recall.held).unwrap_or(usize::MAX),
-            ))
-            .meta(ago_words(locale, recall.when.ago_ms))
-            .selected(open.is_some())
-            .tall()
-            .size_class(size)
-            .on_press(move |state: &mut S| send(state, BrainIntent::OpenRecall(id.clone())))
-            .build(t)
-            .description(recall.when.absolute.clone()),
-        );
-        if let Some((at, load)) = open {
-            root = root.child(opened(
-                t,
-                page,
-                (at, &recall.session, load),
-                (size, locale),
-                send,
-            ));
-        }
+        let line = ListRow::new(
+            format!("recall-{}", recall.id.as_str()),
+            title(recall, locale),
+        )
+        .subtitle(strings::recall_counts(
+            locale,
+            usize::try_from(recall.given).unwrap_or(usize::MAX),
+            usize::try_from(recall.held).unwrap_or(usize::MAX),
+        ))
+        .meta(ago_words(locale, recall.when.ago_ms))
+        .selected(open.is_some())
+        .tall()
+        .size_class(size)
+        .on_press(move |state: &mut S| send(state, BrainIntent::OpenRecall(id.clone())))
+        .build(t)
+        .description(recall.when.absolute.clone());
+        root = root.child(match open {
+            Some((at, load)) => col()
+                .key(format!("recall-frame-{}", recall.id.as_str()))
+                .w_full()
+                .radius(t.layout.surface_radius)
+                .border(t.layout.edge, t.kit.c.border_base)
+                .clip_rounded(t.layout.surface_radius)
+                .child(line)
+                .child(opened(
+                    t,
+                    page,
+                    (at, &recall.session, load),
+                    (size, locale),
+                    send,
+                )),
+            None => line,
+        });
     }
     root
 }

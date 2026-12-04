@@ -18,7 +18,6 @@ use super::page::read_state;
 use super::strings::{BrainWords as W, MoreWords as M};
 use super::{BrainHost, BrainIntent, strings};
 use crate::drive::ago_words;
-use crate::governance::muted_line;
 
 const LOADING_ROWS: usize = 2;
 
@@ -164,11 +163,10 @@ pub(super) fn disputes<S: 'static>(
     if listed.is_empty() {
         return (
             0,
-            vec![muted_line(
+            vec![super::review::empty_line(
                 t,
                 "disputes-none",
                 W::NoDisputes.text(locale),
-                size,
             )],
         );
     }

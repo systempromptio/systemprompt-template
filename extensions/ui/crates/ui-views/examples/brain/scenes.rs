@@ -205,6 +205,16 @@ pub(crate) const SCENES: &[Scene] = &[
         on(s, BrainTab::Overview);
         s.brain.overview = Load::Failed(BrainFailure::Forbidden);
     }),
+    ("review-empty", |s| {
+        on(s, BrainTab::Review);
+        s.brain.facts = data::ready(Vec::new());
+        s.brain.disputes = data::ready(Vec::new());
+        s.brain.queue.cards = data::ready(Vec::new());
+    }),
+    ("facts-loading", |s| {
+        on(s, BrainTab::Facts);
+        s.brain.facts = Load::Loading;
+    }),
     ("loading", |s| {
         on(s, BrainTab::Overview);
         s.brain.overview = Load::Loading;

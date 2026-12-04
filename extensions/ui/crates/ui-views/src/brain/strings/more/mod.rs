@@ -114,6 +114,7 @@ systemprompt_ui_components::catalogue_keys! {
         FactsHeldOne,
         SessionLine,
         OpenKindFacts,
+        KindRates,
     }
 }
 
