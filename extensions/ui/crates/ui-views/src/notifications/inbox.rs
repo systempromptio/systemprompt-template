@@ -261,14 +261,19 @@ pub fn inbox_in<S: 'static>(
         .size_class(size)
         .focusable_title(true)
         .locale(l);
-    if known(&model.load) && model.unread > 0 {
-        page = page.action(button(
-            Ctx { t, size, send },
-            "mark-all",
-            word(l, W::MarkAll),
-            ButtonKind::Secondary,
-            NotificationIntent::MarkAllRead,
-        ));
+    // Why: while the list loads the action stands disabled where it will
+    // land, so the header keeps its height and nothing shifts on arrival.
+    let loading = model.load == FeedLoad::Loading;
+    if loading || (known(&model.load) && model.unread > 0) {
+        let mark = ButtonProps::new("mark-all".to_owned(), word(l, W::MarkAll).to_owned())
+            .kind(ButtonKind::Secondary)
+            .size(ButtonSize::Small)
+            .disabled(loading)
+            .view(t, move |state: &mut S| {
+                send(state, NotificationIntent::MarkAllRead)
+            })
+            .min_h(touch_height(t, size));
+        page = page.action(mark);
     }
     page.build(t)
 }
