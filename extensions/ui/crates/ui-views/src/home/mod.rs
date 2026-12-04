@@ -166,12 +166,7 @@ fn sessions<S: 'static>(
 // Why: a project with no session yet is the page's first-run moment, so it
 // is a designed empty state: a glyph, what is missing, and the way to start.
 // The header keeps the page's one primary; this one is secondary.
-fn no_sessions<S: 'static>(
-    t: &Tokens,
-    size: SizeClass,
-    send: Dispatch<S>,
-    locale: Locale,
-) -> El {
+fn no_sessions<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>, locale: Locale) -> El {
     let words = HomeWords::NewSession.text(locale);
     let start = ButtonProps::new("home-empty-new-session", words)
         .kind(ButtonKind::Secondary)

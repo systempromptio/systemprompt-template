@@ -53,7 +53,8 @@ fn standing<S: 'static>(
     (size, l): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
-    let quiet = |key: &str, words: String| InlineNotice::new(key.to_owned(), words).size_class(size);
+    let quiet =
+        |key: &str, words: String| InlineNotice::new(key.to_owned(), words).size_class(size);
     match opening {
         NotificationOpening::Resolving => {
             quiet("opening-resolving", word(l, W::Opening).to_owned())

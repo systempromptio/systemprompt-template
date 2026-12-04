@@ -14,8 +14,8 @@ use systemprompt_ui_components::typography::TextRole;
 use super::Listing;
 use crate::frame::strings::FrameWords;
 use crate::frame::{
-    Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, menu_trigger,
-    row_height, session_menu_at, toggle_menu,
+    Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, menu_trigger, row_height,
+    session_menu_at, toggle_menu,
 };
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
