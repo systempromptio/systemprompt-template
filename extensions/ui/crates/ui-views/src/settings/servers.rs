@@ -19,24 +19,17 @@ use crate::governance::{muted_line, touch_height};
 
 const fn tone(state: &ServerState) -> Tone {
     match state {
-        ServerState::Connecting => Tone::Info,
+        ServerState::Connecting | ServerState::Disabled => Tone::Neutral,
         ServerState::Connected { .. } => Tone::Success,
         ServerState::Failed { .. } => Tone::Danger,
         ServerState::NeedsSignIn => Tone::Warning,
-        ServerState::Disabled => Tone::Neutral,
     }
 }
 
-fn server_row(
-    t: &Tokens,
-    (model, l): (&SettingsModel<'_>, Locale),
-    r: &ServerRow,
-    size: SizeClass,
-) -> El {
+fn server_row(t: &Tokens, l: Locale, r: &ServerRow, size: SizeClass) -> El {
     let s = &t.layout.space;
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(l, &r.state);
-    let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
     let cause = match &r.state {
         ServerState::Failed { cause } => Some(
             typography::meta(t, size, cause.clone())
@@ -70,11 +63,7 @@ fn server_row(
         .gap(s.sm)
         .center_y()
         .a11y_hidden()
-        .child(
-            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone())
-                .pulse(live)
-                .build(t),
-        )
+        .child(StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone()).build(t))
         .child(text)
         .child(
             typography::meta(t, size, strings::source_word(l, r.source))
@@ -102,10 +91,7 @@ pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size
     if list.is_empty() {
         return muted_line(t, "servers-empty", Words::NoServers.text(l), size);
     }
-    let rows = list
-        .iter()
-        .map(|r| server_row(t, (model, l), r, size))
-        .collect();
+    let rows = list.iter().map(|r| server_row(t, l, r, size)).collect();
     let list = col()
         .key("servers")
         .role("list")

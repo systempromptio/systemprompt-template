@@ -2,6 +2,7 @@
 //! section's state: the decisions as the root page, the filter chosen on a
 //! bottom sheet, and one decision pushed over the list.
 
+use systemprompt_ui_components::action_sheet::ActionRow;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::governance::GovernanceIntent;
@@ -26,9 +27,12 @@ fn filter_sheet(c: &Ctx<'_>, s: &PhoneState) {
     let sheet = filter_choices(locale)
         .into_iter()
         .fold(sheet, |sheet, (filter, key, words)| {
-            sheet.action(c, format!("{FILTER_SHEET}-{key}"), words, move |s| {
-                s.governance_intent(GovernanceIntent::Show(filter));
-            })
+            let row = ActionRow::new(format!("{FILTER_SHEET}-{key}"), words)
+                .checked(s.governance.filter == filter)
+                .on_press(move |s: &mut PhoneState| {
+                    s.governance_intent(GovernanceIntent::Show(filter));
+                });
+            sheet.command(c, row)
         });
     c.overlay.sheet(c, s, sheet);
 }

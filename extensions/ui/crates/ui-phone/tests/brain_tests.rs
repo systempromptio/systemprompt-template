@@ -14,6 +14,8 @@ use systemprompt_ui_sections::row::RowRef;
 use crate::scenes::brain::{
     brain, brain_disabled, brain_fact, brain_failed, brain_loading, brain_review,
 };
+use systemprompt_ui_phone::view::CREATE_KEY;
+
 use crate::support::{
     COMPACT, assert_labelled, assert_touch, find, has, run, settle, signed_in, tap, words,
 };
@@ -180,7 +182,7 @@ fn an_erasure_is_asked_once_and_takes_the_page_with_the_fact() {
 fn a_new_fact_is_typed_on_a_sheet_and_refused_until_it_reads() {
     let mut rt = run(brain(), COMPACT, false);
     rt.update(|s, _| s.sent.clear());
-    tap(&mut rt, "brain-add");
+    tap(&mut rt, CREATE_KEY);
     settle(&mut rt);
     assert_eq!(rt.state.brain.over, Some(Over::Enter));
     assert_touch(&rt);
@@ -225,7 +227,7 @@ fn a_proposal_is_decided_from_its_card() {
 #[test]
 fn a_brain_that_is_off_is_its_reason_and_a_failed_read_offers_a_retry() {
     let rt = run(brain_disabled(), COMPACT, false);
-    assert!(has(&rt, "brain-refused") && !has(&rt, "brain-add"));
+    assert!(has(&rt, "brain-refused") && !has(&rt, CREATE_KEY));
     assert_labelled(&rt);
     let mut rt = run(brain_failed(), COMPACT, false);
     assert_touch(&rt);
@@ -235,4 +237,24 @@ fn a_brain_that_is_off_is_its_reason_and_a_failed_read_offers_a_retry() {
     assert_eq!(rt.state.sent, vec![Intent::Brain(BrainRequest::Read)]);
     let rt = run(brain_loading(), COMPACT, true);
     assert_labelled(&rt);
+}
+
+#[test]
+fn the_bar_holds_the_plus_and_the_search_is_one_quiet_touch_high_field() {
+    let rt = run(brain(), COMPACT, false);
+    assert!(has(&rt, CREATE_KEY) && !has(&rt, "brain-add"));
+    assert_eq!(
+        find(&rt, CREATE_KEY).label.as_deref(),
+        Some("Add a fact"),
+        "the plus says what it makes"
+    );
+    let search = find(&rt, "brain-search-row").rect;
+    let drive = run(crate::scenes::drive::drive(), COMPACT, false);
+    let other = find(&drive, "drive-search-row").rect;
+    assert!(
+        (search[3] - other[3]).abs() < 1.0,
+        "the search is as high as the Drive's: {search:?} beside {other:?}"
+    );
+    let rt = run(brain_review(), COMPACT, false);
+    assert!(!has(&rt, CREATE_KEY), "nothing is added from the review");
 }

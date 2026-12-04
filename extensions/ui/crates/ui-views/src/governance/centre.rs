@@ -216,10 +216,22 @@ pub fn governance_centre<S: 'static>(
         _ => None,
     };
     let rules = rules_card(t, model, cx, host.send);
-    let decisions = Card::new("governance-decisions-card")
-        .title(strings::word(l, W::Decisions), None)
-        .child(table(t, model, cx, host.send))
-        .build(t);
+    let heading = strings::word(l, W::Decisions);
+    let decisions = col()
+        .key("governance-decisions-card")
+        .role("group")
+        .label(heading)
+        .w_full()
+        .min_w(s.none)
+        .gap(s.xs)
+        .child(
+            row().key("head").px(s.md).child(
+                typography::section_title(t, SizeClass::Regular, heading)
+                    .key("title")
+                    .a11y_hidden(),
+            ),
+        )
+        .child(table(t, model, cx, host.send));
     // Why: side by side the rules card squeezed the table to a few letters
     // a column once the working pane opened; stacked, both keep the width.
     let columns = col()

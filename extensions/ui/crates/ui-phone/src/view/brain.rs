@@ -4,7 +4,7 @@
 //! filter, a reason, a new fact, the fields) or as a centred question (an
 //! erasure).
 
-use systemprompt_ui_components::grouped::{self, GroupedRow};
+use systemprompt_ui_components::action_sheet::ActionRow;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::brain::{BrainIntent, BrainState, Over};
@@ -35,8 +35,8 @@ fn dismiss(s: &mut PhoneState) {
     s.brain_intent(BrainIntent::Dismiss);
 }
 
-// Why: a status is a row with a switch, since several may be chosen; the
-// sheet stays up until Done.
+// Why: a status is a choice row with a check, since several may be chosen;
+// the sheet stays up until Done.
 fn filter_sheet(c: &Ctx<'_>, s: &PhoneState, sheet: Sheet) -> Sheet {
     let locale = s.brain.locale;
     let sheet = sheet.action(c, format!("{SHEET}-all"), filter_all(locale), |s| {
@@ -46,13 +46,12 @@ fn filter_sheet(c: &Ctx<'_>, s: &PhoneState, sheet: Sheet) -> Sheet {
         .into_iter()
         .fold(sheet, |sheet, choice| {
             let status = choice.status;
-            let row = GroupedRow::new(format!("{SHEET}-{}", choice.key), choice.words)
-                .trailing(grouped::toggle(c.t, choice.chosen))
+            let row = ActionRow::new(format!("{SHEET}-{}", choice.key), choice.words)
+                .checked(choice.chosen)
                 .on_press(move |s: &mut PhoneState| {
                     s.brain_intent(BrainIntent::ToggleStatus(status));
-                })
-                .build(c.t);
-            sheet.child(row)
+                });
+            sheet.command(c, row)
         });
     sheet.action(c, format!("{SHEET}-done"), done(locale), dismiss)
 }

@@ -35,6 +35,7 @@ impl PhoneState {
     // client and remote join, its settings, the clock a test fixed, the
     // scroll cell the views share, and intents not yet handed on.
     pub(crate) fn forget_session(&mut self) {
+        self.forget_titles();
         let mut next = Self::offline(self.viewport, Arc::clone(&self.platform));
         next.now = self.now;
         next.fixed_clock = self.fixed_clock;

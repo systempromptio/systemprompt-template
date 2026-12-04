@@ -137,7 +137,7 @@ fn copy(look: AccountsLook<'_>, r: &InstanceRow, key: &str) -> El {
         .grow(1.0)
         .shrink()
         .min_w(s.none)
-        .gap(s.xxs)
+        .gap(s.none)
         .child(title)
         .child(
             typography::meta(t, size, meta)
@@ -233,7 +233,11 @@ pub(super) fn instance_row<S: InstancesHost>(
         .label(r.label.clone())
         .description(line)
         .w_full()
-        .min_h(two_line_height(t, look.size))
+        .min_h(if look.size.is_compact() {
+            two_line_height(t, look.size)
+        } else {
+            look.size.row_height(t)
+        })
         .gap(s.sm)
         .center_y()
         .child(dot);

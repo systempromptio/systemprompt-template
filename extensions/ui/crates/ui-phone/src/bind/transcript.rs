@@ -229,7 +229,11 @@ pub(super) fn changed(s: &mut PhoneState, snapshot: &ConversationSnapshot) {
         .open
         .as_ref()
         .is_some_and(|open| open.conversation.is_none());
+    let titled = s.conversation.sessions.derived.len();
     conversation::answer(s, ConversationAnswer::Transcript(Box::new(next)));
+    if s.conversation.sessions.derived.len() != titled {
+        s.keep_titles();
+    }
     s.settle_conversation();
     let unlisted = named.is_some_and(|row| {
         s.conversation.is_open(&row) && s.conversation.sessions.row(&row).is_none()

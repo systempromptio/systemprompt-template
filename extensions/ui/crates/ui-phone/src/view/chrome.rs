@@ -1,10 +1,10 @@
 //! The shell's chrome: one compact header row on the canvas (the drawer
 //! toggle at a root, back on a pushed page, both icon-only with no box
 //! around them; the title in one truncated line; a screen's own action as a
-//! trailing icon (the inbox's mark all as read); a trailing connection dot;
-//! a hairline under it only while content is scrolled beneath) and the one
-//! connection strip, in the warning tone while it retries and the danger
-//! tone while offline.
+//! trailing icon (the inbox's mark all as read, a section's plus); a trailing
+//! connection dot; a hairline under it only while content is scrolled beneath)
+//! and the one connection strip, in the warning tone while it retries and the
+//! danger tone while offline.
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
@@ -153,7 +153,10 @@ fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
             });
         return Some(super::touch(button, c));
     }
-    if *screen != Screen::Inbox || s.unread_notices() == 0 {
+    if *screen != Screen::Inbox {
+        return super::page_action::create(c, s, screen);
+    }
+    if s.unread_notices() == 0 {
         return None;
     }
     let button = IconButtonProps::new(

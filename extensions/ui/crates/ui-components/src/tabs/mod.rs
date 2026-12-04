@@ -26,6 +26,7 @@ pub struct TabsProps {
     panel: Option<String>,
     shown: Vec<(usize, State)>,
     compact: bool,
+    touch: bool,
     keys: Vec<String>,
 }
 
@@ -39,6 +40,7 @@ impl TabsProps {
             panel: None,
             shown: Vec::new(),
             compact: false,
+            touch: false,
             keys: Vec::new(),
         }
     }
@@ -62,11 +64,10 @@ impl TabsProps {
         self
     }
 
-    // Why: the caller's own key for each tab in order, in place of
-    // `segment{i}`, so two strips on one page do not share keys.
+    // Why: on a touch screen each segment is a full touch target tall.
     #[must_use]
-    pub fn tab_keys(mut self, keys: Vec<String>) -> Self {
-        self.keys = keys;
+    pub const fn touch(mut self) -> Self {
+        self.touch = true;
         self
     }
 
@@ -94,6 +95,7 @@ impl TabsProps {
             tabs: true,
             controls: self.panel.as_deref(),
             compact: self.compact,
+            touch: self.touch,
         }
         .build(tokens, on_select)
     }

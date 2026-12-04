@@ -125,7 +125,11 @@ pub(crate) fn routine_row<S: 'static>(
         .label(spoken(r, l))
         .focusable(true)
         .w_full()
-        .min_h(two_line_height(t, size))
+        .min_h(if size.is_compact() {
+            two_line_height(t, size)
+        } else {
+            size.row_height(t)
+        })
         .px(t.layout.space.md)
         .gap(t.layout.space.sm)
         .center_y()

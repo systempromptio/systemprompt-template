@@ -32,6 +32,19 @@ impl PageHeader<'_> {
     pub(super) fn build(self, t: &Tokens, actions: Vec<El>) -> El {
         let s = &t.layout.space;
         let key = self.key;
+        if self.title.is_empty() && self.description.is_none() {
+            return row().key(format!("{key}-header")).w_full().children(
+                (!actions.is_empty()).then(|| {
+                    row()
+                        .key(format!("{key}-actions"))
+                        .role("group")
+                        .label(PageWords::Actions.text(self.locale))
+                        .gap(s.xs)
+                        .center_y()
+                        .children(actions)
+                }),
+            );
+        }
         let title = if is_tight(self.place, self.size) {
             typography::section_title(t, self.size, self.title)
         } else {
