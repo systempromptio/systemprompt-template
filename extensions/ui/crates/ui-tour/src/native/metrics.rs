@@ -70,8 +70,9 @@ const fn within(all: &[Drawn], mut i: usize, at: usize) -> bool {
     false
 }
 
-// Why: the text lines drawn inside a row: texts whose spans overlap
-// vertically share a line, so a chip beside a title is not a second line.
+// Why: the text lines drawn inside a row, as the most texts stacked with
+// no vertical overlap: a chip beside a title is not a second line, nor is
+// a leading mark centred across both.
 fn lines(all: &[Drawn], at: usize) -> usize {
     let mut spans: Vec<(f32, f32)> = all
         .iter()
@@ -79,15 +80,13 @@ fn lines(all: &[Drawn], at: usize) -> usize {
         .filter(|(i, d)| d.text.is_some() && within(all, *i, at))
         .map(|(_, d)| (d.rect[1], d.rect[1] + d.rect[3]))
         .collect();
-    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    spans.sort_by(|a, b| a.1.total_cmp(&b.1));
     let mut count = 0;
     let mut bottom = f32::NEG_INFINITY;
     for (top, end) in spans {
         if top >= bottom - TOLERANCE {
             count += 1;
             bottom = end;
-        } else {
-            bottom = bottom.max(end);
         }
     }
     count

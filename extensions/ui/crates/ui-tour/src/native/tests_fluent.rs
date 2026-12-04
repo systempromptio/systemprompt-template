@@ -120,6 +120,13 @@ fn a_chip_beside_the_title_is_not_a_second_line() {
 }
 
 #[test]
+fn a_mark_centred_across_both_lines_keeps_the_row_two_lines() {
+    let mut drawn = listed("session-row", 44.0, true);
+    drawn.push(text("page/row/lead", 1, "RN", [0.0, 18.0, 8.0, 18.0]));
+    assert!(metrics::check(&capture(drawn)).is_ok());
+}
+
+#[test]
 fn a_request_option_with_a_description_is_a_two_line_row() {
     assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, true))).is_ok());
     assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, false))).is_err());

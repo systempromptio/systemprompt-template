@@ -14,7 +14,6 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
-use super::super::titlebar_controls::control_width;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::{leaf_inset, nav};
 
@@ -118,25 +117,11 @@ pub(super) fn foot<S: 'static>(
         .child(nav::rule(t))
         .child(list.pt(s.xs));
     if let Some(account) = account {
-        foot = foot.child(account.pl(account_inset(t, size)).pr(s.xs));
+        foot = foot.child(account.px(s.xs));
     }
     foot
 }
 
-const CENTRE: f32 = 0.5;
-
-// Why: the account row leads with a sized control whose glyph sits at its
-// centre, so the row is set in until that glyph's centre
-// meets the destinations' glyphs above it; at Compact the destinations are
-// one row of tiles and the row keeps the list's own inset.
-fn account_inset(t: &Tokens, size: SizeClass) -> f32 {
-    let s = &t.layout.space;
-    if size.is_compact() {
-        return s.xs;
-    }
-    let lead = (control_width(t, size) - t.icons.md) * CENTRE;
-    (leaf_inset(t) - lead).max(s.none)
-}
 
 pub(crate) fn destination<S: 'static>(
     t: &Tokens,

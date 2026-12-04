@@ -66,7 +66,6 @@ mod frame_offers;
 mod frame_pane_tabs;
 mod frame_scroll;
 mod frame_sidebar;
-mod frame_sidebar_foot;
 mod frame_status;
 mod frame_still;
 mod frame_three_columns;
