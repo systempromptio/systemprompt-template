@@ -186,10 +186,7 @@ fn a_refused_proposal_offers_the_sign_in_as_the_person_and_says_why() {
         );
         click(&mut rt, "proposal-review-p1");
         rt.update(|host, _| {
-            assert_eq!(
-                host.intents,
-                [DriveIntent::SignInAsYourself]
-            );
+            assert_eq!(host.intents, [DriveIntent::SignInAsYourself]);
         });
     }
 }

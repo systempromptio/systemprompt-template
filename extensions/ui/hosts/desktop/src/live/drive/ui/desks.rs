@@ -122,6 +122,9 @@ pub(super) fn presenting(app: &LiveApp) -> bool {
         .is_some_and(|desk| desk.state().presenting().is_some())
 }
 
+// Why: the key the sheet view gives its grid.
+const SHEET_GRID: &str = "sheet-grid";
+
 fn mode(app: &LiveApp, id: &DocumentId) -> CollabMode {
     let level = app.drive.actions.abilities(id).level;
     if level.is_some_and(|l| l >= AccessLevel::Edit) {
@@ -141,6 +144,9 @@ fn open_desk(app: &mut LiveApp, id: &DocumentId, at: DocFace) {
                 Ok(mut desk) => {
                     let outs = desk.start(clock());
                     app.drive.ui.desks.sheet = Some(desk);
+                    // Why: the grid takes the keys once it shows, so the
+                    // arrows move the selection without a press first.
+                    app.push(Effect::FocusReason(SHEET_GRID.to_owned()));
                     match outs {
                         Ok(outs) => outs.into_iter().for_each(|o| app.sheet_out(o)),
                         Err(error) => tracing::warn!(%error, "the workbook did not start"),

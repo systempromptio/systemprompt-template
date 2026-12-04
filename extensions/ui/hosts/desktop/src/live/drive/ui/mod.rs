@@ -76,6 +76,7 @@ pub(crate) use browser::{copy_link, open_document};
 pub(crate) use browser_intents::browser as browser_intent;
 pub(crate) use browser_rows::rows as browser_rows;
 pub(crate) use run::choose_files;
+pub(crate) use share::person_held as share_person_held;
 #[cfg(test)]
 pub(crate) use share::{panel as share_panel, share as share_intent};
 #[cfg(test)]

@@ -17,7 +17,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::LiveApp;
 use super::super::port::anchors;
 use super::workspace_live;
-use super::workspace_threads::{facts, filter, live_marks, revisions, threads};
+use super::workspace_threads::{facts, filter, live_marks, read_names, revisions, threads};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
@@ -159,9 +159,10 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
     let live = live_marks(app, id);
     // Why: while the editor is the body a thread is anchored to the block
     // its node names, so its mark sits beside that block; a node no block
-    // holds is gone, never a place in the last read's paragraphs.
+    // holds sits beside the block that opens as the last read's line did,
+    // and is gone without one, never a place in the last read's paragraphs.
     let threads = if workspace_live::joined(app, id) {
-        threads(held, &live, &[])
+        threads(held, &live, &read_names(anchors(app), &live))
     } else {
         threads(held, anchors(app), &live)
     };

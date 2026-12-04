@@ -87,7 +87,9 @@ fn foot<S: 'static>(t: &Tokens, panel: &SharePanel, host: ShareHost<S>) -> El {
             false,
             (send, ShareIntent::CopyDocumentLink),
         ));
-    if panel.offer == ShareOffer::SignIn {
+    // Why: a session the instance refused is one that does not act as the
+    // person, so the way on is the same sign-in.
+    if matches!(panel.offer, ShareOffer::SignIn | ShareOffer::Refused) {
         foot = foot.child(button(
             t,
             (

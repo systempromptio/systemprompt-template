@@ -105,6 +105,39 @@ pub(super) fn live_marks(app: &LiveApp, id: &DocumentId) -> Vec<AnchorChoice> {
         .collect()
 }
 
+fn opens_with(block: &AnchorChoice, line: &AnchorChoice) -> bool {
+    let start = line
+        .excerpt
+        .trim()
+        .trim_end_matches('\u{2026}')
+        .trim_end_matches("...")
+        .trim_end();
+    !start.is_empty() && block.excerpt.starts_with(start)
+}
+
+// Why: the live blocks named as the last read named them, where the read's
+// line and one block alone open with the same words: a thread whose node the
+// replica does not hold still sits beside its paragraph, and never beside a
+// paragraph that only shares its number.
+#[must_use]
+pub(super) fn read_names(read: &[AnchorChoice], live: &[AnchorChoice]) -> Vec<AnchorChoice> {
+    live.iter()
+        .map(|block| {
+            let mut lines = read.iter().filter(|line| opens_with(block, line));
+            let node = match (lines.next(), lines.next()) {
+                (Some(line), None) if live.iter().filter(|b| opens_with(b, line)).count() == 1 => {
+                    line.node.clone()
+                },
+                _ => String::new(),
+            };
+            AnchorChoice {
+                node,
+                excerpt: block.excerpt.clone(),
+            }
+        })
+        .collect()
+}
+
 // Why: every thread is handed over; the view lists those the filter asks.
 #[must_use]
 pub(super) fn threads(

@@ -201,7 +201,10 @@ fn version<'a>(
     s: &'a BlockEditor,
     i: usize,
     number: Option<usize>,
-    (marks, margin): (Vec<(usize, &'a PeerMark)>, MarginRef<'a, impl Sized + 'static>),
+    (marks, margin): (
+        Vec<(usize, &'a PeerMark)>,
+        MarginRef<'a, impl Sized + 'static>,
+    ),
 ) -> impl Hash + 'a {
     let b = &s.doc.blocks()[i];
     let sel: Vec<_> = (0..b.cells.len())

@@ -13,8 +13,14 @@ use crate::live::person::PersonDrive;
     clippy::too_many_lines,
     reason = "one match over every request, read top to bottom"
 )]
-pub async fn call(handle: &DriveHandle, person: &PersonDrive, request: DriveRequest) -> DriveAnswer {
-    let owned = person.client(handle).map_err(|DriveWithheld| DriveProblem::Withheld);
+pub async fn call(
+    handle: &DriveHandle,
+    person: &PersonDrive,
+    request: DriveRequest,
+) -> DriveAnswer {
+    let owned = person
+        .client(handle)
+        .map_err(|DriveWithheld| DriveProblem::Withheld);
     let d = owned.as_ref().map_err(|p| *p);
     match request {
         DriveRequest::List {

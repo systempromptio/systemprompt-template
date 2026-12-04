@@ -144,6 +144,18 @@ pub(crate) fn open_on(app: &mut LiveApp, row: &RowRef) {
     push(app, DriveRequest::PublicLinks(id));
 }
 
+// Why: a panel the instance refused reads again as the person once their
+// session is held.
+pub(crate) fn person_held(app: &mut LiveApp) {
+    let ui = &app.drive.ui.share;
+    if !ui.open || ui.refused.is_none() {
+        return;
+    }
+    if let Some(id) = ui.document.clone() {
+        open_on(app, &RowRef(id.as_str().to_owned()));
+    }
+}
+
 fn invite(app: &mut LiveApp, id: &DocumentId) {
     let typed = std::mem::take(&mut app.drive.ui.share.invite);
     let users: Vec<String> = typed

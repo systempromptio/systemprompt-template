@@ -5,12 +5,13 @@ use chrono::Utc;
 use systemprompt_drive::client::PublicLinkRequest;
 use systemprompt_harness::client::screen::drive::web_link;
 use systemprompt_identifiers::{DocumentId, DocumentInviteId, PublicLinkId};
+use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::drive::share::{Revoking, ShareIntent};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::signin::SignInStage;
 
 use super::super::super::destinations::governance;
-use super::super::super::{Effect, Gate, LiveApp, intents};
+use super::super::super::{Effect, Gate, LiveApp, accounts, intents};
 use super::super::actions::DriveRequest;
 use super::share::push;
 
@@ -90,11 +91,17 @@ pub(super) fn links(app: &mut LiveApp, id: &DocumentId, intent: ShareIntent) {
                 app.push(Effect::Copy(link));
             }
         },
+        // Why: with an instance applied the sign-in opens the person's
+        // session on it; the panel reads again once that session is held.
         ShareIntent::SignIn => {
-            app.gate = Some(Gate::at(SignInStage::Instance {
-                checking: false,
-                problem: None,
-            }));
+            if app.accounts.active_account().is_some() {
+                accounts::intent(app, AccountsIntent::RenewSession);
+            } else {
+                app.gate = Some(Gate::at(SignInStage::Instance {
+                    checking: false,
+                    problem: None,
+                }));
+            }
         },
         ShareIntent::OpenGovernance => {
             ui.open = false;

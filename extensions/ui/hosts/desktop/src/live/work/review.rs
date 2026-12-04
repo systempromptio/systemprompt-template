@@ -154,6 +154,7 @@ pub fn person_held(app: &mut LiveApp, held: bool) {
     if !held {
         return;
     }
+    super::super::drive::ui::share_person_held(app);
     for load in app.work.proposals.values_mut() {
         for card in &mut load.cards {
             if card.state == ProposalState::Refused {
