@@ -24,6 +24,7 @@ use super::super::{Effect, LiveApp, Page, view};
 use super::drive_desks::{
     DECK_MIME, SHEET_MIME, Server, browsing_as, doc_id, edits, opened, settle,
 };
+use super::drive_edit::generation_of;
 use super::drive_join::{DOC, open_document};
 
 const SESSION: &str = "6d7e8f9a-0b1c-4d2e-8f3a-4b5c6d7e8f9a";
@@ -67,10 +68,12 @@ fn join_mode(asked: &[EditEffect]) -> Option<CollabJoinMode> {
 }
 
 fn answer(app: &mut LiveApp, level: AccessLevel) {
+    let generation = generation_of(app);
     on_event(
         app,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Ok(joined(level)),
         },
     );

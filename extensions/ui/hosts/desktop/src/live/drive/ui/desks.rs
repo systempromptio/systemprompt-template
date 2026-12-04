@@ -30,6 +30,9 @@ pub struct Desks {
     pub sheet: Option<SheetDesk>,
     pub deck: Option<DeckDesk>,
     pub(super) open: Option<(DocumentId, DocFace)>,
+    // Why: bumped each time a desk is opened, so a late answer to the one
+    // before it, even for the same document, is told apart.
+    pub generation: u64,
 }
 
 // Why: a desk holds one window's replica and session; a copy starts empty
@@ -236,6 +239,7 @@ pub fn follow(app: &mut LiveApp) {
     desks.sheet = None;
     desks.deck = None;
     desks.open.clone_from(&now);
+    desks.generation += 1;
     if let Some((id, at)) = now {
         open_desk(app, &id, at);
     }

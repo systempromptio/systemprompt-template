@@ -153,17 +153,20 @@ pub(super) fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut Li
         }
         for effect in asked {
             match effect {
-                EditEffect::Join { .. } => {
+                EditEffect::Join { generation, .. } => {
                     let joined = server.join();
                     hear(
                         app,
                         EditEvent::Joined {
                             id: doc_id(),
+                            generation,
                             result: Ok(joined),
                         },
                     );
                 },
-                EditEffect::Push { update, .. } => {
+                EditEffect::Push {
+                    update, generation, ..
+                } => {
                     let applied = server.push(&update);
                     for other in others.iter_mut() {
                         hear(other, server.relay(applied.seq, update.clone()));
@@ -173,17 +176,24 @@ pub(super) fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut Li
                         app,
                         EditEvent::Pushed {
                             id: doc_id(),
+                            generation,
                             result: Ok(applied),
                         },
                     );
                 },
-                EditEffect::Wake { at, probe, .. } => {
+                EditEffect::Wake {
+                    at,
+                    probe,
+                    generation,
+                    ..
+                } => {
                     hear(
                         app,
                         EditEvent::Due {
                             id: doc_id(),
                             at,
                             probe,
+                            generation,
                         },
                     );
                 },
@@ -374,7 +384,10 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
     edit(app, 0);
     for effect in edits(app) {
         if let EditEffect::Wake {
-            at, probe: false, ..
+            at,
+            probe: false,
+            generation,
+            ..
         } = effect
         {
             hear(
@@ -383,6 +396,7 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
                     id: doc_id(),
                     at,
                     probe: false,
+                    generation,
                 },
             );
         }
@@ -392,10 +406,12 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
             .iter()
             .any(|e| matches!(e, EditEffect::Push { .. }))
     );
+    let generation = app.drive.ui.desks.generation;
     hear(
         app,
         EditEvent::Pushed {
             id: doc_id(),
+            generation,
             result: Err(PushFailure::Unreachable),
         },
     );
@@ -408,6 +424,7 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
             id: doc_id(),
             at: probe,
             probe: true,
+            generation,
         },
     );
     assert_eq!(pump(app, server, &mut []), 2, "each held edit goes again");

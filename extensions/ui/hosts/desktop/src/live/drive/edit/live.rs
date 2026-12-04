@@ -23,6 +23,9 @@ pub(super) struct Unsent {
 pub struct LiveEdit {
     pub id: DocumentId,
     pub wanted: CollabMode,
+    // Why: this session's place in the window's count; an answer naming
+    // another belongs to a session the document had before.
+    pub generation: u64,
     pub session: CollabSession,
     pub source: Option<LiveSource>,
     pub roster: CollabRoster,
@@ -30,6 +33,8 @@ pub struct LiveEdit {
     pub(super) unsent: VecDeque<Unsent>,
     pub(super) throttle: CollabThrottle,
     pub(super) caret: Option<DocPos>,
+    // Why: the caret moved before the join answered; posted once it does.
+    pub(super) caret_held: bool,
     // Why: an update left this window in the session, so a refused leave
     // may have lost it.
     pub(super) sent: bool,
@@ -39,7 +44,7 @@ pub struct LiveEdit {
 
 impl LiveEdit {
     #[must_use]
-    pub(super) fn new(id: DocumentId, me: UserId, wanted: CollabMode) -> Self {
+    pub(super) fn new(id: DocumentId, me: UserId, wanted: CollabMode, generation: u64) -> Self {
         let started = Instant::now();
         // Why: the contention jitter's seed differs per window and per
         // opening, so two contenders spread out.
@@ -53,6 +58,7 @@ impl LiveEdit {
         Self {
             id,
             wanted,
+            generation,
             session: CollabSession::new(wanted, seed),
             source: None,
             roster: CollabRoster::new(me),
@@ -60,6 +66,7 @@ impl LiveEdit {
             unsent: VecDeque::new(),
             throttle: CollabThrottle::default(),
             caret: None,
+            caret_held: false,
             sent: false,
             started,
             now: 0,

@@ -13,6 +13,7 @@ pub(crate) struct Leaving<'a> {
     pub session: Option<&'a DocumentEditSessionId>,
     pub version: Vec<u8>,
     pub now: u64,
+    pub generation: u64,
 }
 
 // Why: an import and a reset touch the replica, which the caller holds;
@@ -23,6 +24,7 @@ pub(crate) fn carry(id: &DocumentId, effect: CollabEffect, at: Leaving<'_>) -> O
         CollabEffect::Join(mode) => EditEffect::Join {
             id,
             mode: join_mode(mode),
+            generation: at.generation,
         },
         CollabEffect::OpenLive => EditEffect::OpenLive(id),
         CollabEffect::CloseLive => EditEffect::CloseLive(id),
@@ -31,6 +33,7 @@ pub(crate) fn carry(id: &DocumentId, effect: CollabEffect, at: Leaving<'_>) -> O
             session,
             version: at.version,
             update,
+            generation: at.generation,
         },
         CollabEffect::Announce(mode) => EditEffect::Awareness {
             state: awareness(at.session, mode),
@@ -42,6 +45,7 @@ pub(crate) fn carry(id: &DocumentId, effect: CollabEffect, at: Leaving<'_>) -> O
             at: due,
             after: Duration::from_millis(due.saturating_sub(at.now)),
             probe: false,
+            generation: at.generation,
         },
         CollabEffect::Import(_) | CollabEffect::Reset { .. } => return None,
     })

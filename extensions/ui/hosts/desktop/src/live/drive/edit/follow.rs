@@ -95,7 +95,9 @@ pub(super) fn leave(app: &mut LiveApp) {
 }
 
 fn begin(app: &mut LiveApp, (id, mode): (DocumentId, CollabMode)) {
-    let live = LiveEdit::new(id, me(app), mode);
+    app.drive.ui.edit.generations += 1;
+    let generation = app.drive.ui.edit.generations;
+    let live = LiveEdit::new(id, me(app), mode, generation);
     app.drive.ui.edit.live = Some(live);
     app.drive.ui.edit.editor.locale = app.locale;
     feed(app, CollabEvent::Start);
@@ -203,22 +205,47 @@ fn caret(app: &mut LiveApp) {
         return;
     };
     let now_at = Some(app.drive.ui.edit.editor.doc().caret());
-    if live.caret == now_at || !live.session.editable() {
+    if live.caret == now_at {
+        return;
+    }
+    if live.session.session().is_none() && live.wanted == CollabMode::Edit {
+        live.caret = now_at;
+        live.caret_held = true;
+        return;
+    }
+    if !live.session.editable() {
         return;
     }
     live.caret = now_at;
     let now = live.now();
     let (post, wake) = live.throttle.moved(now);
     let id = live.id.clone();
+    let generation = live.generation;
     app.push(Effect::DriveEdit(EditEffect::Wake {
         id,
         at: wake,
         after: Duration::from_millis(wake.saturating_sub(now)),
         probe: false,
+        generation,
     }));
     if post {
         post_caret(app);
     }
+}
+
+// Why: the place the caret was moved to while joining goes once the join
+// is taken, read as it is now so only the latest reaches the others.
+pub(super) fn caret_joined(app: &mut LiveApp) {
+    let edit = &mut app.drive.ui.edit;
+    let at = edit.editor.doc().caret();
+    let Some(live) = edit.live.as_mut() else {
+        return;
+    };
+    if !std::mem::take(&mut live.caret_held) || !live.session.editable() {
+        return;
+    }
+    live.caret = Some(at);
+    post_caret(app);
 }
 
 pub(super) fn caret_due(app: &mut LiveApp) {

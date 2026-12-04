@@ -70,10 +70,18 @@ fn a_refused_leave_after_updates_is_told_and_retry_joins_and_leaves() {
         )),
         "{asked:?}"
     );
+    let generation = asked
+        .iter()
+        .find_map(|e| match e {
+            EditEffect::Join { generation, .. } => Some(*generation),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("a join"));
     on_event(
         &mut app,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Err(JoinRefusal::Failed),
         },
     );
