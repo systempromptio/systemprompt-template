@@ -11,10 +11,8 @@ use systemprompt_device::client::HttpClient;
 use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_device::secure::MemorySealer;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
-use systemprompt_identifiers::{DocumentFolderId, DocumentId, UserId};
 use url::Url;
 
-use super::super::drive::actions::{DriveRequest, OpTicket};
 use super::super::person::{PersonDrive, person_ui_client};
 
 #[derive(Debug, Clone, Copy)]
@@ -72,48 +70,4 @@ fn without_a_session_a_withheld_drive_stays_withheld() {
         person.client(&DriveHandle::new()),
         Err(DriveWithheld)
     ));
-}
-
-#[test]
-fn the_persons_acts_are_the_ones_the_instance_answers_only_for_a_person() {
-    let doc = DocumentId::new("5e6f7a8b-0000-4000-8000-000000000001");
-    let folder = DocumentFolderId::new("5e6f7a8b-0000-4000-8000-000000000002");
-    let person = [
-        DriveRequest::Rename {
-            ticket: OpTicket::default(),
-            id: doc.clone(),
-            name: "Plans".to_owned(),
-        },
-        DriveRequest::Move {
-            ticket: OpTicket::default(),
-            id: doc.clone(),
-            to: Some(folder.clone()),
-        },
-        DriveRequest::CreateFolder {
-            name: "New".to_owned(),
-            parent: None,
-        },
-        DriveRequest::Trash {
-            ticket: OpTicket::default(),
-            id: doc.clone(),
-        },
-        DriveRequest::Untrash(doc.clone()),
-        DriveRequest::Share {
-            id: doc.clone(),
-            user: UserId::new("2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a"),
-            level: "edit".to_owned(),
-        },
-        DriveRequest::Grants(doc.clone()),
-    ];
-    for request in &person {
-        assert!(request.is_person_act(), "{request:?}");
-    }
-    let agent = [
-        DriveRequest::Open(doc.clone()),
-        DriveRequest::Subfolders(Some(folder)),
-        DriveRequest::Comments(doc),
-    ];
-    for request in &agent {
-        assert!(!request.is_person_act(), "{request:?}");
-    }
 }

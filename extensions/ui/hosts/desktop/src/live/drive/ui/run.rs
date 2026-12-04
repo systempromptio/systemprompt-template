@@ -166,7 +166,7 @@ fn fetch(
     (document, revision, source): (DocumentId, Option<DocumentRevisionId>, PdfSource),
 ) {
     link.runtime.spawn(async move {
-        let bytes = match link.services.drive.client() {
+        let bytes = match link.services.person.client(&link.services.drive) {
             Ok(client) => client
                 .content(&document, ContentFormat::Stored, revision.as_ref())
                 .await
@@ -219,7 +219,7 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
 
 fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
     link.runtime.spawn(async move {
-        let bytes = match link.services.drive.client() {
+        let bytes = match link.services.person.client(&link.services.drive) {
             Ok(client) => client
                 .content(&document, ContentFormat::Stored, None)
                 .await

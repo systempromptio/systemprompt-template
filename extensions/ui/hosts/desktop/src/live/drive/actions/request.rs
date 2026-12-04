@@ -145,33 +145,3 @@ pub enum DriveRequest {
         revision: Option<DocumentRevisionId>,
     },
 }
-
-impl DriveRequest {
-    // Why: what the instance answers only for a person (sharing, renaming,
-    // moving, trashing and restoring, a new folder, a transfer), so the host
-    // asks with the person's session when it holds one.
-    #[must_use]
-    pub const fn is_person_act(&self) -> bool {
-        matches!(
-            self,
-            Self::Rename { .. }
-                | Self::RenameFolder { .. }
-                | Self::Move { .. }
-                | Self::MoveFolder { .. }
-                | Self::CreateFolder { .. }
-                | Self::CreateDocument { .. }
-                | Self::Trash { .. }
-                | Self::Untrash(_)
-                | Self::Transfer { .. }
-                | Self::PublicLinks(_)
-                | Self::CreatePublicLink { .. }
-                | Self::RevokePublicLink { .. }
-                | Self::Invites(_)
-                | Self::CreateInvite { .. }
-                | Self::RevokeInvite { .. }
-                | Self::Grants(_)
-                | Self::Share { .. }
-                | Self::Revoke { .. }
-        )
-    }
-}

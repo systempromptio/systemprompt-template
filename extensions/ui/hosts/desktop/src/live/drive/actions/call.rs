@@ -1,4 +1,5 @@
-//! Each Drive request carried out on the applied instance's Drive client.
+//! Each Drive request carried out on the applied instance's Drive client, as
+//! the person when their session is held.
 
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 
@@ -13,12 +14,7 @@ use crate::live::person::PersonDrive;
     reason = "one match over every request, read top to bottom"
 )]
 pub async fn call(handle: &DriveHandle, person: &PersonDrive, request: DriveRequest) -> DriveAnswer {
-    let client = if request.is_person_act() {
-        person.client(handle)
-    } else {
-        handle.client()
-    };
-    let owned = client.map_err(|DriveWithheld| DriveProblem::Withheld);
+    let owned = person.client(handle).map_err(|DriveWithheld| DriveProblem::Withheld);
     let d = owned.as_ref().map_err(|p| *p);
     match request {
         DriveRequest::List {

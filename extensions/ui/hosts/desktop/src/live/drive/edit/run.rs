@@ -147,7 +147,7 @@ pub fn on_event(app: &mut LiveApp, event: EditEvent) {
 }
 
 fn client(link: &ServiceLink) -> Option<DriveClient> {
-    link.services.drive.client().ok()
+    link.services.person.client(&link.services.drive).ok()
 }
 
 // Why: the one live channel open per document, stopped when the session

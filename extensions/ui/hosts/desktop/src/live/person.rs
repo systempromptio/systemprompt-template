@@ -2,9 +2,11 @@
 //!
 //! The engine, its tools and the projected MCP servers act with the
 //! account's bridge credential, which the instance treats as an agent. The
-//! person's own acts from the window (accepting or rejecting a proposal,
-//! sharing, renaming, moving, trashing and restoring, a new folder) go
-//! through the person's UI session when the device-link sign-in opened one.
+//! person's own Drive from the window (reading, editing with others,
+//! commenting, accepting or rejecting a proposal, sharing, renaming, moving,
+//! trashing and restoring, a new folder) goes through the person's UI
+//! session when the device-link sign-in opened one, so what the person types
+//! lands as theirs and not as an agent's.
 //!
 //! [`PersonDrive`] is taken from the accounts once, right after they open and
 //! before the extension context is built, and is held only in the host's
