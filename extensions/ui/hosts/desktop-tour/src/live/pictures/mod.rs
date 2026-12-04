@@ -8,6 +8,9 @@
 //! `tour::pages` registers one state per page for `harness-tour --state`.
 
 mod brain;
+mod brain_desk;
+mod brain_tabs;
+mod layers;
 mod places;
 mod reading;
 mod sections;
@@ -107,4 +110,15 @@ pictures! {
     signin_browser => "page-signin-browser", signin::browser;
     signin_success => "page-signin-success", signin::success;
     signin_finalizing => "page-signin-finalizing", signin::finalizing;
+    brain_overview => "page-brain-overview", brain_tabs::brain_overview;
+    brain_graph => "page-brain-graph", brain_tabs::brain_graph;
+    brain_activity => "page-brain-activity", brain_tabs::brain_activity;
+    brain_recall => "page-brain-recall", brain_tabs::brain_recall;
+    brain_review => "page-brain-review", brain_desk::brain_review;
+    brain_edit => "page-brain-edit", brain_desk::brain_edit;
+    palette_open => "page-palette-open", layers::palette_open;
+    row_menu => "page-row-menu", layers::row_menu;
+    delete_dialog => "page-delete-dialog", layers::delete_dialog;
+    notice_toast => "page-notice-toast", layers::notice_toast;
+    pane_empty => "page-pane-empty", layers::pane_empty;
 }

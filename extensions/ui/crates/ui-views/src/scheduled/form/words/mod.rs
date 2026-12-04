@@ -71,6 +71,7 @@ systemprompt_ui_components::catalogue_keys! {
         ActiveHint,
         Attention,
         Cancel,
+        Back,
         Save,
         Saving,
         Dirty,

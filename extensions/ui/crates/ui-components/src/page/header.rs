@@ -1,8 +1,9 @@
 //! The page's header: its title at the page step (the section step in a
 //! pane or on a phone), one line on what the page holds, and its actions at
-//! the trailing edge. The words take the room the actions leave and wrap
-//! inside it, so a long description wraps to the column instead of running
-//! past it.
+//! the trailing edge. The words keep a reading width beside the actions;
+//! where the column cannot give them that, the actions move to a line of
+//! their own under the words, so the description wraps to the column and
+//! never leaves a word stranded beside the buttons.
 
 use super::{Place, is_tight};
 use crate::locale::{Catalogue, Locale};
@@ -12,6 +13,10 @@ use crate::theme::rune::{El, col, row};
 use crate::typography;
 
 use super::strings::PageWords;
+
+// Why: the least width the title and description keep beside the actions;
+// a narrower column puts the actions on the next line instead.
+const WORDS_LEAST: f32 = 360.0;
 
 pub(super) struct PageHeader<'a> {
     pub key: &'a str,
@@ -41,11 +46,12 @@ impl PageHeader<'_> {
         if self.focusable {
             title = title.focusable(true);
         }
+        let tight = is_tight(self.place, self.size);
         let words = col()
             .key(format!("{key}-heading"))
             .grow(1.0)
             .shrink()
-            .min_w(s.none)
+            .min_w(if tight { s.none } else { WORDS_LEAST })
             .gap(s.xxs)
             .child(title)
             .children(self.description.map(|line| {
@@ -63,11 +69,21 @@ impl PageHeader<'_> {
                 .center_y()
                 .children(actions)
         });
+        if tight {
+            return col()
+                .key(format!("{key}-header"))
+                .w_full()
+                .gap(s.sm)
+                .items_start()
+                .child(words)
+                .children(trailing);
+        }
         row()
             .key(format!("{key}-header"))
             .w_full()
-            .gap(s.md)
+            .gaps(s.sm, s.md)
             .items_start()
+            .flex_wrap()
             .child(words)
             .children(trailing)
     }

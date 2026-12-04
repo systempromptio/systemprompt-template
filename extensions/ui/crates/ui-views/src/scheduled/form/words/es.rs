@@ -78,6 +78,7 @@ pub(super) const fn text(key: RoutineFormWords) -> &'static str {
         RoutineFormWords::ActiveHint => "Desactívala para guardar la rutina sin ejecutarla.",
         RoutineFormWords::Attention => "Algunos campos necesitan atención.",
         RoutineFormWords::Cancel => "Cancelar",
+        RoutineFormWords::Back => "Programadas",
         RoutineFormWords::Save => "Guardar rutina",
         RoutineFormWords::Saving => "Guardando",
         RoutineFormWords::Dirty => "Cambios sin guardar",
