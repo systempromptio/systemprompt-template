@@ -1,0 +1,26 @@
+{
+  "story": "chart/pie",
+  "purpose": "Seats by plan as a pie with a legend per slice.",
+  "nodes": [
+    {
+      "key": "chart",
+      "role": "figure",
+      "label": "Revenue by quarter",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "chart-plot",
+      "role": "image",
+      "label": "Revenue by quarter. Seats by plan: Team 420, Business 310, Enterprise 180, Trial 90"
+    }
+  ],
+  "focus": []
+}

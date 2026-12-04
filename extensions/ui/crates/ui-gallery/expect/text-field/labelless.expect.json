@@ -1,0 +1,27 @@
+{
+  "story": "text-field/labelless",
+  "purpose": "A field with no visible label keeps its name for readers.",
+  "nodes": [
+    {
+      "key": "name",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Display name"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

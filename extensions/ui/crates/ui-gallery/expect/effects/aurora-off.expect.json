@@ -1,0 +1,20 @@
+{
+  "story": "effects/aurora-off",
+  "purpose": "With effects off the page holds no wash.",
+  "nodes": [
+    {
+      "key": "empty-session",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

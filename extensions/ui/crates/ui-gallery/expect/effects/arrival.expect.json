@@ -1,0 +1,20 @@
+{
+  "story": "effects/arrival",
+  "purpose": "A permission request after its one arrival glow (S3).",
+  "nodes": [
+    {
+      "key": "dock-card",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

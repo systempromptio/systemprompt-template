@@ -1,0 +1,20 @@
+{
+  "story": "motion/flyout",
+  "purpose": "A flyout at rest after its 8 pt rise and fade on `normal`.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,41 @@
+{
+  "story": "data-list/checklist",
+  "purpose": "A launch checklist at compact density with done marks and details.",
+  "nodes": [
+    {
+      "key": "list",
+      "role": "list",
+      "label": "Launch checklist",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "list-item-0",
+      "role": "list-item",
+      "label": "Draft the release notes, done. Owner: Lena, due Monday"
+    },
+    {
+      "key": "list-item-1",
+      "role": "list-item",
+      "label": "Record the demo, done. Owner: Kenji, 4 minutes"
+    },
+    {
+      "key": "list-item-2",
+      "role": "list-item",
+      "label": "Brief the support team, not done. Owner: Sofia"
+    },
+    {
+      "key": "list-item-3",
+      "role": "list-item",
+      "label": "Schedule the announcement, not done. Owner: Omar, after legal review"
+    }
+  ],
+  "focus": []
+}

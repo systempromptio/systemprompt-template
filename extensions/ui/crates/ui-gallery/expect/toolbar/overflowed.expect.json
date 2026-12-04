@@ -1,0 +1,63 @@
+{
+  "story": "toolbar/overflowed",
+  "purpose": "A narrow toolbar: the low priority tools have moved into an open More menu.",
+  "nodes": [
+    {
+      "key": "toolbar",
+      "role": "toolbar",
+      "label": "Formatting",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "toolbar-more",
+      "role": "button",
+      "label": "More tools",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "toolbar-more-menu-menu",
+      "role": "menu",
+      "label": "More tools"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "history",
+      "role": "menu-item",
+      "label": "History"
+    },
+    {
+      "key": "branch",
+      "role": "menu-item",
+      "label": "Branch"
+    },
+    {
+      "key": "link",
+      "role": "menu-item",
+      "label": "Link"
+    },
+    {
+      "key": "grid",
+      "role": "menu-item",
+      "label": "Table",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "history"
+  ]
+}

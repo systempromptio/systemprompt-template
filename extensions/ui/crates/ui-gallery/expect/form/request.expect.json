@@ -1,0 +1,57 @@
+{
+  "story": "form/request",
+  "purpose": "A seat request with text, number, select, multiline and checkbox fields, required marks and the agent's submit label.",
+  "nodes": [
+    {
+      "key": "form",
+      "role": "form",
+      "label": "Seat request",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "form-team-input/value/input",
+      "role": "text-input",
+      "label": "Team name *"
+    },
+    {
+      "key": "form-seats-input/value/input",
+      "role": "text-input",
+      "label": "Seats *"
+    },
+    {
+      "key": "form-plan-trigger",
+      "role": "combo-box",
+      "label": "Plan *"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
+      "role": "multiline-text-input",
+      "label": "Notes for the admin"
+    },
+    {
+      "key": "form-terms",
+      "role": "check-box",
+      "label": "Accept the order terms *"
+    },
+    {
+      "key": "form-submit",
+      "role": "button",
+      "label": "Request seats"
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

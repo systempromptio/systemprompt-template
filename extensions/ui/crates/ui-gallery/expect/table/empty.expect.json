@@ -1,0 +1,50 @@
+{
+  "story": "table/empty",
+  "purpose": "A table with its header and no rows says so in one line.",
+  "nodes": [
+    {
+      "key": "table",
+      "role": "table",
+      "label": "Revenue by region",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "table-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "table-header",
+      "role": "row",
+      "label": "Region Owner Revenue (USD) Growth (%)"
+    },
+    {
+      "key": "table-head-0",
+      "role": "column-header",
+      "label": "Region"
+    },
+    {
+      "key": "table-head-1",
+      "role": "column-header",
+      "label": "Owner"
+    },
+    {
+      "key": "table-head-2",
+      "role": "column-header",
+      "label": "Revenue (USD)"
+    },
+    {
+      "key": "table-head-3",
+      "role": "column-header",
+      "label": "Growth (%)"
+    }
+  ],
+  "focus": []
+}

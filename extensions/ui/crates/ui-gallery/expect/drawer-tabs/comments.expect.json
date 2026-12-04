@@ -61,6 +61,11 @@
       "key": "segment4",
       "role": "tab",
       "label": "Linked chats"
+    },
+    {
+      "key": "segment5",
+      "role": "tab",
+      "label": "Sharing"
     }
   ],
   "focus": [

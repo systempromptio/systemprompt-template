@@ -1,0 +1,21 @@
+{
+  "story": "effects/shimmer-off",
+  "purpose": "With effects off the label is drawn as it is, with no shimmer.",
+  "nodes": [
+    {
+      "key": "thinking",
+      "role": "label",
+      "label": "Thinking",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

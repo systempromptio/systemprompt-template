@@ -1,0 +1,51 @@
+{
+  "story": "workspace_bar/wide",
+  "purpose": "One row: back, the name, a format badge, the save state, faces, icon actions and the primary button.",
+  "nodes": [
+    {
+      "key": "workspace",
+      "role": "toolbar",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "back",
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "key": "name",
+      "role": "button",
+      "label": "Quarterly plan"
+    },
+    {
+      "key": "history",
+      "role": "button",
+      "label": "History"
+    },
+    {
+      "key": "settings",
+      "role": "button",
+      "label": "Settings"
+    },
+    {
+      "key": "primary",
+      "role": "button",
+      "label": "Share"
+    }
+  ],
+  "focus": [
+    "back",
+    "name",
+    "history",
+    "settings",
+    "primary"
+  ]
+}

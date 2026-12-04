@@ -1,0 +1,240 @@
+{
+  "story": "file_table/selected",
+  "purpose": "The budget row selected: its checkbox ticked and the row in the theme's selection fill.",
+  "nodes": [
+    {
+      "key": "files",
+      "role": "table",
+      "label": "Files",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "files-header",
+      "role": "row",
+      "label": "Select all rows Name, sorted ascending Shared with Size Actions"
+    },
+    {
+      "key": "files-head-select",
+      "role": "column-header",
+      "label": "Select all rows"
+    },
+    {
+      "key": "files-select-all",
+      "role": "check-box",
+      "label": "Select all rows",
+      "states": {
+        "mixed": true
+      }
+    },
+    {
+      "key": "files-head-0",
+      "role": "column-header",
+      "label": "Name, sorted ascending"
+    },
+    {
+      "key": "files-head-1",
+      "role": "column-header",
+      "label": "Shared with"
+    },
+    {
+      "key": "files-head-2",
+      "role": "column-header",
+      "label": "Size"
+    },
+    {
+      "key": "files-head-3",
+      "role": "column-header",
+      "label": "Actions"
+    },
+    {
+      "key": "files-row-plan",
+      "role": "row",
+      "label": "Launch plan"
+    },
+    {
+      "key": "files-pick-plan",
+      "role": "cell",
+      "label": "Select Launch plan"
+    },
+    {
+      "key": "files-select-plan",
+      "role": "check-box",
+      "label": "Select Launch plan"
+    },
+    {
+      "key": "files-cell-plan-0",
+      "role": "cell",
+      "label": "Launch plan, Doc"
+    },
+    {
+      "key": "files-cell-plan-1",
+      "role": "cell",
+      "label": "Ada Okafor, Lena Fischer"
+    },
+    {
+      "key": "files-cell-plan-2",
+      "role": "cell",
+      "label": "24 KB"
+    },
+    {
+      "key": "files-cell-plan-3",
+      "role": "cell",
+      "label": "More actions"
+    },
+    {
+      "key": "menu-plan",
+      "role": "button",
+      "label": "More actions"
+    },
+    {
+      "key": "files-row-budget",
+      "role": "row",
+      "label": "Budget 2027",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "files-pick-budget",
+      "role": "cell",
+      "label": "Select Budget 2027"
+    },
+    {
+      "key": "files-select-budget",
+      "role": "check-box",
+      "label": "Select Budget 2027",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "files-cell-budget-0",
+      "role": "cell",
+      "label": "Budget 2027, Sheet"
+    },
+    {
+      "key": "files-cell-budget-1",
+      "role": "cell",
+      "label": "Kenji Sato"
+    },
+    {
+      "key": "files-cell-budget-2",
+      "role": "cell",
+      "label": "88 KB"
+    },
+    {
+      "key": "files-cell-budget-3",
+      "role": "cell",
+      "label": "More actions"
+    },
+    {
+      "key": "menu-budget",
+      "role": "button",
+      "label": "More actions"
+    },
+    {
+      "key": "files-row-deck",
+      "role": "row",
+      "label": "Partner deck"
+    },
+    {
+      "key": "files-pick-deck",
+      "role": "cell",
+      "label": "Select Partner deck"
+    },
+    {
+      "key": "files-select-deck",
+      "role": "check-box",
+      "label": "Select Partner deck"
+    },
+    {
+      "key": "files-cell-deck-0",
+      "role": "cell",
+      "label": "Partner deck, Slides"
+    },
+    {
+      "key": "files-cell-deck-1",
+      "role": "cell",
+      "label": "Sofia Reyes, Omar Haddad, Ada Okafor"
+    },
+    {
+      "key": "files-cell-deck-2",
+      "role": "cell",
+      "label": "1.2 MB"
+    },
+    {
+      "key": "files-cell-deck-3",
+      "role": "cell",
+      "label": "More actions"
+    },
+    {
+      "key": "menu-deck",
+      "role": "button",
+      "label": "More actions"
+    },
+    {
+      "key": "files-row-notes",
+      "role": "row",
+      "label": "Meeting notes"
+    },
+    {
+      "key": "files-pick-notes",
+      "role": "cell",
+      "label": "Select Meeting notes"
+    },
+    {
+      "key": "files-select-notes",
+      "role": "check-box",
+      "label": "Select Meeting notes"
+    },
+    {
+      "key": "files-cell-notes-0",
+      "role": "cell",
+      "label": "Meeting notes, Doc"
+    },
+    {
+      "key": "files-cell-notes-1",
+      "role": "cell"
+    },
+    {
+      "key": "files-cell-notes-2",
+      "role": "cell",
+      "label": "6 KB"
+    },
+    {
+      "key": "files-cell-notes-3",
+      "role": "cell",
+      "label": "More actions"
+    },
+    {
+      "key": "menu-notes",
+      "role": "button",
+      "label": "More actions"
+    }
+  ],
+  "focus": [
+    "files-select-all",
+    "files-head-0",
+    "files-head-2",
+    "files-row-plan",
+    "files-select-plan",
+    "menu-plan",
+    "files-row-budget",
+    "files-select-budget",
+    "menu-budget",
+    "files-row-deck",
+    "files-select-deck",
+    "menu-deck",
+    "files-row-notes",
+    "files-select-notes",
+    "menu-notes"
+  ]
+}

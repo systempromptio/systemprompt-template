@@ -1,0 +1,20 @@
+{
+  "story": "motion/staggered",
+  "purpose": "A list's rows at rest after entering 20 ms apart.",
+  "nodes": [
+    {
+      "key": "list",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

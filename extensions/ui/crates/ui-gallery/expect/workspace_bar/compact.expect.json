@@ -1,0 +1,45 @@
+{
+  "story": "workspace_bar/compact",
+  "purpose": "Still one row: the badge and status drop and the icon actions fold into a More menu.",
+  "nodes": [
+    {
+      "key": "workspace",
+      "role": "toolbar",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "back",
+      "role": "button",
+      "label": "Back"
+    },
+    {
+      "key": "name",
+      "role": "button",
+      "label": "Quarterly plan"
+    },
+    {
+      "key": "more",
+      "role": "button",
+      "label": "More actions"
+    },
+    {
+      "key": "primary",
+      "role": "button",
+      "label": "Share"
+    }
+  ],
+  "focus": [
+    "back",
+    "name",
+    "more",
+    "primary"
+  ]
+}

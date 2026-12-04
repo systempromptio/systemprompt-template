@@ -1,0 +1,20 @@
+{
+  "story": "effects/drop-target-off",
+  "purpose": "With effects off a drag lights nothing.",
+  "nodes": [
+    {
+      "key": "composer-field",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,0 +1,20 @@
+{
+  "story": "effects/surfaces-still",
+  "purpose": "With effects off the same figure stands still: hub, surfaces and lines, nothing travelling.",
+  "nodes": [
+    {
+      "key": "signin",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

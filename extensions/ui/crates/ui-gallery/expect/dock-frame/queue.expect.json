@@ -1,0 +1,62 @@
+{
+  "story": "dock-frame/queue",
+  "purpose": "The first of three requests, its body expanded past the cap.",
+  "nodes": [
+    {
+      "key": "dock-frame",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "frame-request-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "previous",
+      "role": "button",
+      "label": "Previous"
+    },
+    {
+      "key": "next",
+      "role": "button",
+      "label": "Next"
+    },
+    {
+      "key": "expand",
+      "role": "button",
+      "label": "Show less"
+    },
+    {
+      "key": "deny",
+      "role": "button",
+      "label": "Deny"
+    },
+    {
+      "key": "always",
+      "role": "button",
+      "label": "Always allow"
+    },
+    {
+      "key": "once",
+      "role": "button",
+      "label": "Allow once"
+    }
+  ],
+  "focus": [
+    "previous",
+    "next",
+    "expand",
+    "deny",
+    "always",
+    "once"
+  ]
+}
