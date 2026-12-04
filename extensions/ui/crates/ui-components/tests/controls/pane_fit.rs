@@ -142,10 +142,16 @@ fn five_long_tabs_scroll_inside_a_320pt_pane_with_no_label_cut() {
             let h = Harness::new(Pane::default(), view, dark);
             let pane = find(&h, "pane");
             let strip = find(&h, "sections-scroll");
-            assert!(strip.rect[2] <= pane.rect[2] + SLACK, "the strip keeps to the pane");
+            assert!(
+                strip.rect[2] <= pane.rect[2] + SLACK,
+                "the strip keeps to the pane"
+            );
             assert_no_label_cut(&h, "sections");
             let chosen = find(&h, "segment0");
-            assert_eq!(chosen.fill, t.colors.interaction_selected, "the one selection tint");
+            assert_eq!(
+                chosen.fill, t.colors.interaction_selected,
+                "the one selection tint"
+            );
             assert_ne!(find(&h, "segment1").fill, t.colors.interaction_selected);
         }
     }

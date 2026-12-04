@@ -283,7 +283,10 @@ fn headings_and_rows_share_the_panes_inset() {
     for (size, window) in sizes() {
         let rt = run(GovernanceApp::new(BRAND, false, size), view, window, false);
         let title = find(&rt, "governance-rules-title");
-        assert_eq!(title.role, "heading", "{size:?}: the rules heading is a heading");
+        assert_eq!(
+            title.role, "heading",
+            "{size:?}: the rules heading is a heading"
+        );
         for key in ["rule-a1-action", "decision-d2-action"] {
             let chip = find(&rt, key);
             assert!(

@@ -151,8 +151,10 @@ fn accounts_functional_a_row_has_one_overflow_menu_carrying_the_moves() {
     let rt = run(app(PageLoad::Ready), view, WINDOW, false);
     let els: Vec<ElementInfo> = rt.elements();
     assert!(
-        !els.iter()
-            .any(|e| e.key.as_deref().is_some_and(|k| k.starts_with("instances-list-move-"))),
+        !els.iter().any(|e| e
+            .key
+            .as_deref()
+            .is_some_and(|k| k.starts_with("instances-list-move-"))),
         "the list draws no move menu of its own"
     );
     let mut a = app(PageLoad::Ready);
@@ -162,5 +164,8 @@ fn accounts_functional_a_row_has_one_overflow_menu_carrying_the_moves() {
     let key = format!("instance-{}", first.as_str());
     assert!(has(&rt, &format!("{key}-more")));
     assert!(has(&rt, &format!("{key}-move-down")));
-    assert!(!has(&rt, &format!("{key}-move-up")), "the first row cannot move up");
+    assert!(
+        !has(&rt, &format!("{key}-move-up")),
+        "the first row cannot move up"
+    );
 }

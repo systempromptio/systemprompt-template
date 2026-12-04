@@ -54,9 +54,11 @@ impl Strip<'_> {
         if self.tabs {
             track = track.orientation(Orientation::Horizontal);
         }
-        let segments = self.labels.iter().enumerate().map(|(i, words)| {
-            self.segment(t, (m, n), (i, words), on_select.clone())
-        });
+        let segments = self
+            .labels
+            .iter()
+            .enumerate()
+            .map(|(i, words)| self.segment(t, (m, n), (i, words), on_select.clone()));
         // Why: the viewport takes the pane's width and its content keeps the
         // labels' natural width, so a strip that does not fit scrolls rather
         // than cutting a label; one that fits keeps its own size.
@@ -105,7 +107,13 @@ impl Strip<'_> {
             .px(metrics.padding_x)
             .center()
             .radius((metrics.radius - metrics.inset).max(t.layout.space.none))
-            .child(text(words.clone()).key("label").font(font).color(ink).a11y_hidden());
+            .child(
+                text(words.clone())
+                    .key("label")
+                    .font(font)
+                    .color(ink)
+                    .a11y_hidden(),
+            );
         if on && let Some(panel) = self.controls {
             seg = seg.controls(panel.to_owned());
         }

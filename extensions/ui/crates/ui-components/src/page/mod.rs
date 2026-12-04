@@ -224,14 +224,16 @@ impl Page {
             .max_w(self.measure.width())
             .px(edge)
             .pt(edge)
-            .pb(if self.scrolls { edge } else { t.layout.space.none })
+            .pb(if self.scrolls {
+                edge
+            } else {
+                t.layout.space.none
+            })
             .gap(rhythm(t, place, size))
-            .children(self.back.map(|back| {
-                row()
-                    .key(format!("{}-back", self.key))
-                    .w_full()
-                    .child(back)
-            }))
+            .children(
+                self.back
+                    .map(|back| row().key(format!("{}-back", self.key)).w_full().child(back)),
+            )
             .child(head)
             .children(self.toolbar);
         if self.scrolls {

@@ -49,7 +49,9 @@ fn danger_step(t: &Tokens, step: Color) -> Color {
 fn danger_quiet_steps(t: &Tokens) -> (Color, Color) {
     let c = &t.kit.c;
     let hover = danger_step(t, c.pressed);
-    let press = t.kit.alpha(Tone::Danger.colors(t).solid, c.pressed.a + c.hover.a);
+    let press = t
+        .kit
+        .alpha(Tone::Danger.colors(t).solid, c.pressed.a + c.hover.a);
     (hover, press)
 }
 
