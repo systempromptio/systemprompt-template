@@ -150,7 +150,7 @@ fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Di
         let open = ButtonProps::new("governance-open-rules", strings::word(l, W::CmdRules))
             .kind(ButtonKind::Secondary)
             .view(t, move |state: &mut S| {
-                send(state, GovernanceIntent::OpenRules)
+                send(state, GovernanceIntent::OpenRules);
             })
             .min_h(touch_height(t, size));
         return card
