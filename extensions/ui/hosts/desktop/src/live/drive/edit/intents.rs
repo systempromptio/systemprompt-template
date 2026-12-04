@@ -11,7 +11,7 @@ use systemprompt_ui_views::editor::{EditorIntent, Insertion};
 use super::super::super::LiveApp;
 use super::apply::feed;
 use super::chrome::{kind_of, mark_of, source_blocks};
-use super::follow::{follow, leave};
+use super::follow::follow;
 use super::menus;
 
 // Why: a new table is the web toolbar's, three by three with a header row.
@@ -151,7 +151,7 @@ pub fn mode_intent(app: &mut LiveApp, intent: DocModeIntent) {
     match intent {
         DocModeIntent::Read => {
             app.drive.ui.edit.reading = open;
-            leave(app);
+            follow(app);
         },
         DocModeIntent::Edit => {
             app.drive.ui.edit.reading = None;

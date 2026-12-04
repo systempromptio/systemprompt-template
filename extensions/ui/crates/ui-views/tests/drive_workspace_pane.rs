@@ -159,10 +159,16 @@ fn the_trigger_asks_the_host_to_toggle_the_menu() {
 }
 
 #[test]
-fn the_pane_bar_holds_read_and_edit_only_while_no_editor_carries_them() {
+fn while_no_editor_carries_it_the_one_mode_switch_sits_over_the_read_body() {
     let rt = open(narrow(), reading);
-    for kept in ["workspace-mode-read", "workspace-mode"] {
+    for kept in [
+        "editor-mode-bar",
+        "workspace-mode-group",
+        "workspace-reading",
+    ] {
         assert!(has(&rt, kept), "{kept} is missing while reading");
     }
-    assert!(!has(&rt, "test-editor"));
+    for gone in ["workspace-mode-read", "workspace-mode", "test-editor"] {
+        assert!(!has(&rt, gone), "{gone} is drawn while reading");
+    }
 }

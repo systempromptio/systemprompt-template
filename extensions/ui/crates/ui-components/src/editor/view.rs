@@ -8,9 +8,11 @@
 
 use std::borrow::Cow;
 use std::hash::Hash;
+use std::rc::Rc;
 
 use super::keys::{on_key, on_paste};
 use super::model::{BlockKey, BlockKind};
+use super::peers::{PeerMark, flags, highlights, in_block};
 use super::pointer::{press, selected};
 use super::state::BlockEditor;
 use super::still::{atom, indent, marker, ordinal, piece};
@@ -83,8 +85,9 @@ fn lend<S: 'static>(
 fn field<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
-    kind: &BlockKind,
+    (kind, cell): (&BlockKind, usize),
     lens: EditorLens<S>,
+    marks: &[(usize, &PeerMark)],
 ) -> El {
     let r = role(kind);
     let words = |w: EditorWords| w.text(s.locale).to_owned();
@@ -104,6 +107,10 @@ fn field<S: 'static>(
         })
         .on_layout_tx(move |st: &mut S, _, tx| ask_line((lens.write)(st), tx, lens))
         .label(words(EditorWords::Document));
+    let shown = highlights(t, marks, cell, &s.field.text);
+    if !shown.is_empty() {
+        input = input.text_highlights(shown);
+    }
     if s.doc.blocks().len() == 1 && s.doc.blocks()[0].cells[0].is_empty() {
         input = input.placeholder(words(EditorWords::Empty), t.kit.c.text_faint);
     }
@@ -118,21 +125,28 @@ fn cells<S: 'static>(
     i: usize,
     active: Option<usize>,
     lens: EditorLens<S>,
+    marks: &[(usize, &PeerMark)],
 ) -> El {
     let b = &s.doc.blocks()[i];
     let pieces: Vec<El> = (0..b.cells.len())
         .map(|cell| {
             if active == Some(cell) {
-                return col()
-                    .grow(1.0)
-                    .min_w(t.layout.space.none)
-                    .child(field(t, s, &b.kind, lens));
+                return col().grow(1.0).min_w(t.layout.space.none).child(field(
+                    t,
+                    s,
+                    (&b.kind, cell),
+                    lens,
+                    marks,
+                ));
             }
             let (id, key) = (s.id.clone(), b.key);
             col()
                 .grow(1.0)
                 .min_w(t.layout.space.none)
-                .child(piece(t, &s.id, b, cell, s.doc.selection_in(i, cell)))
+                .child(
+                    piece(t, &s.id, b, cell, s.doc.selection_in(i, cell))
+                        .text_highlights(highlights(t, marks, cell, &b.cells[cell].text)),
+                )
                 .on_press_tx(move |_: &mut S, tx| press(&id, key, cell, tx, lens))
         })
         .collect();
@@ -145,18 +159,19 @@ fn body<S: 'static>(
     i: usize,
     number: Option<usize>,
     lens: EditorLens<S>,
+    marks: &[(usize, &PeerMark)],
 ) -> El {
     let b = &s.doc.blocks()[i];
     let active = i == s.doc.caret().block && !s.read_only;
     let field_cell = active.then_some(s.doc.caret().cell);
     let content = if b.kind.is_atom() {
         let mut stack = col().w_full().child(atom(t, s.locale, b));
-        if field_cell.is_some() {
-            stack = stack.child(field(t, s, &b.kind, lens));
+        if let Some(cell) = field_cell {
+            stack = stack.child(field(t, s, (&b.kind, cell), lens, marks));
         }
         stack
     } else {
-        cells(t, s, i, field_cell, lens)
+        cells(t, s, i, field_cell, lens, marks)
     };
     let mut line = row().w_full().gap(t.layout.space.sm).pl(indent(t, &b.kind));
     if let Some(mark) = marker(t, s, i, number, lens) {
@@ -166,6 +181,7 @@ fn body<S: 'static>(
         .key(row_key(&s.id, b.key))
         .w_full()
         .py(t.layout.space.xs)
+        .children(flags(t, marks))
         .child(line.child(content))
 }
 
@@ -186,23 +202,40 @@ fn version<'a>(
     s: &'a BlockEditor,
     i: usize,
     number: Option<usize>,
+    marks: Vec<(usize, &'a PeerMark)>,
 ) -> impl Hash + 'a {
     let b = &s.doc.blocks()[i];
     let sel: Vec<_> = (0..b.cells.len())
         .map(|c| s.doc.selection_in(i, c))
         .collect();
     let theme = std::ptr::from_ref(t).addr();
-    (&b.kind, &b.cells, sel, number, s.locale, s.read_only, theme)
+    (
+        &b.kind,
+        &b.cells,
+        sel,
+        number,
+        s.locale,
+        s.read_only,
+        theme,
+        marks,
+    )
 }
 
-fn block_row<S: 'static>(t: &'static Tokens, s: &BlockEditor, i: usize, lens: EditorLens<S>) -> El {
+fn block_row<S: 'static>(
+    t: &'static Tokens,
+    s: &BlockEditor,
+    i: usize,
+    lens: EditorLens<S>,
+    peers: &[PeerMark],
+) -> El {
     let number = number(s, i);
+    let marks = in_block(peers, s.doc.blocks()[i].key);
     if i == s.doc.caret().block && !s.read_only {
-        return body(t, s, i, number, lens);
+        return body(t, s, i, number, lens, &marks);
     }
     let key = row_key(&s.id, s.doc.blocks()[i].key);
-    memo(key, version(t, s, i, number), || {
-        body(t, s, i, number, lens)
+    memo(key, version(t, s, i, number, marks.clone()), || {
+        body(t, s, i, number, lens, &marks)
     })
 }
 
@@ -224,6 +257,17 @@ pub fn editor_view_with<S: 'static>(
     s: &BlockEditor,
     lens: EditorLens<S>,
 ) -> El {
+    editor_view_peers(t, s, lens, Vec::new())
+}
+
+#[must_use]
+pub fn editor_view_peers<S: 'static>(
+    t: &'static Tokens,
+    s: &BlockEditor,
+    lens: EditorLens<S>,
+    peers: Vec<PeerMark>,
+) -> El {
+    let peers: Rc<[PeerMark]> = peers.into();
     let rows = col()
         .key(format!("{}-rows", s.id))
         .w_full()
@@ -236,7 +280,7 @@ pub fn editor_view_with<S: 'static>(
                 let s = (lens.read)(st);
                 Cow::Owned(row_key(&s.id, s.doc.blocks()[i].key))
             },
-            move |st: &S, i| block_row(t, (lens.read)(st), i, lens),
+            move |st: &S, i| block_row(t, (lens.read)(st), i, lens, &peers),
         )
         .virtual_rows_version((s.doc.shape, s.read_only, std::ptr::from_ref(t).addr()))
         .selection_group(true)

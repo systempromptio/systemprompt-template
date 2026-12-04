@@ -53,6 +53,7 @@ mod drive_desks;
 mod drive_desks_slots;
 mod drive_edit;
 mod drive_join;
+mod drive_join_modes;
 mod drive_join_share;
 mod drive_menus;
 mod drive_open_section;

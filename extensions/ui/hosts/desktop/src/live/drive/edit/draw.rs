@@ -1,25 +1,27 @@
 //! The joined document drawn: the session's notice and who else is here
-//! over the editor kit's body, the others' carets named and shown where
-//! they are, all inside the editor's chrome.
+//! over the editor kit's body, the others' carets and selections drawn by
+//! the kit in the one real paragraph each is in, all inside the editor's
+//! chrome.
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
-use systemprompt_ui_views::components::editor::{BlockEditor, EditorLens, editor_view_with};
+use systemprompt_ui_views::components::editor::{
+    BlockEditor, EditorLens, PeerMark, editor_view_peers,
+};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
-use systemprompt_ui_views::components::typography;
 use systemprompt_ui_views::drive::workspace::DocEditing;
 use systemprompt_ui_views::editor::collab::{
-    CollabFace, CollabMark, CollabNotice, CollabPeer, caret_tags, collab_notice, presence_faces,
-    with_remote_marks,
+    CollabFace, CollabMode, CollabNotice, CollabPeer, collab_notice, presence_faces,
 };
 use systemprompt_ui_views::editor::{
-    EditorChrome, EditorHost, EditorParts, editor_chrome, save_chip,
+    EditorChrome, EditorHost, EditorParts, ReadReason, doc_mode_bar, editor_chrome, joining_chip,
+    read_reason_words, save_chip,
 };
 use systemprompt_ui_views::frame::SizeClass;
 
 use super::super::super::LiveApp;
-use super::follow::{can_edit, is_text};
+use super::follow::{can_edit, is_text, join_as};
 use super::intents::{collab_intent, editor_intent, mode_intent};
 use super::live::LiveEdit;
 
@@ -65,9 +67,9 @@ fn face(peer: &CollabPeer) -> CollabFace {
     }
 }
 
-// Why: the kit draws its rows itself, so the others' carets are shown on a
-// line of their own: the block each is in, with the caret painted on it.
-fn carets(app: &LiveApp, t: &Tokens, live: &LiveEdit, size: SizeClass) -> Vec<El> {
+// Why: the others' carets and selections, by block, for the kit to draw
+// over the one real paragraph each is in.
+fn peers(app: &LiveApp, live: &LiveEdit) -> Vec<PeerMark> {
     let Some(source) = live.source.as_ref() else {
         return Vec::new();
     };
@@ -75,23 +77,23 @@ fn carets(app: &LiveApp, t: &Tokens, live: &LiveEdit, size: SizeClass) -> Vec<El
     if peers.is_empty() {
         return Vec::new();
     }
-    let mut all: Vec<CollabMark> = Vec::new();
-    let mut lines = Vec::new();
+    let mut all = Vec::new();
     for block in app.drive.ui.edit.editor.doc().blocks() {
-        let marks = source.marks_in(block, &peers);
-        if marks.is_empty() {
-            continue;
-        }
-        let text = block.plain();
-        let shown =
-            typography::meta(t, size, text.clone()).key(format!("collab-at-{}", block.key.0));
-        lines.push(with_remote_marks(t, shown, &text, &marks));
-        all.extend(marks);
+        all.extend(
+            source
+                .marks_in(block, &peers)
+                .into_iter()
+                .map(|mark| PeerMark {
+                    block: block.key,
+                    cell: 0,
+                    caret: mark.caret,
+                    selection: mark.selection.clone(),
+                    tint: mark.tint_id().to_owned(),
+                    name: mark.name,
+                }),
+        );
     }
-    caret_tags(t, app.locale, &all, size)
-        .into_iter()
-        .chain(lines)
-        .collect()
+    all
 }
 
 fn body(
@@ -134,21 +136,21 @@ fn body(
         .min_h(t.layout.space.none)
         .gap(t.layout.space.xs)
         .child(head)
-        .children(carets(app, t, live, size))
-        .child(editor_view_with(t, &edit.editor, LENS));
+        .child(editor_view_peers(t, &edit.editor, LENS, peers(app, live)));
     let parts = EditorParts {
         bubble: &edit.bubble,
         link: &edit.link,
         address: &edit.address,
         size,
         width,
-        mode: Some((can_edit(app, &live.id), true)),
+        mode: Some((can_edit(app, &live.id), live.wanted == CollabMode::Edit)),
     };
     Some(editor_chrome(t, &edit.chrome, parts, HOST, (inner, layer)))
 }
 
-// Why: the read or edit switch for a text document: Edit offered by access,
-// and while the session holds a replica its editor in the body, laid out in
+// Why: every reader of a text document holds a session; while it joins
+// the bar says so and the last read body stays drawn, and once it holds a
+// replica the editor is the body, read only below edit access, laid out in
 // the width of the pane that holds it.
 #[must_use]
 pub fn editing_in(
@@ -160,12 +162,44 @@ pub fn editing_in(
     if !is_text(app, id) {
         return None;
     }
-    let held = app.drive.ui.edit.live.as_ref().is_some_and(|l| &l.id == id);
+    let live = app.drive.ui.edit.live.as_ref().filter(|l| &l.id == id);
+    let joined = live.is_some_and(|l| l.source.is_some());
+    let status = match live {
+        Some(_) if joined => Some(save_chip(t, &app.drive.ui.edit.chrome, size)),
+        Some(_) => Some(joining_chip(t, app.locale, size)),
+        None => None,
+    };
     Some(DocEditing {
         can_edit: can_edit(app, id),
-        editing: held,
+        editing: live.is_some_and(|l| l.wanted == CollabMode::Edit),
         send: mode_intent,
-        editor: held.then(|| body(app, t, (size, width), layer)).flatten(),
-        status: held.then(|| save_chip(t, &app.drive.ui.edit.chrome, size)),
+        editor: joined.then(|| body(app, t, (size, width), layer)).flatten(),
+        status,
     })
+}
+
+// Why: a sheet or a deck draws its own toolbar; the one Read or Edit switch
+// sits on its row over it, held back with why below edit access.
+#[must_use]
+pub fn framed_desk(app: &LiveApp, t: &Tokens, at: (&DocumentId, SizeClass), body: El) -> El {
+    col()
+        .key("workspace-framed")
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .child(mode_bar(app, t, at))
+        .child(body)
+}
+
+fn mode_bar(app: &LiveApp, t: &Tokens, (id, size): (&DocumentId, SizeClass)) -> El {
+    let may = can_edit(app, id);
+    let why = (!may).then(|| {
+        let reason = if join_as(app, id) == CollabMode::Comment {
+            ReadReason::CommentOnly
+        } else {
+            ReadReason::ViewOnly
+        };
+        read_reason_words(app.locale, reason)
+    });
+    doc_mode_bar(t, (app.locale, size), ((may, may), why), mode_intent)
 }

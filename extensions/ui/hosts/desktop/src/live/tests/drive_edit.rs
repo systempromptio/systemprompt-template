@@ -2,9 +2,9 @@
 //! edit joins the session and a typed edit leaves as a push, a remote
 //! update reaches the editor, a contended push waits and goes again, a
 //! revoked session turns read only with its notice, edits made offline
-//! flush in order once the instance answers, read-only access never joins,
-//! Read leaves, and two windows sharing one session through their effects
-//! converge.
+//! flush in order once the instance answers, read-only access never joins
+//! for writing, Read rejoins in view mode, and two windows sharing one session
+//! through their effects converge.
 
 use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
 use systemprompt_drive::collab::LiveReplica;
@@ -474,7 +474,7 @@ fn edits_made_offline_flush_in_order_once_the_instance_answers() {
 }
 
 #[test]
-fn read_only_access_never_joins_for_writing() {
+fn read_only_access_joins_but_never_for_writing() {
     let mut app = signed_in();
     app.on(Event::Enabled(Some(vec![ID.to_owned()])));
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
@@ -487,14 +487,25 @@ fn read_only_access_never_joins_for_writing() {
     }));
     open_document(&mut app, DOC);
     flush(&mut app);
+    let asked = edits(&mut app);
+    assert!(
+        asked.iter().all(|e| !matches!(
+            e,
+            EditEffect::Join {
+                mode: CollabJoinMode::Edit,
+                ..
+            }
+        )),
+        "{asked:?}"
+    );
     mode_intent(&mut app, DocModeIntent::Edit);
     flush(&mut app);
-    assert!(edits(&mut app).is_empty(), "no join is asked for");
-    assert!(app.drive.ui.edit.live.is_none());
+    assert!(edits(&mut app).is_empty(), "Edit asks for no other join");
+    assert!(app.drive.ui.edit.live.is_some());
 }
 
 #[test]
-fn read_leaves_the_session_and_edit_joins_again() {
+fn read_rejoins_in_view_mode_and_edit_joins_again() {
     let mut server = Server::new();
     let mut app = opened(&mut server);
     mode_intent(&mut app, DocModeIntent::Read);
@@ -505,14 +516,22 @@ fn read_leaves_the_session_and_edit_joins_again() {
         "{left:?}"
     );
     assert!(left.iter().any(|e| matches!(e, EditEffect::CloseLive(_))));
-    assert!(app.drive.ui.edit.live.is_none());
+    assert!(left.iter().any(|e| matches!(
+        e,
+        EditEffect::Join {
+            mode: CollabJoinMode::View,
+            ..
+        }
+    )));
     mode_intent(&mut app, DocModeIntent::Edit);
     flush(&mut app);
-    assert!(
-        edits(&mut app)
-            .iter()
-            .any(|e| matches!(e, EditEffect::Join { .. }))
-    );
+    assert!(edits(&mut app).iter().any(|e| matches!(
+        e,
+        EditEffect::Join {
+            mode: CollabJoinMode::Edit,
+            ..
+        }
+    )));
 }
 
 #[test]

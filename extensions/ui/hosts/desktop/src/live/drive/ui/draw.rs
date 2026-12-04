@@ -251,12 +251,17 @@ fn desk(
     )
 }
 
-const fn framed(body: El) -> DocEditing<LiveApp> {
+fn framed(
+    app: &LiveApp,
+    t: &Tokens,
+    at: (&DocumentId, SizeClass),
+    body: El,
+) -> DocEditing<LiveApp> {
     DocEditing {
         can_edit: false,
         editing: true,
         send: edit::mode_intent,
-        editor: Some(body),
+        editor: Some(edit::framed_desk(app, t, at, body)),
         status: None,
     }
 }
@@ -279,7 +284,7 @@ pub(super) fn sheet(
         return desk.unwrap_or_else(col);
     }
     let editing = match desk {
-        Some(body) => Some(framed(body)),
+        Some(body) => Some(framed(app, t, (id, size), body)),
         None => edit::editing_in(app, t, (id, size, parts.width), layer),
     };
     match (editing, seat) {
