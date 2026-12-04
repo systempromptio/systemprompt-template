@@ -8,8 +8,7 @@
 
 use systemprompt_screens::run::Question;
 use systemprompt_ui_views::components::dock_frame::FRAME_KEY;
-use systemprompt_ui_views::components::theme::rune::Haptic;
-use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::components::theme::rune::{Haptic, TextEdit};
 use systemprompt_ui_views::docks::{
     AnswerPhase, Attempt, ComposerSlot, DOCK_KEY, DockFeel, DockIntent, DockNotice, DockRequest,
     NoticeKind, PendingQuestion, PendingReview, Rank, SendFailure, composer_slot, option_ref,
