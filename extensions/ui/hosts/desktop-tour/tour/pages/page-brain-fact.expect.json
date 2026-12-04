@@ -284,6 +284,10 @@
       "label": "Add a fact"
     },
     {
+      "key": "brain-tabs-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "brain-tabs",
       "role": "tab-list",
       "label": "Brain sections"
@@ -330,6 +334,10 @@
       "key": "brain-search-input/value/input",
       "role": "text-input",
       "label": "Search facts"
+    },
+    {
+      "key": "brain-layout-scroll",
+      "role": "scroll-view"
     },
     {
       "key": "brain-layout",

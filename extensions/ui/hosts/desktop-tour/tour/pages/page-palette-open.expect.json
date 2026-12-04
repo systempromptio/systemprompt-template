@@ -1,0 +1,171 @@
+{
+  "story": "page-palette-open",
+  "purpose": "The command palette open over Home",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "palette-panel",
+      "role": "dialog",
+      "label": "Command palette"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Command palette"
+    },
+    {
+      "key": "palette-results",
+      "role": "scroll-view"
+    },
+    {
+      "key": "palette-rows",
+      "role": "list-box",
+      "label": "Command palette"
+    },
+    {
+      "key": "palette-option-NewSession",
+      "role": "list-box-option",
+      "label": "New session",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "palette-option-ClearSearch",
+      "role": "list-box-option",
+      "label": "Clear search"
+    },
+    {
+      "key": "palette-option-RetrySessions",
+      "role": "list-box-option",
+      "label": "Reload sessions"
+    },
+    {
+      "key": "palette-option-NextOpenSession",
+      "role": "list-box-option",
+      "label": "Next open session"
+    },
+    {
+      "key": "palette-option-PrevOpenSession",
+      "role": "list-box-option",
+      "label": "Previous open session"
+    },
+    {
+      "key": "palette-option-PrevSession",
+      "role": "list-box-option",
+      "label": "Previous session"
+    },
+    {
+      "key": "palette-option-NextSession",
+      "role": "list-box-option",
+      "label": "Next session"
+    },
+    {
+      "key": "palette-option-PrevUnseen",
+      "role": "list-box-option",
+      "label": "Previous session with activity"
+    },
+    {
+      "key": "palette-option-NextUnseen",
+      "role": "list-box-option",
+      "label": "Next session with activity"
+    },
+    {
+      "key": "palette-option-SearchSessions",
+      "role": "list-box-option",
+      "label": "Search sessions"
+    },
+    {
+      "key": "palette-option-ReopenClosedSession",
+      "role": "list-box-option",
+      "label": "Reopen closed tab"
+    },
+    {
+      "key": "palette-option-ToggleSidebar",
+      "role": "list-box-option",
+      "label": "Sidebar visibility"
+    },
+    {
+      "key": "palette-option-ToggleInspector",
+      "role": "list-box-option",
+      "label": "Working pane visibility"
+    },
+    {
+      "key": "palette-option-ToggleFullscreen",
+      "role": "list-box-option",
+      "label": "Toggle full screen"
+    },
+    {
+      "key": "palette-option-ZoomIn",
+      "role": "list-box-option",
+      "label": "Zoom in"
+    },
+    {
+      "key": "palette-option-ZoomOut",
+      "role": "list-box-option",
+      "label": "Zoom out"
+    },
+    {
+      "key": "palette-option-ZoomReset",
+      "role": "list-box-option",
+      "label": "Actual size"
+    },
+    {
+      "key": "palette-option-SelectLayer",
+      "role": "list-box-option",
+      "label": "Show the focused tab"
+    },
+    {
+      "key": "palette-option-Theme:light",
+      "role": "list-box-option",
+      "label": "Use the light scheme"
+    },
+    {
+      "key": "palette-option-Theme:dark",
+      "role": "list-box-option",
+      "label": "Use the dark scheme"
+    },
+    {
+      "key": "palette-option-Projects:10",
+      "role": "list-box-option",
+      "label": "Add project"
+    },
+    {
+      "key": "palette-option-Projects:12",
+      "role": "list-box-option",
+      "label": "Stop moving the project"
+    },
+    {
+      "key": "palette-option-OpenProjectSwitcher",
+      "role": "list-box-option",
+      "label": "Switch project"
+    },
+    {
+      "key": "palette-option-OpenInstance",
+      "role": "list-box-option",
+      "label": "Instance details"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "separator",
+      "label": "Resize the sidebar",
+      "outside_tree": true
+    }
+  ],
+  "focus": [
+    "input"
+  ]
+}

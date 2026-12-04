@@ -40,17 +40,14 @@ fn section(t: &Tokens, (key, size): (&str, SizeClass), title: &str, body: El) ->
         .w_full()
         .gap(t.layout.space.xxs)
         .child(
-            row()
-                .w_full()
-                .pl(t.layout.space.md)
-                .child(
-                    typography::section_title(t, size, title.to_owned())
-                        .key(format!("{key}-title"))
-                        .role("heading")
-                        .level(2)
-                        .label(title.to_owned())
-                        .truncate(),
-                ),
+            row().w_full().pl(t.layout.space.md).child(
+                typography::section_title(t, size, title.to_owned())
+                    .key(format!("{key}-title"))
+                    .role("heading")
+                    .level(2)
+                    .label(title.to_owned())
+                    .truncate(),
+            ),
         )
         .child(body)
 }
@@ -73,7 +70,12 @@ pub(super) fn rules<S: 'static>(
                 .map(|a| rule_row(t, a, (size, l), send)),
         )
     };
-    section(t, ("governance-rules", size), strings::word(l, W::Rules), body)
+    section(
+        t,
+        ("governance-rules", size),
+        strings::word(l, W::Rules),
+        body,
+    )
 }
 
 fn decisions<S: 'static>(

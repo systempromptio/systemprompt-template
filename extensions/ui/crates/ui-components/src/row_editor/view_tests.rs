@@ -90,7 +90,10 @@ fn the_empty_line_is_the_kits_muted_empty_line() {
     let editor = element(&rt, "ed").unwrap_or_else(|| panic!("no editor"));
     assert_eq!(line.text_color, Some(t.kit.c.text_muted));
     assert_eq!(line.role, "text");
-    assert!((line.rect[2] - editor.rect[2]).abs() < 0.5, "the line spans the editor");
+    assert!(
+        (line.rect[2] - editor.rect[2]).abs() < 0.5,
+        "the line spans the editor"
+    );
 }
 
 #[test]

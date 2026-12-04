@@ -229,10 +229,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -308,6 +305,10 @@
       "key": "governance-search-input/value/input",
       "role": "text-input",
       "label": "Search decisions"
+    },
+    {
+      "key": "governance-filter-outcome-scroll",
+      "role": "scroll-view"
     },
     {
       "key": "governance-filter-outcome",

@@ -198,10 +198,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -289,11 +286,6 @@
       "label": "More for Acme"
     },
     {
-      "key": "instances-list-move-0",
-      "role": "button",
-      "label": "Move Acme"
-    },
-    {
       "key": "instances-list-item-acct-northwind",
       "role": "list-item",
       "label": "Northwind Traders, European operations"
@@ -314,11 +306,6 @@
       "label": "More for Northwind Traders, European operations"
     },
     {
-      "key": "instances-list-move-1",
-      "role": "button",
-      "label": "Move Northwind Traders, European operations"
-    },
-    {
       "key": "instances-list-item-acct-lab",
       "role": "list-item",
       "label": "Lab"
@@ -337,11 +324,6 @@
       "key": "instance-acct-lab-more",
       "role": "button",
       "label": "More for Lab"
-    },
-    {
-      "key": "instances-list-move-2",
-      "role": "button",
-      "label": "Move Lab"
     }
   ],
   "focus": [

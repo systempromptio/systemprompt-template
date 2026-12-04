@@ -227,7 +227,13 @@ pub fn governance_centre<S: 'static>(
         .w_full()
         .min_w(s.none)
         .gap(s.lg)
-        .child(col().key("governance-leading").w_full().min_w(s.none).child(rules))
+        .child(
+            col()
+                .key("governance-leading")
+                .w_full()
+                .min_w(s.none)
+                .child(rules),
+        )
         .child(
             col()
                 .key("governance-trailing")

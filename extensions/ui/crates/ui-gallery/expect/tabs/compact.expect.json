@@ -17,6 +17,10 @@
       }
     },
     {
+      "key": "sections-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "segment0",
       "role": "tab",
       "label": "Vue d'ensemble"

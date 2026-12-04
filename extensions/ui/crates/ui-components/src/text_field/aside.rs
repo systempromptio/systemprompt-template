@@ -13,7 +13,10 @@ use crate::glyphs::TRIANGLE_ALERT;
 // beside a field (a select trigger) stands exactly as tall.
 #[must_use]
 pub fn height(t: &Tokens) -> f32 {
-    t.kit.metrics.field.map_or(t.density.desktop.row, |m| m.height)
+    t.kit
+        .metrics
+        .field
+        .map_or(t.density.desktop.row, |m| m.height)
 }
 
 // Why: rune-kit's suffix is muted text alone, so an error is not handed to

@@ -82,6 +82,22 @@ fn shown_actions<S: 'static>(t: &Tokens, l: Locale, send: Send<S>, size: SizeCla
         ))
 }
 
+// Why: one plate in both schemes: a hairline round the QR's quiet zone,
+// so a light plate on a light card still reads as a plate.
+fn qr_plate(t: &Tokens, code: &ShownPairingCode, l: Locale, size: SizeClass) -> El {
+    let qr = QrView::new("remote-pair-qr", code.payload.clone())
+        .label(W::PairQr.text(l))
+        .locale(l)
+        .size_class(size)
+        .module(t.layout.space.xxs)
+        .build(t);
+    row()
+        .key("remote-pair-qr-plate")
+        .radius(t.layout.control_radius)
+        .border(t.layout.hairline, t.kit.c.border_base)
+        .child(qr)
+}
+
 fn shown<S: 'static>(
     t: &Tokens,
     model: &RemotePageModel,
@@ -102,19 +118,7 @@ fn shown<S: 'static>(
         (send, I::CopyCode),
         size,
     );
-    let qr = QrView::new("remote-pair-qr", code.payload.clone())
-        .label(W::PairQr.text(l))
-        .locale(l)
-        .size_class(size)
-        .module(t.layout.space.xxs)
-        .build(t);
-    // Why: one plate in both schemes: a hairline round the QR's quiet zone,
-    // so a light plate on a light card still reads as a plate.
-    let qr = row()
-        .key("remote-pair-qr-plate")
-        .radius(t.layout.control_radius)
-        .border(t.layout.hairline, t.kit.c.border_base)
-        .child(qr);
+    let qr = qr_plate(t, code, l, size);
     let typed = W::PairCode.say(l, &[("code", code.code.as_str())]);
     // Why: the label sits on its own line and the code, which has no break
     // in it, wraps anywhere so all of it reads inside the card; Copy keeps

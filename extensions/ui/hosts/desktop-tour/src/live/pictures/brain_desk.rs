@@ -15,9 +15,7 @@ use super::brain_tabs::tabbed;
 fn kind(id: &str, subject: &str, fields: &[(&str, &str, bool)]) -> Value {
     let fields: Vec<Value> = fields
         .iter()
-        .map(|(name, kind, required)| {
-            json!({ "name": name, "type": kind, "required": required })
-        })
+        .map(|(name, kind, required)| json!({ "name": name, "type": kind, "required": required }))
         .collect();
     json!({
         "kind": id,
@@ -117,7 +115,9 @@ pub(super) fn brain_edit(o: &Observed) -> Result<LiveApp, SceneError> {
     }));
     brain::intent(&mut app, BrainIntent::EditFields(at));
     if app.brain.editing.is_none() {
-        return Err(SceneError::Unmet("the fact's fields did not open for editing"));
+        return Err(SceneError::Unmet(
+            "the fact's fields did not open for editing",
+        ));
     }
     Ok(settled(app))
 }

@@ -164,7 +164,9 @@ impl<S: 'static> DragList<S> {
         if self.disabled {
             return cell.disabled(true);
         }
-        let menu = self.move_menu.then(|| self.menu(t, place, &item.label, layer));
+        let menu = self
+            .move_menu
+            .then(|| self.menu(t, place, &item.label, layer));
         if state.held() == Some(index) {
             cell = cell.fill(t.colors.interaction_selected);
         }

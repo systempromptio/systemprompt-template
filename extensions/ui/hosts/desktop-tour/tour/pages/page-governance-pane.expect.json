@@ -299,10 +299,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -427,7 +424,7 @@
       "label": "Rules for this session"
     },
     {
-      "key": "governance-rules-title/title",
+      "key": "governance-rules-title",
       "role": "heading",
       "label": "Rules for this session"
     },
@@ -442,7 +439,7 @@
       "label": "Recent decisions"
     },
     {
-      "key": "governance-decisions-title/title",
+      "key": "governance-decisions-title",
       "role": "heading",
       "label": "Recent decisions"
     },

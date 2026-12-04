@@ -198,10 +198,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -315,7 +312,7 @@
     {
       "key": "doc-tree-empty",
       "role": "status",
-      "label": "No spaces to show yet."
+      "label": "No spaces to show yet"
     },
     {
       "key": "knowledge-document-column",
