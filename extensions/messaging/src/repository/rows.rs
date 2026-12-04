@@ -22,6 +22,7 @@ pub(crate) struct ConversationRow {
     pub turn_budget: i32,
     pub members: Vec<String>,
     pub member_kinds: Vec<String>,
+    pub member_reads: Vec<i64>,
     pub last_seq: i64,
     pub last_read_seq: i64,
     pub unread: i64,
@@ -34,6 +35,7 @@ pub(crate) struct ConversationRow {
 impl From<ConversationRow> for ConversationView {
     fn from(row: ConversationRow) -> Self {
         let kind = ConversationKind::from_stored(&row.kind);
+        let is_member = row.is_member;
         let members: Vec<Member> = row
             .members
             .into_iter()
@@ -43,9 +45,14 @@ impl From<ConversationRow> for ConversationView {
                     .map(String::as_str)
                     .chain(std::iter::repeat("user")),
             )
-            .map(|(id, stored)| Member {
-                id: MemberId::new(id),
-                kind: member_kind_of(stored),
+            .zip(row.member_reads.iter().copied().map(Some).chain(std::iter::repeat(None)))
+            .map(|((id, stored), read)| {
+                let kind = member_kind_of(stored);
+                Member {
+                    id: MemberId::new(id),
+                    kind,
+                    last_read_seq: read.filter(|_| is_member && kind == MemberKind::User),
+                }
             })
             .collect();
         let kinds: Vec<MemberKind> = members.iter().map(|member| member.kind).collect();

@@ -14,12 +14,22 @@ use systemprompt::models::auth::JwtAudience;
 use crate::handlers::webhook::helpers::{WEBHOOK_AUDIENCES, extract_bearer_token};
 
 use super::super::types::AuthDenialParams;
-use super::{build_response, spawn_auth_denial};
+use super::{build_response, spawn_auth_denial, spawn_user_denial};
 
 pub(super) struct Principal {
     pub user_id: UserId,
     pub client_id: Option<ClientId>,
 }
+
+const ATTRIBUTABLE_AUDIENCES: &[JwtAudience] = &[
+    JwtAudience::Web,
+    JwtAudience::Api,
+    JwtAudience::A2a,
+    JwtAudience::Mcp,
+    JwtAudience::Internal,
+    JwtAudience::Bridge,
+    JwtAudience::Ui,
+];
 
 // Why: `policy` names the plane and `detail` carries the cause — core added
 // `detail` precisely so a transient fault and a malformed token stop writing
@@ -58,19 +68,34 @@ pub(super) async fn authenticate_request(
 
     let mut audiences = WEBHOOK_AUDIENCES.to_vec();
     audiences.push(JwtAudience::Resource("plugin".to_owned()));
-    let (context, _) = env
+    let token = JwtToken::new(token);
+    let context = match env
         .authenticator()
-        .decode_for_audiences(&JwtToken::new(token), &audiences)
+        .decode_for_audiences(&token, &audiences)
         .await
-        .map_err(|e| {
+    {
+        Ok((context, _)) => context,
+        Err(e) => {
             tracing::warn!(error = %e, expected_aud = "hook|plugin|api", "Governance webhook JWT rejected");
-            let reason = "Invalid or expired token — tool call blocked";
-            spawn_auth_denial(denial_params, reason);
-            Box::new(build_response(
+            let verified = env
+                .authenticator()
+                .decode_for_audiences(&token, ATTRIBUTABLE_AUDIENCES)
+                .await;
+            let reason = if let Ok((verified, _)) = verified {
+                let reason = "Token audience not accepted for hooks; tool call blocked";
+                spawn_user_denial(denial_params, verified.user_id, verified.session_id, reason);
+                reason
+            } else {
+                let reason = "Invalid or expired token; tool call blocked";
+                spawn_auth_denial(denial_params, reason);
+                reason
+            };
+            return Err(Box::new(build_response(
                 &deny_for_auth_failure(reason),
                 denial_params.hook_event_name,
-            ))
-        })?;
+            )));
+        },
+    };
 
     Ok(Principal {
         user_id: context.user_id,

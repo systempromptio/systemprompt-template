@@ -17,6 +17,8 @@ pub enum MessagingError {
     ConversationNotFound,
     #[error("message not found")]
     MessageNotFound,
+    #[error("member not found")]
+    MemberNotFound,
     #[error("only the author may change this message")]
     NotAuthor,
     #[error("only a channel's creator may remove another member")]
@@ -64,6 +66,7 @@ impl MessagingError {
         match self {
             Self::ConversationNotFound => (StatusCode::NOT_FOUND, "conversation_not_found"),
             Self::MessageNotFound => (StatusCode::NOT_FOUND, "message_not_found"),
+            Self::MemberNotFound => (StatusCode::NOT_FOUND, "member_not_found"),
             Self::NotAuthor => (StatusCode::FORBIDDEN, "not_author"),
             Self::NotCreator => (StatusCode::FORBIDDEN, "not_creator"),
             Self::NotAMember => (StatusCode::FORBIDDEN, "not_a_member"),

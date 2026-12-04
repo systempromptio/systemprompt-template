@@ -127,6 +127,48 @@ async fn refused_credentials(app: &App, benign: &str, user_id: &str, failures: &
     );
 }
 
+async fn refusals_audited_without_caller_session(
+    db: &TempDb,
+    session: &str,
+    user_id: &str,
+    failures: &mut Vec<String>,
+) {
+    let mut attributed: i64 = 0;
+    for _ in 0..50 {
+        attributed = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM governance_decisions WHERE user_id = $1 AND policy = 'authentication'",
+        )
+        .bind(user_id)
+        .fetch_one(&*db.pool)
+        .await
+        .expect("count attributed refusals");
+        if attributed > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    if attributed == 0 {
+        failures.push(
+            "  a verified token with the wrong audience was not audited under its own user"
+                .to_owned(),
+        );
+    }
+    let borrowed: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM governance_decisions
+         WHERE session_id = $1 AND policy = 'authentication' AND user_id <> $2",
+    )
+    .bind(session)
+    .bind(user_id)
+    .fetch_one(&*db.pool)
+    .await
+    .expect("count unauthenticated refusals under the caller's session");
+    if borrowed > 0 {
+        failures.push(format!(
+            "  {borrowed} unauthenticated refusal row(s) carry the caller-chosen session id"
+        ));
+    }
+}
+
 async fn governed_payloads(app: &App, token: &str, session: &str, failures: &mut Vec<String>) {
     // A prompt gate is answered in its own envelope rather than a PreToolUse
     // one the caller would have to reinterpret.
@@ -268,6 +310,7 @@ async fn govern_answers_two_hundred_with_a_decision_either_way() {
     );
 
     refused_credentials(&app, &benign, &user_id, &mut failures).await;
+    refusals_audited_without_caller_session(&db, &session, &user_id, &mut failures).await;
 
     governed_payloads(&app, &token, &session, &mut failures).await;
     claimed_agent_stays_out_of_identity(&db, &session, &mut failures).await;

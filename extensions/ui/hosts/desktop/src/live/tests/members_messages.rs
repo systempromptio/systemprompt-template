@@ -43,6 +43,7 @@ fn conversation(unread: i64) -> ConversationView {
         members: vec![Member {
             id: MemberId::new("u1"),
             kind: MemberKind::User,
+            last_read_seq: None,
         }],
         last_seq: 3,
         last_read_seq: 0,

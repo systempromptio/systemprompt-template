@@ -23,6 +23,8 @@ pub enum MemberKind {
 pub struct Member {
     pub id: MemberId,
     pub kind: MemberKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_read_seq: Option<i64>,
 }
 
 #[derive(Deserialize)]
@@ -33,6 +35,8 @@ enum MemberShape {
         id: MemberId,
         #[serde(default)]
         kind: MemberKind,
+        #[serde(default)]
+        last_read_seq: Option<i64>,
     },
 }
 
@@ -42,8 +46,17 @@ impl<'de> Deserialize<'de> for Member {
             MemberShape::Bare(id) => Self {
                 id,
                 kind: MemberKind::User,
+                last_read_seq: None,
             },
-            MemberShape::Full { id, kind } => Self { id, kind },
+            MemberShape::Full {
+                id,
+                kind,
+                last_read_seq,
+            } => Self {
+                id,
+                kind,
+                last_read_seq,
+            },
         })
     }
 }

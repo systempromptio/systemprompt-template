@@ -47,6 +47,8 @@ impl ConversationRepository {
                             ORDER BY o.member_kind DESC, o.user_id) AS "members!",
                       ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id
                             ORDER BY o.member_kind DESC, o.user_id) AS "member_kinds!",
+                      ARRAY(SELECT o.last_read_seq FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "member_reads!",
                       c.last_seq AS "last_seq!",
                       COALESCE(m.last_read_seq, 0) AS "last_read_seq!",
                       CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE
@@ -85,6 +87,8 @@ impl ConversationRepository {
                             ORDER BY o.member_kind DESC, o.user_id) AS "members!",
                       ARRAY(SELECT o.member_kind FROM msg_members o WHERE o.conversation_id = c.id
                             ORDER BY o.member_kind DESC, o.user_id) AS "member_kinds!",
+                      ARRAY(SELECT o.last_read_seq FROM msg_members o WHERE o.conversation_id = c.id
+                            ORDER BY o.member_kind DESC, o.user_id) AS "member_reads!",
                       c.last_seq AS "last_seq!",
                       COALESCE(m.last_read_seq, 0) AS "last_read_seq!",
                       CASE WHEN m.user_id IS NULL THEN 0::BIGINT ELSE

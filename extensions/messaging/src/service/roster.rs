@@ -101,13 +101,16 @@ impl MessagingService {
             MemberKind::Agent => self.require_steward(conversation, user).await?,
         }
         let mut tx = self.conversations.begin().await?;
-        ConversationRepository::delete_member(
+        let removed = ConversationRepository::delete_member(
             &mut tx,
             conversation,
             &target,
             member_kind_str(kind),
         )
         .await?;
+        if removed == 0 {
+            return Err(MessagingError::MemberNotFound);
+        }
         if kind == MemberKind::User {
             ConversationRepository::delete_member_pending_grants(
                 &mut tx,

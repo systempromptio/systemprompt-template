@@ -57,6 +57,7 @@ fn member(id: &str, kind: MemberKind) -> Member {
     Member {
         id: MemberId::new(id),
         kind,
+        last_read_seq: None,
     }
 }
 

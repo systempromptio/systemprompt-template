@@ -30,7 +30,7 @@ use crate::types::webhook::{GovernQuery, HookEventPayload};
 use super::types::AuthDenialParams;
 
 use authn::{authenticate_request, deny_for_auth_failure};
-use denial::spawn_auth_denial;
+use denial::{spawn_auth_denial, spawn_user_denial};
 use governed::{governed_input, governed_target};
 
 
@@ -77,7 +77,12 @@ async fn resolve_access_scope(
         ) => Ok(standing),
         result => {
             tracing::warn!(?result, %user_id, "authorization_unavailable: active account");
-            spawn_auth_denial(denial, "Active account authorization unavailable");
+            spawn_user_denial(
+                denial,
+                user_id.clone(),
+                denial.session_id.clone(),
+                "Active account authorization unavailable",
+            );
             Err("Active account authorization unavailable")
         },
     }

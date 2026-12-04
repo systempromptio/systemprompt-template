@@ -3,7 +3,8 @@
 
 use systemprompt_messaging_wire::{
     Access, AddMember, AuthorKind, ConversationClass, ConversationKind, ConversationView,
-    CreateConversation, MemberKind, MemberRef, MessageView, StreamFrame, Visibility,
+    CreateConversation, Member, MemberId, MemberKind, MemberRef, MessageView, StreamFrame,
+    Visibility,
 };
 
 #[test]
@@ -80,4 +81,22 @@ fn a_channel_request_is_not_agent_only_unless_asked() {
     let asked: Result<CreateConversation, _> =
         serde_json::from_str(r#"{"kind":"channel","name":"ops","agent_only":true}"#);
     assert!(asked.is_ok_and(|c| matches!(c, CreateConversation::Channel { agent_only: true, .. })));
+}
+
+#[test]
+fn a_member_read_position_is_optional_on_the_wire() {
+    let unread = Member {
+        id: MemberId::new("u1"),
+        kind: MemberKind::User,
+        last_read_seq: None,
+    };
+    assert_eq!(
+        serde_json::to_string(&unread).unwrap_or_default(),
+        r#"{"id":"u1","kind":"user"}"#
+    );
+    let read: Result<Member, _> =
+        serde_json::from_str(r#"{"id":"u2","kind":"user","last_read_seq":7}"#);
+    assert!(read.is_ok_and(|m| m.last_read_seq == Some(7)));
+    let old: Result<Member, _> = serde_json::from_str(r#"{"id":"u3","kind":"user"}"#);
+    assert!(old.is_ok_and(|m| m.last_read_seq.is_none()));
 }
