@@ -1,6 +1,8 @@
 //! The proposals to review as grouped Compact content: each one awaiting a
 //! decision on its own card with Approve and Reject at touch height, then
-//! those already decided on one card with how each ended.
+//! those already decided on one card with how each ended. A reader the
+//! proposals are refused to has nothing to review, so they see that, not a
+//! failure to retry.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
@@ -10,7 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::brain::{
-    BrainIntent, BrainState, ProposalRow, ProposalState, Ruling,
+    BrainIntent, BrainProblem, BrainState, ProposalRow, ProposalState, Ruling,
 };
 
 use super::look::{proposal_kind, proposal_state, toned, when};
@@ -104,6 +106,14 @@ pub(super) fn proposals<S: 'static>(
 ) -> Vec<El> {
     let (_, size, l) = at;
     let mut out = Vec::new();
+    if state.proposals_failed == Some(BrainProblem::Forbidden) {
+        out.push(empty_line(
+            t,
+            "brain-no-proposals",
+            W::NoProposals.text(l).to_owned(),
+        ));
+        return out;
+    }
     if let Some(problem) = state.proposals_failed {
         let words = W::ProposalsUnread.say(l, &[("cause", &problem.text(l))]);
         out.push(
