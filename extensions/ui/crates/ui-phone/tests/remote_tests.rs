@@ -44,6 +44,7 @@ fn draw(h: &Host, _cx: &mut Cx<Host>) -> El {
         t: theme.tokens(false),
         size: SizeClass::from_width(h.width),
         now: h.remote.now,
+        locale: Locale::En,
         reduced: true,
         insets: Insets::default(),
         keyboard: Spring::NONE,

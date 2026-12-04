@@ -6,6 +6,7 @@
 //! and the system Back, and its title sits in the phone's header. A sheet
 //! (the instances, signing out) is the overlay layer's bottom sheet.
 
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsSection};
 use systemprompt_ui_views::settings::grouped::{
@@ -15,6 +16,7 @@ use systemprompt_ui_views::settings::grouped::{
 use super::Ctx;
 use super::overlay::Sheet;
 use super::states::scroll_page;
+use super::words::ShellWords as W;
 use crate::state::PhoneState;
 
 const SHEET: &str = "settings";
@@ -27,7 +29,7 @@ const HOST: GroupedHost<PhoneState> = GroupedHost {
 
 pub(crate) fn preferences(c: &Ctx<'_>, s: &PhoneState) -> El {
     let list = settings_root(c.t, &s.settings.page, HOST);
-    scroll_page(c, s, "preferences", "Settings", vec![list])
+    scroll_page(c, s, "preferences", W::Settings.text(c.locale), vec![list])
 }
 
 pub(crate) fn setting(c: &Ctx<'_>, s: &PhoneState, section: SettingsSection) -> El {

@@ -5,12 +5,14 @@
 //! still under reduced motion), and the mic's name then says it stops.
 
 use systemprompt_ui_components::composer::SendState;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{El, Haptic, Tx, el, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::{focus, grouped, motion};
 
 use super::super::Ctx;
+use super::super::words::ShellWords as W;
 use crate::state::PhoneState;
 
 pub(super) const DICTATE_KEY: &str = "dictate";
@@ -30,10 +32,11 @@ pub(super) fn mic(c: &Ctx<'_>, listening: bool) -> El {
     let t = c.t;
     let p = &t.phone;
     let label = if listening {
-        "Stop dictation"
+        W::StopDictation
     } else {
-        "Dictate"
-    };
+        W::Dictate
+    }
+    .text(c.locale);
     let mut circle = el()
         .key("dictate-circle")
         .size(t.layout.space.xl, t.layout.space.xl)
@@ -71,7 +74,13 @@ pub(super) fn mic(c: &Ctx<'_>, listening: bool) -> El {
     );
     let mut end = row().key("dictation").center_y();
     if listening {
-        end = end.child(grouped::mark(t, LISTENING_KEY, "Listening", p.signal, true));
+        end = end.child(grouped::mark(
+            t,
+            LISTENING_KEY,
+            W::Listening.text(c.locale),
+            p.signal,
+            true,
+        ));
     }
     end.child(button)
 }

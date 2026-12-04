@@ -11,6 +11,7 @@ use crate::clock::of_system;
 use crate::model::{Admitted, Connection, SignInProblem, SignInStage, Suggestion};
 use crate::route::{Destination, Screen};
 use crate::state::PhoneState;
+use crate::view::words::ShellWords as W;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 fn problem(locale: Locale, phase: &SignInPhase) -> Option<String> {
@@ -236,10 +237,10 @@ pub(super) fn session(s: &mut PhoneState, snapshot: &SessionSnapshot) {
         if s.routes.root() == &Screen::SignIn {
             s.routes.reset(Screen::Home);
         }
-        s.home.greeting = s
-            .user
-            .as_ref()
-            .map_or_else(|| "Hello".to_owned(), |name| format!("Hello, {name}"));
+        s.home.greeting = s.user.as_ref().map_or_else(
+            || W::Hello.text(s.locale).to_owned(),
+            |name| W::HelloName.say(s.locale, &[("name", name)]),
+        );
     } else if (managed || matches!(snapshot.trust, KeyTrust::Trusted { .. }))
         && s.routes.root() == &Screen::SignIn
     {
@@ -252,16 +253,6 @@ fn count<T>(part: Option<&Vec<T>>) -> u32 {
 }
 
 pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
-    let words = |destination: Destination| match destination {
-        Destination::Approvals => "Approvals",
-        Destination::Inbox => "Inbox",
-        Destination::Runs => "Runs",
-        Destination::Schedules => "Schedules",
-        Destination::Governance => "Governance",
-        Destination::Brain => "Brain",
-        Destination::Documents => "Documents",
-        Destination::Preferences => "Settings",
-    };
     s.home.phase = phase(s.locale, &snapshot.phase);
     s.home.suggestions = admitted(&snapshot.admitted)
         .destinations()
@@ -269,7 +260,7 @@ pub(super) fn home(s: &mut PhoneState, snapshot: &HomeSnapshot) {
         .filter(|d| d.suggested())
         .map(|destination| Suggestion {
             destination,
-            label: words(destination).to_owned(),
+            label: W::of(destination).text(s.locale).to_owned(),
             count: match destination {
                 Destination::Approvals => count(snapshot.pending_approvals.as_ref()),
                 Destination::Runs => count(snapshot.active_runs.as_ref()),

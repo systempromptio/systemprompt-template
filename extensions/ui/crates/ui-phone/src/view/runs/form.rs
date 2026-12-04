@@ -5,12 +5,14 @@
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::{El, Haptic, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use super::super::Ctx;
 use super::super::states::{Empty, empty_line};
+use super::words::PhoneRunsWords as W;
 use crate::state::PhoneState;
 
 pub(crate) fn agents(
@@ -25,9 +27,9 @@ pub(crate) fn agents(
     if agents.is_empty() {
         let empty = Empty {
             glyph: &sp_glyphs::AGENT,
-            what: "agents",
-            title: "No agent is available.",
-            next: "Agents the instance offers appear here.",
+            what: W::WhatAgents.text(c.locale),
+            title: W::NoAgent.text(c.locale),
+            next: W::AgentsAppear.text(c.locale),
             leading: None,
         };
         return empty_line(c, &empty).key(format!("{prefix}-no-agents"));
@@ -65,5 +67,5 @@ pub(crate) fn agents(
     .rows(rows)
     .build(t)
     .role("radiogroup")
-    .label("Agent")
+    .label(W::Agent.text(c.locale))
 }

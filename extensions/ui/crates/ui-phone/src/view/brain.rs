@@ -5,6 +5,7 @@
 //! erasure).
 
 use systemprompt_ui_components::grouped::{self, GroupedRow};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::brain::{BrainIntent, BrainState, Over};
 use systemprompt_ui_views::brain::compact::forms::{
@@ -15,11 +16,10 @@ use systemprompt_ui_views::brain::compact::{Section, brain_cards, fact_cards};
 use super::Ctx;
 use super::overlay::{Confirm, Sheet};
 use super::states::scroll_page;
+use super::words::ShellWords as W;
 use crate::route::Screen;
 use crate::state::PhoneState;
 
-pub(super) const TITLE: &str = "Brain";
-pub(super) const FACT_TITLE: &str = "Fact";
 const SHEET: &str = "brain-over";
 
 fn section(s: &mut PhoneState) -> &mut BrainState {
@@ -94,7 +94,7 @@ pub(super) fn brain(c: &Ctx<'_>, s: &PhoneState) -> El {
         over(c, s);
     }
     let cards = brain_cards(c.t, &s.brain, c.now, c.size, HOST);
-    scroll_page(c, s, "brain-list", TITLE, cards)
+    scroll_page(c, s, "brain-list", W::Brain.text(c.locale), cards)
 }
 
 pub(super) fn fact(c: &Ctx<'_>, s: &PhoneState) -> El {
@@ -104,5 +104,5 @@ pub(super) fn fact(c: &Ctx<'_>, s: &PhoneState) -> El {
         over(c, s);
     }
     let cards = fact_cards(c.t, &s.brain, c.now, c.size, HOST);
-    scroll_page(c, s, "fact-detail", FACT_TITLE, cards)
+    scroll_page(c, s, "fact-detail", W::Fact.text(c.locale), cards)
 }

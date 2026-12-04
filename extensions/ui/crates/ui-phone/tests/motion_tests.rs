@@ -243,6 +243,7 @@ fn dock_view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
         t,
         size: systemprompt_ui_phone::components::size_class::SizeClass::from_width(s.viewport.0),
         now: s.now,
+        locale: s.locale,
         reduced,
         insets: Insets {
             keyboard: cx.keyboard_inset(),

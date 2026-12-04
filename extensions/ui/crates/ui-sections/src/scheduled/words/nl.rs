@@ -5,7 +5,7 @@ use super::ScheduledSay;
 #[must_use]
 pub(super) const fn text(key: ScheduledSay) -> &'static str {
     match key {
-        ScheduledSay::NotChanged => "De geplande taak is niet gewijzigd",
+        ScheduledSay::NotChanged => "De wijziging is niet opgeslagen",
         ScheduledSay::NotRun => "De taak is niet gestart",
         ScheduledSay::CredentialNotChanged => "De referentie is niet gewijzigd",
         ScheduledSay::Unreachable => {

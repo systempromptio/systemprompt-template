@@ -4,10 +4,12 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::indicators::Spinner;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, InputMode, Tx};
 
+use super::words::PhoneSignInWords as W;
 use super::{Step, action, back, button, words};
 use crate::model::{Camera, SignInStage};
 use crate::state::{Intent, PhoneState};
@@ -33,13 +35,10 @@ fn primary(
 
 fn address(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
     Step {
-        heading: "Sign in".to_owned(),
+        heading: W::SignIn.text(c.locale).to_owned(),
         body: vec![
-            words(
-                c,
-                "Type the address of your organisation's instance.".to_owned(),
-            ),
-            TextFieldProps::new("address", "Instance address")
+            words(c, W::TypeAddress.text(c.locale).to_owned()),
+            TextFieldProps::new("address", W::InstanceAddress.text(c.locale))
                 .placeholder("acme.systemprompt.io")
                 .error(problem.cloned())
                 .view_with(
@@ -55,7 +54,7 @@ fn address(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
         ],
         actions: vec![primary(
             c,
-            ("continue", "Continue"),
+            ("continue", W::Continue.text(c.locale)),
             checking,
             PhoneState::submit_address,
         )],
@@ -63,16 +62,13 @@ fn address(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
 }
 
 fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>) -> Step {
-    let mut body = vec![words(
-        c,
-        format!("Your organisation manages this phone. It signs in to {address}."),
-    )];
+    let mut body = vec![words(c, W::Managed.say(c.locale, &[("address", address)]))];
     if let Some(why) = problem {
         body.push(
             Callout::new(
                 "managed-problem",
                 CalloutTone::Danger,
-                "Sign-in stopped",
+                W::Stopped.text(c.locale),
                 why.clone(),
             )
             .size_class(c.size)
@@ -81,11 +77,11 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
     }
     let locked = address.to_owned();
     Step {
-        heading: "Sign in".to_owned(),
+        heading: W::SignIn.text(c.locale).to_owned(),
         body,
         actions: vec![action(
             c,
-            ButtonProps::new("continue", "Continue")
+            ButtonProps::new("continue", W::Continue.text(c.locale))
                 .size(control(c.size))
                 .kind(ButtonKind::Primary)
                 .default_action()
@@ -99,7 +95,7 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
 }
 
 fn pairing_code(c: &Ctx<'_>, s: &PhoneState, problem: Option<&String>) -> El {
-    TextFieldProps::new("pairing-code", "Pairing code")
+    TextFieldProps::new("pairing-code", W::PairingCode.text(c.locale))
         .placeholder("KQ7-4MZ")
         .error(problem.cloned())
         .view_with(
@@ -113,27 +109,23 @@ fn pairing_code(c: &Ctx<'_>, s: &PhoneState, problem: Option<&String>) -> El {
 fn type_instead(c: &Ctx<'_>) -> El {
     button(
         c,
-        ("type-code", "Type the code instead"),
+        ("type-code", W::TypeCodeInstead.text(c.locale)),
         ButtonKind::Secondary,
         PhoneState::type_pairing_code,
     )
 }
 
 fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
-    let heading = "Enter the pairing code".to_owned();
+    let heading = W::EnterPairingCode.text(c.locale).to_owned();
     let typed = || pairing_code(c, s, problem);
     match s.camera {
         Camera::Rationale => Step {
             heading,
-            body: vec![words(
-                c,
-                "The camera reads the code your computer shows. Nothing else it sees is kept."
-                    .to_owned(),
-            )],
+            body: vec![words(c, W::CameraReason.text(c.locale).to_owned())],
             actions: vec![
                 button(
                     c,
-                    ("camera-allow", "Use the camera"),
+                    ("camera-allow", W::UseCamera.text(c.locale)),
                     ButtonKind::Primary,
                     PhoneState::allow_camera,
                 ),
@@ -143,9 +135,9 @@ fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
         Camera::Scanning => Step {
             heading,
             body: vec![
-                words(c, "Point the camera at the code on your computer.".to_owned()),
+                words(c, W::PointCamera.text(c.locale).to_owned()),
                 Spinner::new()
-                    .label("Scanning")
+                    .label(W::Scanning.text(c.locale))
                     .reduced_motion(c.reduced)
                     .build(c.t),
             ],
@@ -157,32 +149,40 @@ fn pairing(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>
                 Callout::new(
                     "camera-denied",
                     CalloutTone::Warning,
-                    "The camera is off for this app",
-                    "Type the code your computer shows instead.",
+                    W::CameraOff.text(c.locale),
+                    W::TypeShownCode.text(c.locale),
                 )
                 .size_class(c.size)
                 .build(c.t),
                 typed(),
             ],
             actions: vec![
-                primary(c, ("pair", "Sign in"), checking, PhoneState::submit_pairing),
-                back(c, "Back"),
+                primary(
+                    c,
+                    ("pair", W::SignIn.text(c.locale)),
+                    checking,
+                    PhoneState::submit_pairing,
+                ),
+                back(c, W::Back.text(c.locale)),
             ],
         },
         Camera::Off => Step {
             heading,
-            body: vec![
-                words(
-                    c,
-                    "On your computer, open Devices on the instance, then type or scan the code it shows."
-                        .to_owned(),
-                ),
-                typed(),
-            ],
+            body: vec![words(c, W::OpenDevices.text(c.locale).to_owned()), typed()],
             actions: vec![
-                primary(c, ("pair", "Sign in"), checking, PhoneState::submit_pairing),
-                button(c, ("scan", "Scan the code"), ButtonKind::Secondary, PhoneState::scan_pairing),
-                back(c, "Back"),
+                primary(
+                    c,
+                    ("pair", W::SignIn.text(c.locale)),
+                    checking,
+                    PhoneState::submit_pairing,
+                ),
+                button(
+                    c,
+                    ("scan", W::ScanCode.text(c.locale)),
+                    ButtonKind::Secondary,
+                    PhoneState::scan_pairing,
+                ),
+                back(c, W::Back.text(c.locale)),
             ],
         },
     }
@@ -217,7 +217,7 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             if *browser {
                 actions.push(button(
                     c,
-                    ("browser", "Continue in the browser"),
+                    ("browser", W::ContinueInBrowser.text(c.locale)),
                     ButtonKind::Primary,
                     |s: &mut PhoneState| s.send(Intent::ChooseBrowser),
                 ));
@@ -225,26 +225,24 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             if *pairing {
                 actions.push(button(
                     c,
-                    ("pairing", "Use a pairing code"),
+                    ("pairing", W::UsePairingCode.text(c.locale)),
                     ButtonKind::Secondary,
                     |s: &mut PhoneState| s.send(Intent::ChoosePairing),
                 ));
             }
-            actions.push(back(c, "Use another instance"));
+            actions.push(back(c, W::OtherInstance.text(c.locale)));
             Step {
-                heading: format!("Sign in to {instance}"),
-                body: vec![words(c, "Choose how to sign in.".to_owned())],
+                heading: W::SignInTo.say(c.locale, &[("instance", instance)]),
+                body: vec![words(c, W::ChooseHow.text(c.locale).to_owned())],
                 actions,
             }
         },
         SignInStage::Browser { instance } => {
             let (heading, body) = waiting(
                 c,
-                "Finish in the browser",
-                format!(
-                    "Sign in to {instance} in the browser sheet. This screen goes on when it returns."
-                ),
-                "Waiting for the browser",
+                W::FinishInBrowser.text(c.locale),
+                W::BrowserBody.say(c.locale, &[("instance", instance)]),
+                W::WaitingBrowser.text(c.locale),
             );
             Step {
                 heading,
@@ -252,20 +250,20 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
                 actions: vec![
                     button(
                         c,
-                        ("browser-again", "Open the browser again"),
+                        ("browser-again", W::OpenBrowserAgain.text(c.locale)),
                         ButtonKind::Secondary,
                         |s: &mut PhoneState| s.send(Intent::ChooseBrowser),
                     ),
-                    back(c, "Back"),
+                    back(c, W::Back.text(c.locale)),
                 ],
             }
         },
         SignInStage::Restoring { instance } => {
             let (heading, body) = waiting(
                 c,
-                "Signing you in again",
-                format!("Opening the sign-in to {instance} this phone keeps."),
-                "Restoring the sign-in",
+                W::SigningInAgain.text(c.locale),
+                W::RestoringBody.say(c.locale, &[("instance", instance)]),
+                W::Restoring.text(c.locale),
             );
             Step {
                 heading,

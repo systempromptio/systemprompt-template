@@ -94,12 +94,6 @@ impl Failure {
     }
 }
 
-// Why: a host words an error before any state (and so any language) exists.
-#[must_use]
-pub fn error_words(error: &MobileError) -> String {
-    Failure::of(error).text(Locale::En)
-}
-
 // Why: Why a sign-in step failed, and what to do.
 #[must_use]
 pub fn sign_in_fault_words(locale: Locale, fault: &SignInFault) -> String {

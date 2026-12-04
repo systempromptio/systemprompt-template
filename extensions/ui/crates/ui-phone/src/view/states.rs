@@ -5,11 +5,13 @@
 
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::grouped::{self, GroupedCard};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::theme::rune::{El, Icon, TextStyle, col, el, row, text};
 
 use super::Ctx;
+use super::words::ShellWords as W;
 use crate::clock::relative;
 use crate::model::ListPhase;
 use crate::route::Screen;
@@ -130,7 +132,7 @@ fn phased(
         ListPhase::Loading => vec![
             col()
                 .key("skeleton")
-                .label(format!("Loading {what}"))
+                .label(W::LoadingWhat.say(c.locale, &[("what", what)]))
                 .busy(true)
                 .w_full()
                 .child(
@@ -149,15 +151,15 @@ fn phased(
         ],
         ListPhase::Error { cause, offline } => {
             let (tone, title) = if *offline {
-                (CalloutTone::Warning, "You are offline")
+                (CalloutTone::Warning, W::YouAreOffline)
             } else {
-                (CalloutTone::Danger, "This could not load")
+                (CalloutTone::Danger, W::CouldNotLoad)
             };
             let key = if *offline { "offline" } else { "error" };
             vec![
-                Callout::new(key, tone, title, cause.clone())
+                Callout::new(key, tone, title.text(c.locale), cause.clone())
                     .size_class(c.size)
-                    .action("Try again", retry(screen))
+                    .action(W::TryAgain.text(c.locale), retry(screen))
                     .build(c.t),
             ]
         },
@@ -165,10 +167,13 @@ fn phased(
             let mut out = vec![
                 InlineNotice::new(
                     "stale",
-                    format!("Shown from {}. {why}", relative(c.now, *since)),
+                    W::ShownFrom.say(
+                        c.locale,
+                        &[("when", &relative(c.now, *since)), ("why", why)],
+                    ),
                 )
                 .size_class(c.size)
-                .action("Refresh", retry(screen))
+                .action(W::Refresh.text(c.locale), retry(screen))
                 .build(c.t),
             ];
             out.extend(content());

@@ -6,6 +6,7 @@ use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::conversation::ConversationIntent as I;
 use systemprompt_ui_sections::conversation::model::SessionKind;
@@ -13,6 +14,7 @@ use systemprompt_ui_views::conversation::{RowLook, session_row};
 
 use super::super::Ctx;
 use super::super::states::{Empty, carded, scroll_page};
+use super::super::words::ShellWords as W;
 use super::send;
 use crate::model::ListPhase;
 use crate::route::Screen;
@@ -22,7 +24,7 @@ fn chips(c: &Ctx<'_>, s: &PhoneState) -> El {
     let chosen = s.history_agent.as_deref();
     let touch = |chip: El| super::super::touch(chip, c);
     let all = touch(
-        Chip::new("history-all", "All")
+        Chip::new("history-all", W::All.text(c.locale))
             .selected(chosen.is_none())
             .size_class(c.size)
             .on_press(|s: &mut PhoneState| s.filter_history(None))
@@ -41,7 +43,7 @@ fn chips(c: &Ctx<'_>, s: &PhoneState) -> El {
     row()
         .key("history-filter")
         .role("group")
-        .label("Show conversations with")
+        .label(W::ShowConversationsWith.text(c.locale))
         .w_full()
         .gap(c.t.layout.space.xs)
         .flex_wrap()
@@ -65,7 +67,7 @@ fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         })
         .collect();
     let mut out = vec![
-        grouped::section_label(c.t, "history-heading", "Past conversations"),
+        grouped::section_label(c.t, "history-heading", W::PastConversations.text(c.locale)),
         chips(c, s),
     ];
     if rows.is_empty() {
@@ -76,9 +78,9 @@ fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         };
         let empty = Empty {
             glyph: &sp_glyphs::CHAT,
-            what: "past conversations",
-            title: "No conversations yet.",
-            next: "Start one with an agent above.",
+            what: W::WhatPastConversations.text(c.locale),
+            title: W::NoConversations.text(c.locale),
+            next: W::StartOneAbove.text(c.locale),
             leading: Some(Avatar::default_side(c.t)),
         };
         out.extend(carded(c, &phase, Vec::new(), &empty, &Screen::Chat));
@@ -88,7 +90,7 @@ fn past(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     out.push(GroupedCard::new("past", inset).rows(rows).build(c.t));
     if list.more {
         out.push(
-            GroupedRow::new("more-history", "Show more")
+            GroupedRow::new("more-history", W::ShowMore.text(c.locale))
                 .on_press(|s: &mut PhoneState| send(s, I::MoreSessions))
                 .build(c.t),
         );
@@ -120,12 +122,12 @@ pub(super) fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
     };
     let empty = Empty {
         glyph: &sp_glyphs::AGENT,
-        what: "agents",
-        title: "No agent is available.",
-        next: "Agents the instance offers you appear here.",
+        what: W::WhatAgents.text(c.locale),
+        title: W::NoAgentAvailable.text(c.locale),
+        next: W::AgentsAppear.text(c.locale),
         leading: Some(Avatar::default_side(c.t)),
     };
     let mut children = carded(c, &phase, rows, &empty, &Screen::Chat);
     children.extend(past(c, s));
-    scroll_page(c, s, "agents", "Agents", children)
+    scroll_page(c, s, "agents", W::Agents.text(c.locale), children)
 }

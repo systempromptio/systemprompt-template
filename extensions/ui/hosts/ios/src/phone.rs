@@ -262,7 +262,7 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
             tracing::warn!(%error, "the mobile core did not open");
             let mut offline = PhoneState::offline(viewport, platform);
             offline.signin = SignInStage::Unavailable {
-                cause: systemprompt_ui_phone::bind::error_words(&error),
+                cause: systemprompt_ui_phone::bind::Failure::of(&error).text(offline.locale),
             };
             offline
         },
