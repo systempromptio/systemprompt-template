@@ -1,9 +1,9 @@
 //! The Compact segmented track.
 //!
 //! A few mutually exclusive choices side by side on one sunken track, each
-//! a touch-height segment, the chosen one raised. It is the phone's form of [`super::segmented`], whose kit
-//! control draws under a touch target; as a tab list its segments are tabs,
-//! otherwise radios.
+//! a touch-height segment, the chosen one raised. It is the phone's form of
+//! [`super::segmented`], whose kit control draws under a touch target; as a tab
+//! list its segments are tabs, otherwise radios.
 
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
