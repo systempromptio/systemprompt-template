@@ -15,7 +15,7 @@ Status is one of: **Done**; **Withheld** (the phone lists it and says why it can
 | Shell | In-app update flow | Not applicable: the phone updates through its store; Settings shows the version, and opening the store is the host's (`Store` is Withheld where it cannot) |
 | Conversation | List, open, rename, archive, restore, delete | Done, through `ConversationPort` |
 | Conversation | Send, stop, streaming reply, tool runs folded, held calls decided inline | Done |
-| Conversation | Session title | Done on the client: the title the instance gives, else the first prompt once the transcript is read (`conversation::naming`). Open on the server: `PastConversation` carries no first prompt, so an unnamed session that was never opened on this phone is headed by its agent |
+| Conversation | Session title | Done on the client: the title the instance gives, else the first prompt once the transcript is read (`conversation::naming`), kept on the device (`state/titles.rs`) so the drawer and home head the chat the same way after a relaunch; signing out forgets them. Open on the server: `PastConversation` carries no first prompt (or derived title), so an unnamed session that was never opened on this phone is headed by its agent |
 | Conversation | Agent display name | Done on the client: the identifier title-cased (`agent_display`). Open on the server: `AgentProfile` has no display name |
 | Conversation | Copy a message, select part of it | Done; the copy needs the host's clipboard (`copy_text`, below) |
 | Conversation | Per-session model and effort | Withheld: `Models`, `Effort`. Open on the server: the mobile surface carries neither |
@@ -48,6 +48,14 @@ Status is one of: **Done**; **Withheld** (the phone lists it and says why it can
 | Remote control | Desktops, pair, sessions, one session | Done (the phone's own pages) |
 | Messages | Channels, threads, direct messages | Open: no phone route; the desktop section and the server exist |
 | Members, projects, publishing, work trees, terminal | Desktop workspace features | Open: no phone route in `destinations.tsv`; none is planned here |
+
+## One create action
+
+Every section's create action on the phone is the plus at the bar's trailing end (`ui-phone/src/view/page_action.rs`): New schedule, Add a fact, New in the Drive, Start a run. The section is told the host's bar holds it (`PageChrome::Host` on its state) and its page draws no button of its own; the plus is absent while the section takes nothing new (a Drive scope that is not the person's own, the Brain's review, a blocked run start, whose reason the page states).
+
+## Words
+
+The phone's own words are catalogue keys in en, es, fr and nl; `scripts/check-ui-strings.sh` fails on an English literal in `ui-phone/src` outside a catalogue. Open: `clock.rs` words relative and absolute time in English only ("5 min ago", "3 Dec"), and a `MobileError` the app has no key for is shown in core's English.
 
 ## Sections whose desktop side is not on the port
 

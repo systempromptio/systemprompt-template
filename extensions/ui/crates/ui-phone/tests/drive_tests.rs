@@ -74,7 +74,11 @@ fn entering_documents_reads_the_drive() {
 fn the_rows_draw_with_touch_targets_and_a_folder_opens_with_a_way_back() {
     let mut rt = run(drive(), COMPACT, false);
     settle(&mut rt);
-    for key in [entry_key(PLANS), entry_key(NOTES), "drive-new".to_owned()] {
+    for key in [
+        entry_key(PLANS),
+        entry_key(NOTES),
+        systemprompt_ui_phone::view::CREATE_KEY.to_owned(),
+    ] {
         assert!(find(&rt, &key).rect[3] >= 44.0, "{key} is a touch target");
     }
     drop(calls(&mut rt.state));
@@ -190,12 +194,14 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
     assert!(state.drive.is_uploading());
     let sent = calls(&mut state);
     let ticket = match sent.as_slice() {
-        [DriveCall::Upload {
-            ticket,
-            name,
-            parent: None,
-            ..
-        }] if name == "notes.md" => *ticket,
+        [
+            DriveCall::Upload {
+                ticket,
+                name,
+                parent: None,
+                ..
+            },
+        ] if name == "notes.md" => *ticket,
         _ => panic!("{sent:?}"),
     };
     hear(

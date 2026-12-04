@@ -46,6 +46,8 @@ pub(super) const fn text(key: W) -> &'static str {
         W::LinksTitle => "Enlace público",
         W::LinksHint => "Cualquiera con el enlace puede leer este documento sin iniciar sesión.",
         W::LinksExpiry => "El enlace caduca",
+        W::ReasonRefused => "Compartir no está disponible desde esta sesión: {{reason}}",
+        W::LinksRefused => "El enlace no se creó: {{reason}}",
         W::LinksCreate => "Crear enlace",
         W::LinksNew => "Nuevo enlace público",
         W::LinksOnce => "Cópialo ahora: no se volverá a mostrar.",

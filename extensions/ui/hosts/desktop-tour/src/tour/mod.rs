@@ -102,9 +102,19 @@ pub struct TourState {
 }
 
 impl TourState {
+    // Why: the live window never draws Compact (the desktop's minimum
+    // window width is above the compact break), so a page captured there
+    // is the phone's frame, not the desktop's page.
     pub fn cells(&self) -> Vec<Cell> {
         let dark: Vec<bool> = self.schemes.iter().map(|s| *s == Scheme::Dark).collect();
-        cell::matrix(&dark)
+        let cells = cell::matrix(&dark);
+        match self.script {
+            Screen::Live(_) => cells
+                .into_iter()
+                .filter(|c| c.size != SizeClass::Compact)
+                .collect(),
+            _ => cells,
+        }
     }
 
     pub fn capture(&self, cell: Cell) -> Capture {

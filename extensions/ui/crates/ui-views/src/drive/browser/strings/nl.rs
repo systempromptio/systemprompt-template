@@ -181,6 +181,9 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
         BrowserWords::ColEditing => "Nu aan het bewerken",
         BrowserWords::ColUpdated => "Bijgewerkt",
         BrowserWords::Toolbar => "Zoeken en ordenen",
+        BrowserWords::NoticeUnsaved => {
+            "De laatste wijzigingen zijn mogelijk niet opgeslagen: {{cause}}"
+        },
         BrowserWords::NoticeTold => "{{title}}: {{cause}}",
         BrowserWords::UntitledDocument => "Naamloos document",
         BrowserWords::UntitledSheet => "Naamloos werkblad",

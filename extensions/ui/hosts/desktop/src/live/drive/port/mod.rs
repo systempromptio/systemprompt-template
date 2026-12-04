@@ -129,7 +129,7 @@ const fn forbidden() -> Problem {
     Problem::Instance(InstanceFault::Forbidden)
 }
 
-const fn problem(problem: DriveProblem) -> Problem {
+pub(crate) const fn problem(problem: DriveProblem) -> Problem {
     use systemprompt_harness::client::screen::drive::DriveFailure as F;
     match problem {
         DriveProblem::Withheld => Problem::Unreachable,

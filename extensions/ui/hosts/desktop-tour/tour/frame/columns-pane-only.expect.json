@@ -281,6 +281,7 @@
     "project-switcher",
     "changes",
     "layer-pane.drive",
+    "work-ask",
     "work-close",
     "open-palette",
     "sync",
@@ -289,8 +290,7 @@
     "toggle-prt_00000000000000000000000007",
     "toggle-prt_00000000000000000000000008",
     "toggle-prt_00000000000000000000000009",
-    "input",
-    "attach",
-    "model-chip"
+    "work-chip",
+    "work-chip-clear"
   ]
 }

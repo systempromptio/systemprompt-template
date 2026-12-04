@@ -43,7 +43,13 @@ fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     if s.confirm_cancel {
         let mut layer = c.overlay.layer();
         layer.push(el().key("opened-first"));
-        let sheet = Sheet::new("pick", "Choose an agent", |s: &mut PhoneState| {
+        // The steer draft stands in for a title a person wrote.
+        let title = if s.steer.text.is_empty() {
+            "Choose an agent".to_owned()
+        } else {
+            s.steer.text.clone()
+        };
+        let sheet = Sheet::new("pick", title, |s: &mut PhoneState| {
             s.confirm_cancel = false;
         })
         .action(&c, "pick-builder", "builder", |s: &mut PhoneState| {
@@ -261,5 +267,29 @@ fn the_layer_stands_over_the_stack_and_under_the_drawer() {
     assert!(
         at(TOASTS_KEY) < at(&format!("{DRAWER_KEY}-drawer")),
         "under the drawer"
+    );
+}
+
+#[test]
+fn a_long_sheet_title_wraps_to_two_lines_and_is_cut_inside_the_sheet() {
+    let one = find(&mount(|s| s.confirm_cancel = true), "sheet-title").rect;
+    let rt = mount(|s| {
+        s.confirm_cancel = true;
+        s.steer = systemprompt_ui_phone::components::theme::rune::TextEdit::new(
+            "Please read every open pull request in the platform repository and tell me which \
+             ones touch the deploy pipeline, who owns each, and what is still blocking them \
+             from being merged this week",
+        );
+    });
+    let long = find(&rt, "sheet-title").rect;
+    let sheet = find(&rt, &sheet_key()).rect;
+    assert!(
+        long[0] >= sheet[0] && long[0] + long[2] <= sheet[0] + sheet[2] + NEAR,
+        "the title stays inside the sheet: {long:?} in {sheet:?}"
+    );
+    assert!(long[3] > one[3] + NEAR, "it wraps: {long:?} over {one:?}");
+    assert!(
+        long[3] <= one[3].mul_add(2.0, NEAR),
+        "and stops at two lines: {long:?} over {one:?}"
     );
 }

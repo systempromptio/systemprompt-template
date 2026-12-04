@@ -48,13 +48,13 @@ pub fn share_panel<S: 'static>(
     } else {
         body.child(people(t, panel, (size, host), layer))
     };
-    body = match &panel.refusal {
-        Some(refused) => body.child(
-            InlineNotice::new("share-refused", refused.clone())
+    body = match panel.offer {
+        ShareOffer::Refused => body.child(
+            InlineNotice::new("share-refused", panel.reason())
                 .size_class(size)
                 .build(t),
         ),
-        None => body.child(
+        _ => body.child(
             typography::caption(t, size, panel.reason())
                 .key("share-reason")
                 .wrap(),

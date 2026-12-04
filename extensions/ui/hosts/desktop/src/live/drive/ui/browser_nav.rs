@@ -10,9 +10,9 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::super::LiveApp;
 use super::browser::{create, go, open_document};
 
-// Why: a crumb names a folder on the path, the root none; a folder row is
-// entered, leaving the selection; a document opens in the window's
-// workspace, as every document the window opens does.
+// Why: a crumb names a folder on the path, the root none; a row opened
+// leaves the selection: a folder is entered, and a document opens in the
+// window's workspace, as every document the window opens does.
 pub(super) fn open(app: &mut LiveApp, row: RowRef) {
     let s = &app.drive.section;
     if row.as_str() == ROOT_ROW {
@@ -24,10 +24,11 @@ pub(super) fn open(app: &mut LiveApp, row: RowRef) {
     let Some(entry) = s.entry(&row).cloned() else {
         return;
     };
+    let leave = s.is_selecting().then_some(DriveIntent::ClearSelection);
     if entry.is_folder() {
-        let leave = s.is_selecting().then_some(DriveIntent::ClearSelection);
         go(app, leave.into_iter().chain([DriveIntent::Open(row)]));
     } else {
+        go(app, leave);
         open_document(app, row.as_str(), &entry.name);
     }
 }

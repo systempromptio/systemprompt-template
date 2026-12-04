@@ -12,6 +12,7 @@
 
 pub mod approvals;
 pub mod brain;
+pub mod chrome;
 pub mod conversation;
 pub mod drive;
 pub mod governance;

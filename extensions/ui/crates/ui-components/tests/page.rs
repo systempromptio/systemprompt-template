@@ -84,6 +84,27 @@ fn pane_view(_: &(), cx: &mut Cx<()>) -> El {
         .build(t)
 }
 
+fn untitled_view(_: &(), cx: &mut Cx<()>) -> El {
+    let t = scheme_tokens(cx);
+    Page::new("bare", "")
+        .place(Place::Pane)
+        .action(ButtonProps::new("add", "Add").view(t, |(): &mut ()| {}))
+        .child(text("body").key("body"))
+        .build(t)
+}
+
+#[test]
+fn a_header_with_no_words_is_its_action_row_alone() {
+    let rt = runtime(NARROW, untitled_view);
+    assert!(!has(&rt, "bare-title"));
+    let header = element(&rt, "bare-header").rect;
+    let actions = element(&rt, "bare-actions").rect;
+    assert!(
+        (header[1] - actions[1]).abs() < 0.5 && (header[3] - actions[3]).abs() < 0.5,
+        "the header {header:?} holds only its actions {actions:?}"
+    );
+}
+
 #[test]
 fn a_page_anchors_to_the_leading_edge_and_stops_at_its_measure() {
     let t = tokens();

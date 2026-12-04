@@ -8,6 +8,8 @@
 mod act;
 mod base;
 mod document;
+#[cfg(test)]
+mod tests;
 mod text;
 
 pub use act::{ARCHIVE, PAUSE, PENCIL, SHARE, TRASH};
@@ -17,7 +19,8 @@ pub use base::{
     TERMINAL, TRIANGLE_ALERT, UPDATE,
 };
 pub use document::{
-    DECK, DETAILS, HOME, OUTLINE, PRESENT, SHEET, SIDE_PANEL, SORT, UPLOAD, VIEW_GRID, VIEW_LIST,
+    DECK, DETAILS, DOWNLOAD, HOME, OUTLINE, PDF, PRESENT, SHEET, SIDE_PANEL, SORT, UPLOAD,
+    VIEW_GRID, VIEW_LIST,
 };
 pub use text::{
     BOLD, CLEAR_FORMAT, CODE, COMMENT, DIVIDER, INDENT, ITALIC, LINK, LIST_BULLETS, LIST_NUMBERS,

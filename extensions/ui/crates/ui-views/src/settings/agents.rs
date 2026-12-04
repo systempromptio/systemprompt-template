@@ -32,6 +32,7 @@ fn words(
         .grow(1.0)
         .shrink()
         .min_w(s.none)
+        .gap(s.xxs)
         .a11y_hidden()
         .child(
             row()
@@ -87,7 +88,6 @@ fn choice<S: 'static>(
         .w_full()
         .min_h(row_height(t, size))
         .px(s.sm)
-        .py(s.xs)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
@@ -125,7 +125,6 @@ fn plain(
         .w_full()
         .min_h(row_height(t, size))
         .px(s.sm)
-        .py(s.xs)
         .center_y()
         .child(words((t, l), key, (name, source), what, size))
 }

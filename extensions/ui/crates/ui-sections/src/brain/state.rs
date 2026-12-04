@@ -14,6 +14,7 @@ use super::model::{
 use super::port::Done;
 use super::problem::BrainProblem;
 use super::words::BrainSay;
+use crate::chrome::PageChrome;
 use crate::row::RowRef;
 
 /// Where the read of the facts stands, as a page draws it.
@@ -87,6 +88,7 @@ impl BrainNotice {
 #[derive(Debug, Clone, Default)]
 pub struct BrainState {
     pub locale: Locale,
+    pub chrome: PageChrome,
     pub tab: BrainTab,
     // Why: `None` until the host's read under the filter in force answers.
     pub facts: Option<FactsRead>,
@@ -176,6 +178,16 @@ impl BrainState {
             .as_ref()
             .filter(|(at, _)| at == id)
             .map(|(_, verdict)| *verdict)
+    }
+
+    // Why: a fact is added from the facts once they have been read.
+    #[must_use]
+    pub fn takes_new(&self) -> bool {
+        self.tab == BrainTab::Facts
+            && matches!(
+                self.load(),
+                BrainLoad::Ready | BrainLoad::Empty | BrainLoad::Stale { .. }
+            )
     }
 
     #[must_use]

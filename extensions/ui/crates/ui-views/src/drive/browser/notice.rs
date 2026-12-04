@@ -71,6 +71,18 @@ pub(super) fn notice<S: 'static>(
             "browser-notice",
             W::NoticeTold.say(locale, &[("title", title), ("cause", cause)]),
         ),
+        BrowserNotice::Unsaved { cause } => {
+            undo = Some(button(
+                t,
+                &ButtonProps::new("browser-notice-retry", W::Retry.text(locale)),
+                size,
+                move |s: &mut S| send(s, BrowserIntent::RetryLeave),
+            ));
+            InlineNotice::new(
+                "browser-notice",
+                W::NoticeUnsaved.say(locale, &[("cause", cause)]),
+            )
+        },
     };
     let dismiss = button(
         t,

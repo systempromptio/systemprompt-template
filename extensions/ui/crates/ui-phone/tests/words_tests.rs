@@ -21,7 +21,9 @@ fn the_runs_page_speaks_the_chosen_language() {
         Some("Ejecuciones")
     );
     assert_eq!(
-        find(&rt, "start-run").label.as_deref(),
+        find(&rt, systemprompt_ui_phone::view::CREATE_KEY)
+            .label
+            .as_deref(),
         Some("Iniciar una ejecución")
     );
     assert_eq!(

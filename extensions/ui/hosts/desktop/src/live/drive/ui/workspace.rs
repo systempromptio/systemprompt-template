@@ -16,7 +16,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
 use super::super::port::anchors;
-use super::workspace_threads::{facts, filter, revisions, threads};
+use super::workspace_threads::{facts, filter, live_marks, revisions, threads};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
@@ -175,7 +175,7 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
             .map(|o| RowRef(o.head.0.clone())),
         outline: outline(&body),
         reading: ui.reading,
-        threads: threads(held, anchors(app)),
+        threads: threads(held, anchors(app), &live_marks(app, id)),
         filter: filter(held),
         comment: super::workspace_threads::sending(held),
         people: app

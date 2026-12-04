@@ -16,6 +16,9 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, col, row};
 
 pub(super) type Pick<S> = Rc<dyn Fn(&mut S, &str)>;
+
+// Why: Page Up and Page Down move focus about a window of the densest list.
+const PAGE_ROWS: usize = 10;
 pub(super) type Whole<S> = Rc<dyn Fn(&mut S)>;
 
 /// A table of records the caller owns, with the intents it answers.
@@ -146,10 +149,19 @@ impl<S: 'static> TableView<S> {
         };
         let count = self.rows.len();
         let ids: Vec<String> = self.rows.iter().map(|r| r.id.clone()).collect();
+        let last = count.saturating_sub(1);
         for (index, line) in self.rows.into_iter().enumerate() {
             let nav = Nav {
                 up: index.checked_sub(1).and_then(|at| ids.get(at)).cloned(),
                 down: ids.get(index + 1).cloned(),
+                page_up: (index > 0)
+                    .then(|| ids.get(index.saturating_sub(PAGE_ROWS)))
+                    .flatten()
+                    .cloned(),
+                page_down: (index < last)
+                    .then(|| ids.get((index + PAGE_ROWS).min(last)))
+                    .flatten()
+                    .cloned(),
             };
             grid = grid.child(body(&cx, index, line, nav));
         }

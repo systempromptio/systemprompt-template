@@ -202,6 +202,12 @@ impl SheetState {
     }
 
     #[must_use]
+    pub fn renaming_tab(&self) -> Option<usize> {
+        let id = self.renaming.as_ref()?;
+        self.pages.iter().position(|p| &p.id == id)
+    }
+
+    #[must_use]
     pub const fn editing(&self) -> Option<GridPos> {
         self.editing
     }

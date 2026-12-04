@@ -87,7 +87,7 @@ pub(super) fn row_menu<S: 'static>(
         let made = make(entry.id.clone());
         let mut it = item(format!("{base}-menu-{key}"), word.text(locale), made, send);
         if key == "trash" {
-            it = it.danger(true);
+            it = it.danger(true).icon(&glyphs::TRASH);
         }
         menu = menu.item(it);
     }

@@ -70,6 +70,7 @@ pub struct ButtonProps {
     default_action: bool,
     help: Option<String>,
     keys: Vec<String>,
+    truncate: bool,
 }
 
 impl ButtonProps {
@@ -86,6 +87,7 @@ impl ButtonProps {
             default_action: false,
             help: None,
             keys: Vec::new(),
+            truncate: false,
         }
     }
 
@@ -105,6 +107,13 @@ impl ButtonProps {
     ) -> Self {
         self.help = Some(text.into());
         self.keys = keys.into_iter().map(Into::into).collect();
+        self
+    }
+
+    // Why: a label longer than the room the row leaves it ends in an
+    // ellipsis, the button shrinking with it (a document's name in a bar).
+    pub const fn truncate(mut self) -> Self {
+        self.truncate = true;
         self
     }
 
@@ -151,7 +160,7 @@ impl ButtonProps {
         let mut button = kit_button(tokens, self.kind, self.label.clone())
             .control_size(self.size.control())
             .state(self.shown);
-        if self.busy || self.glyph.is_some() || self.disabled {
+        if self.busy || self.glyph.is_some() || self.disabled || self.truncate {
             button = button.label_with(label_row(tokens, self));
         }
         if !self.busy && !self.disabled {
@@ -165,6 +174,11 @@ impl ButtonProps {
         );
         let el = if self.disabled {
             fill::disabled(tokens, el)
+        } else {
+            el
+        };
+        let el = if self.truncate {
+            el.shrink().min_w(tokens.layout.space.none)
         } else {
             el
         };
@@ -223,6 +237,8 @@ fn label_row(t: &Tokens, props: &ButtonProps) -> LabelFn {
     let gap = t.layout.space.xs;
     let busy = props.busy;
     let glyph = props.glyph;
+    let truncate = props.truncate;
+    let zero = t.layout.space.none;
     let none = Some(t.layout.space.none);
     let spinner = Spinner::new()
         .size(SpinnerSize::Small)
@@ -231,12 +247,16 @@ fn label_row(t: &Tokens, props: &ButtonProps) -> LabelFn {
         .key("spinner");
     Box::new(move |font, kit_ink| {
         let ink = own.unwrap_or(kit_ink);
-        let words = text(label).font(font).color(ink);
+        let mut words = text(label).font(font).color(ink);
         let mut row = row()
             .key("busy-label")
             .transition(Transition::opacity())
             .gap(gap)
             .center_y();
+        if truncate {
+            words = words.shrink().min_w(zero).truncate();
+            row = row.shrink().min_w(zero);
+        }
         match (glyph, busy) {
             (Some(glyph), false) => {
                 row = row.child(icon(glyph.0, side).key("glyph").color(ink).a11y_hidden());

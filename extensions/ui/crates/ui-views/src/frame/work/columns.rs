@@ -228,13 +228,20 @@ fn divider<S: 'static>(
     // Why: the divider arrives with its column and lands at once; only the
     // column's width moves (N1). At rest it is one subtle hairline: the
     // band wears its side's ground, so no gutter strip or second edge shows.
-    // Hovered it tints, pressed it takes the selection, held it is focus ink.
+    // Hovered it tints, pressed it takes the selection, held or focused from
+    // the keyboard its hairline is focus ink; no ring is drawn over the pane.
     let ink = if holding {
         k.c.border_focus
     } else {
         k.c.border_muted
     };
-    let line = still(el().w(HAIRLINE).h_full().fill(ink).a11y_hidden());
+    let line = still(
+        el().w(HAIRLINE)
+            .h_full()
+            .fill(ink)
+            .focus_fill(k.c.border_focus)
+            .a11y_hidden(),
+    );
     let grip = still(row().key(key)).h_full().center_y();
     let grip = match side {
         Side::Sidebar => surface::material(t, grip.justify_end(), Material::Chrome),
@@ -254,7 +261,7 @@ fn divider<S: 'static>(
         .focusable(true)
         .hover_fill(k.c.hover)
         .press_fill(t.colors.interaction_selected)
-        .focus_ring(HAIRLINE * 2.0, -HAIRLINE, k.c.border_focus)
+        .no_focus_ring()
         .child(line)
         .on_drag(move |st: &mut S, d: &mut Drag, _| {
             let held = access(st);

@@ -72,6 +72,7 @@ pub fn link() -> Option<&'static ServiceLink> {
 pub fn settle(app: &mut LiveApp) {
     super::drive::edit::flush(app);
     super::drive::ui::follow_desks(app);
+    super::drive::ui::follow_share(app);
     super::shell_extras::follow_hero(app);
     let effects = app.take_effects();
     if let Some(link) = link() {

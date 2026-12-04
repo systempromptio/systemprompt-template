@@ -9,6 +9,7 @@ use systemprompt_ui_theme::rune::{El, Orientation, Tx, row, text};
 use systemprompt_ui_theme::rune_kit::{SegmentedMetrics, State};
 
 use super::fit;
+use crate::size_class::SizeClass;
 
 pub(crate) struct Strip<'a> {
     pub key: &'a str,
@@ -20,6 +21,7 @@ pub(crate) struct Strip<'a> {
     pub tabs: bool,
     pub controls: Option<&'a str>,
     pub compact: bool,
+    pub touch: bool,
 }
 
 pub(crate) fn segment_key(keys: &[String], index: usize) -> String {
@@ -40,6 +42,7 @@ impl Strip<'_> {
             .segmented
             .unwrap_or_else(|| SegmentedMetrics::kit(&kit));
         let n = self.labels.len().max(1);
+        let m = self.sized(t, m);
         let mut track = row()
             .key(self.key.to_owned())
             .role(if self.tabs { "tablist" } else { "radiogroup" })
@@ -47,7 +50,7 @@ impl Strip<'_> {
             .focus_group()
             .h(m.height)
             .center_y()
-            .radius(m.radius)
+            .radius(t.layout.control_radius)
             .fill(t.kit.c.layer_01)
             .padding(m.inset)
             .gap(m.gap);
@@ -69,6 +72,18 @@ impl Strip<'_> {
             .scroll_x()
             .scroll_edge_fade(t.layout.space.md)
             .child(track.children(segments))
+    }
+
+    // Why: the track grows around segments that are a touch target tall.
+    fn sized(&self, t: &Tokens, m: SegmentedMetrics) -> SegmentedMetrics {
+        if !self.touch {
+            return m;
+        }
+        let hit = SizeClass::Compact.hit_target(t) + m.inset + m.inset;
+        SegmentedMetrics {
+            height: m.height.max(hit),
+            ..m
+        }
     }
 
     fn segment<S: 'static>(
@@ -106,7 +121,7 @@ impl Strip<'_> {
             .h(metrics.height - metrics.inset - metrics.inset)
             .px(metrics.padding_x)
             .center()
-            .radius((metrics.radius - metrics.inset).max(t.layout.space.none))
+            .radius((t.layout.control_radius - metrics.inset).max(t.layout.space.none))
             .child(
                 text(words.clone())
                     .key("label")

@@ -46,6 +46,8 @@ pub(super) const fn text(key: W) -> &'static str {
         W::LinksTitle => "Openbare link",
         W::LinksHint => "Iedereen met een link kan dit document lezen zonder aan te melden.",
         W::LinksExpiry => "Link verloopt",
+        W::ReasonRefused => "Delen is niet beschikbaar vanuit deze sessie: {{reason}}",
+        W::LinksRefused => "De link is niet gemaakt: {{reason}}",
         W::LinksCreate => "Link maken",
         W::LinksNew => "Nieuwe openbare link",
         W::LinksOnce => "Kopieer hem nu: hij wordt niet meer getoond.",

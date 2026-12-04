@@ -13,6 +13,20 @@ pub(super) fn browser_row(id: &str) -> String {
     format!("browser-items-row-{id}")
 }
 
+// Why: a part the window reports again under a name a step can know (a row
+// by its name, the first document) is scrolled to under its own key.
+pub(crate) fn part_key(app: &LiveApp, part: &str) -> String {
+    let rows = super::ui::browser_rows(app, chrono::Utc::now());
+    let row = if let Some(name) = part.strip_prefix("entry-name-") {
+        rows.iter().find(|i| i.name == name)
+    } else if part == "document-first" {
+        rows.iter().find(|i| i.kind.value() != "folder")
+    } else {
+        None
+    };
+    row.map_or_else(|| part.to_owned(), |i| browser_row(i.id.as_str()))
+}
+
 fn governance_keys(app: &LiveApp, keys: &mut Vec<String>) {
     let Some(read) = &app.governance.read else {
         return;

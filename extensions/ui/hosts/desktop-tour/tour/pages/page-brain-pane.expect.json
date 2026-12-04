@@ -387,11 +387,6 @@
       "role": "region"
     },
     {
-      "key": "brain-title",
-      "role": "heading",
-      "label": ""
-    },
-    {
       "key": "brain-section-overview",
       "role": "button",
       "label": "Overview"

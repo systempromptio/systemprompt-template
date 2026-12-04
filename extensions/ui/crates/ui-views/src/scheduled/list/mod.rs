@@ -110,7 +110,7 @@ pub fn scheduled_list_under<S: 'static>(
         .px(if size.is_compact() { s.md } else { s.lg })
         .py(s.md)
         .gap(s.md)
-        .child(toolbar::title_bar(t, (size, l), model.chrome, send))
+        .children(toolbar::title_bar(t, (size, l), model.chrome, send))
         .children(under_title)
         .child(toolbar::tabs(t, model, size, send))
         .child(panel)

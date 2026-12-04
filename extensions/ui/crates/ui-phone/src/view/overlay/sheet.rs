@@ -26,6 +26,10 @@ pub const SHEET_GRABBER_SUFFIX: &str = "-grabber";
 // of it (a quarter of the screen) or a flick lets the sheet go.
 const PULL_SHARE: f32 = 0.5;
 
+// Why: a title a person wrote (a chat's first prompt) wraps once and is then
+// cut with an ellipsis, so the sheet keeps its width.
+const TITLE_LINES: usize = 2;
+
 type Dismiss = Rc<dyn Fn(&mut PhoneState)>;
 
 /// A bottom sheet's title, content and the way it closes.
@@ -125,6 +129,9 @@ impl Sheet {
                 ..t.kit.ty.body
             })
             .color(t.phone.text_strong)
+            .w_full()
+            .wrap()
+            .max_lines(TITLE_LINES)
             .a11y_hidden()
     }
 

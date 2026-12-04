@@ -1,6 +1,7 @@
-//! What one line of the driver's command file asks the window to type:
+//! What one line of the driver's command file asks the window to do: type
 //! text into the focused field, a named key, or a chord of modifiers and a
-//! key (`Mod+K`, where Mod is the platform's shortcut key).
+//! key (`Mod+K`, where Mod is the platform's shortcut key), or scroll a part
+//! into view or a list by pages.
 
 use systemprompt_ui_views::components::theme::rune::edit::Mods;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
@@ -71,6 +72,32 @@ struct DriveCommand {
     key: Option<String>,
     #[serde(default)]
     chord: Option<String>,
+    #[serde(default)]
+    reveal: Option<String>,
+    #[serde(default)]
+    page: Option<String>,
+    #[serde(default)]
+    pages: Option<i32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Scroll {
+    Reveal(String),
+    Page { part: String, pages: i32 },
+}
+
+// Why: `{"reveal": "KEY"}` brings a part into view and `{"page": "KEY",
+// "pages": N}` moves the list keyed so by N pages, one down when unsaid.
+#[must_use]
+pub(super) fn scroll_of(line: &str) -> Option<Scroll> {
+    let command = serde_json::from_str::<DriveCommand>(line).ok()?;
+    if let Some(part) = command.reveal {
+        return Some(Scroll::Reveal(part));
+    }
+    command.page.map(|part| Scroll::Page {
+        part,
+        pages: command.pages.unwrap_or(1),
+    })
 }
 
 // Why: the keys one command line asks for; a line that is not understood
@@ -151,6 +178,30 @@ mod tests {
         assert!(mods.cmd);
         assert_eq!(mods.ctrl, !cfg!(target_os = "macos"));
         assert!(!mods.shift && !mods.alt);
+    }
+
+    #[test]
+    fn a_reveal_or_a_page_names_a_part_and_types_nothing() {
+        assert_eq!(
+            scroll_of(r#"{"reveal": "entry-name-Plan.md"}"#),
+            Some(Scroll::Reveal("entry-name-Plan.md".to_owned()))
+        );
+        assert_eq!(
+            scroll_of(r#"{"page": "browser-items", "pages": -2}"#),
+            Some(Scroll::Page {
+                part: "browser-items".to_owned(),
+                pages: -2
+            })
+        );
+        assert_eq!(
+            scroll_of(r#"{"page": "browser-items"}"#),
+            Some(Scroll::Page {
+                part: "browser-items".to_owned(),
+                pages: 1
+            })
+        );
+        assert_eq!(scroll_of(r#"{"key": "Enter"}"#), None);
+        assert_eq!(scroll_of("not json"), None);
     }
 
     #[test]

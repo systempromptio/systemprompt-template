@@ -13,7 +13,7 @@ use systemprompt_ui_views::editor::collab::{
 use super::super::super::runner::ServiceLink;
 use super::super::super::{Effect, Event, LiveApp};
 use super::apply::feed;
-use super::{EditEffect, EditEvent, JoinRefusal, PushFailure, follow, wire};
+use super::{EditEffect, EditEvent, JoinRefusal, PushFailure, SectionProblem, follow, leave, wire};
 
 // Why: a call that could not reach the instance takes the session offline,
 // and a probe after the retry wait asks whether it answers again.
@@ -85,6 +85,9 @@ fn heard(app: &mut LiveApp, event: Option<systemprompt_drive::client::CollabLive
 }
 
 pub fn on_event(app: &mut LiveApp, event: EditEvent) {
+    if leave::heard(app, &event) {
+        return;
+    }
     if app
         .drive
         .ui
@@ -125,6 +128,7 @@ pub fn on_event(app: &mut LiveApp, event: EditEvent) {
             );
         },
         EditEvent::Live { event, .. } => heard(app, event),
+        EditEvent::Left { .. } => {},
         EditEvent::Due { at, probe, .. } => {
             if let Some(live) = app.drive.ui.edit.live.as_mut() {
                 live.reach(at);
@@ -250,12 +254,18 @@ pub fn run(link: &'static ServiceLink, effect: EditEffect) {
             None
         }),
         EditEffect::Leave { id, session } => answer(link, async move {
-            if let Some(c) = drive
-                && let Err(error) = c.collab_leave(&id, &session).await
-            {
-                tracing::debug!(%error, "the edit session was not left cleanly");
-            }
-            None
+            let result = match drive {
+                Some(c) => c
+                    .collab_leave(&id, &session)
+                    .await
+                    .map(drop)
+                    .map_err(|error| {
+                        tracing::debug!(%error, "the edit session was not left cleanly");
+                        wire::leave_problem(&error)
+                    }),
+                None => Err(SectionProblem::Unreachable),
+            };
+            Some(EditEvent::Left { id, result })
         }),
         EditEffect::Wake {
             id,

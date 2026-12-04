@@ -132,6 +132,11 @@ fn the_slide_commands_send_their_edits_and_follow_the_new_slide() {
     let mut a = app();
     dispatch(&mut a, &SlidesIntent::AddSlide);
     assert!(matches!(&a.ops[0], SlideOp::InsertSlide { at: 1, title, .. } if title == "New slide"));
+    let first = a.deck.slides[0].id.clone();
+    assert!(
+        matches!(&a.ops[0], SlideOp::InsertSlide { like: Some(like), .. } if *like == first),
+        "the new slide takes the shown slide's layout"
+    );
     assert_eq!(a.state.current(), 1);
     assert_eq!(a.deck.slides.len(), 4);
     dispatch(&mut a, &SlidesIntent::DuplicateSlide);

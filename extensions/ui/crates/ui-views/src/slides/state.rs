@@ -197,7 +197,7 @@ impl SlidesState {
     fn edit(&mut self, deck: &SlideDeck, intent: &SlidesIntent, out: &mut SlidesOutcome) {
         let Some(slide) = self.slide(deck).cloned() else {
             if matches!(intent, SlidesIntent::AddSlide) {
-                out.ops.push(new_slide(deck, 0));
+                out.ops.push(new_slide(deck, 0, deck.slides.first()));
             }
             return;
         };
@@ -205,7 +205,8 @@ impl SlidesState {
         let len = deck.slides.len();
         match intent {
             SlidesIntent::AddSlide => {
-                out.ops.push(new_slide(deck, self.current + 1));
+                out.ops
+                    .push(new_slide(deck, self.current + 1, Some(&slide)));
                 self.pick_ahead(self.current + 1);
             },
             SlidesIntent::DuplicateSlide => {
@@ -281,10 +282,11 @@ impl SlidesState {
     }
 }
 
-fn new_slide(deck: &SlideDeck, at: usize) -> SlideOp {
+fn new_slide(deck: &SlideDeck, at: usize, like: Option<&DeckSlide>) -> SlideOp {
     SlideOp::InsertSlide {
         at,
         title: W::NewSlideTitle.text(deck.locale).to_owned(),
         body: W::NewSlideBody.text(deck.locale).to_owned(),
+        like: like.map(|s| s.id.clone()),
     }
 }

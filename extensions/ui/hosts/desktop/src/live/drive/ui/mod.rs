@@ -24,6 +24,7 @@ mod pane;
 mod part_keys;
 mod run;
 mod share;
+mod share_heard;
 mod share_links;
 mod slots;
 mod tabs;
@@ -36,6 +37,7 @@ mod workspace_threads;
 
 use chrono::{Duration as Days, Utc};
 use systemprompt_identifiers::{DocumentId, UserId};
+use systemprompt_ui_sections::drive::DriveProblem as SectionProblem;
 use systemprompt_ui_views::components::anchored_popover::AnchoredState;
 use systemprompt_ui_views::components::date_time::DateTimeState;
 use systemprompt_ui_views::components::drawer_tabs::{DrawerTabsHost, DrawerTabsState};
@@ -58,6 +60,7 @@ pub use palette::{entries as palette_entries, run as run_palette};
 pub use pane::document_body;
 pub use part_keys::part_keys;
 pub use run::{DriveUiEffect, DriveUiEvent, on_event, run};
+pub use share_heard::follow as follow_share;
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted};
@@ -77,6 +80,8 @@ pub(crate) use tabs::{moved as tab_moved, tab as tab_intent};
 pub(crate) use workspace::document as workspace_document;
 #[cfg(test)]
 pub(crate) use workspace_intents::workspace as workspace_intent;
+#[cfg(test)]
+pub(crate) use workspace_threads::anchor as thread_anchor;
 
 // Why: how long a public link made from the panel lasts unless changed.
 const LINK_DAYS: i64 = 7;
@@ -138,6 +143,12 @@ pub struct ShareUi {
     pub link_shown: bool,
     pub invite: MentionState,
     pub expiry: DateTimeState,
+    // Why: the instance refused this session the share reads, or the last
+    // link asked for; each is drawn with its reason.
+    pub refused: Option<SectionProblem>,
+    pub link_refused: Option<SectionProblem>,
+    // Why: the people search last sent for what the invite field holds.
+    pub searched: String,
 }
 
 impl Default for ShareUi {
@@ -152,6 +163,9 @@ impl Default for ShareUi {
             link_shown: false,
             invite: MentionState::default(),
             expiry: DateTimeState::new(wall, LINK_ZONE),
+            refused: None,
+            link_refused: None,
+            searched: String::new(),
         }
     }
 }

@@ -6,12 +6,14 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::date_time::DateTimeInput;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::model::{PublicLinkLine, Revoking, SharePanel};
+use super::model::{PublicLinkLine, Revoking, ShareOffer, SharePanel};
+use super::people::NO_KEYS;
 use super::strings::ShareWords as W;
 use super::{ShareFields, ShareHost, ShareIntent};
 use crate::transcript::RowRef;
@@ -62,16 +64,26 @@ pub(super) fn links<S: 'static>(
     .size_class(size)
     .disabled(!live)
     .build(t, fields.expiry);
-    section = section.child(expiry).child(button(
-        t,
-        (
-            "share-link-create".to_owned(),
-            W::LinksCreate.text(l),
-            ButtonKind::Secondary,
-        ),
-        !live,
-        (send, ShareIntent::CreateLink),
-    ));
+    let mut create = ButtonProps::new("share-link-create", W::LinksCreate.text(l))
+        .kind(ButtonKind::Secondary)
+        .size(ButtonSize::Small)
+        .disabled(!live);
+    if panel.offer == ShareOffer::Refused {
+        create = create.tooltip(panel.reason(), NO_KEYS);
+    }
+    section = section
+        .child(expiry)
+        .child(create.view(t, move |s: &mut S| send(s, ShareIntent::CreateLink)));
+    if let Some(reason) = &panel.link_refused {
+        section = section.child(
+            InlineNotice::new(
+                "share-link-refused",
+                W::LinksRefused.say(l, &[("reason", reason.as_str())]),
+            )
+            .size_class(size)
+            .build(t),
+        );
+    }
     if !live {
         return section;
     }

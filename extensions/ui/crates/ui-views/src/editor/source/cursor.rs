@@ -48,6 +48,11 @@ impl LiveSource {
         Ok(true)
     }
 
+    #[must_use]
+    pub fn node_of(&self, key: BlockKey) -> Option<DocumentNodeId> {
+        self.text_node(key, 0)
+    }
+
     // Why: the caret at a byte offset of a block's cell, as the node it sits
     // in and the replica's cursor token there.
     #[must_use]

@@ -204,7 +204,9 @@ fn slide_at(deck: &SlideDeck, slide: &DocumentNodeId) -> usize {
 // on the replica the host would read back.
 fn apply(app: &mut SlidesApp, op: &SlideOp) {
     match op {
-        SlideOp::InsertSlide { at, title, body } => {
+        SlideOp::InsertSlide {
+            at, title, body, ..
+        } => {
             let fresh = app.mint();
             let mut made = slide(fresh.as_str(), title, &[body]);
             made.id = fresh;

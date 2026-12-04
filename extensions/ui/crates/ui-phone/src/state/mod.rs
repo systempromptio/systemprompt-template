@@ -26,6 +26,7 @@ mod sections;
 pub mod settings;
 mod settings_facts;
 mod settings_port;
+pub mod titles;
 
 use std::sync::Arc;
 
@@ -176,10 +177,16 @@ impl PhoneState {
             late_words: host::LateWords::Kept,
             notifications: NotificationsState::default(),
             heard: sections::Heard::default(),
-            drive: systemprompt_ui_sections::drive::DriveState::default(),
+            drive: systemprompt_ui_sections::drive::DriveState {
+                chrome: systemprompt_ui_sections::chrome::PageChrome::Host,
+                ..Default::default()
+            },
             drive_picking: None,
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
-            brain: systemprompt_ui_sections::brain::BrainState::default(),
+            brain: systemprompt_ui_sections::brain::BrainState {
+                chrome: systemprompt_ui_sections::chrome::PageChrome::Host,
+                ..Default::default()
+            },
             knowledge: systemprompt_ui_sections::knowledge::KnowledgeState::default(),
             remote: remote::PhoneRemoteState::default(),
             comment: TextEdit::new(""),
@@ -206,6 +213,7 @@ impl PhoneState {
         state.signin = SignInStage::Launching;
         state.client = Some(client);
         state.restore_look();
+        state.restore_titles();
         state
     }
 
@@ -219,6 +227,7 @@ impl PhoneState {
         state.signin = SignInStage::Launching;
         state.client = Some(client);
         state.restore_look();
+        state.restore_titles();
         state
     }
 

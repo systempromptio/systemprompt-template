@@ -169,6 +169,7 @@ systemprompt_ui_components::catalogue_keys! {
         ColUpdated,
         Toolbar,
         NoticeTold,
+        NoticeUnsaved,
         UntitledDocument,
         UntitledSheet,
         UntitledDeck,

@@ -42,6 +42,7 @@ fn every_section_draws_at_every_size_brand_and_scheme() {
                 );
                 assert!(
                     !keys_with(&rt, "group-").is_empty()
+                        || has(&rt, "shortcuts-0")
                         || has(&rt, "servers-empty")
                         || has(&rt, "models-empty"),
                     "{section:?} draws its groups in cards"

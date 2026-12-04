@@ -23,14 +23,14 @@ pub const SCHEDULED_TABS_KEY: &str = "scheduled-tabs";
 
 type Cx = (SizeClass, Locale);
 
-// Why: where the host's bar holds the title the page does not say it
-// again, and New task is one row across the page.
+// Why: where the host's bar holds the title and New task the page draws
+// neither again.
 pub(crate) fn title_bar<S: 'static>(
     t: &Tokens,
     (size, l): Cx,
     chrome: PageChrome,
     send: Dispatch<S>,
-) -> El {
+) -> Option<El> {
     let new = ButtonProps::new("scheduled-new", word_at(l, size, W::NewTask))
         .kind(ButtonKind::Primary)
         .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
@@ -41,9 +41,9 @@ pub(crate) fn title_bar<S: 'static>(
         .gap(t.layout.space.sm)
         .center_y();
     match chrome {
-        PageChrome::Host => bar.child(new.grow(1.0)),
-        PageChrome::InPage => bar
-            .child(
+        PageChrome::Host => None,
+        PageChrome::InPage => Some(
+            bar.child(
                 typography::page_title(t, size, word(l, W::Title))
                     .key("scheduled-title")
                     .role("heading")
@@ -51,15 +51,17 @@ pub(crate) fn title_bar<S: 'static>(
                     .shrink(),
             )
             .child(new),
+        ),
     }
 }
 
 // Why: a strip of chips wraps where there is room for its lines and is
 // one line that scrolls sideways at Compact, its cut edge fading so the
-// chips past it read as more to reach.
+// chips past it read as more to reach and the last scrolls clear of it.
 fn strip(t: &Tokens, el: El, size: SizeClass) -> El {
     if size.is_compact() {
-        el.scroll_x().scroll_edge_fade(t.layout.space.lg)
+        let fade = t.layout.space.lg;
+        el.scroll_x().scroll_edge_fade(fade).pr(fade)
     } else {
         el.flex_wrap()
     }

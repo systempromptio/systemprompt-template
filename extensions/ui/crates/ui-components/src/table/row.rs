@@ -26,6 +26,8 @@ pub(super) struct RowCx<'a, S> {
 pub(super) struct Nav {
     pub(super) up: Option<String>,
     pub(super) down: Option<String>,
+    pub(super) page_up: Option<String>,
+    pub(super) page_down: Option<String>,
 }
 
 pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow, nav: Nav) -> El {
@@ -82,9 +84,12 @@ pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow,
         crate::focus::color(t),
     );
     let own = format!("{key}-row-{id}");
+    let row_key = |id: String| format!("{key}-row-{id}");
     let nav = Nav {
-        up: nav.up.map(|up| format!("{key}-row-{up}")),
-        down: nav.down.map(|down| format!("{key}-row-{down}")),
+        up: nav.up.map(row_key),
+        down: nav.down.map(row_key),
+        page_up: nav.page_up.map(row_key),
+        page_down: nav.page_down.map(row_key),
     };
     intents(
         line,
@@ -96,7 +101,8 @@ pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow,
 
 // Why: a press selects and a double press opens; with the row itself
 // focused, Return opens without selecting, Space falls through to the press,
-// and the arrows move focus to the row above or below.
+// the arrows move focus to the row above or below, and Page Up and Page
+// Down a page of rows at a time.
 fn intents<S: 'static>(
     line: El,
     (id, own): (String, String),
@@ -130,6 +136,8 @@ fn intents<S: 'static>(
             },
             Key::Up => nav.up.clone(),
             Key::Down => nav.down.clone(),
+            Key::PageUp => nav.page_up.clone(),
+            Key::PageDown => nav.page_down.clone(),
             _ => return false,
         };
         if let Some(k) = to {

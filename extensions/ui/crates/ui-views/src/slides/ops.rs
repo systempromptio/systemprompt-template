@@ -13,10 +13,13 @@ use super::model::DeckParagraph;
 /// One edit to the deck; the host writes it into the live replica.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SlideOp {
+    // Why: `like` is the slide whose layout the new one takes: a deck names
+    // its own layouts, so no fixed name is ever asked for.
     InsertSlide {
         at: usize,
         title: String,
         body: String,
+        like: Option<DocumentNodeId>,
     },
     DuplicateSlide {
         slide: DocumentNodeId,

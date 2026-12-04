@@ -9,14 +9,15 @@ use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, el};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::brain::{BrainIntent, BrainLoad, BrainState, FactRow};
+use systemprompt_ui_sections::chrome::PageChrome;
 
 use super::look::{mark, status_words, when};
 use super::words::BrainCards as W;
 use super::{At, Section, action, press};
-use crate::compact::{empty_line, skeleton_card, touch};
+use crate::compact::{empty_line, skeleton_card};
 
 pub const FILTER_ROW_KEY: &str = "brain-filter";
 pub const SEARCH_KEY: &str = "brain-search";
@@ -45,7 +46,7 @@ fn filter_row<S: 'static>(t: &Tokens, state: &BrainState, host: Section<S>) -> E
         .build(t)
 }
 
-fn search<S: 'static>(t: &Tokens, state: &BrainState, size: SizeClass, host: Section<S>) -> El {
+fn search<S: 'static>(t: &Tokens, state: &BrainState, _size: SizeClass, host: Section<S>) -> El {
     let l = state.locale;
     let field = TextFieldProps::new(SEARCH_KEY, W::Search.text(l))
         .labelless()
@@ -58,7 +59,7 @@ fn search<S: 'static>(t: &Tokens, state: &BrainState, size: SizeClass, host: Sec
             move |s: &mut S| &mut (host.state)(s).search,
             |input| input.on_submit(move |s: &mut S, _| (host.send)(s, BrainIntent::Search)),
         );
-    touch(t, size, field).w_full()
+    el().key("brain-search-row").w_full().child(field)
 }
 
 fn fact_row<S: 'static>(t: &Tokens, fact: &FactRow, (now, size, l): At, host: Section<S>) -> El {
@@ -121,13 +122,16 @@ fn listed<S: 'static>(t: &Tokens, state: &BrainState, at: At, host: Section<S>) 
             BrainIntent::More,
         ));
     }
-    out.push(action(
-        t,
-        (ADD_KEY, W::AddFact.text(l), ButtonKind::Primary),
-        (false, false, size),
-        host,
-        BrainIntent::AddFact,
-    ));
+    // Why: a host whose bar holds the page's create action draws it there.
+    if state.chrome == PageChrome::InPage {
+        out.push(action(
+            t,
+            (ADD_KEY, W::AddFact.text(l), ButtonKind::Primary),
+            (false, false, size),
+            host,
+            BrainIntent::AddFact,
+        ));
+    }
     out
 }
 

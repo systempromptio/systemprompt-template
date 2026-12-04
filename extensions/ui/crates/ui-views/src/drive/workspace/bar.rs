@@ -34,6 +34,10 @@ pub(super) struct Switch<S> {
 // Why: past three faces the bar says how many more, as dynapps does.
 const FACES: usize = 3;
 
+// Why: under this width, in body-text ems, the name has shrunk to its
+// least and the format chip is the first part to go.
+const BADGE_EMS: f32 = 48.0;
+
 pub(super) fn action<S: 'static>(
     t: &Tokens,
     (key, label, kind): (&str, &str, ButtonKind),
@@ -93,7 +97,7 @@ fn name_menu<S: 'static>(doc: &WorkspaceDocument, send: Send<S>) -> Vec<MenuItem
     let l = doc.locale;
     let mut items = vec![
         MenuItem::new("workspace-name-download", W::Download.text(l))
-            .icon(&glyphs::UPLOAD)
+            .icon(&glyphs::DOWNLOAD)
             .on_select(move |s: &mut S| send(s, WorkspaceIntent::Download)),
     ];
     if doc.can_rename {
@@ -191,7 +195,7 @@ pub(super) fn bar<S: 'static>(
         .primary(W::Share.text(l), WorkspaceIntent::Share)
         .primary_disabled(!doc.can_share)
         .more_open(doc.menus.more);
-    if !doc.format.is_empty() {
+    if !doc.format.is_empty() && parts.width >= t.kit.ty.ui.size * BADGE_EMS {
         bar = bar.badge(doc.format.clone());
     }
     if let Some(status) = status.or_else(|| saved(t, doc, size)) {
