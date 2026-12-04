@@ -43,7 +43,7 @@ fn shape(source: &LiveSource) -> Vec<(BlockKind, Vec<Inline>)> {
 
 fn send(
     from: &mut LiveSource,
-    to: &mut LiveSource,
+    to: &LiveSource,
 ) -> systemprompt_ui_components::editor::SourceChange {
     let update = from
         .take_update()
@@ -80,7 +80,7 @@ fn two_adapters_converge_through_exported_updates() {
         },
     ])
     .unwrap_or_else(|e| panic!("apply: {e}"));
-    let change = send(&mut a, &mut b);
+    let change = send(&mut a, &b);
     reader.refresh(&b, &change);
     let on_b = b.read_blocks()[0].key;
     b.apply(&[EditOp::InsertText {
@@ -90,7 +90,7 @@ fn two_adapters_converge_through_exported_updates() {
         text: Inline::plain("Say "),
     }])
     .unwrap_or_else(|e| panic!("apply: {e}"));
-    let _change = send(&mut b, &mut a);
+    let _change = send(&mut b, &a);
     assert_eq!(shape(&a), shape(&b));
     let blocks = a.read_blocks();
     let texts: Vec<String> = blocks.iter().map(EditBlock::plain).collect();
@@ -106,7 +106,7 @@ fn two_adapters_converge_through_exported_updates() {
 
 #[test]
 fn a_table_row_the_editor_made_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
+    let (mut a, b) = pair();
     let first = a.read_blocks()[0].key;
     let table = BlockKey(BlockKey::MINTED | 7);
     let row = EditBlock::new(
@@ -122,7 +122,7 @@ fn a_table_row_the_editor_made_reaches_the_other_replica() {
         block: row,
     }])
     .unwrap_or_else(|e| panic!("apply: {e}"));
-    let _change = send(&mut a, &mut b);
+    let _change = send(&mut a, &b);
     assert_eq!(shape(&a), shape(&b));
     let rows: Vec<String> = b
         .read_blocks()

@@ -37,7 +37,7 @@ fn another_scope_reads_it_from_the_top_with_nothing_left_drawn() {
         }]
     );
     assert!(fake.state.entries.is_none());
-    assert!(fake.press(DriveIntent::Show(DriveScope::Shared)).is_empty());
+    assert_eq!(fake.press(DriveIntent::Show(DriveScope::Shared)), Vec::new());
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn another_scope_leaves_the_search() {
             query: String::new(),
         }]
     );
-    assert!(fake.state.search.text.is_empty());
+    assert_eq!(fake.state.search.text, "");
     assert!(!fake.state.is_searching());
 }
 
@@ -75,8 +75,8 @@ fn a_folder_opens_onto_the_path_and_up_leaves_it() {
     assert_eq!(fake.state.trail.len(), 2);
     let asked = fake.press(DriveIntent::OpenCrumb(None));
     assert_eq!(asked, [read_of(None, "")]);
-    assert!(fake.state.trail.is_empty());
-    assert!(fake.press(DriveIntent::Up).is_empty());
+    assert_eq!(fake.state.trail, Vec::new());
+    assert_eq!(fake.press(DriveIntent::Up), Vec::new());
 }
 
 #[test]
@@ -84,18 +84,18 @@ fn a_search_reads_the_query_once_and_clearing_reads_the_folder() {
     let mut fake = Fake::read();
     fake.state.search.text = "  plan ".to_owned();
     assert_eq!(fake.press(DriveIntent::Search), [read_of(None, "plan")]);
-    assert!(fake.press(DriveIntent::Search).is_empty());
+    assert_eq!(fake.press(DriveIntent::Search), Vec::new());
     assert_eq!(fake.press(DriveIntent::ClearSearch), [read_of(None, "")]);
-    assert!(fake.state.search.text.is_empty());
+    assert_eq!(fake.state.search.text, "");
 }
 
 #[test]
 fn more_is_asked_once_while_a_page_follows() {
     let mut fake = Fake::read();
-    assert!(fake.press(DriveIntent::More).is_empty());
+    assert_eq!(fake.press(DriveIntent::More), Vec::new());
     fake.state.more = true;
     assert_eq!(fake.press(DriveIntent::More), [DriveRequest::More]);
-    assert!(fake.press(DriveIntent::More).is_empty());
+    assert_eq!(fake.press(DriveIntent::More), Vec::new());
     fake.hear(DriveAnswer::Listed {
         listing: Listing {
             entries: vec![folder("old", "Old")],
@@ -113,7 +113,7 @@ fn while_picking_a_press_picks_instead_of_opening() {
     fake.press(DriveIntent::ToggleMenu(at("notes")));
     fake.press(DriveIntent::Select(at("notes")));
     assert!(!fake.state.sheet.is_open());
-    assert!(fake.press(DriveIntent::Open(at("plans"))).is_empty());
+    assert_eq!(fake.press(DriveIntent::Open(at("plans"))), Vec::new());
     assert!(fake.state.is_selected(&at("plans")));
     fake.press(DriveIntent::Open(at("plans")));
     assert!(!fake.state.is_selected(&at("plans")));

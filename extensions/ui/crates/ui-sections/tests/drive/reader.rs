@@ -3,7 +3,7 @@
 use systemprompt_ui_sections::drive::model::{Access, Comment, DocKind, Opened, Revision};
 use systemprompt_ui_sections::drive::{
     Asked, Body, DriveAnswer, DriveIntent, DrivePage, DriveProblem, DriveRequest, DriveSheet,
-    NoticeTitle,
+    NoticeTitle, Reader,
 };
 
 use super::{Fake, at, doc};
@@ -99,7 +99,7 @@ fn a_body_that_fails_states_why_and_retries() {
 #[test]
 fn a_comment_is_sent_once_and_the_thread_read_again() {
     let mut fake = reading();
-    assert!(fake.press(DriveIntent::SendComment).is_empty());
+    assert_eq!(fake.press(DriveIntent::SendComment), Vec::new());
     fake.state.commenting.text = " Ship it ".to_owned();
     let asked = fake.press(DriveIntent::SendComment);
     assert_eq!(
@@ -110,7 +110,7 @@ fn a_comment_is_sent_once_and_the_thread_read_again() {
             anchor: None,
         }]
     );
-    assert!(fake.press(DriveIntent::SendComment).is_empty());
+    assert_eq!(fake.press(DriveIntent::SendComment), Vec::new());
     let asked = fake.hear(DriveAnswer::Commented);
     assert_eq!(asked, [DriveRequest::Open(at("notes"))]);
     let reader = fake.state.reader.as_ref().expect("a reader");
@@ -137,7 +137,7 @@ fn a_refused_comment_keeps_the_draft() {
 fn settling_a_comment_flips_it_at_once() {
     let mut fake = reading();
     assert_eq!(
-        fake.state.reader.as_ref().map(|r| r.open_comments()),
+        fake.state.reader.as_ref().map(Reader::open_comments),
         Some(1)
     );
     let asked = fake.press(DriveIntent::SettleComment(at("c1")));
@@ -150,7 +150,7 @@ fn settling_a_comment_flips_it_at_once() {
         }]
     );
     assert_eq!(
-        fake.state.reader.as_ref().map(|r| r.open_comments()),
+        fake.state.reader.as_ref().map(Reader::open_comments),
         Some(0)
     );
     let asked = fake.press(DriveIntent::SettleComment(at("c2")));
@@ -176,7 +176,7 @@ fn revisions_are_read_once_viewed_and_restored_from_the_head() {
         }],
     });
     fake.press(DriveIntent::CloseSheet);
-    assert!(fake.press(DriveIntent::ShowRevisions).is_empty());
+    assert_eq!(fake.press(DriveIntent::ShowRevisions), Vec::new());
     let asked = fake.press(DriveIntent::ViewRevision(Some(at("r1"))));
     assert!(matches!(
         asked.as_slice(),

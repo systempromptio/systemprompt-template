@@ -206,8 +206,7 @@ pub(super) fn revisions<P: DrivePort + 'static>(
         return vec![failure(
             t,
             ("drive-revisions-failed", W::ListFailed),
-            problem,
-            l,
+            (problem, l),
             cx,
             None,
         )];

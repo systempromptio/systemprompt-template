@@ -173,8 +173,7 @@ fn body<P: DrivePort + 'static>(
         Body::Failed(problem) => slot.child(failure(
             t,
             ("drive-document-failed", W::DocFailed),
-            *problem,
-            l,
+            (*problem, l),
             cx,
             Some(DriveIntent::RetryBody),
         )),

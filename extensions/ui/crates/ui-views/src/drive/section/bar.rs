@@ -68,8 +68,20 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
             bar
         };
     };
-    let count = W::SelectedCount.say(l, &[("count", &picked.len().to_string())]);
-    let none = picked.is_empty();
+    selection_bar(t, state, picked.len(), bar, cx)
+}
+
+fn selection_bar<P: DrivePort + 'static>(
+    t: &Tokens,
+    state: &DriveState,
+    picked: usize,
+    bar: El,
+    cx: Cx<P>,
+) -> El {
+    let l = state.locale;
+    let (size, _) = cx;
+    let count = W::SelectedCount.say(l, &[("count", &picked.to_string())]);
+    let none = picked == 0;
     let on = |face, intent: DriveIntent| {
         held(
             t,

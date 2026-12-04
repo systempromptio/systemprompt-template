@@ -53,8 +53,7 @@ fn scopes<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, (size, send): 
     choice(
         t,
         ("drive-scopes", W::Scopes.text(l)),
-        options,
-        selected,
+        (options, selected),
         size,
         pick,
     )
@@ -195,8 +194,7 @@ fn listing<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) ->
             failure(
                 t,
                 (key, W::ListFailed),
-                problem,
-                l,
+                (problem, l),
                 cx,
                 Some(DriveIntent::Refresh),
             )

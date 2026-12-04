@@ -108,8 +108,7 @@ pub(super) fn picker<P: DrivePort + 'static>(
             out.push(failure(
                 t,
                 ("drive-picker-failed", W::ListFailed),
-                problem,
-                l,
+                (problem, l),
                 cx,
                 None,
             ));

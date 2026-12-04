@@ -160,7 +160,7 @@ impl LiveSource {
         }
     }
 
-    fn set_kind(&mut self, id: &DocumentNodeId, kind: &BlockKind) -> Result<(), LiveSourceError> {
+    fn set_kind(&self, id: &DocumentNodeId, kind: &BlockKind) -> Result<(), LiveSourceError> {
         match live_kind(kind) {
             Some(kind) => Ok(self.replica.set_block_kind(id, &kind)?),
             None => Ok(()),
@@ -267,7 +267,7 @@ impl LiveSource {
     // typed at their end; the kit says exactly which marks the new text has,
     // so the others are cleared over it.
     fn write_inline(
-        &mut self,
+        &self,
         id: &DocumentNodeId,
         at: usize,
         text: &Inline,

@@ -1,6 +1,7 @@
-//! Every word the Drive section's pages and sheets draw, one table per
-//! language. What the section itself says (a refusal's reason, a notice's
-//! title) is its own catalogue in `systemprompt_ui_sections::drive`.
+//! Every word the Drive section's pages and sheets draw, one table per language.
+//!
+//! What the section itself says (a refusal's reason, a notice's title) is its
+//! own catalogue in `systemprompt_ui_sections::drive`.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_sections::drive::model::DocKind;

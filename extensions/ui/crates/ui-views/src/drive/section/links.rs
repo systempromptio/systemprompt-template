@@ -53,11 +53,9 @@ pub(super) fn links<P: DrivePort + 'static>(
         let title = until.unwrap_or_else(|| format!("{} {}", W::Links.text(l), at + 1));
         line(
             t,
-            format!("drive-link-{}", link.id),
-            (&title, &opened),
+            (&format!("drive-link-{}", link.id), &title, &opened),
             Some((W::Revoke, DriveIntent::RevokeLink(link.id.clone()))),
-            l,
-            share.working,
+            (l, share.working),
             cx,
         )
     }));

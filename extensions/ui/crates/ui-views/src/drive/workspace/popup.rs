@@ -38,10 +38,10 @@ pub(super) fn comment_popup<S: 'static>(
         .thread
         .as_ref()
         .and_then(|id| doc.threads.list().iter().find(|th| &th.id == id));
-    let (title, body) = match held {
-        Some(th) => (W::Comments, thread(t, doc, th, parts, host)),
-        None => (W::NewComment, note(t, doc, parts, host)),
-    };
+    let (title, body) = held.map_or_else(
+        || (W::NewComment, note(t, doc, parts, host)),
+        |th| (W::Comments, thread(t, doc, th, parts, host)),
+    );
     let words = title.text(doc.locale);
     Flyout::new(POPUP_KEY, margin_key(at.paragraph), words)
         .title(words)
@@ -99,7 +99,7 @@ fn note<S: 'static>(
         .disabled(empty)
         .busy(busy)
         .view(t, move |state: &mut S| {
-            send(state, WorkspaceIntent::SendComment)
+            send(state, WorkspaceIntent::SendComment);
         });
     col()
         .w_full()

@@ -144,8 +144,7 @@ pub(super) fn size_words(bytes: u64) -> String {
 pub(super) fn failure<P: 'static>(
     t: &Tokens,
     (key, title): (&str, W),
-    problem: DriveProblem,
-    locale: Locale,
+    (problem, locale): (DriveProblem, Locale),
     (size, send): Cx<P>,
     retry: Option<DriveIntent>,
 ) -> El {
@@ -175,8 +174,7 @@ pub(super) fn failure<P: 'static>(
 pub(super) fn choice<P: 'static>(
     t: &Tokens,
     (key, label): (&str, &str),
-    options: Vec<String>,
-    selected: Option<usize>,
+    (options, selected): (Vec<String>, Option<usize>),
     size: SizeClass,
     pick: impl Fn(&mut P, usize) + Clone + 'static,
 ) -> El {
