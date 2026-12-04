@@ -158,12 +158,19 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
         workspace_live::outline(app, id).unwrap_or_else(|| (outline(&body), ui.reading));
     let live = live_marks(app, id);
     // Why: while the editor is the body a thread is anchored to the block
-    // its node names, so its mark sits beside that block.
+    // its node names, so its mark sits beside that block; a node no block
+    // holds is gone, never a place in the last read's paragraphs.
     let threads = if workspace_live::joined(app, id) {
-        threads(held, &live, anchors(app))
+        threads(held, &live, &[])
     } else {
         threads(held, anchors(app), &live)
     };
+    // Why: a popup whose thread is no longer listed closes; it never turns
+    // into a new comment on that paragraph.
+    let gone = ui
+        .popup_thread
+        .as_ref()
+        .is_some_and(|at| !threads.list().iter().any(|th| &th.id == at));
     WorkspaceDocument {
         id: RowRef(id.to_string()),
         name: held.map_or_else(|| name.to_owned(), |r| r.name.clone()),
@@ -194,7 +201,7 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
         comment: super::workspace_threads::sending(held),
         popup: ui
             .comment_on
-            .filter(|_| ui.popup.spot().is_some())
+            .filter(|_| ui.popup.spot().is_some() && !gone)
             .map(|paragraph| CommentPopup {
                 paragraph,
                 thread: ui.popup_thread.clone(),

@@ -132,7 +132,13 @@ fn writing<S: 'static>(
     if !doc.can_comment {
         return muted(t, "comments-read-only", W::ReadOnly.text(locale), size);
     }
-    let at = RowRef(doc.reading.unwrap_or(0).to_string());
+    // Why: the heading being read is a place in the outline; the comment
+    // goes on the paragraph that heading stands at.
+    let paragraph = doc
+        .reading
+        .and_then(|n| doc.outline.get(n))
+        .map_or(0, |h| h.paragraph);
+    let at = RowRef(paragraph.to_string());
     row().child(action(
         t,
         (

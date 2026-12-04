@@ -35,10 +35,11 @@ fn comment_on(app: &mut LiveApp, row: &RowRef) {
         return;
     };
     let anchor = workspace::anchor_of(app, paragraph);
-    dispatch(app, I::CommentOn(anchor));
+    dispatch(app, I::CommentOn(anchor.clone()));
     let frame = app.window.frame;
     let ui = &mut app.drive.ui.workspace;
     ui.comment_on = Some(paragraph);
+    ui.comment_node = anchor;
     ui.popup_thread = None;
     ui.popup.offer(Anchor {
         x: frame.width / 2.0,
@@ -58,10 +59,8 @@ fn send_comment(app: &mut LiveApp) {
         typed
     };
     ui.popup.close();
-    let anchor = ui
-        .comment_on
-        .take()
-        .and_then(|paragraph| workspace::anchor_of(app, paragraph));
+    ui.comment_on = None;
+    let anchor = ui.comment_node.take();
     dispatch(app, I::CommentOn(anchor));
     app.drive.section.commenting = TextEdit::new(body);
     dispatch(app, I::SendComment);

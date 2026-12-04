@@ -26,13 +26,19 @@ fn threads(app: &LiveApp, keys: &mut Vec<String>) {
         .flatten()
         .filter(|c| c.parent.is_none())
     {
+        // Why: the parts a thread draws as it stands: a resolved one only
+        // Reopen, one being answered its send and cancel in place of Reply.
         let id = comment.id.as_str();
-        keys.extend([
-            format!("thread-reply-{id}"),
-            format!("thread-resolve-{id}"),
-            format!("reply-send-{id}"),
-            format!("reply-cancel-{id}"),
-        ]);
+        if comment.resolved {
+            keys.push(format!("thread-reopen-{id}"));
+            continue;
+        }
+        keys.push(format!("thread-resolve-{id}"));
+        if reader.replying.as_ref() == Some(&comment.id) {
+            keys.extend([format!("reply-send-{id}"), format!("reply-cancel-{id}")]);
+        } else {
+            keys.push(format!("thread-reply-{id}"));
+        }
     }
 }
 
@@ -43,7 +49,11 @@ fn outline_and_marks(app: &LiveApp, keys: &mut Vec<String>) {
         return;
     };
     let doc = document(app, &open.id, &open.name);
-    keys.extend((0..doc.outline.len()).map(|n| format!("outline-item-{n}")));
+    // Why: the headings are drawn only while the rail is wanted or the
+    // flyout is open.
+    if doc.panes.outline || doc.panes.over {
+        keys.extend((0..doc.outline.len()).map(|n| format!("outline-item-{n}")));
+    }
     keys.extend(
         margin_threads(&doc)
             .into_iter()

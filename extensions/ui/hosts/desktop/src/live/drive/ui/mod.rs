@@ -81,6 +81,7 @@ pub(crate) use share::{panel as share_panel, share as share_intent};
 #[cfg(test)]
 pub(crate) use tabs::{moved as tab_moved, tab as tab_intent};
 #[cfg(test)]
+pub(crate) use workspace::anchor_of as comment_anchor;
 pub(crate) use workspace::document as workspace_document;
 #[cfg(test)]
 pub(crate) use workspace_intents::workspace as workspace_intent;
@@ -109,6 +110,9 @@ pub struct WorkspaceUi {
     pub note: TextEdit,
     pub reply: MentionState,
     pub comment_on: Option<usize>,
+    // Why: the node the new comment is pinned to, found when the popup
+    // opened, so blocks moved while the note is typed do not move it.
+    pub comment_node: Option<String>,
     // Why: the thread the popup holds, none for a new comment; and the
     // thread chosen in the drawer or by a mark, whose mark shows current.
     pub popup_thread: Option<RowRef>,
@@ -132,6 +136,7 @@ impl Default for WorkspaceUi {
             note: TextEdit::default(),
             reply: MentionState::default(),
             comment_on: None,
+            comment_node: None,
             popup_thread: None,
             selected: None,
             drawer: DrawerTabsState::from_tokens(current().tokens(false)),

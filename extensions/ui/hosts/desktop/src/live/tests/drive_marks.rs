@@ -30,9 +30,16 @@ fn document(app: &LiveApp) -> WorkspaceDocument {
     workspace_document(app, &doc_id(), "Plan.md")
 }
 
+fn node(server: &Server, at: usize) -> String {
+    server.doc.read_document().blocks[at].id.as_str().to_owned()
+}
+
 // Why: one open thread anchored to the node of block `at`.
 fn commented(app: &mut LiveApp, server: &Server, at: usize) {
-    let node = server.doc.read_document().blocks[at].id.as_str().to_owned();
+    anchored(app, &node(server, at));
+}
+
+fn anchored(app: &mut LiveApp, node: &str) {
     let comment: DriveComment = serde_json::from_value(serde_json::json!({
         "id": THREAD,
         "anchor": { "node": node },
@@ -134,4 +141,54 @@ fn with_the_drawer_on_comments_a_mark_selects_its_thread_there() {
     let doc = document(&app);
     assert_eq!(doc.selected, Some(thread()));
     assert_eq!(doc.popup, None, "no second surface over the drawer");
+}
+
+#[test]
+fn a_thread_on_a_node_no_block_holds_is_gone_while_editing() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    anchored(&mut app, "no-such-node");
+    let doc = document(&app);
+    assert_eq!(doc.threads.list().len(), 1);
+    assert_eq!(doc.threads.list()[0].paragraph(), None);
+    let keys = part_keys(&app);
+    assert!(
+        !keys.iter().any(|k| k.starts_with("comment-mark-")),
+        "no block carries its mark: {keys:?}"
+    );
+}
+
+#[test]
+fn the_popup_closes_when_its_thread_is_no_longer_listed() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    commented(&mut app, &server, 3);
+    app.drive.ui.workspace.drawer.select(DrawerTab::Info);
+    workspace_intent(&mut app, WorkspaceIntent::OpenThread(thread()));
+    assert!(document(&app).popup.is_some());
+    app.on(Event::DriveAction(DriveAnswer::Comments {
+        id: doc_id(),
+        result: Ok(Vec::new()),
+    }));
+    assert_eq!(
+        document(&app).popup,
+        None,
+        "it does not turn into a new comment there"
+    );
+}
+
+#[test]
+fn a_new_comment_keeps_the_node_it_was_opened_on() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    workspace_intent(&mut app, WorkspaceIntent::CommentOn(RowRef("3".to_owned())));
+    assert_eq!(
+        app.drive.ui.workspace.comment_node.as_deref(),
+        Some(node(&server, 3).as_str())
+    );
+    app.drive.ui.edit.editor.go_to(0);
+    app.drive.ui.workspace.note.text = "Look here".to_owned();
+    workspace_intent(&mut app, WorkspaceIntent::SendComment);
+    assert_eq!(app.drive.ui.workspace.comment_node, None);
+    assert_eq!(app.drive.ui.workspace.comment_on, None);
 }

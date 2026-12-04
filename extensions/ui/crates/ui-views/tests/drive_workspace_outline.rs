@@ -324,3 +324,17 @@ fn the_drawers_thread_selects_itself_by_its_quote() {
     assert!(sent(&mut rt).contains(&WorkspaceIntent::SelectThread(row("t-1"))));
     assert_eq!(read(&mut rt, |a| a.doc.selected.clone()), Some(row("t-1")));
 }
+
+#[test]
+fn a_new_comment_from_the_drawer_goes_on_the_paragraph_of_the_heading_being_read() {
+    let mut with = WorkspaceApp::new(BRAND, false, SizeClass::Regular, WIDE);
+    with.doc.panes.drawer = true;
+    with.doc.outline.remove(0);
+    with.doc.reading = Some(0);
+    let mut rt = open(with, WIDE);
+    tap(&mut rt, "comment-new");
+    assert!(
+        sent(&mut rt).contains(&WorkspaceIntent::CommentOn(row("1"))),
+        "the first heading listed stands at paragraph 1"
+    );
+}

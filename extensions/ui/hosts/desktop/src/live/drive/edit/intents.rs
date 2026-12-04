@@ -59,8 +59,10 @@ fn save_link(app: &mut LiveApp) -> EditCommand {
 fn comment(app: &mut LiveApp) {
     let at = middle(app);
     let block = app.drive.ui.edit.editor.doc().caret().block;
+    let node = super::super::ui::comment_anchor(app, block);
     let ui = &mut app.drive.ui.workspace;
     ui.comment_on = Some(block);
+    ui.comment_node = node;
     ui.popup_thread = None;
     ui.popup.offer(at);
 }

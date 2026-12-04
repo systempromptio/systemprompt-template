@@ -46,6 +46,7 @@ pub(super) fn close_popup(app: &mut LiveApp) {
     ui.popup.close();
     ui.note = TextEdit::default();
     ui.comment_on = None;
+    ui.comment_node = None;
     ui.popup_thread = None;
 }
 

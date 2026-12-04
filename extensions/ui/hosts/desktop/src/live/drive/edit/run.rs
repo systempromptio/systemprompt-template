@@ -126,8 +126,15 @@ pub fn on_event(app: &mut LiveApp, event: EditEvent) {
         EditEvent::Live { event, .. } => heard(app, event),
         EditEvent::Left { .. } => {},
         EditEvent::Due { at, probe, .. } => {
-            if let Some(live) = app.drive.ui.edit.live.as_mut() {
+            // Why: a person not heard from for the stale time leaves the
+            // roster on the session's own clock, and the presence with them.
+            let lapsed = app.drive.ui.edit.live.as_mut().is_some_and(|live| {
                 live.reach(at);
+                let now = live.clock();
+                live.roster.expire(now)
+            });
+            if lapsed {
+                super::super::port::presence(app);
             }
             if probe {
                 feed(app, CollabEvent::Online(true));
