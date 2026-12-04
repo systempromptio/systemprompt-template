@@ -85,8 +85,7 @@ fn health(
     name: &str,
     live: i64,
     due: i64,
-    cited: Option<f64>,
-    corrected: Option<f64>,
+    (cited, corrected): (Option<f64>, Option<f64>),
 ) -> Value {
     json!({
         "kind": id,
@@ -124,9 +123,9 @@ pub(super) fn overview(is_admin: bool) -> Value {
             "retired": 12
         },
         "kinds": [
-            health("decision", "Decision", 812, 4, Some(0.42), Some(0.03)),
-            health("preference", "Preference", 391, 1, Some(0.18), None),
-            health("price_point", "Price point", 81, 2, None, None),
+            health("decision", "Decision", 812, 4, (Some(0.42), Some(0.03))),
+            health("preference", "Preference", 391, 1, (Some(0.18), None)),
+            health("price_point", "Price point", 81, 2, (None, None)),
         ],
         "personal_facts": 46,
         "open_proposals": 7,
