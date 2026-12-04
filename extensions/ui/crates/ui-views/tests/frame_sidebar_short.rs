@@ -25,7 +25,11 @@ fn whole_rows(rt: &systemprompt_ui_views::components::theme::rune::Runtime<Host>
 #[test]
 fn three_session_rows_fit_whole_at_one_thousand_by_seven_hundred() {
     for (brand, dark) in matrix() {
-        let rt = run(Host::with_sessions(brand, dark, 24), sidebar_view, SHORT_DESKTOP);
+        let rt = run(
+            Host::with_sessions(brand, dark, 24),
+            sidebar_view,
+            SHORT_DESKTOP,
+        );
         let shown = whole_rows(&rt);
         assert!(
             shown >= MIN_WHOLE_ROWS,
@@ -40,7 +44,11 @@ fn three_session_rows_fit_whole_at_one_thousand_by_seven_hundred() {
 #[test]
 fn a_window_too_short_scrolls_the_middle_and_pins_the_foot() {
     for (brand, dark) in matrix() {
-        let rt = run(Host::with_sessions(brand, dark, 24), sidebar_view, TOO_SHORT);
+        let rt = run(
+            Host::with_sessions(brand, dark, 24),
+            sidebar_view,
+            TOO_SHORT,
+        );
         let middle = find(&rt, "sidebar-middle");
         assert!(middle.scroll_axes[1], "the middle region scrolls");
         let slot = find(&rt, "session-slot");

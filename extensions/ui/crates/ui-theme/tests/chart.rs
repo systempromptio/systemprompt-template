@@ -108,7 +108,8 @@ fn each_series_keeps_its_hue_across_light_and_dark() {
                 (Some(x), Some(y)) => turn(x, y),
                 _ => 0.0,
             };
-            for (i, (x, y)) in lt.chart.series.iter().zip(dt.chart.series.iter()).enumerate() {
+            let pairs = lt.chart.series.iter().zip(dt.chart.series.iter());
+            for (i, (x, y)) in pairs.enumerate() {
                 let (Some(x), Some(y)) = (hue(*x), hue(*y)) else {
                     continue;
                 };
