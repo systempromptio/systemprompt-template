@@ -6,12 +6,14 @@ use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::page::failed as page_failed;
 use systemprompt_ui_components::page::strings::PageWords;
-use systemprompt_ui_components::page::{failed as page_failed, loading as page_loading};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::skeleton::{RowKind, Skeleton};
+use systemprompt_ui_components::skeleton::{
+    RowKind, Skeleton, fill as skeleton_fill, skeleton_row,
+};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::page::act;
@@ -22,6 +24,28 @@ pub(super) fn intro(t: &Tokens, key: &str, line: &str, size: SizeClass) -> El {
     typography::body(t, size, line).key(key.to_owned()).wrap()
 }
 
+const PILL_SPAN: f32 = 1.5;
+
+fn loading_rows(t: &Tokens, key: &str, rows: usize, locale: Locale) -> El {
+    let pill = |i: usize| {
+        el().key(format!("{key}-pill-{i}"))
+            .w(t.layout.space.xxxl * PILL_SPAN)
+            .h(t.layout.space.lg)
+            .radius(t.layout.radius_full)
+            .fill(skeleton_fill(t))
+    };
+    col()
+        .key(format!("{key}-loading"))
+        .label(W::Loading.text(locale))
+        .w_full()
+        .busy(true)
+        .children((0..rows).map(|i| {
+            skeleton_row(t, format!("{key}-row-{i}"), RowKind::Tall, None)
+                .w_full()
+                .child(pill(i))
+        }))
+}
+
 pub(super) fn read_state<T, S: 'static>(
     t: &Tokens,
     key: &str,
@@ -30,12 +54,7 @@ pub(super) fn read_state<T, S: 'static>(
     (rows, send): (usize, Dispatch<S>),
 ) -> Option<El> {
     match load {
-        Load::Idle | Load::Loading => Some(page_loading(
-            t,
-            &format!("{key}-loading"),
-            (RowKind::Subtitled, rows),
-            locale,
-        )),
+        Load::Idle | Load::Loading => Some(loading_rows(t, key, rows, locale)),
         Load::Failed(BrainFailure::Forbidden) => Some(
             Callout::new(
                 format!("{key}-refused"),

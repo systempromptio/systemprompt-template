@@ -255,6 +255,7 @@ pub(super) fn dispute(view: &DisputeView, now: DateTime<Utc>) -> Dispute {
         kind: view.fact_kind.as_str().to_owned(),
         reason: view.reason.clone(),
         when: when(view.opened_at, now),
+        can_resolve: view.can_govern,
     }
 }
 

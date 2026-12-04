@@ -204,6 +204,7 @@ impl LiveApp {
                 generation,
                 result: Ok(page),
             } => {
+                let page = self.brain.heard_page(page);
                 self.brain.listing.apply(generation, page);
             },
             E::Facts {
@@ -214,8 +215,9 @@ impl LiveApp {
             },
             E::Proposals(result) => self.brain.inbox.proposals = Load::settle(result),
             E::Fact { id, fact, timeline } => {
+                let fact = (*fact).map(|view| self.brain.heard(view));
                 if let Some(detail) = self.brain.detail.as_mut().filter(|d| d.id == id) {
-                    detail.fact = Load::settle(*fact);
+                    detail.fact = Load::settle(fact);
                     detail.timeline = Load::settle(timeline);
                 }
             },

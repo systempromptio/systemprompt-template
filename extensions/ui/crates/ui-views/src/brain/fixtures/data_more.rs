@@ -108,6 +108,7 @@ pub fn disputes() -> Vec<Dispute> {
             kind: "price_point".to_owned(),
             reason: "The renewal raised it to 52,000".to_owned(),
             when: when(40 * MIN),
+            can_resolve: true,
         },
         Dispute {
             id: r("d2"),
@@ -116,6 +117,7 @@ pub fn disputes() -> Vec<Dispute> {
             kind: "decision".to_owned(),
             reason: "They withdrew the request".to_owned(),
             when: when(3 * 60 * MIN),
+            can_resolve: true,
         },
     ]
 }

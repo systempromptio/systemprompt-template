@@ -59,7 +59,7 @@ pub(super) fn fact(id: &str, subject: &str, topics: &[&str], source: Option<&str
         source_key: source.map(str::to_owned),
         can_confirm: true,
         can_remove: true,
-        owned: false,
+        can_govern: true,
         review: None,
     }
 }

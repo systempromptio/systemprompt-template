@@ -325,7 +325,7 @@ pub(crate) fn facts() -> Vec<FactRow> {
         source_key: None,
         can_confirm: false,
         can_remove: true,
-        owned: false,
+        can_govern: true,
         review: None,
     };
     vec![

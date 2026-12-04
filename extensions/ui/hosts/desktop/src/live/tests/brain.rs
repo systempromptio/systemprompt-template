@@ -253,6 +253,10 @@ const PERSON: &str = "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a";
 // Why: the Brain open in the centre with one fact listed, in the status
 // and pin given.
 fn listed(status: &str, pinned: bool) -> LiveApp {
+    listed_as(status, pinned, Some(true))
+}
+
+fn listed_as(status: &str, pinned: bool, governs: Option<bool>) -> LiveApp {
     let mut app = admitted_and_ready();
     intents::frame(&mut app, FrameIntent::OpenDestination(ID.to_owned()));
     let generation = app
@@ -264,7 +268,7 @@ fn listed(status: &str, pinned: bool) -> LiveApp {
         })
         .next_back()
         .unwrap_or_else(|| panic!("the facts were read"));
-    let page = serde_json::from_value(serde_json::json!({
+    let page = serde_json::json!({
         "facts": [{
             "id": FACT,
             "kind": "decision",
@@ -293,8 +297,12 @@ fn listed(status: &str, pinned: bool) -> LiveApp {
             "updated_at": "2026-01-01T00:00:00Z"
         }],
         "next": null
-    }))
-    .unwrap_or_else(|e| panic!("{e}"));
+    });
+    let mut page = page;
+    if let Some(governs) = governs {
+        page["facts"][0]["can_govern"] = serde_json::Value::Bool(governs);
+    }
+    let page = serde_json::from_value(page).unwrap_or_else(|e| panic!("{e}"));
     app.on(Event::Brain(BrainEvent::Facts {
         generation,
         result: Ok(page),
@@ -481,4 +489,70 @@ fn a_late_save_of_another_fact_keeps_the_open_edit() {
         result: Ok(()),
     }));
     assert_eq!(app.brain.editing, Some(id), "the open edit stays open");
+}
+
+fn global(app: &mut LiveApp, is_admin: bool) {
+    app.on(super::brain_reads::overview_as(
+        if is_admin { "global" } else { "caller" },
+        Some(is_admin),
+    ));
+}
+
+#[test]
+fn a_reader_who_governs_nothing_sees_dispute_and_no_governing_action() {
+    let mut app = listed_as("confirmed", false, None);
+    global(&mut app, false);
+    brain::intent(&mut app, BrainIntent::OpenFact(RowRef(FACT.to_owned())));
+    let model = app.brain.model(true, chrono::Utc::now());
+    let open = model.open.unwrap_or_else(|| panic!("the fact is open"));
+    let row = open.acts.row.unwrap_or_else(|| panic!("its row"));
+    assert!(
+        !row.can_govern && !row.can_confirm && !row.can_remove,
+        "an older server's missing field reads as not governing"
+    );
+    assert!(!open.acts.can_edit && !open.acts.can_erase);
+    assert!(row.can_dispute(), "dispute needs only visibility");
+    assert!(!model.admin);
+}
+
+#[test]
+fn a_governing_reader_who_is_not_an_admin_acts_on_the_fact_but_sees_no_proposals() {
+    let mut app = listed_as("candidate", false, Some(true));
+    global(&mut app, false);
+    brain::intent(&mut app, BrainIntent::OpenFact(RowRef(FACT.to_owned())));
+    let model = app.brain.model(true, chrono::Utc::now());
+    let open = model.open.unwrap_or_else(|| panic!("the fact is open"));
+    let row = open.acts.row.unwrap_or_else(|| panic!("its row"));
+    assert!(row.can_govern && row.can_confirm && row.can_remove);
+    assert!(open.acts.can_edit && open.acts.can_erase);
+    assert!(
+        !model.admin,
+        "everyone's recalls and the proposals stay hidden"
+    );
+    app.take_effects();
+    brain::intent(
+        &mut app,
+        BrainIntent::Audience(systemprompt_ui_views::brain::RecallAudience::Everyone),
+    );
+    brain::intent(
+        &mut app,
+        BrainIntent::Tab(systemprompt_ui_views::brain::BrainTab::Activity),
+    );
+    let asked_everyone = app
+        .take_effects()
+        .into_iter()
+        .any(|e| matches!(e, Effect::Brain(BrainEffect::Recalls { mine: false, .. })));
+    assert!(!asked_everyone, "a non-admin reads only their own recalls");
+}
+
+#[test]
+fn an_admin_is_told_by_the_overview_not_by_its_scope() {
+    let mut app = listed_as("confirmed", false, Some(true));
+    global(&mut app, true);
+    assert!(app.brain.model(true, chrono::Utc::now()).admin);
+    app.on(super::brain_reads::overview_as("global", None));
+    assert!(
+        !app.brain.model(true, chrono::Utc::now()).admin,
+        "a global scope without is_admin is not an admin"
+    );
 }

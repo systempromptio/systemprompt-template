@@ -29,8 +29,11 @@ fn counts() -> serde_json::Value {
 }
 
 pub(super) fn overview(scope: &str) -> Event {
-    Event::Brain(BrainEvent::Overview(Box::new(Ok(json(
-        serde_json::json!({
+    overview_as(scope, Some(scope == "global"))
+}
+
+pub(super) fn overview_as(scope: &str, is_admin: Option<bool>) -> Event {
+    let mut body = serde_json::json!({
             "scope": scope,
             "totals": counts(),
             "kinds": [
@@ -41,8 +44,11 @@ pub(super) fn overview(scope: &str) -> Event {
             "open_disputes": 0,
             "recalls_30d": 2,
             "injected_30d": 5
-        }),
-    )))))
+    });
+    if let Some(is_admin) = is_admin {
+        body["is_admin"] = serde_json::Value::Bool(is_admin);
+    }
+    Event::Brain(BrainEvent::Overview(Box::new(Ok(json(body)))))
 }
 
 fn open_brain() -> LiveApp {
@@ -230,10 +236,45 @@ fn the_graph_is_core_subjects_and_a_node_opens_its_facts() {
 }
 
 fn disputes() -> Event {
-    Event::Brain(BrainEvent::Disputes(Ok(json(serde_json::json!({
-        "disputes": [{"id": DISPUTE, "fact_id": FACT, "fact_statement": "Acme pays net 60",
-                      "fact_kind": "decision", "reason": "wrong", "status": "open", "opened_at": Utc::now()}]
-    })))))
+    disputes_governed(Some(true))
+}
+
+fn disputes_governed(can_govern: Option<bool>) -> Event {
+    let mut row = serde_json::json!({"id": DISPUTE, "fact_id": FACT, "fact_statement": "Acme pays net 60",
+                  "fact_kind": "decision", "reason": "wrong", "status": "open", "opened_at": Utc::now()});
+    if let Some(can_govern) = can_govern {
+        row["can_govern"] = serde_json::Value::Bool(can_govern);
+    }
+    Event::Brain(BrainEvent::Disputes(Ok(json(
+        serde_json::json!({ "disputes": [row] }),
+    ))))
+}
+
+fn resolvable(app: &LiveApp) -> bool {
+    let model = app.brain.model(true, Utc::now());
+    let Load::Ready(rows) = &model.disputes else {
+        panic!("disputes read")
+    };
+    rows.iter().any(|d| d.can_resolve)
+}
+
+#[test]
+fn resolve_follows_the_dispute_and_not_the_admin() {
+    let mut app = open_brain();
+    app.on(overview("global"));
+    app.on(disputes_governed(Some(false)));
+    assert!(
+        !resolvable(&app),
+        "an admin who cannot govern the fact is offered no Resolve"
+    );
+    app.on(overview("caller"));
+    app.on(disputes_governed(Some(true)));
+    assert!(resolvable(&app), "a non-admin who governs it is");
+    app.on(disputes_governed(None));
+    assert!(
+        !resolvable(&app),
+        "an older server without the field offers none"
+    );
 }
 
 #[test]

@@ -115,7 +115,7 @@ fn fact(
         source_key: None,
         can_confirm: state != FactState::Confirmed,
         can_remove: true,
-        owned: true,
+        can_govern: true,
         review: None,
     }
 }

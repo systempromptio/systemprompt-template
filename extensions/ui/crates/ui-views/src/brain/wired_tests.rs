@@ -176,6 +176,7 @@ fn dispute() -> Dispute {
         kind: "decision".to_owned(),
         reason: "It is wrong".to_owned(),
         when: at(),
+        can_resolve: true,
     }
 }
 
@@ -194,14 +195,21 @@ fn proposals() -> ProposalQueue {
 }
 
 #[test]
-fn review_keeps_resolve_and_proposals_for_admins() {
+fn review_keeps_resolve_for_who_governs_and_proposals_for_admins() {
     let mut shown = on(BrainTab::Review);
-    shown.disputes = Load::Ready(vec![dispute()]);
+    shown.disputes = Load::Ready(vec![Dispute {
+        can_resolve: false,
+        ..dispute()
+    }]);
     shown.queue = proposals();
     let rt = drawn(shown.clone());
     assert!(has(&rt, "dispute-d1"));
-    assert!(!has(&rt, "resolve-open-d1"), "a member cannot resolve");
+    assert!(
+        !has(&rt, "resolve-open-d1"),
+        "who cannot govern the fact cannot resolve"
+    );
     assert!(!has(&rt, &proposal_key("p1")), "a member sees no proposals");
+    shown.disputes = Load::Ready(vec![dispute()]);
     shown.admin = true;
     let rt = drawn(shown);
     assert!(has(&rt, "resolve-open-d1"));

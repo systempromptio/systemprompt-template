@@ -10,7 +10,7 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, icon, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, el, icon, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 
 use super::cards::cards;
@@ -203,13 +203,19 @@ fn list<S: 'static>(
             if !compact {
                 trailing = trailing.child(status_chip(t, fact, (size, locale)));
             }
+            let mut star = el()
+                .key("star-slot")
+                .size(t.icons.sm, t.icons.sm)
+                .center()
+                .a11y_hidden();
             if fact.pinned {
-                trailing = trailing.child(
+                star = star.child(
                     icon(&glyphs::STAR_FILLED, t.icons.sm)
                         .color(t.kit.c.icon_muted)
                         .a11y_hidden(),
                 );
             }
+            trailing = trailing.child(star);
             let built = ListRow::new(fact_key(fact.id.as_str()), fact.statement.clone())
                 .subtitle(subtitle)
                 .trailing(trailing)

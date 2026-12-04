@@ -112,6 +112,18 @@ pub(crate) const SCENES: &[Scene] = &[
         s.brain.layout = BrainLayout::Cards;
     }),
     ("fact-view", |s| fact(s, |_| {})),
+    ("fact-readonly", |s| {
+        fact(s, |a| {
+            a.can_edit = false;
+            a.can_erase = false;
+            if let Some(row) = a.row.as_mut() {
+                row.can_govern = false;
+                row.can_confirm = false;
+                row.can_remove = false;
+            }
+        });
+        s.brain.admin = false;
+    }),
     ("fact-edit", |s| {
         fact(s, |a| a.editing = Some(data::editing()))
     }),

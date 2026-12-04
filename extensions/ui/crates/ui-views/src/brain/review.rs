@@ -69,7 +69,7 @@ fn due_row<S: 'static>(
         let confirming = acting == Some(FactAction::Confirm);
         let retiring = acting == Some(FactAction::Retract);
         let mut actions = row().key("due-actions").gap(t.layout.space.xs);
-        if fact.can_confirm || fact.status.is_live() {
+        if fact.can_govern && (fact.can_confirm || fact.status.is_live()) {
             actions = actions.child(small(
                 t,
                 (

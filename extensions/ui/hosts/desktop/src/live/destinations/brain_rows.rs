@@ -50,7 +50,7 @@ pub(super) fn fact_row(fact: &BrainFact, now: DateTime<Utc>) -> FactRow {
         source_key: source_key(&fact.source),
         can_confirm: !fact.status.is_terminal() && fact.status != FactStatus::Confirmed,
         can_remove: !fact.status.is_terminal(),
-        owned: false,
+        can_govern: false,
         review: fact
             .review_after
             .filter(|_| fact.is_review_due(now))
