@@ -83,11 +83,11 @@ pub(super) fn bar<S: 'static>(
         .role("toolbar")
         .label(W::Bar.text(doc.locale))
         .w_full()
-        .min_h(size.bar_height(t))
+        // Why: the pane's size class is Compact because the pane is narrow,
+        // not because it is touched: its bar is the pointer's one bar-height
+        // line (N9) whatever the class its text is set at.
+        .min_h(SizeClass::Regular.bar_height(t))
         .px(s.sm)
-        // Why: on a pointer the bar is one bar-height line (N9); the padding
-        // is the touch size's.
-        .py(if size.is_compact() { s.xs } else { s.none })
         .gap(s.xs)
         .child(top.child(more(t, doc, (send, open), layer)))
 }
