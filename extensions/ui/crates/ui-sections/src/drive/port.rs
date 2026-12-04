@@ -80,6 +80,12 @@ pub enum DriveRequest {
     Comment {
         id: RowRef,
         body: String,
+        anchor: Option<String>,
+    },
+    Reply {
+        id: RowRef,
+        parent: RowRef,
+        body: String,
     },
     SettleComment {
         id: RowRef,
@@ -137,6 +143,8 @@ pub enum Asked {
     Open,
     Body,
     Comment,
+    Reply,
+    Settle,
     Revisions,
     RestoreRevision,
     Access,
@@ -186,6 +194,12 @@ pub enum DriveAnswer {
         comments: Vec<Comment>,
     },
     Commented,
+    Replied,
+    // Why: the others with the document open now, by name.
+    Presence {
+        id: RowRef,
+        editors: Vec<String>,
+    },
     Revisions {
         id: RowRef,
         revisions: Vec<Revision>,

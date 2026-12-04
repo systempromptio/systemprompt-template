@@ -31,7 +31,8 @@ pub(super) fn cancel<P: DrivePort>(port: &mut P, ticket: Ticket) {
 }
 
 pub(super) fn retry<P: DrivePort>(port: &mut P, ticket: Ticket) {
-    let again = |u: &&mut Upload| matches!(u.stage, UploadStage::Failed(_) | UploadStage::Cancelled);
+    let again =
+        |u: &&mut Upload| matches!(u.stage, UploadStage::Failed(_) | UploadStage::Cancelled);
     let Some(upload) = port.drive().upload(ticket).filter(again) else {
         return;
     };
@@ -93,7 +94,10 @@ pub(super) fn refused(s: &mut DriveState, ticket: Option<Ticket>, problem: Drive
 }
 
 pub(super) fn cancel_refused(s: &mut DriveState, ticket: Ticket, problem: DriveProblem) {
-    if let Some(upload) = s.upload(ticket).filter(|u| u.stage == UploadStage::Cancelled) {
+    if let Some(upload) = s
+        .upload(ticket)
+        .filter(|u| u.stage == UploadStage::Cancelled)
+    {
         upload.stage = UploadStage::Sending;
     }
     s.notice = Some(DriveNotice {

@@ -1,24 +1,17 @@
 //! The Drive destination: listed only while the instance admits it, opened
 //! only when admitted, its listing settled by generation, a failure drawn
 //! failed and then stale over what was held, a document pushed on the
-//! working pane to its preview and closed back to the list, its comment authors
-//! named, its comment threads answered and resolved, the sync
-//! folder chosen and cleared, and the page following the admission.
+//! centre and closed back to the list, the sync folder chosen and cleared,
+//! and the page following the admission.
 
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
-use systemprompt_harness::client::screen::drive::{CommentThread, DriveFailure};
-use systemprompt_models::documents::client::{DriveComment, DriveListing};
-use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::drive::{
-    DriveIntent, DriveRead, PreviewBody, PreviewThreads, ThreadAct,
-};
+use systemprompt_harness::client::screen::drive::DriveFailure;
+use systemprompt_models::documents::client::DriveListing;
+use systemprompt_ui_views::drive::{DriveIntent, DriveRead};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::destinations::drive::{
-    self, DriveEffect, DriveEvent, DriveProblem, ID, PreviewRead,
-};
-use super::super::destinations::drive_threads::ThreadTarget;
+use super::super::destinations::drive::{self, DriveEffect, DriveEvent, DriveProblem, ID};
 use super::super::drive::actions::LEAST_WAIT;
 use super::super::drive::ui::{DriveUiEffect, DriveUiEvent};
 use super::super::{Effect, Event, LiveApp, intents};
@@ -170,182 +163,18 @@ fn a_document_opens_to_its_preview_and_closes() {
                 .is_some_and(|open| open.id.as_str() == DOCUMENT),
         "the Drive holds the centre, so its document opens there"
     );
-    let preview = app
-        .drive
-        .page
-        .preview
-        .clone()
-        .unwrap_or_else(|| panic!("a preview is open"));
-    assert_eq!(preview.body, PreviewBody::Loading);
+    assert!(
+        app.drive.section.reader.is_some(),
+        "the section holds it open"
+    );
     assert_eq!(app.drive.page.selected, Some(row));
     drive::intent(&mut app, DriveIntent::ClosePreview);
-    assert!(app.drive.page.preview.is_none());
+    assert!(app.drive.open.is_none());
     assert!(
         app.work.pane.is_empty(),
         "the list is the centre's, and closing the document returns to it"
     );
     assert!(drive::is_open(&app));
-}
-
-const COMMENT: &str = "3a4b5c6d-7e8f-4a9b-8c0d-1e2f3a4b5c6d";
-
-fn comment() -> DriveComment {
-    serde_json::from_value(serde_json::json!({
-        "id": COMMENT,
-        "author_user_id": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a",
-        "body": "Is the date right?",
-        "created_at": "2026-01-01T00:00:00Z"
-    }))
-    .unwrap_or_else(|e| panic!("{e}"))
-}
-
-fn previewed() -> LiveApp {
-    previewed_with(comment())
-}
-
-fn previewed_with(root: DriveComment) -> LiveApp {
-    let (mut app, generation) = opened();
-    app.on(Event::Drive(DriveEvent::Documents {
-        generation,
-        result: Ok(listing()),
-    }));
-    drive::intent(
-        &mut app,
-        DriveIntent::Open(RowRef(format!("doc:{DOCUMENT}"))),
-    );
-    app.take_effects();
-    let id = app
-        .drive
-        .open
-        .as_ref()
-        .map_or_else(|| panic!("a document is open"), |o| o.id.clone());
-    let read = PreviewRead {
-        detail: Err(DriveProblem::Withheld),
-        text: Err(DriveProblem::Withheld),
-        revisions: Err(DriveProblem::Withheld),
-        threads: Ok(vec![CommentThread {
-            root,
-            replies: Vec::new(),
-        }]),
-    };
-    app.on(Event::Drive(DriveEvent::Preview {
-        id,
-        read: Box::new(read),
-    }));
-    app
-}
-
-fn thread_act(app: &LiveApp, resolve: bool) -> ThreadAct {
-    let Some(PreviewThreads::Ready(threads)) =
-        app.drive.page.preview.as_ref().map(|p| p.threads.clone())
-    else {
-        panic!("the threads are read");
-    };
-    threads
-        .first()
-        .map(|t| {
-            if resolve {
-                t.resolve.clone()
-            } else {
-                t.reply.clone()
-            }
-        })
-        .unwrap_or_default()
-}
-
-fn first_author(app: &LiveApp) -> String {
-    let Some(PreviewThreads::Ready(threads)) =
-        app.drive.page.preview.as_ref().map(|p| p.threads.clone())
-    else {
-        panic!("the threads are read");
-    };
-    threads
-        .first()
-        .and_then(|t| t.comments.first())
-        .map_or_else(|| panic!("a comment is drawn"), |c| c.author.clone())
-}
-
-#[test]
-fn a_comment_names_its_author_and_an_unnamed_one_shows_the_id() {
-    assert_eq!(
-        first_author(&previewed()),
-        "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a"
-    );
-    let named = DriveComment {
-        author_name: Some("Dana Reyes".to_owned()),
-        ..comment()
-    };
-    assert_eq!(first_author(&previewed_with(named)), "Dana Reyes");
-}
-
-#[test]
-fn a_thread_resolves_in_flight_then_refused_then_landed() {
-    let mut app = previewed();
-    let row = RowRef(COMMENT.to_owned());
-    drive::intent(&mut app, DriveIntent::ResolveThread(row.clone()));
-    assert!(matches!(
-        &app.take_effects()[..],
-        [Effect::Drive(DriveEffect::ResolveThread(_))]
-    ));
-    assert_eq!(thread_act(&app, true), ThreadAct::Sending);
-    drive::intent(&mut app, DriveIntent::ResolveThread(row.clone()));
-    assert!(app.take_effects().is_empty());
-    let target = |app: &LiveApp| {
-        let id = app
-            .drive
-            .open
-            .as_ref()
-            .map_or_else(|| panic!("a document is open"), |o| o.id.clone());
-        let thread = comment().id;
-        ThreadTarget {
-            document: id,
-            thread,
-        }
-    };
-    let refused = Err(DriveProblem::Failed(DriveFailure::Forbidden));
-    app.on(Event::Drive(DriveEvent::Resolved {
-        target: target(&app),
-        result: refused,
-    }));
-    assert!(matches!(thread_act(&app, true), ThreadAct::Refused { .. }));
-    drive::intent(&mut app, DriveIntent::ResolveThread(row));
-    app.take_effects();
-    app.on(Event::Drive(DriveEvent::Resolved {
-        target: target(&app),
-        result: Ok(()),
-    }));
-    assert!(matches!(
-        &app.take_effects()[..],
-        [Effect::Drive(DriveEffect::Preview(_))]
-    ));
-    assert_eq!(thread_act(&app, true), ThreadAct::Idle);
-}
-
-#[test]
-fn a_reply_goes_out_only_with_words_and_clears_when_it_lands() {
-    let mut app = previewed();
-    drive::intent(&mut app, DriveIntent::ReplyTo(RowRef(COMMENT.to_owned())));
-    assert!(app.drive.page.preview.as_ref().is_some_and(
-        |p| matches!(&p.threads, PreviewThreads::Ready(t) if t.iter().all(|t| t.replying))
-    ));
-    drive::intent(&mut app, DriveIntent::SendReply);
-    assert!(app.take_effects().is_empty());
-    app.drive.threads.reply = TextEdit::new("Yes, it is.");
-    drive::intent(&mut app, DriveIntent::SendReply);
-    let sent = app.take_effects();
-    assert!(
-        matches!(&sent[..], [Effect::Drive(DriveEffect::Reply { body, .. })] if body == "Yes, it is.")
-    );
-    assert_eq!(thread_act(&app, false), ThreadAct::Sending);
-    let Some(Effect::Drive(DriveEffect::Reply { target, .. })) = sent.into_iter().next() else {
-        panic!("a reply went out");
-    };
-    app.on(Event::Drive(DriveEvent::Replied {
-        target,
-        result: Ok(()),
-    }));
-    assert!(app.drive.threads.replying.is_none());
-    assert_eq!(app.drive.threads.reply.text, "");
 }
 
 #[test]

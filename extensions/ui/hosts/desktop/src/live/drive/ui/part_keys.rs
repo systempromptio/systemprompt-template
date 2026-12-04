@@ -1,0 +1,94 @@
+//! The open document's parts keyed by an index or an id, which the driven
+//! window reports so a walk can wait on or press them: each thread's reply
+//! and resolve, the share panel's people, invite choices and links, the
+//! workbook's tabs and cells in view, and the deck's filmstrip.
+
+use systemprompt_ui_views::drive::share::ShareLevel;
+
+use super::super::super::LiveApp;
+use super::workspace::found;
+
+// Why: the cells a walk presses lie in the first screens of the grid; past
+// them a cell is reached by scrolling, which a walk does by key.
+const CELL_ROWS: usize = 40;
+const CELL_COLS: usize = 26;
+
+fn threads(app: &LiveApp, keys: &mut Vec<String>) {
+    let Some(reader) = app.drive.section.reader.as_ref() else {
+        return;
+    };
+    for comment in reader
+        .comments
+        .iter()
+        .flatten()
+        .filter(|c| c.parent.is_none())
+    {
+        let id = comment.id.as_str();
+        keys.extend([
+            format!("thread-reply-{id}"),
+            format!("thread-resolve-{id}"),
+            format!("reply-send-{id}"),
+        ]);
+    }
+}
+
+fn share(app: &LiveApp, keys: &mut Vec<String>) {
+    if !app.drive.ui.share.open {
+        return;
+    }
+    keys.extend((0..found(app).len()).map(|n| format!("share-invite-option-{n}")));
+    let users = app
+        .drive
+        .actions
+        .grants
+        .iter()
+        .filter(|g| g.subject_kind == "user")
+        .map(|g| g.subject_value.as_str());
+    for user in users {
+        keys.push(format!("share-person-{user}"));
+        keys.push(format!("share-level-{user}"));
+        keys.extend(
+            ShareLevel::GRANTED
+                .iter()
+                .map(|level| format!("share-role-{user}-{}", level.key())),
+        );
+        keys.push(format!("share-role-{user}-owner"));
+        keys.push(format!("share-role-{user}-remove"));
+    }
+    for link in app
+        .drive
+        .actions
+        .links
+        .iter()
+        .filter(|l| l.revoked_at.is_none())
+    {
+        let id = link.id.as_str();
+        keys.push(format!("share-link-revoke-{id}"));
+        keys.push(format!("share-link-confirm-{id}"));
+    }
+}
+
+fn desks(app: &LiveApp, keys: &mut Vec<String>) {
+    let desks = &app.drive.ui.desks;
+    if let Some(desk) = desks.sheet.as_ref() {
+        let sheets = desk.state().pages().len();
+        keys.extend((0..sheets).map(|n| format!("sheet-tab-{n}")));
+        keys.extend((0..sheets).map(|n| format!("sheet-rename-{n}")));
+        for row in 0..CELL_ROWS {
+            keys.extend((0..CELL_COLS).map(|col| format!("sc{row}-{col}")));
+        }
+    }
+    if let Some(desk) = desks.deck.as_ref() {
+        let slides = desk.deck().slides.len();
+        keys.extend((0..slides).map(|n| format!("slides-film-{n}")));
+    }
+}
+
+#[must_use]
+pub fn part_keys(app: &LiveApp) -> Vec<String> {
+    let mut keys = Vec::new();
+    threads(app, &mut keys);
+    share(app, &mut keys);
+    desks(app, &mut keys);
+    keys
+}

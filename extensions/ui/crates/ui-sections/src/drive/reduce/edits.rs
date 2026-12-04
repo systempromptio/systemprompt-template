@@ -1,6 +1,7 @@
 //! Each change to the Drive: a name asked and checked, a folder or a
-//! document made, an entry renamed, moved or copied. A change that shows on a row is drawn at once under a ticket,
-//! until the host's answer keeps it or puts it back.
+//! document made, an entry renamed, moved or copied. A change that shows on a
+//! row is drawn at once under a ticket, until the host's answer keeps it or
+//! puts it back.
 
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::TextEdit;

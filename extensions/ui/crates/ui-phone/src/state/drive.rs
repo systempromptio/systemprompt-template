@@ -78,10 +78,18 @@ impl DrivePort for PhoneState {
                 refuse(self, Asked::Upload(None), withheld(Capability::Upload));
             },
             DriveRequest::RetryUpload(ticket) => {
-                refuse(self, Asked::Upload(Some(ticket)), withheld(Capability::Upload));
+                refuse(
+                    self,
+                    Asked::Upload(Some(ticket)),
+                    withheld(Capability::Upload),
+                );
             },
             DriveRequest::CancelUpload(ticket) => {
-                refuse(self, Asked::UploadCancel(ticket), withheld(Capability::Upload));
+                refuse(
+                    self,
+                    Asked::UploadCancel(ticket),
+                    withheld(Capability::Upload),
+                );
             },
             DriveRequest::Download(_) => {
                 refuse(self, Asked::Download, withheld(Capability::Download));
@@ -95,6 +103,9 @@ impl DrivePort for PhoneState {
                 }
             },
             DriveRequest::Body { id, kind, revision } => body(self, id, kind, revision),
+            DriveRequest::Reply { .. } => {
+                refuse(self, Asked::Reply, withheld(Capability::Comments));
+            },
             request => call(self, DriveCall::Ask(request)),
         }
     }

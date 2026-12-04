@@ -167,7 +167,9 @@ fn body<P: DrivePort + 'static>(
                 .key("drive-document-text")
                 .wrap(),
         ),
-        Body::Unreadable | Body::Page(_) => slot.child(plain("drive-document-none", W::NoPreview)),
+        Body::Unreadable | Body::Page(_) | Body::Desk(_) => {
+            slot.child(plain("drive-document-none", W::NoPreview))
+        },
         Body::Failed(problem) => slot.child(failure(
             t,
             ("drive-document-failed", W::DocFailed),

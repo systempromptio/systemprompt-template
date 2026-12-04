@@ -23,12 +23,36 @@ use self::overflow::overflow;
 pub(crate) use self::words::TabWords;
 use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
-// Why: every tab is at most this wide, in body-text ems: a short document
-// name, its glyph and its close.
-const TAB_EMS: f32 = 10.0;
+// Why: every tab is at most this wide, in body-text ems: a document name
+// read whole in most cases, its glyph and its close.
+const TAB_EMS: f32 = 16.0;
+// Why: the width one character of the name takes on average, in ems.
+const CHAR_EMS: f32 = 0.6;
 
 fn tab_width(t: &Tokens) -> f32 {
     t.kit.ty.ui.size * TAB_EMS
+}
+
+// Why: a tab takes the width its name needs, up to the cap, so a short name
+// is read whole while the strip has room.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a name's length in characters is small"
+)]
+pub(super) fn needed(t: &Tokens, title: &str) -> f32 {
+    let s = &t.layout.space;
+    let text = t.kit.ty.ui.size * CHAR_EMS * title.chars().count() as f32;
+    let chrome = t.icons.md * 2.0 + s.sm * 2.0 + s.xs * 2.0;
+    (text + chrome).min(tab_width(t))
+}
+
+/// What a tab's glyph says the document is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DocTabKind {
+    #[default]
+    Text,
+    Sheet,
+    Deck,
 }
 
 /// One open document's tab.
@@ -36,6 +60,7 @@ fn tab_width(t: &Tokens) -> f32 {
 pub struct DocTab {
     pub id: DocumentId,
     pub title: String,
+    pub kind: DocTabKind,
 }
 
 /// The tabs beside one chat: their order, the one shown, the drag in
@@ -54,15 +79,18 @@ impl DocTabs {
     // index; the selected one is swapped in when it would fall past.
     #[must_use]
     pub fn split(&self, t: &Tokens, (width, size): (f32, SizeClass)) -> (Vec<usize>, Vec<usize>) {
-        let control = crate::look::control_height(t, size);
-        let pitch = tab_width(t);
-        let room = ((width - control) / pitch).floor().max(1.0);
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a small positive count of tabs"
-        )]
-        let fit = (room as usize).min(self.tabs.len());
+        let room = width - crate::look::control_height(t, size);
+        let mut used = 0.0;
+        let fit = self
+            .tabs
+            .iter()
+            .take_while(|tab| {
+                used += needed(t, &tab.title);
+                used <= room
+            })
+            .count()
+            .max(1)
+            .min(self.tabs.len());
         let mut shown: Vec<usize> = (0..fit).collect();
         let mut rest: Vec<usize> = (fit..self.tabs.len()).collect();
         let chosen = self

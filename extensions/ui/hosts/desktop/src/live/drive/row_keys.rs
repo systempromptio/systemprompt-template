@@ -3,7 +3,6 @@
 
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::{fact_key, proposal_key};
-use systemprompt_ui_views::drive::PreviewThreads;
 use systemprompt_ui_views::pickers::PickerList;
 
 use super::super::LiveApp;
@@ -68,18 +67,7 @@ pub(crate) fn row_keys(app: &LiveApp) -> Vec<String> {
             .iter()
             .map(|u| format!("browser-upload-{}", u.ticket.number())),
     );
-    if let Some(PreviewThreads::Ready(threads)) =
-        app.drive.page.preview.as_ref().map(|p| &p.threads)
-    {
-        for thread in threads {
-            let id = thread.id.as_str();
-            keys.extend([
-                format!("thread-reply-{id}"),
-                format!("thread-resolve-{id}"),
-                format!("reply-send-{id}"),
-            ]);
-        }
-    }
+    keys.extend(super::ui::part_keys(app));
     keys.extend(
         PALETTE_ENTRIES
             .iter()

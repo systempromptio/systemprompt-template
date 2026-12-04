@@ -4,7 +4,7 @@
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::frame::work::tabs::DocTab;
+use systemprompt_ui_views::frame::work::tabs::{DocTab, DocTabKind};
 
 use super::super::drive::ui::tab_moved;
 use super::signed_in;
@@ -22,6 +22,7 @@ fn a_dragged_tab_past_the_overflow_is_the_one_moved() {
         .map(|n| DocTab {
             id: id(n),
             title: format!("Doc {n}"),
+            kind: DocTabKind::Text,
         })
         .collect();
     let last = id(TABS - 1);

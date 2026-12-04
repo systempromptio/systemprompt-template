@@ -10,7 +10,7 @@ use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_views::components::typography;
 use systemprompt_ui_views::drive::workspace::DocEditing;
 use systemprompt_ui_views::editor::collab::{
-    CollabFace, CollabMark, CollabPeer, caret_tags, collab_notice, presence_faces,
+    CollabFace, CollabMark, CollabNotice, CollabPeer, caret_tags, collab_notice, presence_faces,
     with_remote_marks,
 };
 use systemprompt_ui_views::editor::{
@@ -114,13 +114,16 @@ fn body(
         .key("doc-edit-head")
         .w_full()
         .gap(t.layout.space.xs)
-        .center_y()
-        .child(collab_notice(
-            t,
-            locale,
-            live.session.notice(),
-            (size, collab_intent),
-        ));
+        .center_y();
+    // Why: where the edits stand is the workspace bar's chip; the line here
+    // says only what the chip does not (connecting, offline, refused).
+    let notice = live.session.notice();
+    if !matches!(
+        notice,
+        CollabNotice::Saved | CollabNotice::Saving | CollabNotice::Unsaved
+    ) {
+        head = head.child(collab_notice(t, locale, notice, (size, collab_intent)));
+    }
     if let Some(faces) = presence_faces(t, locale, &faces, size) {
         head = head.child(faces);
     }

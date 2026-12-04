@@ -32,6 +32,7 @@ mod drive_design;
 mod drive_host;
 mod drive_keys;
 mod drive_live_page;
+mod drive_open_document;
 mod drive_pane;
 mod drive_proposals;
 mod drive_scroll;

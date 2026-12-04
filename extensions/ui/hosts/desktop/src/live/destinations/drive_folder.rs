@@ -3,14 +3,16 @@
 //! extension's follower starts the sync there only then.
 //!
 //! Stopping clears the choice; this host offers the sync no default folder, so
-//! with none chosen the sync stays off.
+//! with none chosen the sync stays off. The sync's figures are read here too.
 
 use std::path::{Path, PathBuf};
 
 use rune::FileDialogResult;
+use systemprompt_drive::{DriveStatus, SyncPhase};
 use systemprompt_harness::extension::ExtensionSettings;
 use systemprompt_harness::members::drive::DriveSettings;
-use systemprompt_ui_views::drive::SyncFolder;
+use systemprompt_ui_views::drive::{SyncFolder, SyncIssue, SyncProgress};
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, LiveApp};
 use super::drive::{DriveEffect, DriveProblem, words};
@@ -99,5 +101,36 @@ impl LiveApp {
             choosing: false,
             problem: result.err(),
         };
+    }
+}
+
+const SYNC_PROBLEM: &str = "sync-problem";
+const SYNC_NAME: &str = "Sync";
+
+pub(crate) fn progress(status: &DriveStatus) -> SyncProgress {
+    SyncProgress {
+        running: status.phase == SyncPhase::Syncing,
+        items: u64::try_from(status.counts.synced).unwrap_or(u64::MAX),
+        items_total: None,
+        bytes: 0,
+        bytes_total: None,
+        conflicts: status
+            .conflicts
+            .iter()
+            .map(|c| SyncIssue {
+                id: RowRef(c.path.clone()),
+                name: c.path.clone(),
+                cause: format!("Kept as {}", c.sibling),
+            })
+            .collect(),
+        failures: status
+            .problem
+            .iter()
+            .map(|p| SyncIssue {
+                id: RowRef(SYNC_PROBLEM.to_owned()),
+                name: SYNC_NAME.to_owned(),
+                cause: p.message.clone(),
+            })
+            .collect(),
     }
 }

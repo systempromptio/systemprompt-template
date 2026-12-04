@@ -9,6 +9,7 @@
 
 mod carry;
 mod convert;
+mod document;
 mod edits;
 mod entries;
 mod reader;
@@ -32,6 +33,7 @@ use crate::live::destinations::drive::DriveProblem;
 use crate::platform::file_drop::DropUpload;
 
 pub(crate) use convert::heard;
+pub(crate) use document::{anchors, open, presence, previewed};
 pub(crate) use entries::named;
 #[cfg(test)]
 pub(crate) use uploads::on_files as files_dropped;
@@ -46,6 +48,7 @@ enum Waited {
     Untrash(DocumentId),
     Copy(DocumentId),
     Comment(DocumentId),
+    Reply(DocumentId),
     Settle(OpTicket),
     Restore(DocumentId),
     Share(DocumentId),
@@ -76,6 +79,8 @@ pub struct DriveSession {
     uploads: Vec<(UploadTicket, Ticket)>,
     dropped: Option<DropUpload>,
     sharing: Option<share::ShareRead>,
+    previewing: Option<DocumentId>,
+    anchors: Vec<systemprompt_harness::client::screen::drive::AnchorChoice>,
 }
 
 impl DrivePort for LiveApp {

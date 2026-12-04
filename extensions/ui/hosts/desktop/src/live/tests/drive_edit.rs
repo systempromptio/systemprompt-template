@@ -589,7 +589,7 @@ fn two_windows_sharing_one_session_converge_through_their_effects() {
 }
 
 #[test]
-fn the_joined_document_draws_its_editor_under_the_chrome_with_its_notice() {
+fn the_joined_document_draws_its_editor_under_the_chrome() {
     let mut server = Server::new();
     let app = opened(&mut server);
     let mut rt = capture::start(app, view::view, BRAND_SCHEME[0], (1200.0, 800.0));
@@ -605,7 +605,7 @@ fn the_joined_document_draws_its_editor_under_the_chrome_with_its_notice() {
     for key in [
         "doc-editor",
         "doc-edit-body",
-        "collab-notice",
+        "doc-edit-head",
         "drive-doc-field",
     ] {
         assert!(keys.iter().any(|k| k == key), "{key} is drawn");

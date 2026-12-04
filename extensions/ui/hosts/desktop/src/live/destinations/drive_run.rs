@@ -13,13 +13,12 @@ use systemprompt_harness::client::screen::drive::{
 use systemprompt_harness::extension::ExtensionSettings;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_identifiers::DocumentFolderId;
-use systemprompt_models::documents::client::{CommentRequest, DriveScope};
+use systemprompt_models::documents::client::DriveScope;
 
 use super::super::{Event, LiveApp};
 use super::drive::{DriveEffect, DriveEvent, DriveProblem, PreviewRead};
 use super::drive_folder::save_folder;
 use super::drive_levels::LevelRead;
-use super::drive_threads::ThreadTarget;
 
 const fn failure_of(problem: DriveProblem) -> DriveFailure {
     match problem {
@@ -82,6 +81,7 @@ impl LiveApp {
                 }
             },
             DriveEvent::Preview { id, read } => {
+                crate::live::drive::port::previewed(self, &id, &read);
                 if let Some(open) = self.drive.open.as_mut().filter(|o| o.id == id) {
                     open.read = Some(*read);
                 }
@@ -97,8 +97,6 @@ impl LiveApp {
             },
             DriveEvent::FolderChosen(result) => self.on_folder_chosen(result),
             DriveEvent::FolderSet(result) => self.on_folder_set(result),
-            DriveEvent::Replied { target, result } => self.on_thread_answer(target, false, result),
-            DriveEvent::Resolved { target, result } => self.on_thread_answer(target, true, result),
         }
         self.rebuild_drive();
     }
@@ -129,34 +127,6 @@ async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId
         revisions: revisions.map_err(|e| problem(&e)),
         threads: comments.map(comment_threads).map_err(|e| problem(&e)),
     }
-}
-
-async fn post_reply(
-    handle: &DriveHandle,
-    target: &ThreadTarget,
-    body: String,
-) -> Result<(), DriveProblem> {
-    let request = CommentRequest {
-        body,
-        anchor: None,
-        parent_id: Some(target.thread.clone()),
-        mention_options: Vec::new(),
-    };
-    let drive = client(handle)?;
-    drive
-        .create_comment(&target.document, &request, None)
-        .await
-        .map(drop)
-        .map_err(|e| problem(&e))
-}
-
-async fn post_resolve(handle: &DriveHandle, target: &ThreadTarget) -> Result<(), DriveProblem> {
-    let drive = client(handle)?;
-    drive
-        .resolve_comment(&target.document, &target.thread)
-        .await
-        .map(drop)
-        .map_err(|e| problem(&e))
 }
 
 // Why: one page of a folder's documents is what a level shows; the open
@@ -240,14 +210,6 @@ pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: Drive
             DriveEvent::Sync(handle.sync().status())
         },
         DriveEffect::SetFolder(folder) => DriveEvent::FolderSet(save_folder(&settings, folder)),
-        DriveEffect::Reply { target, body } => {
-            let result = post_reply(&handle, &target, body).await;
-            DriveEvent::Replied { target, result }
-        },
-        DriveEffect::ResolveThread(target) => {
-            let result = post_resolve(&handle, &target).await;
-            DriveEvent::Resolved { target, result }
-        },
     };
     Event::Drive(heard)
 }
