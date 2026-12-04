@@ -7,8 +7,8 @@
 mod approvals;
 pub mod brain;
 mod chat;
-pub mod faults;
 pub mod drive;
+pub mod faults;
 pub mod governance;
 mod inbox;
 pub mod knowledge;
@@ -16,6 +16,7 @@ mod lapse;
 mod preferences;
 mod queue;
 pub(crate) mod remote;
+pub mod run_words;
 pub mod scheduled;
 mod talk;
 mod transcript;

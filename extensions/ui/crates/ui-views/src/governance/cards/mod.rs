@@ -10,6 +10,7 @@ mod words;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::empty_state::Withheld;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -219,13 +220,12 @@ fn by_load<S: 'static>(
             .build(t),
         ],
         GovernanceLoad::Refused { reason } => vec![
-            Callout::new(
+            Withheld::new(
                 "governance-refused",
-                CalloutTone::Info,
+                &glyphs::SCALES,
                 say(W::NotHere),
                 reason,
             )
-            .size_class(size)
             .build(t),
         ],
         GovernanceLoad::Stale { since, cause } => {

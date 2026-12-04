@@ -12,8 +12,8 @@ use systemprompt_models::sessions::{
     ExecutionMode, ModeAvailability, ModeUnavailable, SessionState, SessionSummary,
 };
 
-use systemprompt_ui_components::locale::{Catalogue, Locale};
 use super::faults::FaultWords as F;
+use super::run_words::RunWords as R;
 use super::words::{fault_words, is_network, phase};
 use crate::clock::of_system;
 use crate::model::{
@@ -23,37 +23,38 @@ use crate::model::{
 use crate::platform::HapticKind;
 use crate::route::Screen;
 use crate::state::PhoneState;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-const fn state_words(state: &SessionState) -> (&'static str, Tone) {
+const fn state_words(state: &SessionState) -> (R, Tone) {
     match state {
-        SessionState::Running => ("Running", Tone::Active),
-        SessionState::AwaitingApproval => ("Waiting for approval", Tone::Waiting),
-        SessionState::Idle => ("Idle", Tone::Neutral),
-        SessionState::Offline => ("Offline", Tone::Neutral),
-        SessionState::Completed => ("Completed", Tone::Good),
-        SessionState::Failed => ("Failed", Tone::Bad),
-        SessionState::Cancelled => ("Cancelled", Tone::Neutral),
+        SessionState::Running => (R::Running, Tone::Active),
+        SessionState::AwaitingApproval => (R::WaitingApproval, Tone::Waiting),
+        SessionState::Idle => (R::Idle, Tone::Neutral),
+        SessionState::Offline => (R::Offline, Tone::Neutral),
+        SessionState::Completed => (R::Completed, Tone::Good),
+        SessionState::Failed => (R::Failed, Tone::Bad),
+        SessionState::Cancelled => (R::Cancelled, Tone::Neutral),
     }
 }
 
-pub(crate) const fn mode_words(mode: &ExecutionMode) -> &'static str {
+pub(crate) const fn mode_words(mode: &ExecutionMode) -> R {
     match mode {
-        ExecutionMode::Unrestricted => "Local",
-        ExecutionMode::Sandboxed => "Sandboxed",
-        ExecutionMode::Remote => "Remote",
+        ExecutionMode::Unrestricted => R::ModeLocal,
+        ExecutionMode::Sandboxed => R::ModeSandboxed,
+        ExecutionMode::Remote => R::ModeRemote,
     }
 }
 
 #[must_use]
-pub fn run_row(summary: &SessionSummary) -> RunRow {
+pub fn run_row(locale: Locale, summary: &SessionSummary) -> RunRow {
     let (state, tone) = state_words(&summary.state);
     RunRow {
         id: summary.context_id.clone(),
         title: summary.title.clone(),
         agent: summary.agent.to_string(),
-        state: state.to_owned(),
+        state: state.text(locale).to_owned(),
         tone,
-        mode: mode_words(&summary.mode).to_owned(),
+        mode: mode_words(&summary.mode).text(locale).to_owned(),
         pending: summary.pending_approvals,
         created_at: summary.created_at,
         updated_at: summary.updated_at,
@@ -101,7 +102,11 @@ fn started(locale: Locale, started: &RunStart) -> StartOutcome {
 pub fn runs(locale: Locale, snapshot: &RunListSnapshot) -> RunsModel {
     RunsModel {
         phase: phase(locale, &snapshot.phase),
-        rows: snapshot.runs.iter().map(run_row).collect(),
+        rows: snapshot
+            .runs
+            .iter()
+            .map(|summary| run_row(locale, summary))
+            .collect(),
         has_more: snapshot.has_next_page,
         start_blocked: match &snapshot.start_availability {
             Some(ModeAvailability::Unavailable { reason }) => {
@@ -145,23 +150,23 @@ pub(crate) fn runs_changed(s: &mut PhoneState, snapshot: &RunListSnapshot) {
     super::chat::hear(s);
 }
 
-const fn kind_words(kind: &AgUiEventType) -> &'static str {
+const fn kind_words(kind: &AgUiEventType) -> R {
     match kind {
-        AgUiEventType::RunStarted => "Started",
-        AgUiEventType::RunFinished => "Finished",
-        AgUiEventType::RunError => "Error",
-        AgUiEventType::StepStarted | AgUiEventType::StepFinished => "Step",
+        AgUiEventType::RunStarted => R::Started,
+        AgUiEventType::RunFinished => R::Finished,
+        AgUiEventType::RunError => R::Error,
+        AgUiEventType::StepStarted | AgUiEventType::StepFinished => R::Step,
         AgUiEventType::TextMessageStart
         | AgUiEventType::TextMessageContent
-        | AgUiEventType::TextMessageEnd => "Message",
+        | AgUiEventType::TextMessageEnd => R::Message,
         AgUiEventType::ToolCallStart
         | AgUiEventType::ToolCallArgs
         | AgUiEventType::ToolCallEnd
-        | AgUiEventType::ToolCallResult => "Tool",
+        | AgUiEventType::ToolCallResult => R::Tool,
         AgUiEventType::StateSnapshot
         | AgUiEventType::StateDelta
-        | AgUiEventType::MessagesSnapshot => "State",
-        AgUiEventType::Custom => "Event",
+        | AgUiEventType::MessagesSnapshot => R::State,
+        AgUiEventType::Custom => R::Event,
     }
 }
 
@@ -186,10 +191,10 @@ fn find(value: &Value, field: &str) -> Option<String> {
     }
 }
 
-fn event_line(event: &SessionEvent) -> EventLine {
+fn event_line(locale: Locale, event: &SessionEvent) -> EventLine {
     EventLine {
         seq: event.seq,
-        kind: kind_words(&event.kind).to_owned(),
+        kind: kind_words(&event.kind).text(locale).to_owned(),
         text: event_text(&event.body),
         at: of_system(event.at),
     }
@@ -207,12 +212,16 @@ pub(crate) const fn stream_connection(stream: &StreamPhase) -> Connection {
 
 #[must_use]
 pub fn run(locale: Locale, snapshot: &RunDetailSnapshot) -> RunDetailModel {
+    let line = |event: &SessionEvent| event_line(locale, event);
     RunDetailModel {
         id: Some(snapshot.context_id.clone()),
         phase: phase(locale, &snapshot.phase),
-        header: snapshot.summary.as_ref().map(run_row),
-        events: snapshot.events.iter().map(event_line).collect(),
-        outputs: snapshot.outputs.iter().map(event_line).collect(),
+        header: snapshot
+            .summary
+            .as_ref()
+            .map(|summary| run_row(locale, summary)),
+        events: snapshot.events.iter().map(line).collect(),
+        outputs: snapshot.outputs.iter().map(line).collect(),
         connection: stream_connection(&snapshot.stream),
         finished: snapshot.stream == StreamPhase::Finished,
         cancelling: snapshot.cancelling,

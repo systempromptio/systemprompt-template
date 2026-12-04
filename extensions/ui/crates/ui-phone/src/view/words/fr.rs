@@ -28,5 +28,18 @@ pub(super) const fn text(key: ShellWords) -> &'static str {
         ShellWords::Inbox => "Boîte de réception",
         ShellWords::Notification => "Notification",
         ShellWords::Request => "Demande",
+        ShellWords::Approvals => "Approbations",
+        ShellWords::Runs => "Exécutions",
+        ShellWords::Schedules => "Planifications",
+        ShellWords::Governance => "Gouvernance",
+        ShellWords::Documents => "Documents",
+        ShellWords::Remote => "À distance",
+        ShellWords::SignIn => "Se connecter",
+        ShellWords::Home => "Accueil",
+        ShellWords::StartRun => "Lancer une exécution",
+        ShellWords::Run => "Exécution",
+        ShellWords::Back => "Retour",
+        ShellWords::OpenNavigation => "Ouvrir la navigation",
+        ShellWords::LabelWaiting => "{{label}}, {{count}} en attente",
     }
 }

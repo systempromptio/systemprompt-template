@@ -5,12 +5,14 @@ use systemprompt_ui_components::locale::{Catalogue, Elapsed, Locale, ago};
 
 use super::model::{RoutinePlace, RoutineRunState, ScheduledTab, Until};
 
+mod compact;
 mod en;
 mod es;
 mod fr;
 mod nl;
 mod schedule;
 
+pub use compact::{CompactWords, word_at};
 pub use schedule::{SchedulePreset, preset_of, schedule_words};
 
 systemprompt_ui_components::catalogue_keys! {
@@ -261,13 +263,24 @@ pub fn run_line(locale: Locale, state: RoutineRunState, when: Elapsed) -> String
 
 #[cfg(test)]
 mod tests {
-    use super::{ScheduledWords, Until, until};
+    use super::{CompactWords, ScheduledWords, Until, until, word_at};
     use systemprompt_ui_components::locale::Locale;
     use systemprompt_ui_components::locale::parity::assert_parity;
+    use systemprompt_ui_components::size_class::SizeClass;
 
     #[test]
     fn every_language_answers_every_key_with_the_same_placeholders() {
         assert_parity::<ScheduledWords>();
+        assert_parity::<CompactWords>();
+    }
+
+    #[test]
+    fn a_phone_says_schedule_where_a_desktop_says_task() {
+        let at = |size| word_at(Locale::En, size, ScheduledWords::NewTask);
+        assert_eq!(at(SizeClass::Compact), "New schedule");
+        assert_eq!(at(SizeClass::Regular), "New task");
+        let kept = word_at(Locale::En, SizeClass::Compact, ScheduledWords::Retry);
+        assert_eq!(kept, "Try again");
     }
 
     #[test]

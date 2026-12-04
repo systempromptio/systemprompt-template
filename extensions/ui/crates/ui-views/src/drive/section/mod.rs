@@ -9,6 +9,7 @@
 //! layer.
 
 mod bar;
+mod commands;
 mod kit;
 mod links;
 mod list;

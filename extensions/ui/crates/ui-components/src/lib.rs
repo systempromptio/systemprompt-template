@@ -1,5 +1,6 @@
 //! Components for the native UI on rune-kit, built on systemprompt-ui-theme.
 
+pub mod action_sheet;
 pub mod ambient;
 pub mod anchored_popover;
 pub mod avatar;

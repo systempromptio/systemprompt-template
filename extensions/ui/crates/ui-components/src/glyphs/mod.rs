@@ -5,10 +5,12 @@
 //! Each is named for the thing it draws, not for a screen. Where the kit has
 //! a glyph (CLOSE, CHECK, SEARCH and the rest of `rune_kit::glyphs`), use it.
 
+mod act;
 mod base;
 mod document;
 mod text;
 
+pub use act::{ARCHIVE, PAUSE, PENCIL, SHARE, TRASH};
 pub use base::{
     AGENT, ARROW_LEFT, ARROW_UP, CHAT, CHEVRON_LEFT, CLOCK, FOLDER_PLUS, GEAR, GIT_BRANCH, GLOBE,
     GRID, INBOX, INSTANCE, MENU, MONITOR, MORE, PEOPLE, PHONE, REFRESH, SCALES, SHIELD_CHECK,

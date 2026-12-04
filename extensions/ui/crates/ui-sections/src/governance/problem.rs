@@ -51,6 +51,13 @@ pub enum GovernanceProblem {
 }
 
 impl GovernanceProblem {
+    // Why: a reason that stands until the host or the instance changes; the
+    // page states it in place of an error.
+    #[must_use]
+    pub const fn is_standing(&self) -> bool {
+        matches!(self, Self::Withheld { .. } | Self::NotServed)
+    }
+
     // Why: the reason as the page states it; a withheld capability, an
     // unread answer's status and a settings file are named.
     #[must_use]

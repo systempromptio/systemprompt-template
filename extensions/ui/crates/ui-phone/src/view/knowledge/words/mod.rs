@@ -15,6 +15,7 @@ systemprompt_ui_components::catalogue_keys! {
         NoSpaces,
         Empty,
         Failed,
+        NotHere,
         Retry,
         Up,
         SpaceKind,

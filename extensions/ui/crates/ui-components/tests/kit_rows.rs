@@ -4,6 +4,8 @@
 //! state the press handlers change, never pixels.
 #![cfg(test)]
 
+#[path = "kit_rows/action_row.rs"]
+mod action_row;
 #[path = "kit_rows/list_row.rs"]
 mod list_row;
 #[path = "kit_rows/table.rs"]

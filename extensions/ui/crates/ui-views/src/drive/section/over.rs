@@ -11,7 +11,7 @@ use systemprompt_ui_sections::drive::{
 
 use super::kit::press;
 use super::words::DriveWords as W;
-use super::{Cx, panels, share, sheets};
+use super::{Cx, commands, panels, share, sheets};
 
 /// A sheet: a menu, a form or a panel.
 pub struct SheetView {
@@ -106,18 +106,18 @@ pub fn drive_over<P: DrivePort + 'static>(
             sheet(
                 "drive-menu",
                 entry.name.clone(),
-                sheets::menu(t, state, entry, cx),
+                commands::menu(t, state, entry, cx),
             )
         },
         DriveSheet::Create => sheet(
             "drive-create",
             W::NewTitle.text(l),
-            sheets::create(t, state, cx),
+            commands::create(t, state, cx),
         ),
         DriveSheet::Sort => sheet(
             "drive-sort-sheet",
             W::SortTitle.text(l),
-            sheets::sort(t, state, cx),
+            commands::sort(t, state, cx),
         ),
         DriveSheet::Name(form) => {
             let title = match form.ask {
