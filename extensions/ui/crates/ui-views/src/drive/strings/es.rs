@@ -115,7 +115,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::SendReply => "Enviar",
         DriveWords::CancelReply => "Cancelar",
         DriveWords::ResolveThread => "Resolver",
-        DriveWords::NextThread => "Vuelve a intentarlo o abre el documento en el navegador.",
+        DriveWords::NextThread => "Vuelve a intentarlo en un momento.",
         DriveWords::Folded => "Carpetas intermedias: {{names}}",
         DriveWords::KindFolder => "Carpeta",
         DriveWords::KindMarkdown => "Documento Markdown",

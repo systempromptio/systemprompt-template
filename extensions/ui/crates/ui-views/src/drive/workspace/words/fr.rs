@@ -30,7 +30,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::ModeRead => "Lecture",
         WorkspaceWords::ModeEdit => "Modifier",
         WorkspaceWords::EditLater => {
-            "La modification arrive dans une version ultérieure. Lisez et commentez ici, ou ouvrez le document dans le navigateur."
+            "Ce type de fichier n’a pas d’éditeur ici. Vous pouvez le lire et le commenter."
         },
         WorkspaceWords::EditLevel => {
             "Votre accès vous permet de lire ce document : son propriétaire peut vous permettre de le modifier."
@@ -40,7 +40,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::HereNow => "Ici maintenant : {{names}}",
         WorkspaceWords::MoreHere => "+{{count}}",
         WorkspaceWords::Loading => "Chargement du document",
-        WorkspaceWords::NextOpen => "Ouvrez-le plutôt dans le navigateur.",
+        WorkspaceWords::NextOpen => "Essayez de l’ouvrir à nouveau.",
         WorkspaceWords::ImageLoading => "Affichage de l’image",
         WorkspaceWords::PdfPrevious => "Page précédente",
         WorkspaceWords::PdfNext => "Page suivante",
@@ -83,7 +83,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::Resolve => "Résoudre",
         WorkspaceWords::Reopen => "Rouvrir",
         WorkspaceWords::Resolved => "Résolu",
-        WorkspaceWords::NextThread => "Réessayez, ou ouvrez le document dans le navigateur.",
+        WorkspaceWords::NextThread => "Réessayez dans un instant.",
         WorkspaceWords::CmdBack => "Revenir au Drive",
         WorkspaceWords::CmdOutline => "Afficher ou masquer le sommaire",
         WorkspaceWords::CmdMarks => "Afficher ou masquer les commentaires sur le document",
