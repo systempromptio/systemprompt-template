@@ -83,8 +83,11 @@ pub(super) fn bar<S: 'static>(
         .role("toolbar")
         .label(W::Bar.text(doc.locale))
         .w_full()
+        .min_h(size.bar_height(t))
         .px(s.sm)
-        .py(s.xs)
+        // Why: on a pointer the bar is one bar-height line (N9); the padding
+        // is the touch size's.
+        .py(if size.is_compact() { s.xs } else { s.none })
         .gap(s.xs)
         .child(top.child(more(t, doc, (send, open), layer)))
 }

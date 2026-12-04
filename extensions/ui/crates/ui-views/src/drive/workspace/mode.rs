@@ -29,13 +29,19 @@ fn options(locale: Locale) -> Vec<String> {
     ]
 }
 
+// Why: on a pointer the strip is one bar-height line (N9), so the reason
+// keeps to one line there and wraps only at the touch size.
 fn reason(t: &Tokens, size: SizeClass, words: &str) -> El {
-    typography::meta(t, size, words)
+    let line = typography::meta(t, size, words)
         .key("workspace-mode-reason")
         .grow(1.0)
         .shrink()
-        .min_w(t.layout.space.none)
-        .wrap()
+        .min_w(t.layout.space.none);
+    if size.is_compact() {
+        line.wrap()
+    } else {
+        line.truncate()
+    }
 }
 
 /// The mode switch as a segmented control, Read then Edit, the mode in
@@ -101,14 +107,15 @@ fn switch_at<S: 'static>(
         .children(buttons)
 }
 
-fn strip(t: &Tokens, children: Vec<El>) -> El {
+fn strip(t: &Tokens, size: SizeClass, children: Vec<El>) -> El {
     let s = &t.layout.space;
     row()
         .key("workspace-mode-row")
         .role("toolbar")
         .w_full()
+        .min_h(size.bar_height(t))
         .px(s.md)
-        .py(s.xs)
+        .py(if size.is_compact() { s.xs } else { s.none })
         .gap(s.sm)
         .center_y()
         .fill(fill(t, Elevation::Flat))
@@ -122,6 +129,7 @@ pub(super) fn held<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass) -> E
     let off: super::ModeSend<S> = |_, _| {};
     strip(
         t,
+        size,
         vec![
             reason(t, size, W::EditLater.text(locale)),
             switch_at(t, (locale, size), (false, false), off),

@@ -91,7 +91,13 @@ fn the_drive_reads_empty_then_as_a_tree_then_with_a_document_open() {
     let open = scene("drive document");
     assert!(work::centre::document(&open).is_some_and(|d| d.id.as_str() == DOCUMENT));
     assert!(open.work.pane.is_empty(), "the document is the centre's");
-    assert!(open.drive.page.preview.is_some());
+    assert!(
+        open.drive
+            .open
+            .as_ref()
+            .is_some_and(|o| o.id.as_str() == DOCUMENT),
+        "the Drive holds it as its open document"
+    );
 }
 
 #[test]
