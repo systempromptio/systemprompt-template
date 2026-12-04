@@ -2,8 +2,6 @@
 // and link once: each part's tests live in their own file.
 #![cfg(test)]
 
-#[path = "dp/pickers_groups.rs"]
-#[path = "dp/requests.rs"]
 mod accounts_functional;
 mod accounts_host;
 mod accounts_views;
@@ -28,9 +26,9 @@ mod conversation_review;
 mod docks_keys;
 mod docks_states;
 mod dp;
+mod drive_browser;
 mod drive_browser_head;
 mod drive_browser_nav;
-mod drive_browser;
 mod drive_design;
 mod drive_host;
 mod drive_keys;
@@ -50,8 +48,8 @@ mod editor_collab_presence;
 mod editor_collab_session;
 mod editor_collab_views;
 mod editor_host;
-mod editor_live_source_edits;
 mod editor_live_source;
+mod editor_live_source_edits;
 mod editor_states;
 mod frame_app_menu;
 mod frame_columns;
@@ -60,8 +58,8 @@ mod frame_details_pane;
 mod frame_edits;
 mod frame_fit;
 mod frame_frame;
-mod frame_header_chip;
 mod frame_header;
+mod frame_header_chip;
 mod frame_menubar;
 mod frame_offers;
 mod frame_pane_tabs;
@@ -100,6 +98,7 @@ mod notifications_host;
 mod notifications_states;
 mod patch_provider_name;
 mod pickers_composer;
+#[path = "dp/pickers_groups.rs"]
 mod pickers_groups;
 mod pickers_keys;
 mod pickers_locale;
@@ -108,6 +107,7 @@ mod plans_views;
 mod remote_functional;
 mod remote_layout;
 mod remote_page;
+#[path = "dp/requests.rs"]
 mod requests;
 mod scheduled_credentials_rules;
 mod scheduled_credentials_support;
@@ -116,16 +116,16 @@ mod scheduled_detail_states;
 mod scheduled_form_rules;
 mod scheduled_form_support;
 mod scheduled_form_view;
-mod scheduled_functional_2;
 mod scheduled_functional;
+mod scheduled_functional_2;
 mod scheduled_list_host;
 mod scheduled_list_layout;
 mod scheduled_list_states;
 mod scheduled_page;
 mod scheduled_proposals_card;
 mod scheduled_runs_views;
-mod settings_functional_2;
 mod settings_functional;
+mod settings_functional_2;
 mod settings_grouped;
 mod settings_host;
 mod settings_layout;
