@@ -1,6 +1,6 @@
 //! The answer under a proposal's card: Accept and Reject, a conflict or
-//! failure line under them, and the browser fallback for a credential the
-//! server will not let review.
+//! failure line under them, and the sign-in for a credential the server
+//! will not let review.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -29,28 +29,24 @@ fn line(
         .w_full()
 }
 
-// Why: a refused review falls back to the one place it can be done, the
-// browser, where the person is signed in as themselves, and says why.
-fn browser<S: 'static>(
+// Why: a refused review is a missing person session; the card offers the
+// sign-in that opens one and says why, and the host offers the card again
+// once the session is held.
+fn sign_in<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,
-    document: &str,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     let s = &t.layout.space;
-    let document = document.to_owned();
     let open = ButtonProps::new(
         format!("proposal-review-{}", card.id),
-        W::ReviewInBrowser.text(locale),
+        W::SignInAsYourself.text(locale),
     )
     .kind(ButtonKind::Primary)
     .size(ButtonSize::Small)
     .view(t, move |state: &mut S| {
-        send(
-            state,
-            DriveIntent::ReviewInBrowser(RowRef(document.clone())),
-        );
+        send(state, DriveIntent::SignInAsYourself);
     })
     .label(strings::review_from(locale, &card.author))
     .min_h(crate::look::hit(t, size));
@@ -85,16 +81,15 @@ fn answer<S: 'static>(
 
 // Why: Accept and Reject answer the proposal as the person the host
 // designates; a conflict and a failure keep both buttons so the person can
-// try again, and a refused credential swaps them for the browser.
+// try again, and a refused credential swaps them for the sign-in.
 pub(super) fn review<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,
-    document: &str,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
     if card.state == ProposalState::Refused {
-        return browser(t, card, document, (size, locale), send);
+        return sign_in(t, card, (size, locale), send);
     }
     let s = &t.layout.space;
     let id = RowRef(card.id.to_string());

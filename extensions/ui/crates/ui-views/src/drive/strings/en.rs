@@ -31,11 +31,11 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::OfflineEmpty => "Nothing saved on this device yet.",
         DriveWords::NoMatches => "No matching documents.",
         DriveWords::OpenInBrowser => "Open in the browser",
-        DriveWords::ReviewInBrowser => "Review in the browser",
+        DriveWords::SignInAsYourself => "Sign in as yourself",
         DriveWords::ReviewWhere => {
-            "Edits are accepted in the browser, where you are signed in as yourself."
+            "A person accepts an edit. Sign in as yourself, then answer it here."
         },
-        DriveWords::ReviewFrom => "Review the change from {{author}} in the browser",
+        DriveWords::ReviewFrom => "Sign in as yourself to review the change from {{author}}",
         DriveWords::Accept => "Accept",
         DriveWords::Reject => "Reject",
         DriveWords::AcceptFrom => "Accept the change from {{author}}",
@@ -143,7 +143,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::CmdSyncNow => "Sync the Drive now",
         DriveWords::CmdShowIssues => "Show the sync problems",
         DriveWords::CmdResolve => "Resolve this sync conflict",
-        DriveWords::CmdReview => "Review the proposed changes in the browser",
+        DriveWords::CmdReview => "Sign in as yourself to review proposed changes",
         DriveWords::CmdAccept => "Accept the proposed change",
         DriveWords::CmdReject => "Reject the proposed change",
         DriveWords::CmdAsk => "Ask for access to the Drive",

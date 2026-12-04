@@ -69,9 +69,9 @@ pub enum DriveIntent {
     ToggleSyncIssues,
     Resolve(RowRef),
     OpenInBrowser(RowRef),
-    // Why: the row is the document whose proposals the person reviews on
-    // the instance's own page, signed in as themselves.
-    ReviewInBrowser(RowRef),
+    // Why: opens the person's session on the active instance, which the
+    // instance asks for before it lets a proposal be answered.
+    SignInAsYourself,
     // Why: the row is the proposal's id; the host knows the document in view
     // and answers it as the person the host designates for the act.
     AcceptProposal(RowRef),

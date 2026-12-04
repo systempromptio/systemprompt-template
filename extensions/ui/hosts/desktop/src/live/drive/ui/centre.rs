@@ -55,7 +55,7 @@ pub fn document_side(app: &LiveApp, t: &'static Tokens, (id, size): (&str, SizeC
         .map_or(&[][..], |held| held.cards.as_slice());
     let doc = document(app, &doc_id, &name);
     let waiting =
-        (!cards.is_empty()).then(|| proposals(t, id, cards, (size, app.locale), drive::intent));
+        (!cards.is_empty()).then(|| proposals(t, cards, (size, app.locale), drive::intent));
     // Why: the caller draws the side with no overlay layer, so the share
     // card's role menus mount in the side column itself.
     let mut layer = Vec::new();

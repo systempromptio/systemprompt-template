@@ -117,7 +117,7 @@ pub fn document_body(
         .gap(t.layout.space.sm)
         .child(share);
     if !cards.is_empty() {
-        body = body.child(proposals(t, id, cards, (size, app.locale), drive::intent));
+        body = body.child(proposals(t, cards, (size, app.locale), drive::intent));
     }
     body.child(page)
 }

@@ -11,7 +11,7 @@ pub enum ProposalState {
     Rejecting,
     Conflict { reason: String },
     // Why: the server answered that this credential may not review; the
-    // card falls back to the browser, where the person is signed in.
+    // card offers the sign-in that opens the person's session.
     Refused,
     Failed { reason: String },
 }

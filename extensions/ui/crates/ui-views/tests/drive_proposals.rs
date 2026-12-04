@@ -16,8 +16,6 @@ use crate::work_support::{
     run, tokens,
 };
 
-const DOC: &str = "doc-plan";
-
 struct Host {
     brand: Embedded,
     dark: bool,
@@ -44,7 +42,6 @@ fn view(host: &Host, _: &mut Cx<Host>) -> El {
     let t = tokens(host.brand, host.dark);
     proposals(
         t,
-        DOC,
         &host.cards,
         (
             SizeClass::Regular,
@@ -172,7 +169,7 @@ fn an_open_proposal_offers_accept_and_reject_and_no_browser_button() {
 }
 
 #[test]
-fn a_refused_proposal_falls_back_to_the_browser_and_says_where() {
+fn a_refused_proposal_offers_the_sign_in_as_the_person_and_says_why() {
     for (brand, dark) in matrix() {
         let cards = vec![card("p1", ProposalState::Refused)];
         let mut rt = run(Host::new(brand, dark, cards), view, dark);
@@ -181,17 +178,17 @@ fn a_refused_proposal_falls_back_to_the_browser_and_says_where() {
         assert!(!has(&rt, "proposal-reject-p1"));
         assert_eq!(
             find(&rt, "proposal-review-p1").label.as_deref(),
-            Some("Review the change from Planner in the browser")
+            Some("Sign in as yourself to review the change from Planner")
         );
         assert_eq!(
             find(&rt, "proposal-where-p1").text.as_deref(),
-            Some("Edits are accepted in the browser, where you are signed in as yourself.")
+            Some("A person accepts an edit. Sign in as yourself, then answer it here.")
         );
         click(&mut rt, "proposal-review-p1");
         rt.update(|host, _| {
             assert_eq!(
                 host.intents,
-                [DriveIntent::ReviewInBrowser(RowRef(DOC.to_owned()))]
+                [DriveIntent::SignInAsYourself]
             );
         });
     }

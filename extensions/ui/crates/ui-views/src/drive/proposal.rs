@@ -2,7 +2,7 @@
 //! then one card per proposal with who proposed it and when, their message,
 //! the tracked lines in the diff colours the changes panel draws, and Accept
 //! and Reject; where the server answers that this credential may not review,
-//! the card offers "Review in the browser" and says why instead.
+//! the card offers the sign-in as the person and says why instead.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
@@ -86,7 +86,6 @@ fn line_row(
 fn card<S: 'static>(
     t: &Tokens,
     card: &ProposalCard,
-    document: &str,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
@@ -140,14 +139,13 @@ fn card<S: 'static>(
                     .map(|(i, line)| line_row(t, i, line, (size, locale))),
             ),
     );
-    el.child(review(t, card, document, (size, locale), send))
+    el.child(review(t, card, (size, locale), send))
 }
 
-// Why: The proposals waiting on `document`, by its id, in the order given.
+// Why: the proposals waiting on the open document, in the order given.
 #[must_use]
 pub fn proposals<S: 'static>(
     t: &Tokens,
-    document: &str,
     cards: &[ProposalCard],
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
@@ -178,9 +176,5 @@ pub fn proposals<S: 'static>(
         .px(s.sm)
         .gap(s.sm)
         .child(head)
-        .children(
-            cards
-                .iter()
-                .map(|c| card(t, c, document, (size, locale), send)),
-        )
+        .children(cards.iter().map(|c| card(t, c, (size, locale), send)))
 }

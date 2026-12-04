@@ -31,11 +31,13 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::OfflineEmpty => "Todavía no hay nada guardado en este dispositivo.",
         DriveWords::NoMatches => "Ningún documento coincide.",
         DriveWords::OpenInBrowser => "Abrir en el navegador",
-        DriveWords::ReviewInBrowser => "Revisar en el navegador",
+        DriveWords::SignInAsYourself => "Iniciar sesión con tu cuenta",
         DriveWords::ReviewWhere => {
-            "Los cambios se aceptan en el navegador, donde has iniciado sesión con tu propia cuenta."
+            "Un cambio lo acepta una persona. Inicia sesión con tu cuenta y respóndelo aquí."
         },
-        DriveWords::ReviewFrom => "Revisar el cambio de {{author}} en el navegador",
+        DriveWords::ReviewFrom => {
+            "Iniciar sesión con tu cuenta para revisar el cambio de {{author}}"
+        },
         DriveWords::Accept => "Aceptar",
         DriveWords::Reject => "Rechazar",
         DriveWords::AcceptFrom => "Aceptar el cambio de {{author}}",
@@ -143,7 +145,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::CmdSyncNow => "Sincronizar el Drive ahora",
         DriveWords::CmdShowIssues => "Mostrar los problemas de sincronización",
         DriveWords::CmdResolve => "Resolver este conflicto de sincronización",
-        DriveWords::CmdReview => "Revisar los cambios propuestos en el navegador",
+        DriveWords::CmdReview => "Iniciar sesión con tu cuenta para revisar los cambios propuestos",
         DriveWords::CmdAccept => "Aceptar el cambio propuesto",
         DriveWords::CmdReject => "Rechazar el cambio propuesto",
         DriveWords::CmdAsk => "Pedir acceso al Drive",

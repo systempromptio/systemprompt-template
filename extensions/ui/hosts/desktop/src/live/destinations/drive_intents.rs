@@ -8,7 +8,8 @@ use chrono::Utc;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::drive::{FolderNode, local_path};
-use systemprompt_identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
@@ -205,13 +206,11 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
             };
             app.push(Effect::Drive(DriveEffect::OpenInBrowser(id)));
         },
-        // Why: a proposed edit is accepted by a person's own browser session,
-        // never the app's agent-classed sign-in, so its review opens the
-        // document's page on the instance, which lists its proposals.
-        DriveIntent::ReviewInBrowser(row) => {
-            if let Ok(id) = DocumentId::try_new(row.0) {
-                app.push(Effect::Drive(DriveEffect::OpenInBrowser(Some(id))));
-            }
+        // Why: a proposed edit is answered by the person's own session; the
+        // sign-in that opens it is the one Settings offers to renew it, and a
+        // session then held offers each refused card again.
+        DriveIntent::SignInAsYourself => {
+            super::super::accounts::intent(app, AccountsIntent::RenewSession);
         },
         DriveIntent::AcceptProposal(row) => {
             work::review::decide(app, &row, ProposalVerdict::Accept)

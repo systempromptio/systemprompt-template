@@ -35,7 +35,7 @@ systemprompt_ui_components::catalogue_keys! {
         OfflineEmpty,
         NoMatches,
         OpenInBrowser,
-        ReviewInBrowser,
+        SignInAsYourself,
         ReviewWhere,
         ReviewFrom,
         Accept,

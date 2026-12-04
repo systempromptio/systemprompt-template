@@ -31,11 +31,13 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::OfflineEmpty => "Nog niets bewaard op dit apparaat.",
         DriveWords::NoMatches => "Geen overeenkomende documenten.",
         DriveWords::OpenInBrowser => "Openen in de browser",
-        DriveWords::ReviewInBrowser => "Bekijken in de browser",
+        DriveWords::SignInAsYourself => "Aanmelden met je eigen account",
         DriveWords::ReviewWhere => {
-            "Wijzigingen worden geaccepteerd in de browser, waar je met je eigen account bent aangemeld."
+            "Een wijziging wordt door een persoon geaccepteerd. Meld je aan met je eigen account en beantwoord ze hier."
         },
-        DriveWords::ReviewFrom => "De wijziging van {{author}} bekijken in de browser",
+        DriveWords::ReviewFrom => {
+            "Aanmelden met je eigen account om de wijziging van {{author}} te bekijken"
+        },
         DriveWords::Accept => "Accepteren",
         DriveWords::Reject => "Afwijzen",
         DriveWords::AcceptFrom => "De wijziging van {{author}} accepteren",
@@ -143,7 +145,9 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::CmdSyncNow => "De Drive nu synchroniseren",
         DriveWords::CmdShowIssues => "De synchronisatieproblemen tonen",
         DriveWords::CmdResolve => "Dit synchronisatieconflict oplossen",
-        DriveWords::CmdReview => "De voorgestelde wijzigingen bekijken in de browser",
+        DriveWords::CmdReview => {
+            "Aanmelden met je eigen account om de voorgestelde wijzigingen te bekijken"
+        },
         DriveWords::CmdAccept => "De voorgestelde wijziging accepteren",
         DriveWords::CmdReject => "De voorgestelde wijziging afwijzen",
         DriveWords::CmdAsk => "Toegang tot de Drive vragen",

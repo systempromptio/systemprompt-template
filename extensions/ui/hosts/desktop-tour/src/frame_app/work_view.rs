@@ -71,7 +71,6 @@ fn document(app: &FrameApp, t: &'static Tokens, id: &str, size: SizeClass) -> El
         .gap(t.layout.space.sm)
         .child(proposals(
             t,
-            id,
             cards,
             (size, systemprompt_ui_views::components::locale::Locale::En),
             apply_drive,

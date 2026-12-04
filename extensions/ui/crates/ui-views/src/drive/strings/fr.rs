@@ -31,11 +31,13 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::OfflineEmpty => "Rien n'est encore enregistré sur cet appareil.",
         DriveWords::NoMatches => "Aucun document ne correspond.",
         DriveWords::OpenInBrowser => "Ouvrir dans le navigateur",
-        DriveWords::ReviewInBrowser => "Examiner dans le navigateur",
+        DriveWords::SignInAsYourself => "Se connecter avec votre compte",
         DriveWords::ReviewWhere => {
-            "Les modifications s'acceptent dans le navigateur, où vous êtes connecté avec votre propre compte."
+            "Une modification est acceptée par une personne. Connectez-vous avec votre compte, puis répondez ici."
         },
-        DriveWords::ReviewFrom => "Examiner la modification de {{author}} dans le navigateur",
+        DriveWords::ReviewFrom => {
+            "Se connecter avec votre compte pour examiner la modification de {{author}}"
+        },
         DriveWords::Accept => "Accepter",
         DriveWords::Reject => "Refuser",
         DriveWords::AcceptFrom => "Accepter la modification de {{author}}",
@@ -145,7 +147,9 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::CmdSyncNow => "Synchroniser le Drive maintenant",
         DriveWords::CmdShowIssues => "Afficher les problèmes de synchronisation",
         DriveWords::CmdResolve => "Résoudre ce conflit de synchronisation",
-        DriveWords::CmdReview => "Examiner les modifications proposées dans le navigateur",
+        DriveWords::CmdReview => {
+            "Se connecter avec votre compte pour examiner les modifications proposées"
+        },
         DriveWords::CmdAccept => "Accepter la modification proposée",
         DriveWords::CmdReject => "Refuser la modification proposée",
         DriveWords::CmdAsk => "Demander l'accès au Drive",

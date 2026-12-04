@@ -47,7 +47,7 @@ pub fn drive_bindings_in(locale: Locale) -> Vec<Binding<DriveIntent>> {
         palette(DriveIntent::ToggleSyncIssues, W::CmdShowIssues.text(locale)),
         palette(DriveIntent::Resolve, W::CmdResolve.text(locale)),
         chord(DriveIntent::OpenInBrowser, "Mod+Alt+O"),
-        palette(DriveIntent::ReviewInBrowser, W::CmdReview.text(locale)),
+        palette(DriveIntent::SignInAsYourself, W::CmdReview.text(locale)),
         palette(DriveIntent::AcceptProposal, W::CmdAccept.text(locale)),
         palette(DriveIntent::RejectProposal, W::CmdReject.text(locale)),
         palette(DriveIntent::AskForAccess, W::CmdAsk.text(locale)),
