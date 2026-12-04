@@ -46,7 +46,13 @@ fn view(host: &HomeHost, _: &mut Cx<HomeHost>) -> El {
         session_menu: None,
     };
     let mut layer = Vec::new();
-    home_page(t, &host.model, parts, (SizeClass::Regular, apply), &mut layer)
+    home_page(
+        t,
+        &host.model,
+        parts,
+        (SizeClass::Regular, apply),
+        &mut layer,
+    )
 }
 
 fn entry(id: &SessionId, title: &str, selected: bool) -> SidebarRow {
@@ -107,9 +113,34 @@ fn tab_to(rt: &mut Runtime<HomeHost>, key: &str) {
     assert_eq!(focused(rt).as_deref(), Some(key), "Tab reaches {key}");
 }
 
+fn reach_row(rt: &mut Runtime<HomeHost>, key: &str) {
+    let mut seen = Vec::new();
+    for _ in 0..40 {
+        let now = focused(rt);
+        if now.as_deref().is_some_and(|k| k.starts_with("session-")) {
+            break;
+        }
+        seen.push(now);
+        press(rt, Key::Tab);
+    }
+    for _ in 0..20 {
+        if focused(rt).as_deref() == Some(key) {
+            break;
+        }
+        press(rt, Key::Down);
+    }
+    assert_eq!(
+        focused(rt).as_deref(),
+        Some(key),
+        "the keyboard reaches {key}; Tab visited {seen:?}"
+    );
+}
+
 fn sent_new_session(rt: &mut Runtime<HomeHost>) -> bool {
     read(rt, |h: &HomeHost| {
-        h.intents.iter().any(|i| matches!(i, FrameIntent::NewSession))
+        h.intents
+            .iter()
+            .any(|i| matches!(i, FrameIntent::NewSession))
     })
 }
 
@@ -139,13 +170,12 @@ fn home_session_row_opens_its_session_by_keyboard() {
     let h = host(None);
     let id = h.ids[1].clone();
     let mut rt = home(h);
-    tab_to(&mut rt, &row_key(&id));
+    reach_row(&mut rt, &row_key(&id));
     press(&mut rt, Key::Text(" ".into()));
     rt.frame(0.0);
-    assert!(read(&mut rt, |h: &HomeHost| h
-        .intents
-        .iter()
-        .any(|i| matches!(i, FrameIntent::SelectSession(s) if *s == id))));
+    assert!(read(&mut rt, |h: &HomeHost| h.intents.iter().any(
+        |i| matches!(i, FrameIntent::SelectSession(s) if *s == id)
+    )));
 }
 
 #[test]
@@ -197,7 +227,7 @@ fn home_selected_session_reads_selected_and_focus_follows_tab() {
     let tree = rt.accessibility_json();
     let node = keyed_node(&tree, &first).unwrap_or_else(|| panic!("no {first}"));
     assert!(has_state(node, "selected"), "{node:#}");
-    tab_to(&mut rt, &second);
+    reach_row(&mut rt, &second);
     assert!(find(&rt, &second).focused);
     assert!(!find(&rt, &first).focused);
 }

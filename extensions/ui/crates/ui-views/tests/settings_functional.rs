@@ -126,7 +126,7 @@ fn the_default_model_row_reads_selected_and_the_other_does_not() {
 }
 
 #[test]
-fn tab_enters_the_pages_at_the_open_one_and_enter_opens_another() {
+fn tab_enters_the_pages_at_the_open_one_and_the_arrows_open_another() {
     let mut rt = open(SettingsSection::Account);
     tab_to(&mut rt, "section-account");
     for _ in 0..SettingsSection::ALL.len() {
@@ -136,10 +136,9 @@ fn tab_enters_the_pages_at_the_open_one_and_enter_opens_another() {
         press(&mut rt, Key::Down);
     }
     assert_eq!(focused(&rt).as_deref(), Some("section-about"));
-    press(&mut rt, Key::Enter);
     assert_eq!(
-        intents(&mut rt),
-        [SettingsIntent::OpenSection(SettingsSection::About)]
+        intents(&mut rt).last(),
+        Some(&SettingsIntent::OpenSection(SettingsSection::About))
     );
     assert_eq!(
         read(&mut rt, |app| app.section),
@@ -148,10 +147,10 @@ fn tab_enters_the_pages_at_the_open_one_and_enter_opens_another() {
 }
 
 #[test]
-fn about_copy_diagnostics_is_reached_by_tab_and_pressed_with_enter() {
+fn about_copy_diagnostics_is_reached_by_tab_and_pressed_with_space() {
     let mut rt = open(SettingsSection::About);
     tab_to(&mut rt, "copy-diagnostics");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), [SettingsIntent::CopyDiagnostics]);
 }
 
@@ -164,11 +163,11 @@ fn account_switch_instance_is_reached_by_tab_and_pressed_with_space() {
 }
 
 #[test]
-fn permissions_add_rule_is_reached_by_tab_and_tries_the_draft_on_enter() {
+fn permissions_add_rule_is_reached_by_tab_and_tries_the_draft_on_space() {
     let mut rt = open(SettingsSection::Permissions);
     assert!(!read(&mut rt, |app| app.draft.tried));
     tab_to(&mut rt, "rule-add");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert!(intents(&mut rt).contains(&SettingsIntent::AddRule));
     assert!(read(&mut rt, |app| app.draft.tried));
 }

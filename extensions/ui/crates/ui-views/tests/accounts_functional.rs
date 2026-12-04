@@ -79,10 +79,12 @@ fn accounts_functional_title_and_main_region_are_present() {
 }
 
 #[test]
-fn accounts_functional_add_instance_is_reached_by_tab_and_enter_opens_it() {
+fn accounts_functional_return_leaves_the_focused_add_button_to_space() {
     let mut rt = run(app(PageLoad::Ready), view, WINDOW, false);
     tab_to(&mut rt, "instances-add-open");
     press(&mut rt, Key::Enter);
+    assert_eq!(intents(&mut rt), Vec::<AccountsIntent>::new());
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), vec![AccountsIntent::OpenAdd]);
 }
 
@@ -138,6 +140,6 @@ fn accounts_functional_a_failed_load_says_why_and_retries() {
     assert!(!has(&rt, "instances-list"));
     assert_fits(&rt);
     tab_to(&mut rt, "instances-retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), vec![AccountsIntent::Retry]);
 }

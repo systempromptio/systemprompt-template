@@ -51,7 +51,8 @@ fn inbox_page_has_its_title_and_main_region() {
 
 #[test]
 fn inbox_mark_all_read_is_reached_and_pressed_by_keyboard() {
-    for key in [Key::Enter, Key::Text(" ".into())] {
+    {
+        let key = Key::Text(" ".into());
         let mut rt = run(ready(), view, REGULAR, false);
         tab_to(&mut rt, "mark-all");
         press(&mut rt, key);
@@ -69,7 +70,7 @@ fn inbox_retry_is_reached_and_pressed_by_keyboard_when_failed() {
     });
     let mut rt = run(failed, view, REGULAR, false);
     tab_to(&mut rt, "inbox-retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     rt.frame(0.0);
     assert!(read(&mut rt, |a| a
         .intents
@@ -85,7 +86,13 @@ fn inbox_nothing_is_wider_than_its_card_or_a_small_window() {
     let failed = FeedLoad::Failed {
         cause: "The inbox did not answer".to_owned(),
     };
-    for load in [FeedLoad::Ready, FeedLoad::Empty, FeedLoad::Loading, stale, failed] {
+    for load in [
+        FeedLoad::Ready,
+        FeedLoad::Empty,
+        FeedLoad::Loading,
+        stale,
+        failed,
+    ] {
         let rt = run(with(load), view, SMALL, false);
         let all = rt.elements();
         for (i, e) in all.iter().enumerate().filter(|(_, e)| !e.exiting) {
