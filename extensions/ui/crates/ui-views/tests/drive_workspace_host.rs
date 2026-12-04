@@ -206,7 +206,8 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
         },
         WorkspaceIntent::SelectThread(id) => app.doc.selected = Some(id),
         WorkspaceIntent::ToggleOutline => app.doc.panes.outline = !app.doc.panes.outline,
-        WorkspaceIntent::CloseOutline => app.doc.panes.outline = false,
+        WorkspaceIntent::OpenOutline => app.doc.panes.over = true,
+        WorkspaceIntent::CloseOutline => app.doc.panes.over = false,
         WorkspaceIntent::ReplyTo(id) => {
             if let DocThreads::Ready(list) = &mut app.doc.threads {
                 for th in list.iter_mut() {

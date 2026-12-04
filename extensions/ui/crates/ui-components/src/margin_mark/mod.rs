@@ -11,7 +11,7 @@ use crate::theme::Tokens;
 use crate::theme::rune::{El, Tx, col};
 
 // Why: the margin's width in body-text ems, a mark with a two-digit count.
-const MARGIN_EMS: f32 = 3.5;
+const MARGIN_EMS: f32 = 4.5;
 
 type Press<S> = Rc<dyn Fn(&mut S, &mut Tx)>;
 
@@ -33,6 +33,9 @@ pub struct MarginMark<S> {
     label: String,
     count: usize,
     current: bool,
+    // Why: the least height the mark is pressed in, a touch target where
+    // the caller's size class asks for one.
+    min_height: f32,
     press: Press<S>,
 }
 
@@ -50,6 +53,7 @@ impl<S: 'static> MarginMark<S> {
             label: label.into(),
             count,
             current: false,
+            min_height: 0.0,
             press: Rc::new(press),
         }
     }
@@ -57,6 +61,12 @@ impl<S: 'static> MarginMark<S> {
     #[must_use]
     pub const fn current(mut self, current: bool) -> Self {
         self.current = current;
+        self
+    }
+
+    #[must_use]
+    pub const fn min_height(mut self, height: f32) -> Self {
+        self.min_height = height;
         self
     }
 
@@ -95,6 +105,7 @@ impl<S: 'static> MarginMark<S> {
             .kind(kind)
             .size(ButtonSize::Small)
             .view_tx(t, move |state: &mut S, tx: &mut Tx| press(state, tx))
+            .min_h(self.min_height)
             .label(self.label.clone())
     }
 }

@@ -88,6 +88,9 @@ pub struct CommentPopup {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DocPanes {
     pub outline: bool,
+    // Why: the outline open as a flyout from the bar's toggle, where the
+    // window has no room for the rail; it starts away.
+    pub over: bool,
     pub drawer: bool,
     pub marks: bool,
     // Why: the document full screen, one page at a time, with no chrome.
@@ -98,6 +101,7 @@ impl Default for DocPanes {
     fn default() -> Self {
         Self {
             outline: true,
+            over: false,
             drawer: true,
             marks: true,
             presenting: false,

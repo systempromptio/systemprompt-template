@@ -39,16 +39,24 @@ pub(super) enum Rail {
     Over,
 }
 
-pub(super) fn place(t: &Tokens, doc: &WorkspaceDocument, (width, drawer): (f32, bool)) -> Rail {
-    if !doc.panes.outline || doc.outline.is_empty() {
-        return Rail::Off;
-    }
+// Why: whether the rail, the page and the drawer beside it all fit.
+pub(super) fn fits(t: &Tokens, (width, drawer): (f32, bool)) -> bool {
     let em = t.kit.ty.ui.size;
     let side = if drawer { em * DRAWER_EMS } else { 0.0 };
-    if width >= em * RAIL_EMS + PREVIEW_MEASURE + side {
-        Rail::Beside
-    } else {
-        Rail::Over
+    width >= em * RAIL_EMS + PREVIEW_MEASURE + side
+}
+
+// Why: with room the rail shows while it is wanted; without, the outline
+// shows only once the bar's toggle opened it, so it never covers the page
+// unasked.
+pub(super) fn place(t: &Tokens, doc: &WorkspaceDocument, room: (f32, bool)) -> Rail {
+    if doc.outline.is_empty() {
+        return Rail::Off;
+    }
+    match (fits(t, room), doc.panes.outline, doc.panes.over) {
+        (true, true, _) => Rail::Beside,
+        (false, _, true) => Rail::Over,
+        _ => Rail::Off,
     }
 }
 

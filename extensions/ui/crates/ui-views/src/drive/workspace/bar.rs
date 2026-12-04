@@ -18,7 +18,7 @@ use systemprompt_ui_components::{glyphs, typography};
 
 use super::model::WorkspaceDocument;
 use super::words::{WorkspaceWords as W, count, one};
-use super::{ModeSend, Send, WorkspaceIntent, WorkspaceParts};
+use super::{ModeSend, Send, WorkspaceIntent, WorkspaceParts, outline};
 use crate::drive::touch_target;
 use crate::editor::DocSave;
 use crate::look;
@@ -126,24 +126,42 @@ fn showing(doc: &WorkspaceDocument, parts: WorkspaceParts<'_>, tab: DrawerTab) -
     doc.panes.drawer && parts.drawer.is_open() && parts.drawer.tab() == tab
 }
 
-fn tools(doc: &WorkspaceDocument, parts: WorkspaceParts<'_>) -> Vec<Tool<WorkspaceIntent>> {
+// Why: with room for the rail the toggle shows or hides it; without, it
+// opens the outline as a flyout and puts it away again.
+fn outline_tool(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+) -> Tool<WorkspaceIntent> {
+    let room = outline::fits(t, (parts.width, doc.panes.drawer));
+    let (shown, intent) = match (room, doc.panes.over) {
+        (true, _) => (doc.panes.outline, WorkspaceIntent::ToggleOutline),
+        (false, true) => (true, WorkspaceIntent::CloseOutline),
+        (false, false) => (false, WorkspaceIntent::OpenOutline),
+    };
+    let word = if shown {
+        W::HideOutline
+    } else {
+        W::ShowOutline
+    };
+    Tool::icon(
+        "workspace-outline-toggle",
+        &glyphs::OUTLINE,
+        word.text(doc.locale),
+        intent,
+    )
+    .toggled(shown)
+}
+
+fn tools(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    parts: WorkspaceParts<'_>,
+) -> Vec<Tool<WorkspaceIntent>> {
     let l = doc.locale;
     let mut tools = Vec::new();
     if !doc.outline.is_empty() {
-        let word = if doc.panes.outline {
-            W::HideOutline
-        } else {
-            W::ShowOutline
-        };
-        tools.push(
-            Tool::icon(
-                "workspace-outline-toggle",
-                &glyphs::OUTLINE,
-                word.text(l),
-                WorkspaceIntent::ToggleOutline,
-            )
-            .toggled(doc.panes.outline),
-        );
+        tools.push(outline_tool(t, doc, parts));
     }
     // Why: an open thread shows its count on the button, so a comment left
     // for the reader is seen before the drawer is opened.
@@ -204,7 +222,7 @@ pub(super) fn bar<S: 'static>(
     if let Some(faces) = presence(t, doc, size) {
         bar = bar.faces(faces);
     }
-    for tool in tools(doc, parts) {
+    for tool in tools(t, doc, parts) {
         bar = bar.action(tool);
     }
     let bar = bar.build(

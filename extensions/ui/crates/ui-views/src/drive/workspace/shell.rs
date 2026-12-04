@@ -28,6 +28,7 @@ fn narrowed(doc: &WorkspaceDocument) -> WorkspaceDocument {
     WorkspaceDocument {
         panes: DocPanes {
             outline: false,
+            over: false,
             ..doc.panes
         },
         ..doc.clone()
@@ -117,7 +118,7 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     }
     let pane = matches!(place, WorkPlace::Pane { .. });
     let held;
-    let doc = if pane && doc.panes.outline {
+    let doc = if pane && (doc.panes.outline || doc.panes.over) {
         held = narrowed(doc);
         &held
     } else {

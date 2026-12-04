@@ -286,7 +286,7 @@ pub(super) fn sheet(
     let editing = match desk {
         Some(body) => Some(framed(app, t, (id, size), body)),
         None => {
-            let marks = margin_marks(&doc, WORKSPACE_HOST.send);
+            let marks = margin_marks(t, &doc, (size, WORKSPACE_HOST.send));
             edit::editing_in(app, t, (id, size, parts.width), (marks, layer))
         },
     };

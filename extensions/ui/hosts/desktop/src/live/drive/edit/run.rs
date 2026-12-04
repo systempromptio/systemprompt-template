@@ -66,13 +66,9 @@ fn heard(app: &mut LiveApp, event: Option<systemprompt_drive::client::CollabLive
         let Some(live) = app.drive.ui.edit.live.as_mut() else {
             return;
         };
-        // Why: the channel relays this window's own awareness back; its
-        // session is this one.
-        if said.state.session_id.is_some()
-            && said.state.session_id.as_ref() == live.session.session()
-        {
-            return;
-        }
+        // Why: a document has one edit session, so every participant's
+        // state names it; the channel relays this window's own state back
+        // too, and the roster leaves this user out by their id.
         let now = live.now();
         let (key, state) = wire::peer(*said);
         live.roster.receive(now, key, state);

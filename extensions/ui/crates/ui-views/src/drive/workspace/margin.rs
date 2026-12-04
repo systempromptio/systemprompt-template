@@ -6,11 +6,14 @@
 use std::collections::BTreeMap;
 
 use systemprompt_ui_components::margin_mark::{MarginMark, mark_key};
+use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::Tx;
 
 use super::model::{CommentFilter, DocThread, WorkspaceDocument};
 use super::words::{WorkspaceWords as W, count};
 use super::{Send, WorkspaceIntent};
+use crate::drive::touch_target;
 
 fn shows(doc: &WorkspaceDocument, th: &DocThread) -> bool {
     !th.resolved || doc.filter == CommentFilter::Resolved
@@ -35,9 +38,17 @@ pub fn margin_threads(doc: &WorkspaceDocument) -> Vec<(usize, Vec<&DocThread>)> 
 /// current while one of its threads is the one selected.
 #[must_use]
 pub fn margin_marks<S: 'static>(
+    t: &Tokens,
     doc: &WorkspaceDocument,
-    send: Send<S>,
+    (size, send): (SizeClass, Send<S>),
 ) -> Vec<(usize, MarginMark<S>)> {
+    // Why: a pointer size keeps the mark its own small height, so a marked
+    // block is no taller than its words.
+    let touch = if size.is_compact() {
+        touch_target(t, size)
+    } else {
+        0.0
+    };
     margin_threads(doc)
         .into_iter()
         .filter_map(|(p, here)| {
@@ -55,7 +66,8 @@ pub fn margin_marks<S: 'static>(
                     send(state, WorkspaceIntent::OpenThread(first.clone()));
                 },
             )
-            .current(current);
+            .current(current)
+            .min_height(touch);
             Some((p, mark))
         })
         .collect()

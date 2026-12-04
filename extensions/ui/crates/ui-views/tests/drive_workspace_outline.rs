@@ -14,7 +14,9 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::drive_workspace_host::{WorkspaceApp, apply, document, markdown, thread, view};
-use crate::views_support::{BRAND, REGULAR, WIDE, find, has, press, read, run, settle};
+use crate::views_support::{
+    BRAND, COMPACT, REGULAR, WIDE, find, has, press, read, run, settle, tokens,
+};
 
 const HEIGHT: f32 = 800.0;
 const NARROW: (f32, f32) = (720.0, HEIGHT);
@@ -71,15 +73,11 @@ fn a_wide_window_draws_the_rail_beside_the_page_with_the_heading_being_read() {
 }
 
 #[test]
-fn a_narrow_window_gives_the_rail_up_for_a_flyout_that_closes_on_a_choice() {
-    let mut rt = open(app(NARROW), NARROW);
-    let over = find(&rt, "workspace-outline");
-    assert_eq!(over.role, "dialog", "the outline is a flyout");
-    assert!(has(&rt, "workspace-outline-title"));
+fn a_narrow_window_draws_no_outline_until_it_is_asked_for() {
+    let rt = open(app(NARROW), NARROW);
     assert!(
-        over.rect[0] >= 0.0 && over.rect[0] + over.rect[2] <= NARROW.0,
-        "the flyout {:?} is inside the window",
-        over.rect
+        !has(&rt, "workspace-outline"),
+        "nothing covers the page unasked"
     );
     let page = find(&rt, "para-0").rect;
     assert!(
@@ -88,25 +86,73 @@ fn a_narrow_window_gives_the_rail_up_for_a_flyout_that_closes_on_a_choice() {
         page[2],
         NARROW.0
     );
+}
+
+#[test]
+fn asked_for_in_a_narrow_window_the_outline_is_a_flyout_that_closes_on_a_choice() {
+    let mut asked = app(NARROW);
+    asked.doc.panes.over = true;
+    let mut rt = open(asked, NARROW);
+    let over = find(&rt, "workspace-outline");
+    assert_eq!(over.role, "dialog", "the outline is a flyout");
+    assert!(has(&rt, "workspace-outline-title"));
+    assert!(
+        over.rect[0] >= 0.0 && over.rect[0] + over.rect[2] <= NARROW.0,
+        "the flyout {:?} is inside the window",
+        over.rect
+    );
     tap(&mut rt, "outline-item-1");
     let intents = sent(&mut rt);
     assert!(intents.contains(&WorkspaceIntent::GoToHeading(row("h-2"))));
     assert!(intents.contains(&WorkspaceIntent::CloseOutline));
-    assert!(!read(&mut rt, |a| a.doc.panes.outline));
+    assert!(!read(&mut rt, |a| a.doc.panes.over));
 }
 
 #[test]
-fn the_drawer_beside_the_page_takes_the_rails_room_first() {
-    let mut with = WorkspaceApp::new(BRAND, false, SizeClass::Regular, MIDDLE);
-    with.doc.panes.drawer = true;
-    let rt = open(with, MIDDLE);
+fn the_drawer_takes_the_rails_room_first_and_the_toggle_opens_the_flyout() {
     let beside = open(app(MIDDLE), MIDDLE);
     assert_eq!(find(&beside, "workspace-outline").role, "navigation");
-    assert_eq!(
-        find(&rt, "workspace-outline").role,
-        "dialog",
+    let mut with = WorkspaceApp::new(BRAND, false, SizeClass::Regular, MIDDLE);
+    with.doc.panes.drawer = true;
+    let mut rt = open(with, MIDDLE);
+    assert!(
+        !has(&rt, "workspace-outline"),
         "with the drawer open the rail gives way at this width"
     );
+    tap(&mut rt, "workspace-outline-toggle");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::OpenOutline));
+    settle(&mut rt);
+    assert_eq!(find(&rt, "workspace-outline").role, "dialog");
+    press(&mut rt, Key::Escape);
+    assert!(
+        sent(&mut rt).contains(&WorkspaceIntent::CloseOutline),
+        "Escape puts the flyout away"
+    );
+}
+
+#[test]
+fn on_a_touch_size_a_mark_is_a_touch_target() {
+    let mut doc = document(markdown());
+    doc.threads = DocThreads::Ready(vec![thread("t-1", Some(1), false)]);
+    let touch = margin_marks(tokens(BRAND, false), &doc, (SizeClass::Compact, apply));
+    assert_eq!(touch.len(), 1);
+    let mut phone = WorkspaceApp::new(BRAND, false, SizeClass::Compact, COMPACT);
+    phone.doc.panes.drawer = false;
+    let rt = open(phone, COMPACT);
+    let mark = find(&rt, "comment-mark-1").rect;
+    assert!(mark[3] + 0.5 >= 44.0, "the mark is {} tall", mark[3]);
+}
+
+#[test]
+fn with_room_the_toggle_hides_and_shows_the_rail() {
+    let mut rt = open(app(WIDE), WIDE);
+    tap(&mut rt, "workspace-outline-toggle");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::ToggleOutline));
+    settle(&mut rt);
+    assert!(!has(&rt, "workspace-outline"));
+    tap(&mut rt, "workspace-outline-toggle");
+    settle(&mut rt);
+    assert_eq!(find(&rt, "workspace-outline").role, "navigation");
 }
 
 #[test]
@@ -115,6 +161,7 @@ fn the_outline_put_away_or_with_no_heading_draws_nothing() {
     off.doc.panes.outline = false;
     assert!(!has(&open(off, WIDE), "workspace-outline"));
     let mut none = app(NARROW);
+    none.doc.panes.over = true;
     none.doc.outline.clear();
     assert!(!has(&open(none, NARROW), "workspace-outline"));
 }
@@ -154,13 +201,17 @@ fn a_mark_is_current_while_one_of_its_threads_is_selected() {
         thread("t-1", Some(1), false),
         thread("t-3", Some(1), false),
     ]);
-    let marks = margin_marks(&doc, apply);
+    let marks = margin_marks(tokens(BRAND, false), &doc, (SizeClass::Regular, apply));
     assert_eq!(marks.len(), 1);
     assert_eq!(marks[0].1.key(), "comment-mark-1");
     assert_eq!(marks[0].1.count(), 2);
     assert!(!marks[0].1.is_current());
     doc.selected = Some(row("t-3"));
-    assert!(margin_marks(&doc, apply)[0].1.is_current());
+    assert!(
+        margin_marks(tokens(BRAND, false), &doc, (SizeClass::Regular, apply))[0]
+            .1
+            .is_current()
+    );
 }
 
 #[test]

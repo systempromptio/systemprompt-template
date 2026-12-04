@@ -55,7 +55,9 @@ pub const WORKSPACE_KEY: &str = "drive-workspace";
 pub enum WorkspaceIntent {
     Back,
     ToggleOutline,
-    // Why: Escape or a press outside the outline's flyout puts it away.
+    // Why: the bar's toggle where the rail has no room opens the outline
+    // as a flyout; Escape, a press outside or a heading chosen puts it away.
+    OpenOutline,
     CloseOutline,
     ToggleMarks,
     ToggleDrawer,

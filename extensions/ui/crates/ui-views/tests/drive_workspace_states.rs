@@ -122,17 +122,31 @@ fn the_index_lists_the_headings_and_goes_to_one() {
 }
 
 #[test]
-fn a_marked_paragraph_opens_its_thread_and_comment_opens_the_popup() {
+fn a_marked_paragraph_opens_its_thread_in_the_popup() {
     let mut rt = open(regular());
     assert!(has(&rt, "comment-mark-1"));
     assert!(!has(&rt, "comment-mark-0"));
     tap(&mut rt, "comment-mark-1");
     assert!(sent(&mut rt).contains(&WorkspaceIntent::OpenThread(RowRef("t-1".to_owned()))));
+    crate::views_support::settle(&mut rt);
+    assert!(
+        has(&rt, "comment-popup"),
+        "the thread opens beside its paragraph"
+    );
+    assert!(!has(&rt, "comment-popup-field"));
+}
+
+#[test]
+fn comment_on_a_paragraph_opens_the_note_in_the_popup() {
+    let mut rt = open(regular());
     tap(&mut rt, "comment-on-0");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::CommentOn(RowRef("0".to_owned()))));
+    crate::views_support::settle(&mut rt);
     assert!(
         has(&rt, "comment-popup"),
         "the popup opens at the paragraph"
     );
+    assert!(has(&rt, "comment-popup-field"));
 }
 
 #[test]

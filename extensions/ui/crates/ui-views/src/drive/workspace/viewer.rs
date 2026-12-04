@@ -107,7 +107,7 @@ pub(super) fn presenting<S: 'static>(
 
 fn body<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, marks: bool, cx: Ctx<S>) -> El {
     let (size, locale, send) = cx;
-    let shown = marks.then(|| margin_marks(doc, send));
+    let shown = marks.then(|| margin_marks(t, doc, (size, send)));
     let marks = shown.as_deref();
     let slot = col().key("workspace-body").w_full().gap(t.layout.space.sm);
     match &doc.body {
