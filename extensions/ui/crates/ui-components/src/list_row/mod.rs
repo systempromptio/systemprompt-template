@@ -158,15 +158,10 @@ impl ListRow {
         } else {
             (k.c.text_base, k.c.text_muted)
         };
-        let title_role = if self.selected {
-            TextRole::BodyStrong
-        } else {
-            TextRole::Body
-        };
         let title = clamped(
             text(self.title.clone())
                 .key("title")
-                .font(title_role.style(t, SizeClass::Regular))
+                .font(TextRole::Body.style(t, SizeClass::Regular))
                 .color(title_ink)
                 .w_full(),
             self.lines,

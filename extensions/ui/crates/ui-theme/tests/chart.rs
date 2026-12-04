@@ -1,6 +1,6 @@
 //! The chart series palette holds up over every brand and every colour
 //! theme in both schemes: eight colours, each reading against the panel as
-//! a graphic, and no two alike.
+//! a graphic, no two alike, and each series the same hue in light and dark.
 #![cfg(test)]
 
 use systemprompt_ui_theme::rune::Color;
@@ -73,4 +73,48 @@ fn no_two_series_are_alike() {
         }
     });
     assert!(close.is_empty(), "{}", close.join("\n"));
+}
+
+// Why: a series may lighten or darken between schemes but not turn; the
+// tolerance covers the accent's own drift as it is made to read on each
+// panel, and a colour this grey has no hue to keep.
+const SAME_HUE: f32 = 0.2;
+const GREY: f32 = 0.02;
+
+fn hue(c: Color) -> Option<f32> {
+    let [_, a, b, _] = c.to_oklab();
+    (a.hypot(b) >= GREY).then(|| b.atan2(a))
+}
+
+#[test]
+fn each_series_keeps_its_hue_across_light_and_dark() {
+    let mut turned = Vec::new();
+    for brand in Embedded::ALL {
+        let own = UiTheme::embedded(brand);
+        for choice in colour_themes() {
+            let theme = if choice.id == BRAND_COLOURS {
+                own
+            } else {
+                own.coloured(choice.id)
+                    .unwrap_or_else(|e| panic!("{} over {}: {e}", choice.id, brand.id()))
+            };
+            let light = theme.tokens(false).chart.series;
+            let dark = theme.tokens(true).chart.series;
+            for (i, (x, y)) in light.iter().zip(dark.iter()).enumerate() {
+                let (Some(x), Some(y)) = (hue(*x), hue(*y)) else {
+                    continue;
+                };
+                let d = (x - y).rem_euclid(std::f32::consts::TAU);
+                let d = d.min(std::f32::consts::TAU - d);
+                if d > SAME_HUE {
+                    turned.push(format!(
+                        "{} over {}: series {i} turns {d:.2} rad",
+                        choice.id,
+                        brand.id()
+                    ));
+                }
+            }
+        }
+    }
+    assert!(turned.is_empty(), "{}", turned.join("\n"));
 }

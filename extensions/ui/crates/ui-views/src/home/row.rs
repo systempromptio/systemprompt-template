@@ -60,7 +60,8 @@ pub(super) fn session<S: 'static>(
                 .a11y_hidden(),
             "row",
             entry.id.as_ref(),
-        ));
+        )
+        .grow(1.0));
     root = marks(t, root, entry, (size, locale));
     if entry.busy {
         root = root.child(

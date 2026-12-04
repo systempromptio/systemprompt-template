@@ -5,7 +5,7 @@ use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_tour::probe::{has_state, keyed_node};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, Runtime};
-use systemprompt_ui_views::frame::{FrameIntent, SizeClass, TitleBarStatus};
+use systemprompt_ui_views::frame::{FrameIntent, SessionMenu, SizeClass, TitleBarStatus};
 use systemprompt_ui_views::home::{HomeParts, home_page};
 
 use crate::views_support::{BRAND, find, focused, has, press, read, run, tokens};
@@ -18,6 +18,12 @@ struct HomeHost {
     ids: Vec<SessionId>,
     failed: Option<String>,
     intents: Vec<FrameIntent>,
+    menu: Option<String>,
+    with_menu: bool,
+}
+
+fn menu_of(host: &mut HomeHost) -> &mut Option<String> {
+    &mut host.menu
 }
 
 fn apply(host: &mut HomeHost, intent: FrameIntent) {
@@ -45,7 +51,10 @@ fn view(host: &HomeHost, _: &mut Cx<HomeHost>) -> El {
         signed_in: true,
         failed: host.failed.as_deref(),
         account_menu: None,
-        session_menu: None,
+        session_menu: host.with_menu.then_some(SessionMenu {
+            open: host.menu.as_deref(),
+            access: menu_of,
+        }),
     };
     let mut layer = Vec::new();
     home_page(
@@ -85,6 +94,8 @@ fn host(selected: Option<usize>) -> HomeHost {
         ids,
         failed: None,
         intents: Vec::new(),
+        menu: None,
+        with_menu: false,
     }
 }
 
@@ -94,6 +105,8 @@ fn empty_host(model: SidebarModel, failed: Option<&str>) -> HomeHost {
         ids: Vec::new(),
         failed: failed.map(str::to_owned),
         intents: Vec::new(),
+        menu: None,
+        with_menu: false,
     }
 }
 
@@ -284,4 +297,28 @@ fn home_rows_carry_what_the_model_holds_beside_the_title() {
     }
     let rt = home(h);
     assert!(has(&rt, "row-failed"), "a failed session says so on its row");
+}
+
+#[test]
+fn home_row_menu_button_pins_to_the_rows_trailing_edge_under_a_long_title() {
+    let clock = IdClock::new();
+    let id = SessionId::mint(&clock);
+    let title = "Plan the migration of every customer workspace from the legacy billing service to the new ledger, with a rollback for each region and a note for support";
+    let model = SidebarModel::Rows(vec![
+        SidebarRow::Header(DayBucket::Today),
+        entry(&id, title, false),
+    ]);
+    let mut h = empty_host(model, None);
+    h.ids = vec![id.clone()];
+    h.with_menu = true;
+    let rt = home(h);
+    let row = find(&rt, &row_key(&id));
+    let button = find(&rt, &format!("session-menu-row-{}-button", id.as_ref()));
+    let inset = tokens(BRAND, false).layout.space.xs;
+    let content_right = row.rect[0] + row.rect[2] - inset;
+    let button_right = button.rect[0] + button.rect[2];
+    assert!(
+        (button_right - content_right).abs() <= SLACK,
+        "the menu button ends at {button_right}, the row's content at {content_right}"
+    );
 }

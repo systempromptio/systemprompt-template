@@ -61,7 +61,7 @@ pub(crate) fn build(
     let material = materials(&kit);
     let effects = effects(&kit);
     let syntax = syntax(r);
-    let chart = chart_colors(&kit, &syntax);
+    let chart = chart_colors(&kit);
     let phone = phone_colors(r, &kit.c);
     Tokens {
         kit,

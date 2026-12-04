@@ -90,3 +90,20 @@ fn a_desktop_row_is_compact_and_a_selected_row_is_only_a_fill() {
         "no accent rule on the selected row"
     );
 }
+
+#[test]
+fn a_selected_row_keeps_the_title_weight_of_a_plain_row() {
+    let rt = runtime(State::default(), view);
+    let weight = |row: &str| {
+        rt.elements()
+            .into_iter()
+            .find(|e| e.key.as_deref() == Some("title") && e.path.contains(row))
+            .and_then(|e| e.text_style)
+            .map(|s| s.weight)
+            .unwrap_or_else(|| panic!("no title in {row}"))
+    };
+    assert!(
+        (weight("chosen") - weight("plain")).abs() < f32::EPSILON,
+        "selection is the tint only"
+    );
+}
