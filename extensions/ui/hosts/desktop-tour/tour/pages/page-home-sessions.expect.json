@@ -1,0 +1,450 @@
+{
+  "story": "page-home-sessions",
+  "purpose": "A dozen sessions with long and short titles",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "launch-programme"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Not synced yet"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "instance-pill",
+      "role": "button",
+      "label": "Instance Acme: Connected"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-projects-heading",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "projects-add",
+      "role": "button",
+      "label": "Add project"
+    },
+    {
+      "key": "project-order",
+      "role": "list",
+      "label": "Projects"
+    },
+    {
+      "key": "project-order-item-prj_00000000000000000000000001",
+      "role": "list-item",
+      "label": "launch-programme, 12 sessions"
+    },
+    {
+      "key": "project-order-move-0",
+      "role": "button",
+      "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Older",
+      "role": "heading",
+      "label": "Older"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Rewrite the onboarding checklist so every new starter has the same first week"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Fix flaky test"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Quarterly governance review for the platform team and the security office"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Draft release notes"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Q3"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Migrate the billing service off the legacy queue"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Customer interview notes, Rotterdam"
+    },
+    {
+      "key": "rows/session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Tidy imports"
+    },
+    {
+      "key": "rows/session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Investigate why the nightly export to the data warehouse stops at 02:00 on Sundays"
+    },
+    {
+      "key": "rows/session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Pricing page copy"
+    },
+    {
+      "key": "rows/session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Retro"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-brain",
+      "role": "link",
+      "label": "Brain",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "destination-governance",
+      "role": "link",
+      "label": "Governance"
+    },
+    {
+      "key": "destination-scheduled",
+      "role": "link",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "destination-knowledge",
+      "role": "link",
+      "label": "Knowledge"
+    },
+    {
+      "key": "destination-members",
+      "role": "link",
+      "label": "Members"
+    },
+    {
+      "key": "destination-messages",
+      "role": "link",
+      "label": "Messages"
+    },
+    {
+      "key": "destination-notifications",
+      "role": "link",
+      "label": "Notifications"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "sidebar-foot/account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "account-menu-trigger/instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "home-page",
+      "role": "main",
+      "label": "Home"
+    },
+    {
+      "key": "home-page-title",
+      "role": "heading",
+      "label": "Home"
+    },
+    {
+      "key": "home-new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home-projects-label",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "add-project",
+      "role": "button",
+      "label": "Open a folder"
+    },
+    {
+      "key": "home-instance-label",
+      "role": "heading",
+      "label": "Instance"
+    },
+    {
+      "key": "account-slot/account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "account/instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "home-sessions-label",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "home-session-list",
+      "role": "list-box",
+      "label": "Sessions"
+    },
+    {
+      "key": "label",
+      "role": "heading",
+      "label": "Older"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Rewrite the onboarding checklist so every new starter has the same first week"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000002-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Fix flaky test"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000003-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Quarterly governance review for the platform team and the security office"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000004-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Draft release notes"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000005-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Q3"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000006-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Migrate the billing service off the legacy queue"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000007-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Customer interview notes, Rotterdam"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000008-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Tidy imports"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000009-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Investigate why the nightly export to the data warehouse stops at 02:00 on Sundays"
+    },
+    {
+      "key": "session-menu-row-ses_0000000000000000000000000a-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Pricing page copy"
+    },
+    {
+      "key": "session-menu-row-ses_0000000000000000000000000b-button",
+      "role": "button",
+      "label": "Session actions"
+    },
+    {
+      "key": "home-day-Older/session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Retro"
+    },
+    {
+      "key": "session-menu-row-ses_0000000000000000000000000c-button",
+      "role": "button",
+      "label": "Session actions"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "instance-pill",
+    "input",
+    "projects-add",
+    "project-order-item-prj_00000000000000000000000001",
+    "project-order-move-0",
+    "session-ses_00000000000000000000000001",
+    "destination-drive",
+    "instance"
+  ]
+}

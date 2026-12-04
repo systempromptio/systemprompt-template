@@ -1,0 +1,843 @@
+{
+  "story": "page-settings-shortcuts",
+  "purpose": "Every shortcut in its group",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "launch-programme"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Not synced yet"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "instance-pill",
+      "role": "button",
+      "label": "Instance Acme: Connected"
+    },
+    {
+      "key": "search-field/value/input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-projects-heading",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "projects-add",
+      "role": "button",
+      "label": "Add project"
+    },
+    {
+      "key": "project-order",
+      "role": "list",
+      "label": "Projects"
+    },
+    {
+      "key": "project-order-item-prj_00000000000000000000000001",
+      "role": "list-item",
+      "label": "launch-programme, 12 sessions"
+    },
+    {
+      "key": "project-order-move-0",
+      "role": "button",
+      "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Older",
+      "role": "heading",
+      "label": "Older"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Rewrite the onboarding checklist so every new starter has the same first week"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Fix flaky test"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Quarterly governance review for the platform team and the security office"
+    },
+    {
+      "key": "session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Draft release notes"
+    },
+    {
+      "key": "session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Q3"
+    },
+    {
+      "key": "session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Migrate the billing service off the legacy queue"
+    },
+    {
+      "key": "session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Customer interview notes, Rotterdam"
+    },
+    {
+      "key": "session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Tidy imports"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Investigate why the nightly export to the data warehouse stops at 02:00 on Sundays"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Pricing page copy"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Retro"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-brain",
+      "role": "link",
+      "label": "Brain",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "destination-governance",
+      "role": "link",
+      "label": "Governance"
+    },
+    {
+      "key": "destination-scheduled",
+      "role": "link",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "destination-knowledge",
+      "role": "link",
+      "label": "Knowledge"
+    },
+    {
+      "key": "destination-members",
+      "role": "link",
+      "label": "Members"
+    },
+    {
+      "key": "destination-messages",
+      "role": "link",
+      "label": "Messages"
+    },
+    {
+      "key": "destination-notifications",
+      "role": "link",
+      "label": "Notifications"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "settings",
+      "role": "main",
+      "label": "Settings"
+    },
+    {
+      "key": "settings-title",
+      "role": "heading",
+      "label": "Settings"
+    },
+    {
+      "key": "settings-sections",
+      "role": "tab-list",
+      "label": "Settings sections"
+    },
+    {
+      "key": "section-account",
+      "role": "tab",
+      "label": "Account and instance"
+    },
+    {
+      "key": "section-models",
+      "role": "tab",
+      "label": "Models and providers"
+    },
+    {
+      "key": "section-agents",
+      "role": "tab",
+      "label": "Agents and skills"
+    },
+    {
+      "key": "section-servers",
+      "role": "tab",
+      "label": "MCP servers"
+    },
+    {
+      "key": "section-permissions",
+      "role": "tab",
+      "label": "Permission rules"
+    },
+    {
+      "key": "section-appearance",
+      "role": "tab",
+      "label": "Appearance"
+    },
+    {
+      "key": "section-notifications",
+      "role": "tab",
+      "label": "Notifications"
+    },
+    {
+      "key": "section-shortcuts",
+      "role": "tab",
+      "label": "Keyboard shortcuts",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "section-updates",
+      "role": "tab",
+      "label": "Updates"
+    },
+    {
+      "key": "section-about",
+      "role": "tab",
+      "label": "About"
+    },
+    {
+      "key": "settings-section",
+      "role": "tab-panel",
+      "label": "Keyboard shortcuts"
+    },
+    {
+      "key": "settings-heading",
+      "role": "heading",
+      "label": "Keyboard shortcuts"
+    },
+    {
+      "key": "shortcut-search-input/value/input",
+      "role": "text-input",
+      "label": "Search shortcuts"
+    },
+    {
+      "key": "shortcut-group-0",
+      "role": "list",
+      "label": "Window"
+    },
+    {
+      "key": "shortcut-0-0",
+      "role": "list-item",
+      "label": "Command palette: Ctrl+K"
+    },
+    {
+      "key": "shortcut-0-1",
+      "role": "list-item",
+      "label": "New session: Ctrl+N"
+    },
+    {
+      "key": "shortcut-0-2",
+      "role": "list-item",
+      "label": "Sidebar visibility: Ctrl+B"
+    },
+    {
+      "key": "shortcut-0-3",
+      "role": "list-item",
+      "label": "Switch project: Ctrl+O"
+    },
+    {
+      "key": "shortcut-0-4",
+      "role": "list-item",
+      "label": "Open the focused session: Enter"
+    },
+    {
+      "key": "shortcut-0-5",
+      "role": "list-item",
+      "label": "Subtasks of the focused session: →"
+    },
+    {
+      "key": "shortcut-0-9",
+      "role": "list-item",
+      "label": "Working pane visibility: Ctrl+I"
+    },
+    {
+      "key": "shortcut-0-13",
+      "role": "list-item",
+      "label": "Home: Ctrl+Shift+H"
+    },
+    {
+      "key": "shortcut-0-14",
+      "role": "list-item",
+      "label": "Close the session in view: Ctrl+W"
+    },
+    {
+      "key": "shortcut-0-15",
+      "role": "list-item",
+      "label": "Next open session: Ctrl+Tab"
+    },
+    {
+      "key": "shortcut-0-16",
+      "role": "list-item",
+      "label": "Previous open session: Ctrl+Shift+Tab"
+    },
+    {
+      "key": "shortcut-0-18",
+      "role": "list-item",
+      "label": "Close the other tabs: Enter"
+    },
+    {
+      "key": "shortcut-0-19",
+      "role": "list-item",
+      "label": "Use the focused session menu choice: Enter"
+    },
+    {
+      "key": "shortcut-0-20",
+      "role": "list-item",
+      "label": "Delete the session: Enter"
+    },
+    {
+      "key": "shortcut-0-21",
+      "role": "list-item",
+      "label": "Keep the session: Esc"
+    },
+    {
+      "key": "shortcut-0-22",
+      "role": "list-item",
+      "label": "Open the focused changed file: Enter"
+    },
+    {
+      "key": "shortcut-0-23",
+      "role": "list-item",
+      "label": "Back to the changed files: Enter"
+    },
+    {
+      "key": "shortcut-0-24",
+      "role": "list-item",
+      "label": "Show the focused unchanged lines: Enter"
+    },
+    {
+      "key": "shortcut-0-25",
+      "role": "list-item",
+      "label": "Revert to the message: Enter"
+    },
+    {
+      "key": "shortcut-0-26",
+      "role": "list-item",
+      "label": "Keep the conversation: Esc"
+    },
+    {
+      "key": "shortcut-0-27",
+      "role": "list-item",
+      "label": "Restore the reverted messages: Enter"
+    },
+    {
+      "key": "shortcut-0-28",
+      "role": "list-item",
+      "label": "Save the new name: Enter"
+    },
+    {
+      "key": "shortcut-0-29",
+      "role": "list-item",
+      "label": "Keep the old name: Esc"
+    },
+    {
+      "key": "shortcut-0-30",
+      "role": "list-item",
+      "label": "Go back: Ctrl+["
+    },
+    {
+      "key": "shortcut-0-31",
+      "role": "list-item",
+      "label": "Go forward: Ctrl+]"
+    },
+    {
+      "key": "shortcut-0-32",
+      "role": "list-item",
+      "label": "Previous session: Alt+↑"
+    },
+    {
+      "key": "shortcut-0-33",
+      "role": "list-item",
+      "label": "Next session: Alt+↓"
+    },
+    {
+      "key": "shortcut-0-34",
+      "role": "list-item",
+      "label": "Previous session with activity: Alt+Shift+↑"
+    },
+    {
+      "key": "shortcut-0-35",
+      "role": "list-item",
+      "label": "Next session with activity: Alt+Shift+↓"
+    },
+    {
+      "key": "shortcut-0-36",
+      "role": "list-item",
+      "label": "Search sessions: Ctrl+Shift+F"
+    },
+    {
+      "key": "shortcut-0-37",
+      "role": "list-item",
+      "label": "Reopen closed tab: Ctrl+Shift+T"
+    },
+    {
+      "key": "shortcut-0-38",
+      "role": "list-item",
+      "label": "Toggle full screen: F11"
+    },
+    {
+      "key": "shortcut-0-42",
+      "role": "list-item",
+      "label": "Zoom in: Ctrl+="
+    },
+    {
+      "key": "shortcut-0-43",
+      "role": "list-item",
+      "label": "Zoom out: Ctrl+-"
+    },
+    {
+      "key": "shortcut-0-44",
+      "role": "list-item",
+      "label": "Actual size: Ctrl+0"
+    },
+    {
+      "key": "shortcut-0-51",
+      "role": "list-item",
+      "label": "Show the focused tab: Enter"
+    },
+    {
+      "key": "shortcut-0-52",
+      "role": "list-item",
+      "label": "Inbox: Ctrl+Shift+I"
+    },
+    {
+      "key": "shortcut-0-53",
+      "role": "list-item",
+      "label": "Drive: Ctrl+Shift+D"
+    },
+    {
+      "key": "shortcut-0-54",
+      "role": "list-item",
+      "label": "Brain: Ctrl+Shift+B"
+    },
+    {
+      "key": "shortcut-0-55",
+      "role": "list-item",
+      "label": "Governance: Ctrl+Shift+L"
+    },
+    {
+      "key": "shortcut-0-56",
+      "role": "list-item",
+      "label": "Settings: Ctrl+,"
+    },
+    {
+      "key": "shortcut-group-1",
+      "role": "list",
+      "label": "Conversation"
+    },
+    {
+      "key": "shortcut-1-0",
+      "role": "list-item",
+      "label": "Toggle row: Space"
+    },
+    {
+      "key": "shortcut-1-2",
+      "role": "list-item",
+      "label": "Retry: Ctrl+R"
+    },
+    {
+      "key": "shortcut-1-3",
+      "role": "list-item",
+      "label": "Jump to the latest message: Ctrl+↓"
+    },
+    {
+      "key": "shortcut-group-2",
+      "role": "list",
+      "label": "Composer"
+    },
+    {
+      "key": "shortcut-2-0",
+      "role": "list-item",
+      "label": "Send: Enter"
+    },
+    {
+      "key": "shortcut-2-1",
+      "role": "list-item",
+      "label": "Stop: Esc"
+    },
+    {
+      "key": "shortcut-2-2",
+      "role": "list-item",
+      "label": "Edit last: ↑"
+    },
+    {
+      "key": "shortcut-2-3",
+      "role": "list-item",
+      "label": "Attach: Ctrl+U"
+    },
+    {
+      "key": "shortcut-2-4",
+      "role": "list-item",
+      "label": "Remove attachment: Backspace"
+    },
+    {
+      "key": "shortcut-2-5",
+      "role": "list-item",
+      "label": "Change model: Ctrl+Shift+M"
+    },
+    {
+      "key": "shortcut-group-3",
+      "role": "list",
+      "label": "Brain"
+    },
+    {
+      "key": "shortcut-3-0",
+      "role": "list-item",
+      "label": "Open fact: Enter"
+    },
+    {
+      "key": "shortcut-3-1",
+      "role": "list-item",
+      "label": "Close fact: Esc"
+    },
+    {
+      "key": "shortcut-3-2",
+      "role": "list-item",
+      "label": "Accept: A"
+    },
+    {
+      "key": "shortcut-3-3",
+      "role": "list-item",
+      "label": "Reject: R"
+    },
+    {
+      "key": "shortcut-3-4",
+      "role": "list-item",
+      "label": "Search: Ctrl+F"
+    },
+    {
+      "key": "shortcut-3-6",
+      "role": "list-item",
+      "label": "Reload the Brain: Ctrl+R"
+    },
+    {
+      "key": "shortcut-group-4",
+      "role": "list",
+      "label": "Drive"
+    },
+    {
+      "key": "shortcut-4-0",
+      "role": "list-item",
+      "label": "Open: Enter"
+    },
+    {
+      "key": "shortcut-4-1",
+      "role": "list-item",
+      "label": "Toggle folder: →"
+    },
+    {
+      "key": "shortcut-4-3",
+      "role": "list-item",
+      "label": "Close preview: Esc"
+    },
+    {
+      "key": "shortcut-4-4",
+      "role": "list-item",
+      "label": "Change the Drive's order: Ctrl+Alt+S"
+    },
+    {
+      "key": "shortcut-4-5",
+      "role": "list-item",
+      "label": "Search: Ctrl+F"
+    },
+    {
+      "key": "shortcut-4-8",
+      "role": "list-item",
+      "label": "Reload the Drive: Ctrl+R"
+    },
+    {
+      "key": "shortcut-4-12",
+      "role": "list-item",
+      "label": "Open in browser: Ctrl+Alt+O"
+    },
+    {
+      "key": "shortcut-4-19",
+      "role": "list-item",
+      "label": "Reply to this thread: Ctrl+Alt+R"
+    },
+    {
+      "key": "shortcut-4-20",
+      "role": "list-item",
+      "label": "Send the reply: Ctrl+Enter"
+    },
+    {
+      "key": "shortcut-group-5",
+      "role": "list",
+      "label": "Governance"
+    },
+    {
+      "key": "shortcut-5-3",
+      "role": "list-item",
+      "label": "Open the focused rule: Enter"
+    },
+    {
+      "key": "shortcut-5-4",
+      "role": "list-item",
+      "label": "Open this decision: Enter"
+    },
+    {
+      "key": "shortcut-5-6",
+      "role": "list-item",
+      "label": "Reload governance: Ctrl+R"
+    },
+    {
+      "key": "shortcut-5-7",
+      "role": "list-item",
+      "label": "Search decisions: Ctrl+F"
+    },
+    {
+      "key": "shortcut-group-6",
+      "role": "list",
+      "label": "Inbox"
+    },
+    {
+      "key": "shortcut-6-0",
+      "role": "list-item",
+      "label": "Open the focused notification: Enter"
+    },
+    {
+      "key": "shortcut-6-1",
+      "role": "list-item",
+      "label": "Mark the focused notification read: Ctrl+Alt+U"
+    },
+    {
+      "key": "shortcut-6-2",
+      "role": "list-item",
+      "label": "Mark all notifications read: Ctrl+Alt+A"
+    },
+    {
+      "key": "shortcut-6-3",
+      "role": "list-item",
+      "label": "Refresh the inbox: Ctrl+R"
+    },
+    {
+      "key": "shortcut-6-7",
+      "role": "list-item",
+      "label": "Back to the inbox: Esc"
+    },
+    {
+      "key": "shortcut-group-7",
+      "role": "list",
+      "label": "Settings"
+    },
+    {
+      "key": "shortcut-7-0",
+      "role": "list-item",
+      "label": "Open settings: Ctrl+,"
+    },
+    {
+      "key": "shortcut-7-1",
+      "role": "list-item",
+      "label": "Back to the settings list: Esc"
+    },
+    {
+      "key": "shortcut-7-4",
+      "role": "list-item",
+      "label": "Make the focused model the default: Enter"
+    },
+    {
+      "key": "shortcut-7-7",
+      "role": "list-item",
+      "label": "Add the permission rule: Ctrl+Enter"
+    },
+    {
+      "key": "shortcut-7-8",
+      "role": "list-item",
+      "label": "Remove the focused rule: Ctrl+Backspace"
+    },
+    {
+      "key": "shortcut-7-15",
+      "role": "list-item",
+      "label": "Reload settings: Ctrl+R"
+    },
+    {
+      "key": "shortcut-group-8",
+      "role": "list",
+      "label": "Sign in"
+    },
+    {
+      "key": "shortcut-8-0",
+      "role": "list-item",
+      "label": "Start signing in: Enter"
+    },
+    {
+      "key": "shortcut-8-2",
+      "role": "list-item",
+      "label": "Sign in to the focused instance: Enter"
+    },
+    {
+      "key": "shortcut-8-3",
+      "role": "list-item",
+      "label": "Open the sign-in page: Enter"
+    },
+    {
+      "key": "shortcut-8-4",
+      "role": "list-item",
+      "label": "Copy the sign-in code: Ctrl+C"
+    },
+    {
+      "key": "shortcut-8-5",
+      "role": "list-item",
+      "label": "Go back a step: Esc"
+    },
+    {
+      "key": "shortcut-8-6",
+      "role": "list-item",
+      "label": "Try signing in again: Ctrl+R"
+    },
+    {
+      "key": "shortcut-8-7",
+      "role": "list-item",
+      "label": "Open the app: Enter"
+    },
+    {
+      "key": "shortcut-8-18",
+      "role": "list-item",
+      "label": "Finish with this instance: Enter"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "instance-pill",
+    "input",
+    "projects-add",
+    "project-order-item-prj_00000000000000000000000001",
+    "project-order-move-0",
+    "session-ses_00000000000000000000000001",
+    "destination-settings",
+    "instance"
+  ]
+}

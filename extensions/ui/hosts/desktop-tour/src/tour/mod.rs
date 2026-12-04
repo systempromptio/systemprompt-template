@@ -19,6 +19,7 @@ mod registry_flow;
 mod registry_frame;
 mod registry_pages;
 mod registry_pages_more;
+mod registry_pages_extra;
 mod registry_talk;
 mod registry_work;
 pub mod run;
@@ -51,6 +52,7 @@ pub fn pages() -> impl Iterator<Item = &'static TourState> {
     registry_pages::STATES
         .iter()
         .chain(registry_pages_more::STATES)
+        .chain(registry_pages_extra::STATES)
 }
 
 pub fn all() -> impl Iterator<Item = &'static TourState> {
