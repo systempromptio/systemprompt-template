@@ -270,7 +270,7 @@ pub fn inbox_in<S: 'static>(
             .size(ButtonSize::Small)
             .disabled(loading)
             .view(t, move |state: &mut S| {
-                send(state, NotificationIntent::MarkAllRead)
+                send(state, NotificationIntent::MarkAllRead);
             })
             .min_h(touch_height(t, size));
         page = page.action(mark);

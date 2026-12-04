@@ -34,7 +34,7 @@
 # Known failures listed in hosts/desktop-tour/tour/KNOWN.tsv are checked on their own and
 # fail the run once they hold (scripts/check-tour-ledger.sh checks the list's shape).
 #   scripts/ui/tour.sh --states-check [GROUP...]   check every state cell, or only the
-#                                    named groups' (frame, conversation, flows, hello),
+#                                    named groups' (frame, conversation, flows, hello, pages),
 #                                    against hosts/desktop-tour/tour/<group>/<id>.expect.json
 #   scripts/ui/tour.sh --states-update [GROUP...]  rewrite them from the reference cell,
 #                                    keeping the hand-written rules, then check every cell

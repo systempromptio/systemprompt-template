@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 
 use crate::story::{Story, ignore, page};
 
-fn spinners(t: &Tokens, reduced: bool) -> El {
+fn spinners(t: &Tokens) -> El {
     let mut line = row().key("spinners").gap(t.layout.space.lg).center_y();
     for (i, size) in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large]
         .into_iter()
@@ -18,12 +18,23 @@ fn spinners(t: &Tokens, reduced: bool) -> El {
             Spinner::new()
                 .label("Loading")
                 .size(size)
-                .reduced_motion(reduced)
+                .reduced_motion(true)
                 .build(t)
                 .key(format!("spinner-{i}")),
         );
     }
     page(t, line)
+}
+
+fn single(t: &Tokens, size: SpinnerSize) -> El {
+    super::feedback::in_flight(
+        t,
+        Spinner::new()
+            .label("Loading")
+            .size(size)
+            .build(t)
+            .key("spinner"),
+    )
 }
 
 fn busy(t: &Tokens) -> El {
@@ -66,18 +77,25 @@ fn marks(t: &Tokens) -> El {
 
 pub(super) const STORIES: &[Story] = &[
     story!(
-        "spinner/sizes",
-        "Spinner, sizes",
-        "spinner-1",
-        "The arc spinner at its three sizes.",
-        |t, _| spinners(t, false)
+        "spinner/small",
+        "Spinner, small",
+        "spinner",
+        "The small arc spinner, the side it takes beside a caption, while its run is in flight.",
+        |t, _| single(t, SpinnerSize::Small)
+    ),
+    story!(
+        "spinner/large",
+        "Spinner, large",
+        "spinner",
+        "The large arc spinner, the side it takes alone in an empty pane, while its run is in flight.",
+        |t, _| single(t, SpinnerSize::Large)
     ),
     story!(
         "spinner/reduced",
         "Spinner, reduced motion",
         "spinner-1",
         "Under reduced motion the spinner is three still dots.",
-        |t, _| spinners(t, true)
+        |t, _| spinners(t)
     ),
     story!(
         "button/busy-width",

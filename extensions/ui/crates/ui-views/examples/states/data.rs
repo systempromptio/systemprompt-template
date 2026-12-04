@@ -5,11 +5,11 @@ use systemprompt_screens::config::{Action, Rule};
 use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_screens::store::SessionId;
+use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::governance::{
     AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,
     PolicyRefusal, PolicySource,
 };
-use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::notifications::{FeedLoad, InboxModel, Notice, NoticeDay, Subject};
 use systemprompt_ui_views::settings::{AboutFacts, AccountFacts, ModelChoice, RuleRow};
 use systemprompt_ui_views::signin::KnownInstance;
