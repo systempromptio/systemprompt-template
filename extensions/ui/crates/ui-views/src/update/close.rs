@@ -15,26 +15,9 @@ use super::{KeepRunningModel, UpdateFlowIntent as I};
 pub const KEEP_RUNNING_KEY: &str = "keep-running";
 pub const KEEP_RUNNING_NOTE_KEY: &str = "keep-running-note";
 
-#[must_use]
-pub fn keep_running_row<S: 'static>(
-    t: &Tokens,
-    model: &KeepRunningModel,
-    send: fn(&mut S, I),
-) -> El {
-    let l = model.locale;
-    let help = if model.on {
-        W::KeepRunningOn
-    } else {
-        W::KeepRunningOff
-    };
-    SwitchProps::new(KEEP_RUNNING_KEY, W::KeepRunning.text(l), model.on)
-        .description(help.text(l))
-        .view(t, move |s: &mut S| send(s, I::ToggleKeepRunning))
-}
-
 // Why: Settings → Updates lays every switch out as the kit's settings row
-// (label over description, switch at the card's trailing edge); this is the
-// same switch, key and toggle as `keep_running_row`, in that row.
+// (label over description, switch at the card's trailing edge), and so is
+// this one.
 #[must_use]
 pub fn keep_running_settings_row<S: 'static>(
     t: &Tokens,
