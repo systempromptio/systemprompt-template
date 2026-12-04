@@ -89,14 +89,13 @@ fn the_home_page_stands_on_the_scaffold_with_new_session_in_its_header() {
         "sessions-empty",
         "sessions-empty-glyph",
         "sessions-empty-title",
-        "home-empty-new-session",
     ] {
         assert!(
             got.iter().any(|k| k == part),
             "the home page draws no {part}"
         );
     }
-    for gone in ["home-column", "home-sessions-head"] {
+    for gone in ["home-column", "home-sessions-head", "home-empty-new-session"] {
         assert!(
             !got.iter().any(|k| k == gone),
             "the home page still draws {gone}"

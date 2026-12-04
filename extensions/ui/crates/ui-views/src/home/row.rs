@@ -5,14 +5,15 @@
 //! lists' own. A press opens the session in its tab; the session
 //! menu opens from its trigger on hover or focus, or a secondary press.
 
-use systemprompt_screens::sidebar::SessionEntry;
+use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
+use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::Listing;
-use crate::frame::strings::FrameWords;
+use crate::frame::strings::{self, FrameWords};
 use crate::frame::{
     Dispatch, FrameIntent, MenuAt, MenuPlace, SessionMenu, SizeClass, menu_trigger, row_height,
     session_menu_at, toggle_menu,
@@ -60,8 +61,9 @@ pub(super) fn session<S: 'static>(
             "row",
             entry.id.as_ref(),
         ));
+    root = marks(t, root, entry, (size, locale));
     if entry.busy {
-        root = root.description(FrameWords::Running.text(locale)).child(
+        root = root.child(
             el().key("running")
                 .size(s.xs, s.xs)
                 .radius(t.layout.radius_full)
@@ -79,6 +81,43 @@ pub(super) fn session<S: 'static>(
     k.interactive(root.focusable(true))
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus)
         .on_press(move |state: &mut S| send(state, FrameIntent::SelectSession(id.clone())))
+}
+
+// Why: what the model already holds about a session beyond its title, at
+// the row's trailing edge as the sidebar's rows carry it: the mode it runs
+// in and a failure in the danger tone, small chips that sit inside the row
+// without raising it, and the same facts read with the title.
+fn marks(t: &Tokens, root: El, entry: &SessionEntry, (size, locale): (SizeClass, Locale)) -> El {
+    let mut said: Vec<String> = Vec::new();
+    let mut root = root;
+    if let Some(mode) = entry.mode {
+        let words = strings::mode(mode.as_str());
+        said.push(words.clone());
+        root = root.child(chip(t, "mode", words, ChipTone::Neutral, size));
+    }
+    if entry.notice == Some(RowNotice::Failed) {
+        let words = FrameWords::Failed.text(locale).to_owned();
+        said.push(words.clone());
+        root = root.child(chip(t, "row-failed", words, ChipTone::Danger, size));
+    }
+    if entry.busy {
+        said.push(FrameWords::Running.text(locale).to_owned());
+    }
+    if said.is_empty() {
+        root
+    } else {
+        root.description(said.join(", "))
+    }
+}
+
+fn chip(t: &Tokens, key: &str, words: String, tone: ChipTone, size: SizeClass) -> El {
+    Chip::new(key.to_owned(), words)
+        .tone(tone)
+        .size_class(size)
+        .build(t)
+        .a11y_hidden()
+        .shrink()
+        .min_w(t.layout.space.none)
 }
 
 // Why: the row's session menu: its trigger on hover or focus, and a

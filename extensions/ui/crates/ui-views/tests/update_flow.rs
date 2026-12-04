@@ -12,8 +12,8 @@ use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::update::{
     KEEP_RUNNING_KEY, KEEP_RUNNING_NOTE_KEY, KeepRunningModel, UPDATE_FLOW_KEY, UPDATE_PILL_KEY,
     UpdateFlowIntent, UpdateFlowModel, UpdateFlowStage, UpdateNotes, UpdatePillModel,
-    UpdatePillPhase, keep_running_note, keep_running_row, update_flow, update_flow_bindings_in,
-    update_pill,
+    UpdatePillPhase, keep_running_note, keep_running_settings_row, update_flow,
+    update_flow_bindings_in, update_pill,
 };
 
 use crate::views_support::{
@@ -43,7 +43,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
         .key("page")
         .w_full()
         .children(update_pill(t, &app.pill, send, app.size))
-        .child(keep_running_row(t, &app.keep, send));
+        .child(keep_running_settings_row(t, app.size, &app.keep, send));
     root(page, layer)
 }
 
@@ -256,6 +256,8 @@ fn update_keep_running_row_toggles_and_the_first_close_note_answers() {
     a.keep.on = true;
     let mut rt = run(a, view, crate::views_support::REGULAR, false);
     assert!(has(&rt, KEEP_RUNNING_KEY) && has(&rt, &format!("{KEEP_RUNNING_NOTE_KEY}-dialog")));
+    assert!(has(&rt, &format!("{KEEP_RUNNING_KEY}-row")));
+    assert!(has(&rt, &format!("{KEEP_RUNNING_KEY}-description")));
     assert_labelled(&rt);
     tap(&mut rt, "keep-running-quit");
     assert_eq!(sent(&mut rt), vec![UpdateFlowIntent::QuitInstead]);

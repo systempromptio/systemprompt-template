@@ -93,6 +93,10 @@ fn session<S: 'static>(t: &Tokens, now: DecisionFilter, (size, l): Cx, send: Dis
     )
     .size(ChipSize::Md)
     .selected(on)
+    // Why: off, the scope reads as a quiet ghost beside the switch's filled
+    // track rather than a second grey control; on, it takes the selection
+    // tint, accent ink and medium weight as every chosen chip does.
+    .quiet(!on)
     .size_class(size)
     .on_press(move |state: &mut S| send(state, intent.clone()))
     .build(t)
@@ -124,7 +128,7 @@ fn find<S: 'static>(
         .key("governance-filters")
         .role("group")
         .label(strings::word(l, W::Filters))
-        .gap(s.sm)
+        .gap(s.md)
         .center_y()
         .flex_wrap()
         .child(outcomes(t, now, l, send))
@@ -163,7 +167,10 @@ fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Di
                     .gap(s.xs)
                     .items_start()
                     .child(
-                        typography::item_title(t, size, title)
+                        // Why: the card's title is the one heading; the
+                        // state under it reads as body text, not a second
+                        // bold heading at almost the same size.
+                        typography::body(t, size, title)
                             .key("rules-empty-title")
                             .wrap(),
                     )
@@ -225,7 +232,9 @@ pub fn governance_centre<S: 'static>(
         .min_w(s.none)
         .gap(s.xs)
         .child(
-            row().key("head").px(s.md).child(
+            // Why: the heading stands on the table's and the cards' leading
+            // edge, as the page's other section headings do.
+            row().key("head").child(
                 typography::section_title(t, SizeClass::Regular, heading)
                     .key("title")
                     .a11y_hidden(),

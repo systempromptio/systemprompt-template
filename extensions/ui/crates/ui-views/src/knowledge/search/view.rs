@@ -179,7 +179,6 @@ pub fn knowledge_search<S: 'static>(
         .role("search")
         .label(W::Search.text(l))
         .w_full()
-        .h_full()
         .min_h(t.layout.space.none)
         .gap(t.layout.space.sm)
         .child(field(t, page, edit, host, size));
@@ -204,8 +203,13 @@ pub fn knowledge_search<S: 'static>(
         .min_h(t.layout.space.none)
         .gap(t.layout.space.sm)
         .scroll(ScrollSpec::default());
-    if let Some(card) = answer_card(t, &page.answer, (l, size), send) {
-        body = body.child(card);
+    let card = answer_card(t, &page.answer, (l, size), send);
+    // Why: idle, the search is the field and its hint at their own height,
+    // so the tree sits right under it; with results or an answer it takes
+    // the column's height, which bounds the results' scroll viewport.
+    if card.is_some() || !matches!(page.results, DocResults::Idle) {
+        root = root.h_full();
     }
+    body = body.children(card);
     root.child(body.child(results(t, page, (l, size), send)))
 }

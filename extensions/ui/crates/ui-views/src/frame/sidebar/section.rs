@@ -11,6 +11,22 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::{SizeClass, strings};
 use super::leaf_inset;
 
+// Why: the toolkit's leading when a style leaves its line height at 0.
+const DEFAULT_LEADING: f32 = 1.25;
+
+// Why: the sticky day label's drawn height (its caption line and the pads
+// above and below it), so the list can reserve whole rows under it.
+pub(super) fn label_height(t: &Tokens, size: SizeClass) -> f32 {
+    let s = &t.layout.space;
+    let font = TextRole::Caption.style(t, size);
+    let line = if font.line_height > s.none {
+        font.line_height
+    } else {
+        font.size * DEFAULT_LEADING
+    };
+    line + s.sm + s.xxs
+}
+
 pub(super) fn section(
     t: &Tokens,
     size: SizeClass,

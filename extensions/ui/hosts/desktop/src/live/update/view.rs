@@ -14,7 +14,7 @@ use systemprompt_ui_views::frame::{
 };
 use systemprompt_ui_views::settings::UpdatesAccess;
 use systemprompt_ui_views::update::{
-    UpdateFlowIntent, keep_running_note, keep_running_row, update_flow, update_pill,
+    UpdateFlowIntent, keep_running_note, keep_running_settings_row, update_flow, update_pill,
 };
 use systemprompt_update::UpdatePhase;
 
@@ -204,8 +204,9 @@ pub fn settings_rows(app: &LiveApp, t: &'static Tokens) -> El {
     col()
         .w_full()
         .gap(t.layout.space.md)
-        .child(keep_running_row(
+        .child(keep_running_settings_row(
             t,
+            SizeClass::from_width(app.window.frame.width),
             &app.keep_running_model(),
             LiveApp::update_flow_intent,
         ))

@@ -276,3 +276,15 @@ fn the_search_speaks_the_pages_language() {
         Some("Rechercher dans les connaissances")
     );
 }
+
+#[test]
+fn idle_the_search_takes_its_own_height_and_with_results_the_column() {
+    let mut idle = DocSearch::new(KnowledgeRead::Ready);
+    idle.query.clear();
+    let rt = run(App::new(SizeClass::Regular, idle), view, REGULAR, false);
+    let quiet = find(&rt, DOC_SEARCH_KEY).rect;
+    assert!(quiet[3] < REGULAR.1 / 2.0, "idle search claims {quiet:?}");
+    let rt = run(App::new(SizeClass::Regular, page()), view, REGULAR, false);
+    let full = find(&rt, DOC_SEARCH_KEY).rect;
+    assert!(full[3] > quiet[3] && find(&rt, "doc-search-body").rect[3] > 0.0);
+}

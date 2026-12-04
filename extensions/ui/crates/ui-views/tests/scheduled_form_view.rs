@@ -204,3 +204,26 @@ fn the_form_is_a_page_with_its_footer_in_view() {
         save[1] + save[3]
     );
 }
+
+// Why: the fields scroll above the footer, never under it: the footer sits
+// outside the scroll, the scroll ends at the footer's top edge, and the
+// step under the last field is the content's own, so it scrolls clear.
+#[test]
+fn the_fields_scroll_end_at_the_footers_top_edge() {
+    let laptop = (1000.0, 700.0);
+    let rt = run(app(fresh(), SizeClass::Regular), view, laptop, false);
+    let scroll = find(&rt, "routine-form-scroll");
+    let bar = find(&rt, "routine-footer-bar");
+    assert!(scroll.scroll_axes[1], "the fields scroll");
+    assert!(
+        !bar.path.contains("routine-form-scroll"),
+        "the footer is outside the scroll: {}",
+        bar.path
+    );
+    assert!(
+        scroll.rect[1] + scroll.rect[3] <= bar.rect[1] + 0.5,
+        "the scroll runs under the footer"
+    );
+    let content = find(&rt, "routine-form-scroll-content");
+    assert!(content.path.contains("routine-form-scroll"));
+}

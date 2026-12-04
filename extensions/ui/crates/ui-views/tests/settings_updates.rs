@@ -168,11 +168,6 @@ fn the_button_follows_the_phase() {
             "Restart to update",
             Some(FrameIntent::UpdateRestart),
         ),
-        (
-            UpdateLine::Disabled("off".to_owned()),
-            "Updates unavailable",
-            None,
-        ),
     ];
     for (line, words, intent) in cases {
         let mut rt = open(line.clone());
@@ -182,6 +177,12 @@ fn the_button_follows_the_phase() {
         let sent = read(&mut rt, |s| s.sent.clone());
         assert_eq!(sent.last(), intent.as_ref(), "{line:?}");
     }
+}
+
+#[test]
+fn unavailable_updates_say_why_and_offer_no_disabled_button() {
+    let rt = open(UpdateLine::Disabled("off".to_owned()));
+    assert!(has(&rt, "updates-why") && !has(&rt, "update-action"));
 }
 
 fn rect(rt: &Runtime<Updates>, key: &str) -> [f32; 4] {

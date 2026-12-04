@@ -1,5 +1,5 @@
-//! One inbox row: the unread dot and the notice's type glyph in the leading
-//! slot, the title with its age on the same line at the trailing edge, the
+//! One inbox row: the notice's type glyph in one compact leading slot with
+//! the unread dot as a badge on its top trailing corner, the title with its age on the same line at the trailing edge, the
 //! preview under it. An unread row's title is strong and its preview reads at
 //! full ink; a read row's title is regular and its preview muted. The row
 //! says unread in its label, so the dot is never the only sign. A mark in
@@ -21,12 +21,12 @@ use super::{Dispatch, Notice, NoticeMark, NotificationIntent, Subject, age};
 use crate::governance::{ago_in, two_line_height};
 
 // Why: where a row's title starts, measured from the row's leading edge:
-// the row's inset, the dot, the gap to the glyph, the glyph and the gap to
-// the copy. The reference chips and Show older start there too, so they
+// the row's inset, the glyph (the dot overlays its corner and takes no
+// width) and the gap to the copy. The reference chips and Show older start there too, so they
 // stand under the titles they belong to.
 pub(super) const fn title_inset(t: &Tokens) -> f32 {
     let s = &t.layout.space;
-    s.sm + s.xs + s.xs + t.icons.sm + s.sm
+    s.sm + t.icons.sm + s.sm
 }
 
 fn glyph_of(subject: &Subject) -> &'static Icon {
@@ -41,26 +41,29 @@ fn glyph_of(subject: &Subject) -> &'static Icon {
 fn lead(t: &Tokens, notice: &Notice, key: &str, unread: bool) -> El {
     let s = &t.layout.space;
     let k = &t.kit;
-    // Why: a read row's dot is left unfilled, so the glyph keeps its place
-    // and every title starts at the same edge.
+    // Why: the dot is a badge on the glyph's top trailing corner: drawn
+    // after the glyph so it sits over it, pulled back by its own width so it
+    // takes none, so the glyph and dot are one slot and every title starts
+    // at the same edge, read or unread (a read row's dot is unfilled).
     let dot = el()
         .key(format!("{key}-unread"))
         .size(s.xs, s.xs)
+        .ml(-s.xs)
+        .self_start()
         .radius(t.layout.radius_full)
         .a11y_hidden();
     let dot = if unread { dot.fill(k.c.bg_accent) } else { dot };
     row()
         .key(format!("{key}-lead"))
-        .gap(s.xs)
         .center_y()
         .a11y_hidden()
-        .child(dot)
         .child(
             icon(glyph_of(&notice.subject), t.icons.sm)
                 .key(format!("{key}-glyph"))
                 .color(k.c.icon_muted)
                 .a11y_hidden(),
         )
+        .child(dot)
 }
 
 fn copy(

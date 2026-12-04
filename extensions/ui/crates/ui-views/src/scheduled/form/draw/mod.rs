@@ -220,9 +220,12 @@ pub fn routine_form<S: RoutineFormHost>(
 }
 
 // Why: on its own page the form's fields scroll under the title and the
-// footer is held below them; the fields fade at the scroll's edges and end
-// a step above the footer's hairline, so a line is never cut by it. Under a host's bar, which titles the page and
-// scrolls it, the form flows: fields, then footer.
+// footer is held below them, outside the scroll. The step under the last
+// field is the content's own padding, not the viewport's, so it is part of
+// the scrolled extent and the last line scrolls wholly clear of the
+// footer's hairline; a line the viewport's edge cuts at rest lies inside the
+// edge fade. Under a host's bar, which titles the page and scrolls it, the
+// form flows: fields, then footer.
 fn framed<S: RoutineFormHost>(
     t: &Tokens,
     form: &RoutineForm,
@@ -250,9 +253,14 @@ fn framed<S: RoutineFormHost>(
         .grow(1.0)
         .min_h(t.layout.space.none)
         .scroll(ScrollSpec::default())
-        .scroll_edge_fade(t.layout.space.md)
-        .pb(t.layout.space.md)
-        .child(fields);
+        .scroll_edge_fade(t.layout.space.lg)
+        .child(
+            col()
+                .key("routine-form-scroll-content")
+                .w_full()
+                .pb(t.layout.space.lg)
+                .child(fields),
+        );
     let back = ButtonProps::new("routine-back", say(form.locale, W::Back))
         .kind(ButtonKind::Ghost)
         .glyph(&glyphs::CHEVRON_LEFT)

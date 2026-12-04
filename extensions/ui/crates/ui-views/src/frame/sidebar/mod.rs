@@ -38,7 +38,18 @@ use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 
 use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;
-use super::{Dispatch, SizeClass, TitleBarStatus};
+use super::{Dispatch, SizeClass, TitleBarStatus, row_height};
+
+// Why: the fewest whole session rows the list keeps however short the window.
+const MIN_ROWS: f32 = 3.0;
+
+// Why: the list's least height: a day label, three whole rows, and the edge
+// fade under them, so a row the edge cuts is always the one inside the fade
+// and never the only row that shows.
+pub(super) fn list_floor(t: &Tokens, size: SizeClass) -> f32 {
+    let row = row_height(t, size);
+    section::label_height(t, size) + row.mul_add(MIN_ROWS, row)
+}
 
 systemprompt_ui_components::opaque_debug!(SidebarParts<'_>);
 
@@ -159,27 +170,42 @@ fn content<S: 'static>(
         .w_full()
         .grow(1.0)
         .shrink()
-        .min_h(t.layout.space.none)
+        .min_h(list_floor(t, size))
         .clip_soft(t.layout.space.none)
         .child(parts.failed.map_or_else(
             || list(t, model, more, (size, send), locale),
             |cause| empty::failed(t, cause, size, send, locale),
         ));
+    // Why: the open sessions and the list's slot are one middle region. The
+    // slot takes the free height whatever it holds, so the destinations and
+    // the account row stay at the foot and nothing moves when sessions
+    // arrive; when the window is too short for the slot's floor, the middle
+    // scrolls as one while the top block and the foot stay pinned.
+    let middle = col()
+        .key("sidebar-middle")
+        .w_full()
+        .grow(1.0)
+        .shrink()
+        .min_h(t.layout.space.none)
+        .scroll(ScrollSpec::default())
+        .children(open)
+        .child(slot)
+        .scroll_bar_styled(bar_style(t));
     top.into_iter()
         .chain([
             new::new_session(t, size, send, locale),
             head::home(t, more.home, size, send, locale),
-        ])
-        .chain(open)
-        .chain([
             search::search(t, parts.search, parts.filter, locale),
-            // Why: the list's slot takes the free height whatever it holds, so
-            // the destinations and the account row stay at the foot and nothing
-            // moves when sessions arrive.
-            slot,
+            middle,
             foot::foot(t, parts.destinations, account, (size, send), locale),
         ])
         .collect()
+}
+
+// Why: the bar lies over the region's own end edge, inside the sidebar,
+// rather than in a gutter beside it, which the sidebar's edge would clip.
+fn bar_style(t: &Tokens) -> ScrollBarStyle {
+    ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover).inside()
 }
 
 fn list<S: 'static>(
@@ -213,14 +239,10 @@ fn list<S: 'static>(
     // Why: the kit's scroll area with the edge fade set on the viewport
     // itself, before the scroll bar wraps it, so rows fade into the foot's
     // hairline rather than being cut there. ScrollArea has no fade option yet.
-    // The fade is the medium step, with no padding under the last row, so a
-    // short window shows every whole row it has room for and only the row
-    // under the edge fades, never a blank band the height of a row.
+    // The fade is one row high, with no padding under the last row, so a
+    // row the edge cuts lies wholly inside the fade and never reads as a
+    // hard slice through its glyphs.
     let s = &t.layout.space;
-    // Why: the bar lies over the list's own end edge, inside the sidebar,
-    // rather than in a gutter beside it, which the sidebar's edge would clip.
-    let style =
-        ScrollBarStyle::native(t.colors.scrollbar_thumb, t.colors.scrollbar_thumb_hover).inside();
     let outdated = more
         .stale
         .as_ref()
@@ -236,7 +258,7 @@ fn list<S: 'static>(
         .shrink()
         .min_h(s.none)
         .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.md)
+        .scroll_edge_fade(row_height(t, size))
         .children(outdated)
         .children(
             sections
@@ -244,7 +266,7 @@ fn list<S: 'static>(
                 .map(|(day, rows)| section::section(t, size, day, rows, locale)),
         )
         .children(last)
-        .scroll_bar_styled(style)
+        .scroll_bar_styled(bar_style(t))
         .role("listbox")
         .focus_group()
 }

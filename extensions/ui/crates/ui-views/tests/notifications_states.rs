@@ -263,4 +263,9 @@ fn the_hairlines_run_the_whole_row_from_the_dot() {
         heading[0] <= dot[0] + 0.5,
         "the day's name stands over the dots, at the list's edge"
     );
+    let glyph = find(&rt, "notice-n1-glyph").rect;
+    assert!(
+        dot[0] + dot[2] <= glyph[0] + glyph[2] + 0.5 && dot[0] >= glyph[0] - 0.5,
+        "the unread dot is a badge on the glyph, one leading slot"
+    );
 }

@@ -101,7 +101,9 @@ fn switches<S: 'static>(t: &Tokens, size: SizeClass, access: &UpdatesAccess<'_, 
 }
 
 // Why: the button and Support sit side by side at the leading edge, each as
-// wide as its words, so neither stretches across the section.
+// wide as its words, so neither stretches across the section. While updates
+// are unavailable there is nothing to press: the line above says why, and a
+// disabled button would only take the primary place from Support.
 fn actions<S: 'static>(
     t: &Tokens,
     size: SizeClass,
@@ -118,7 +120,10 @@ fn actions<S: 'static>(
         .key("update-actions")
         .gap(t.layout.space.sm)
         .center_y()
-        .child(button(t, access).min_h(touch_height(t, size)))
+        .children(
+            (!matches!(access.view.line, UpdateLine::Disabled(_)))
+                .then(|| button(t, access).min_h(touch_height(t, size))),
+        )
         .children(support)
 }
 
@@ -141,6 +146,9 @@ pub(super) fn updates<S: 'static>(
     let why = why.map(|cause| {
         typography::meta(t, size, cause)
             .key("updates-why")
+            .wrap()
+            .w_full()
+            .pt(t.layout.space.xs)
             .live_region(LiveRegion::Polite)
     });
     let [auto, notes] = switches(t, size, access);

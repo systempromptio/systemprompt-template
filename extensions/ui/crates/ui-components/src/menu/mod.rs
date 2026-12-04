@@ -264,7 +264,8 @@ impl Menu {
             .trigger(self.trigger)
             .open(self.open)
             .placement(self.placement)
-            .gutter(t.layout.space.xs);
+            .gutter(t.layout.space.xs)
+            .inner_border(t.layout.hairline);
         for entry in self.entries {
             menu = match entry {
                 MenuEntry::Item(item) => menu.item((*item).into_kit()),

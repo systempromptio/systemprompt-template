@@ -147,6 +147,7 @@ pub(super) fn section<S: 'static>(
                     W::DevicesEmptyTitle.text(l),
                     W::DevicesEmpty.text(l),
                 )
+                .glyph(&systemprompt_ui_components::glyphs::PHONE)
                 .build(t, size),
             )
             .build(t);

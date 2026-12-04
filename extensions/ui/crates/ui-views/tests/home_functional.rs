@@ -1,4 +1,6 @@
-use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_screens::sidebar::{
+    DayBucket, EmptyList, RowNotice, SessionEntry, SidebarModel, SidebarRow,
+};
 use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_tour::probe::{has_state, keyed_node};
 use systemprompt_ui_views::components::locale::Locale;
@@ -237,7 +239,11 @@ fn home_with_no_sessions_draws_the_designed_empty_state() {
     let mut rt = home(empty_host(SidebarModel::Empty(EmptyList::NoSessions), None));
     assert!(has(&rt, "sessions-empty"));
     assert!(has(&rt, "home-new-session"));
-    tab_to(&mut rt, "home-empty-new-session");
+    assert!(
+        !has(&rt, "home-empty-new-session"),
+        "the empty state does not repeat the header's New session"
+    );
+    tab_to(&mut rt, "home-new-session");
     press(&mut rt, Key::Text(" ".into()));
     rt.frame(0.0);
     assert!(sent_new_session(&mut rt));
@@ -266,4 +272,16 @@ fn home_with_no_matches_draws_its_empty_line() {
     let rt = home(empty_host(SidebarModel::Empty(EmptyList::NoMatches), None));
     assert!(has(&rt, "sessions-no-matches"));
     assert!(!has(&rt, "sessions-empty"));
+}
+
+#[test]
+fn home_rows_carry_what_the_model_holds_beside_the_title() {
+    let mut h = host(None);
+    if let SidebarModel::Rows(rows) = &mut h.model
+        && let Some(SidebarRow::Session(first)) = rows.get_mut(1)
+    {
+        first.notice = Some(RowNotice::Failed);
+    }
+    let rt = home(h);
+    assert!(has(&rt, "row-failed"), "a failed session says so on its row");
 }

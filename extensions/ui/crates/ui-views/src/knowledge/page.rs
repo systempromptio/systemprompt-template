@@ -76,7 +76,6 @@ pub fn knowledge_page(
         .child(columns.side);
     let document = column(t, "knowledge-document-column", W::Document, l)
         .grow(1.0)
-        .px(s.lg)
         .child(columns.document);
     let access = columns.access.map(|panel| {
         column(t, "knowledge-access-column", W::Access, l)

@@ -88,3 +88,22 @@ fn choosing_an_item_runs_it() {
     assert_eq!(rt.state.renamed, 1);
     assert!(!rt.state.open);
 }
+
+// An open menu draws a hairline edge of its own, so in the light scheme it
+// does not rest on its shadow alone and melt into the card under it.
+#[test]
+fn an_open_menu_has_a_visible_edge() {
+    let rt = runtime(
+        State {
+            open: true,
+            ..State::default()
+        },
+        view,
+    );
+    let frame = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("actions-menu") && !e.exiting)
+        .expect("the menu surface");
+    assert!(frame.border_color.is_some(), "the menu has no edge");
+}

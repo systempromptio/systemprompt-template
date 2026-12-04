@@ -247,10 +247,15 @@ impl<'a> CommandPalette<'a> {
                     ("Esc", PaletteWords::Close.text(locale)),
                 ],
             ));
-        let panel = crate::dialog::shape(t, panel).modal(true, move |s: &mut S| {
-            access(s).close();
-            on_close(s);
-        });
+        // Why: the palette is a list of text, so it stays opaque over a live
+        // material: the dialog shape's frosted skin gives way to the overlay
+        // fill and nothing behind shows through the rows.
+        let panel = crate::dialog::shape(t, panel)
+            .fill(surface::fill(t, Elevation::Overlay))
+            .modal(true, move |s: &mut S| {
+                access(s).close();
+                on_close(s);
+            });
         let scrim = el()
             .key(format!("{}-scrim", self.key))
             .absolute(s.none, s.none)

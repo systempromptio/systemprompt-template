@@ -223,7 +223,10 @@ pub fn knowledge_document<S: 'static>(
             page.title.clone()
         })
         .w_full()
-        .px(if size.is_compact() { s.md } else { s.lg })
+        // Why: the column's own inset mirrors the tree's trailing inset off
+        // the hairline, so an empty state here starts at the same gutter as
+        // the tree's; stacked at Compact the page gutter is the only one.
+        .px(if size.is_compact() { s.none } else { s.md })
         .py(s.md)
         .gap(s.md)
         .children(offline)

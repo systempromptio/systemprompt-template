@@ -102,7 +102,7 @@ fn header<S: 'static>(t: &Tokens, model: &ScheduledDetail, cx: Cx, send: Dispatc
                 ))
                 .child(button(
                     t,
-                    ("delete", W::Delete, ButtonKind::Danger),
+                    ("delete", W::Delete, ButtonKind::DangerQuiet),
                     ScheduledIntent::AskDelete(id()),
                     at,
                     send,

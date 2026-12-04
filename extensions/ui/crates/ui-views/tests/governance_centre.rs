@@ -94,6 +94,11 @@ fn the_centre_is_a_page_with_a_toolbar_and_a_ruled_table() {
             "{size:?}: the page column starts at the leading edge"
         );
         let head = find(&rt, "governance-table-head").rect;
+        let heading = card_title(&rt, "governance-decisions-card");
+        assert!(
+            (heading[0] - head[0]).abs() < 0.5,
+            "{size:?}: the decisions heading shares the table's leading edge"
+        );
         assert_eq!(
             has(&rt, "governance-col-rule"),
             size.is_wide(),
@@ -147,6 +152,7 @@ fn the_session_toggle_turns_back_to_every_decision() {
         search: TextEdit::default(),
     };
     let mut rt = run(state, centre_view, REGULAR, false);
+    assert_eq!(find(&rt, "governance-filter-session").checked, Some(true));
     Run::tap(&mut rt, "governance-filter-session");
     rt.frame(0.0);
     assert!(read(&mut rt, |s: &Centre| s

@@ -267,7 +267,7 @@ fn remote_phones_rename_and_revoke_one_or_all_with_a_question() {
     let mut a = app(SizeClass::Regular);
     a.page.phones.clear();
     let rt = run(a, view, REGULAR, false);
-    assert!(has(&rt, "remote-phones-empty") && !has(&rt, "remote-revoke-all"));
+    assert!(has(&rt, "remote-phones-empty-glyph") && !has(&rt, "remote-revoke-all"));
 }
 
 #[test]

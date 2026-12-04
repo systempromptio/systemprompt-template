@@ -8,8 +8,8 @@
 //! The narrow column holds the project card (its letter and its name, with
 //! Open a folder beside it), the destinations card while the sidebar is
 //! closed, and the instance card under its own heading; the wide one holds
-//! the sessions card, its rows by day, or the designed empty state with New
-//! session when there are none. Only at the wide size do the columns stand
+//! the sessions card, its rows by day, or the designed empty state when
+//! there are none (New session stays the header's one primary). Only at the wide size do the columns stand
 //! side by side; below it the project column stacks above the sessions so a
 //! title keeps the row's width. A row's press opens its session in a tab.
 
@@ -136,7 +136,7 @@ fn sessions<S: 'static>(
     let locale = parts.status.locale;
     let body = match (parts.failed, model) {
         (Some(cause), _) => failed_line(t, cause, size, send, locale),
-        (None, SidebarModel::Empty(EmptyList::NoSessions)) => no_sessions(t, size, send, locale),
+        (None, SidebarModel::Empty(EmptyList::NoSessions)) => no_sessions(t, size, locale),
         (None, SidebarModel::Empty(why)) => empty_line(t, *why, size, locale),
         (None, SidebarModel::Rows(rows)) => {
             let at = Listing {
@@ -164,25 +164,16 @@ fn sessions<S: 'static>(
 }
 
 // Why: a project with no session yet is the page's first-run moment, so it
-// is a designed empty state: a glyph, what is missing, and the way to start.
-// The header keeps the page's one primary; this one is secondary.
-fn no_sessions<S: 'static>(t: &Tokens, size: SizeClass, send: Dispatch<S>, locale: Locale) -> El {
-    let words = HomeWords::NewSession.text(locale);
-    let start = ButtonProps::new("home-empty-new-session", words)
-        .kind(ButtonKind::Secondary)
-        .view(t, |_: &mut S| {})
-        .on_press_tx(move |state: &mut S, tx| {
-            send(state, FrameIntent::NewSession);
-            let ring = tx.focus_visible();
-            tx.focus_when_shown(INPUT_KEY, ring);
-        });
+// is a designed empty state: a glyph, what is missing and the sentence on
+// how to start. New session is the header's one primary; the empty state
+// does not repeat it.
+fn no_sessions(t: &Tokens, size: SizeClass, locale: Locale) -> El {
     page::Empty::new(
         "sessions-empty",
         HomeWords::NoSessionsTitle.text(locale),
         HomeWords::NoSessionsLine.text(locale),
     )
     .glyph(&glyphs::CHAT)
-    .action(start)
     .build(t, size)
 }
 

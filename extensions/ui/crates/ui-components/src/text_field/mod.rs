@@ -284,15 +284,11 @@ pub const fn indicator(t: &Tokens) -> Color {
     crate::focus::color(t)
 }
 
-// Why: the resting edge is the quietest stroke that reaches the non-text
-// contrast against the field's fill, so a field's bounds are found without
-// focus (WCAG 1.4.11).
+// Why: the resting edge is the quiet field border, one hairline even on all
+// four sides like a native control's, so a field at rest never outweighs the
+// rules around it; its bounds also read from its opaque control fill, and
+// only focus draws the accent edge and ring.
 #[must_use]
-pub fn edge(t: &Tokens) -> Color {
-    let c = &t.kit.c;
-    crate::contrast::first_reaching(
-        &[c.border_muted, c.border_base, c.border_strong],
-        fill(t),
-        crate::contrast::NON_TEXT,
-    )
+pub const fn edge(t: &Tokens) -> Color {
+    t.kit.c.border_base
 }

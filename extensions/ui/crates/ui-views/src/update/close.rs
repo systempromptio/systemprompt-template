@@ -4,6 +4,7 @@
 
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
@@ -29,6 +30,27 @@ pub fn keep_running_row<S: 'static>(
     SwitchProps::new(KEEP_RUNNING_KEY, W::KeepRunning.text(l), model.on)
         .description(help.text(l))
         .view(t, move |s: &mut S| send(s, I::ToggleKeepRunning))
+}
+
+// Why: Settings → Updates lays every switch out as the kit's settings row
+// (label over description, switch at the card's trailing edge); this is the
+// same switch, key and toggle as `keep_running_row`, in that row.
+#[must_use]
+pub fn keep_running_settings_row<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    model: &KeepRunningModel,
+    send: fn(&mut S, I),
+) -> El {
+    let l = model.locale;
+    let help = if model.on {
+        W::KeepRunningOn
+    } else {
+        W::KeepRunningOff
+    };
+    SwitchProps::new(KEEP_RUNNING_KEY, W::KeepRunning.text(l), model.on)
+        .description(help.text(l))
+        .row(t, size, move |s: &mut S| send(s, I::ToggleKeepRunning))
 }
 
 pub fn keep_running_note<S: 'static>(
