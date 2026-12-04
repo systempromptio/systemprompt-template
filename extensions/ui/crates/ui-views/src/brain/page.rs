@@ -3,13 +3,12 @@
 
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::page::{Empty, Page, Place as PagePlace};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::TabsProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 
 use super::activity::activity;
 use super::facts::{facts_tab, frame};
@@ -21,7 +20,6 @@ use super::review::review;
 use super::strings::BrainWords as W;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, denied, failed, offline, placeholder_rows};
-use crate::drive::touch_target;
 
 pub const BRAIN_KEY: &str = "brain";
 pub const TABS_KEY: &str = "brain-tabs";
@@ -142,35 +140,8 @@ fn panel<S: 'static>(
         .children(body)
 }
 
-fn narrow_tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
-    let locale = page.locale;
-    row()
-        .key(TABS_KEY)
-        .role("group")
-        .label(W::Tabs.text(locale))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .flex_wrap()
-        .children(BrainTab::ALL.iter().map(|tab| {
-            let picked = *tab;
-            Chip::new(
-                format!("brain-section-{}", tab_name(picked)),
-                strings::tab(locale, picked),
-            )
-            .size(ChipSize::Sm)
-            .selected(picked == page.tab)
-            .size_class(size)
-            .on_press(move |state: &mut S| send(state, BrainIntent::Tab(picked)))
-            .build(t)
-            .min_h(touch_target(t, size))
-        }))
-}
-
 fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatch<S>) -> El {
     let locale = page.locale;
-    if size.is_compact() {
-        return narrow_tabs(t, page, size, send);
-    }
     let names = BrainTab::ALL
         .iter()
         .map(|tab| strings::tab(locale, *tab).to_owned())
@@ -184,7 +155,9 @@ fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatc
         .map(|tab| format!("brain-section-{}", tab_name(*tab)))
         .collect();
     let mut strip = TabsProps::new(TABS_KEY, W::Tabs.text(locale), names).tab_keys(keys);
-    if page.place == Place::Pane || size != SizeClass::Wide {
+    if size.is_compact() {
+        strip = strip.touch();
+    } else if page.place == Place::Pane || size != SizeClass::Wide {
         strip = strip.compact();
     }
     strip

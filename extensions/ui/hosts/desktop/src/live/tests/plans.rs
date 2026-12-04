@@ -94,7 +94,7 @@ fn a_draft_plan_is_listed_with_its_phases_and_approved() {
     let standing = desk.panel.open.as_ref().map(|p| p.summary.standing);
     assert_eq!(standing, Some(PlanStanding::Active));
     let (front, body) = read_plan_front(&dir).unwrap_or_else(|e| panic!("{e}"));
-    assert!(!front.is_draft());
+    assert!(front.is_activated());
     assert_eq!(body, "The plan.\n");
 }
 
