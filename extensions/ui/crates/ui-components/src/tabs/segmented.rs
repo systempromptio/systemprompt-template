@@ -17,6 +17,7 @@ pub struct SegmentedProps {
     selected: Option<usize>,
     shown: Vec<(usize, State)>,
     compact: bool,
+    touch: bool,
 }
 
 impl SegmentedProps {
@@ -28,6 +29,7 @@ impl SegmentedProps {
             selected: None,
             shown: Vec::new(),
             compact: false,
+            touch: false,
         }
     }
 
@@ -40,6 +42,13 @@ impl SegmentedProps {
     #[must_use]
     pub const fn compact(mut self) -> Self {
         self.compact = true;
+        self
+    }
+
+    // Why: on a touch screen each segment is a full touch target tall.
+    #[must_use]
+    pub const fn touch(mut self) -> Self {
+        self.touch = true;
         self
     }
 
@@ -67,6 +76,7 @@ impl SegmentedProps {
             tabs: false,
             controls: None,
             compact: self.compact,
+            touch: self.touch,
         }
         .build(tokens, on_select)
     }
