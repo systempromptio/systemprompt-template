@@ -64,6 +64,14 @@ impl TabsProps {
         self
     }
 
+    // Why: the caller's own key for each tab in order, in place of
+    // `segment{i}`, so two strips on one page do not share keys.
+    #[must_use]
+    pub fn tab_keys(mut self, keys: Vec<String>) -> Self {
+        self.keys = keys;
+        self
+    }
+
     // Why: on a touch screen each segment is a full touch target tall.
     #[must_use]
     pub const fn touch(mut self) -> Self {
