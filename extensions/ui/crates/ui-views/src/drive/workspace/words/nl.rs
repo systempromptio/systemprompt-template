@@ -30,7 +30,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::ModeRead => "Lezen",
         WorkspaceWords::ModeEdit => "Bewerken",
         WorkspaceWords::EditLater => {
-            "Bewerken komt in een latere versie. Lees en reageer hier, of open het document in de browser."
+            "Dit soort bestand heeft hier geen editor. Je kunt het lezen en erop reageren."
         },
         WorkspaceWords::EditLevel => {
             "Met je toegang kun je dit document lezen: de eigenaar kan je het laten bewerken."
@@ -40,7 +40,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::HereNow => "Nu hier: {{names}}",
         WorkspaceWords::MoreHere => "+{{count}}",
         WorkspaceWords::Loading => "Het document laden",
-        WorkspaceWords::NextOpen => "Open het in plaats daarvan in de browser.",
+        WorkspaceWords::NextOpen => "Probeer het opnieuw te openen.",
         WorkspaceWords::ImageLoading => "De afbeelding tekenen",
         WorkspaceWords::PdfPrevious => "Vorige pagina",
         WorkspaceWords::PdfNext => "Volgende pagina",
@@ -81,7 +81,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::Resolve => "Oplossen",
         WorkspaceWords::Reopen => "Heropenen",
         WorkspaceWords::Resolved => "Opgelost",
-        WorkspaceWords::NextThread => "Probeer het opnieuw, of open het document in de browser.",
+        WorkspaceWords::NextThread => "Probeer het zo meteen opnieuw.",
         WorkspaceWords::CmdBack => "Terug naar de Drive",
         WorkspaceWords::CmdOutline => "Inhoud tonen of verbergen",
         WorkspaceWords::CmdMarks => "Opmerkingen in het document tonen of verbergen",

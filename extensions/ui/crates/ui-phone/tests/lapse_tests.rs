@@ -1,13 +1,13 @@
 // A lapsed sign-in and a refused one: the client's snapshot becomes a stage
 // of its own, each drawn with one heading, and the way back reaches the client.
 
-use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_mobile::{
     InstanceFacts, SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, SignOutReason,
     VersionFloors,
 };
 use systemprompt_ui_phone::Intent;
 use systemprompt_ui_phone::bind::sign_in_stage;
+use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_ui_phone::model::{SignInProblem, SignInStage};
 
 use crate::support::{COMPACT, REGULAR, assert_labelled, find, phone, run, tap};
@@ -46,7 +46,10 @@ fn a_refused_credential_is_a_lapse_on_that_instance() {
     ended.signed_out = Some(SignOutReason::CredentialRefused);
     assert_eq!(sign_in_stage(Locale::En, &ended), lapsed());
     ended.signed_out = Some(SignOutReason::UserSignedOut);
-    assert!(matches!(sign_in_stage(Locale::En, &ended), SignInStage::Address { .. }));
+    assert!(matches!(
+        sign_in_stage(Locale::En, &ended),
+        SignInStage::Address { .. }
+    ));
 }
 
 #[test]
@@ -55,12 +58,15 @@ fn a_refusal_outside_the_code_is_denied_and_a_refused_code_stays_on_its_step() {
         fault: SignInFault::Refused,
     };
     assert_eq!(
-        sign_in_stage(Locale::En, &snapshot(
-            SignInStep::Exchanging {
-                path: Some(SignInPath::Browser)
-            },
-            refused.clone()
-        )),
+        sign_in_stage(
+            Locale::En,
+            &snapshot(
+                SignInStep::Exchanging {
+                    path: Some(SignInPath::Browser)
+                },
+                refused.clone()
+            )
+        ),
         SignInStage::Problem(SignInProblem::Denied {
             instance: "Acme".to_owned()
         })

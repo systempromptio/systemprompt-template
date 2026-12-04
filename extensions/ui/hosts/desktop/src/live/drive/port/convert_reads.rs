@@ -88,7 +88,7 @@ pub(super) fn subfolders(
     if session(app)
         .picking
         .as_ref()
-        .is_some_and(|p| p.as_ref() == parent)
+        .is_some_and(|p| p.parent.as_ref() == parent)
     {
         session(app).picking = None;
         match (&entries, result) {

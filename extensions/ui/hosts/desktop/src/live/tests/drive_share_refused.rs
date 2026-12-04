@@ -81,7 +81,7 @@ fn a_refused_share_read_shuts_the_panel_with_the_reason_and_sends_no_search() {
             .as_deref()
             .is_some_and(|r| reason.ends_with(r))
     );
-    assert!(searched(&typed(&mut app, "@Gra")).is_empty());
+    assert_eq!(searched(&typed(&mut app, "@Gra")).len(), 0);
     share_intent(&mut app, ShareIntent::CreateLink);
     assert!(requests(&mut app).is_empty(), "a shut panel makes no link");
 }

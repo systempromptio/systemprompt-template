@@ -3,7 +3,6 @@
 // About, a managed key mismatch read as a failed sync, and the key review in
 // the desktop's words with fingerprints grouped in fours.
 
-use systemprompt_ui_phone::components::locale::Locale;
 use chrono::TimeDelta;
 use systemprompt_harness::client::approvals::{DecidedApproval, Recording};
 use systemprompt_harness::client::preferences::{Settings, ThemeChoice};
@@ -16,6 +15,7 @@ use systemprompt_models::sessions::{
     ApprovalOutcome, ApprovalView, ExecutionMode, SessionProvenance,
 };
 use systemprompt_ui_phone::bind::{apply, preferences, queue};
+use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::model::{ListPhase, SignInStage};
 use systemprompt_ui_phone::{Intent, Screen};

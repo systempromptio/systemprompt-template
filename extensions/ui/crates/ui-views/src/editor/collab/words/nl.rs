@@ -30,8 +30,11 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::RevokedCause => {
             "Je hebt geen toegang meer tot dit document. Nog niet opgeslagen wijzigingen zijn niet bewaard."
         },
-        CollabWords::Unavailable => "Live bewerken is niet beschikbaar voor dit document.",
-        CollabWords::UnavailableCause => "Lees het hier, of open het in de browser.",
+        CollabWords::Unavailable => "Bewerken is niet beschikbaar met deze aanmelding.",
+        CollabWords::UnavailableCause => {
+            "Meld je aan met je eigen account om dit document hier te bewerken. Je kunt het intussen blijven lezen."
+        },
+        CollabWords::SignIn => "Aanmelden met je eigen account",
         CollabWords::ReadOnly => "Je kunt dit document lezen, niet bewerken.",
         CollabWords::CommentOnly => "Je kunt op dit document reageren, niet bewerken.",
         CollabWords::TryNow => "Nu proberen",
@@ -46,5 +49,6 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::CaretHere => "{{name}} is hier",
         CollabWords::CmdRetry => "Nu opnieuw verbinden met het live document",
         CollabWords::CmdFollow => "Ga naar waar deze persoon in het document is",
+        CollabWords::CmdSignIn => "Aanmelden met je eigen account om dit document te bewerken",
     }
 }

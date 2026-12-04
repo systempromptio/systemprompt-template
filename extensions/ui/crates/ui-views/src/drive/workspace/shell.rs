@@ -104,6 +104,10 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
         .label(doc.name.clone())
         .w_full()
         .h_full()
+        // Why: the host draws the document's tabs over the workspace in one
+        // column; at the column's whole height the workspace must give that
+        // row back, or its last row (a sheet's tabs) falls below the window.
+        .shrink()
         .min_h(t.layout.space.none);
     if doc.panes.presenting {
         return root

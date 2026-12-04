@@ -38,7 +38,7 @@ fn a_comment_is_pinned_where_the_person_asked() {
 fn a_reply_goes_to_its_thread_and_clears_when_heard() {
     let mut fake = reading();
     fake.press(DriveIntent::ReplyTo(at("c1")));
-    assert!(fake.press(DriveIntent::SendReply).is_empty());
+    assert_eq!(fake.press(DriveIntent::SendReply), Vec::new());
     fake.state.replying.text = " Agreed ".to_owned();
     let asked = fake.press(DriveIntent::SendReply);
     assert_eq!(
@@ -49,12 +49,12 @@ fn a_reply_goes_to_its_thread_and_clears_when_heard() {
             body: "Agreed".to_owned(),
         }]
     );
-    assert!(fake.press(DriveIntent::SendReply).is_empty());
+    assert_eq!(fake.press(DriveIntent::SendReply), Vec::new());
     let asked = fake.hear(DriveAnswer::Replied);
     assert_eq!(asked, [DriveRequest::Open(at("notes"))]);
     let reader = fake.state.reader.as_ref().expect("a reader");
     assert!(reader.replying.is_none() && !reader.answering);
-    assert!(fake.state.replying.text.is_empty());
+    assert_eq!(fake.state.replying.text, "");
 }
 
 #[test]
@@ -89,7 +89,7 @@ fn cancel_leaves_the_thread_unanswered() {
             .as_ref()
             .is_some_and(|r| r.replying.is_none())
     );
-    assert!(fake.state.replying.text.is_empty());
+    assert_eq!(fake.state.replying.text, "");
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn a_refused_settle_puts_the_thread_back() {
         asked: Asked::Settle,
         problem: DriveProblem::Unreachable,
     });
-    assert!(asked.is_empty());
+    assert_eq!(asked, Vec::new());
     assert_eq!(resolved(&fake), Some(false));
     assert!(
         fake.state
@@ -163,7 +163,7 @@ fn a_body_the_host_draws_still_frames_the_open_document() {
         "Budget.xlsx".to_owned(),
         DocKind::Sheet,
     );
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked, Vec::new());
 }
 
 #[test]

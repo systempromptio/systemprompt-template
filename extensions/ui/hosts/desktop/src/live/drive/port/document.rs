@@ -85,7 +85,7 @@ pub(super) fn opened(app: &mut LiveApp, at: &RowRef) {
     }
 }
 
-pub(super) fn body(app: &mut LiveApp, at: RowRef, kind: DocKind, revision: Option<RowRef>) {
+pub(super) fn body(app: &mut LiveApp, at: RowRef, kind: DocKind, revision: Option<&RowRef>) {
     let Some(id) = document_id(&at) else {
         return refuse(app, Asked::Body, gone());
     };

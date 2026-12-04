@@ -167,7 +167,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
                 None => refuse(app, Asked::RestoreRevision, gone()),
             }
         },
-        Request::Body { id, kind, revision } => document::body(app, id, kind, revision),
+        Request::Body { id, kind, revision } => document::body(app, id, kind, revision.as_ref()),
         Request::Revisions(at) => document::revisions(app, &at),
         _ => {},
     }

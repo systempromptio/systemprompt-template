@@ -115,7 +115,10 @@ fn problem(error: &DriveError) -> DriveProblem {
 async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId) -> PreviewRead {
     let (detail, outline, revisions, comments) = tokio::join!(
         client.document(id),
-        client.read(id, ReadView::Outline),
+        // Why: the text view names every paragraph, under the node a comment
+        // on it carries; the outline view lists the headings alone, and under
+        // other nodes, so a thread on a paragraph found no line to sit by.
+        client.read(id, ReadView::Text),
         client.revisions(id),
         client.comments(id),
     );

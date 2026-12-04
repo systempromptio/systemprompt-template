@@ -11,9 +11,7 @@ pub(crate) mod scheduled;
 use systemprompt_identifiers::CallId;
 use systemprompt_ui_phone::components::locale::Elapsed;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::model::{
-    EventLine, ListPhase, SignInStage, Suggestion, Tone,
-};
+use systemprompt_ui_phone::model::{EventLine, ListPhase, SignInStage, Suggestion, Tone};
 use systemprompt_ui_phone::state::remote::{PhoneRemoteLoad, RemoteScreen};
 use systemprompt_ui_phone::{Destination, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;

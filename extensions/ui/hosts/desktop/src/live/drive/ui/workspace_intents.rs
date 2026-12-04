@@ -8,9 +8,10 @@ use systemprompt_ui_sections::drive::{DriveIntent as I, DrivePage, NoticeTitle, 
 use systemprompt_ui_views::components::anchored_popover::Anchor;
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::components::mention_field::MentionState;
+use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::DriveIntent;
-use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
+use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, outline_fits};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::destinations::drive;
@@ -146,6 +147,10 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     if !matches!(intent, WorkspaceIntent::ToggleNameMenu) {
         app.drive.ui.workspace.name_menu = false;
     }
+    // Why: where the rail has no room the chord does what the bar's toggle
+    // does there: the outline opens as a flyout over the page.
+    let room = (super::draw::width(app), work::centre::side_shown(app));
+    let flyout = centred && !outline_fits(current().tokens(false), room);
     let panes = &mut app.drive.ui.workspace.panes;
     match intent {
         WorkspaceIntent::ToggleMore => app.drive.ui.workspace.more = !app.drive.ui.workspace.more,
@@ -165,6 +170,7 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
         WorkspaceIntent::OpenThread(row) => workspace_marks::mark(app, row, centred),
         WorkspaceIntent::SelectThread(row) => workspace_marks::select(app, row),
         WorkspaceIntent::ClosePopup => workspace_marks::close_popup(app),
+        WorkspaceIntent::ToggleOutline if flyout => panes.over = !panes.over,
         WorkspaceIntent::ToggleOutline => panes.outline = !panes.outline,
         WorkspaceIntent::OpenOutline => panes.over = true,
         WorkspaceIntent::CloseOutline => panes.over = false,

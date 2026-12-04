@@ -14,8 +14,8 @@ use systemprompt_ui_views::pickers::PickerState;
 
 use super::{
     Admissions, LiveApp, Page, SettingsState, Start, accounts, composer, destinations, edits, gate,
-    history, members, navigation, platform_requests, prefs, publishing, scheduled,
-    shell_extras, sync_wait, toasts, update, work,
+    history, members, navigation, platform_requests, prefs, publishing, scheduled, shell_extras,
+    sync_wait, toasts, update, work,
 };
 
 impl LiveApp {

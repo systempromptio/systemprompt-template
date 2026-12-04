@@ -29,8 +29,9 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use systemprompt_mobile::{
-    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, Documents, FeatureWatch, Home, Inbox, MobileError, Preferences, RunDetail,
-    RunList, Runs, Session, SignIn, SignInOptions,
+    AgentDirectory, App, Approvals, Chat, ChatConversation, ChatHistory, Documents, FeatureWatch,
+    Home, Inbox, MobileError, Preferences, RunDetail, RunList, Runs, Session, SignIn,
+    SignInOptions,
 };
 use systemprompt_ui_components::theme::rune::Waker;
 

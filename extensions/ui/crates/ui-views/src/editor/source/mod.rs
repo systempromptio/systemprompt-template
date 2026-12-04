@@ -126,7 +126,7 @@ impl LiveSource {
     // Why: an update from the session lands here; the answer is what the
     // editor's `refresh` takes. A touched table rebuilds the structure,
     // since its rows are blocks of their own in the editor.
-    pub fn receive(&mut self, update: &[u8]) -> Result<SourceChange, LiveSourceError> {
+    pub fn receive(&self, update: &[u8]) -> Result<SourceChange, LiveSourceError> {
         let changes = self.replica.apply_update(update)?;
         if changes.structure {
             return Ok(SourceChange::Structure);

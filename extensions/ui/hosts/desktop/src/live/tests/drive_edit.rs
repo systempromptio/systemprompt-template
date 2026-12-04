@@ -3,8 +3,9 @@
 //! update reaches the editor, a contended push waits and goes again, a
 //! revoked session turns read only with its notice, edits made offline
 //! flush in order once the instance answers, read-only access never joins
-//! for writing, Read rejoins in view mode, and two windows sharing one session
-//! through their effects converge.
+//! for writing, Read rejoins in view mode, two windows sharing one session
+//! through their effects converge, and Download while editing saves what the
+//! session holds.
 
 use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
 use systemprompt_drive::collab::LiveReplica;
@@ -19,7 +20,7 @@ use systemprompt_ui_views::components::editor::{
 };
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
-use systemprompt_ui_views::drive::workspace::DocModeIntent;
+use systemprompt_ui_views::drive::workspace::{DocModeIntent, WorkspaceIntent};
 use systemprompt_ui_views::editor::collab::{
     CollabLink, CollabNotice, CollabPushRefusal, CollabSession,
 };
@@ -31,6 +32,8 @@ use super::super::drive::actions::DriveAnswer;
 use super::super::drive::edit::{
     EditEffect, EditEvent, JoinRefusal, PushFailure, flush, mode_intent, on_event,
 };
+use super::super::drive::ui::workspace_intent;
+use super::super::platform_requests::PlatformEffect;
 use super::super::{Effect, Event, LiveApp, intents, view};
 use super::drive_join::{DOC, browsing, listing, open_document};
 use super::signed_in;
@@ -128,6 +131,11 @@ pub(super) fn edits(app: &mut LiveApp) -> Vec<EditEffect> {
         .collect()
 }
 
+// Why: the open session's generation, which every answer to it echoes.
+pub(super) fn generation_of(app: &LiveApp) -> u64 {
+    app.drive.ui.edit.live.as_ref().map_or(0, |l| l.generation)
+}
+
 pub(super) fn hear(app: &mut LiveApp, event: EditEvent) {
     on_event(app, event);
     flush(app);
@@ -155,17 +163,20 @@ pub(super) fn pump(
         }
         for effect in asked {
             match effect {
-                EditEffect::Join { .. } => {
+                EditEffect::Join { generation, .. } => {
                     let joined = server.join(AccessLevel::Edit);
                     hear(
                         app,
                         EditEvent::Joined {
                             id: doc_id(),
+                            generation,
                             result: Ok(joined),
                         },
                     );
                 },
-                EditEffect::Push { update, .. } => {
+                EditEffect::Push {
+                    update, generation, ..
+                } => {
                     let applied = server.push(&update);
                     for other in others.iter_mut() {
                         hear(
@@ -186,17 +197,24 @@ pub(super) fn pump(
                         app,
                         EditEvent::Pushed {
                             id: doc_id(),
+                            generation,
                             result: Ok(applied),
                         },
                     );
                 },
-                EditEffect::Wake { at, probe, .. } => {
+                EditEffect::Wake {
+                    at,
+                    probe,
+                    generation,
+                    ..
+                } => {
                     hear(
                         app,
                         EditEvent::Due {
                             id: doc_id(),
                             at,
                             probe,
+                            generation,
                         },
                     );
                 },
@@ -268,10 +286,12 @@ fn opening_an_editable_text_document_joins_and_a_typed_edit_leaves_as_a_push() {
         "{asked:?}"
     );
     let joined = server.join(AccessLevel::Edit);
+    let generation = generation_of(&app);
     hear(
         &mut app,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Ok(joined),
         },
     );
@@ -347,13 +367,14 @@ fn a_contended_push_waits_its_turn_then_goes_again() {
     command(&mut app, &EditCommand::ToggleMark(EditMark::Bold));
     let mut first = None;
     for effect in edits(&mut app) {
-        if let EditEffect::Wake { at, .. } = effect {
+        if let EditEffect::Wake { at, generation, .. } = effect {
             hear(
                 &mut app,
                 EditEvent::Due {
                     id: doc_id(),
                     at,
                     probe: false,
+                    generation,
                 },
             );
         }
@@ -362,10 +383,12 @@ fn a_contended_push_waits_its_turn_then_goes_again() {
         first = first.or_else(|| update_of(&effect));
     }
     let first = first.unwrap_or_else(|| panic!("a push"));
+    let generation = generation_of(&app);
     hear(
         &mut app,
         EditEvent::Pushed {
             id: doc_id(),
+            generation,
             result: Err(PushFailure::Refused(CollabPushRefusal::Contended {
                 retry_after_ms: Some(500),
             })),
@@ -379,13 +402,14 @@ fn a_contended_push_waits_its_turn_then_goes_again() {
     );
     let pushed = {
         for effect in waits {
-            if let EditEffect::Wake { at, .. } = effect {
+            if let EditEffect::Wake { at, generation, .. } = effect {
                 hear(
                     &mut app,
                     EditEvent::Due {
                         id: doc_id(),
                         at,
                         probe: false,
+                        generation,
                     },
                 );
             }
@@ -431,22 +455,25 @@ fn edits_made_offline_flush_in_order_once_the_instance_answers() {
     command(&mut app, &EditCommand::SelectAll);
     command(&mut app, &EditCommand::ToggleMark(EditMark::Bold));
     for effect in edits(&mut app) {
-        if let EditEffect::Wake { at, .. } = effect {
+        if let EditEffect::Wake { at, generation, .. } = effect {
             hear(
                 &mut app,
                 EditEvent::Due {
                     id: doc_id(),
                     at,
                     probe: false,
+                    generation,
                 },
             );
         }
     }
     assert!(edits(&mut app).iter().any(|e| update_of(e).is_some()));
+    let generation = generation_of(&app);
     hear(
         &mut app,
         EditEvent::Pushed {
             id: doc_id(),
+            generation,
             result: Err(PushFailure::Unreachable),
         },
     );
@@ -476,6 +503,7 @@ fn edits_made_offline_flush_in_order_once_the_instance_answers() {
             id: doc_id(),
             at: probe,
             probe: true,
+            generation,
         },
     );
     let pushed = pump(&mut app, &mut server, &mut []);
@@ -553,10 +581,12 @@ fn a_join_refused_falls_back_to_comment_then_read_only() {
     open_document(&mut app, DOC);
     flush(&mut app);
     let _join = edits(&mut app);
+    let generation = generation_of(&app);
     hear(
         &mut app,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Err(JoinRefusal::Forbidden),
         },
     );
@@ -642,4 +672,25 @@ fn the_joined_document_draws_its_editor_under_the_chrome() {
     ] {
         assert!(keys.iter().any(|k| k == key), "{key} is drawn");
     }
+}
+
+#[test]
+fn download_while_editing_saves_what_the_session_holds() {
+    let mut server = Server::new();
+    let mut app = opened(&mut server);
+    command(
+        &mut app,
+        &EditCommand::SetKind(BlockKind::Heading { level: 1 }),
+    );
+    let _sent = edits(&mut app);
+    workspace_intent(&mut app, WorkspaceIntent::Download);
+    let saved = app
+        .take_effects()
+        .into_iter()
+        .find_map(|e| match e {
+            Effect::Platform(PlatformEffect::Save { bytes, .. }) => Some(bytes),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("a save"));
+    assert_eq!(std::str::from_utf8(&saved).ok(), Some("# hello\n"));
 }

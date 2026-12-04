@@ -30,7 +30,6 @@ const fn callout(notice: CollabNotice) -> Option<(CalloutTone, W)> {
         CollabNotice::Revoked => Some((CalloutTone::Danger, W::RevokedCause)),
         CollabNotice::Refused => Some((CalloutTone::Warning, W::RefusedCause)),
         CollabNotice::AccessChanged => Some((CalloutTone::Warning, W::AccessChangedCause)),
-        CollabNotice::Unavailable => Some((CalloutTone::Info, W::UnavailableCause)),
         _ => None,
     }
 }
@@ -42,7 +41,29 @@ pub fn collab_notice<S: 'static>(
     (size, send): (SizeClass, CollabSend<S>),
 ) -> El {
     let said = notice.say(locale);
-    let body = if let Some((tone, cause)) = callout(notice) {
+    let body = if notice == CollabNotice::Unavailable {
+        // Why: the instance refused the session to this sign-in, so the way
+        // on is the person's own, offered here and not in a browser.
+        let sign_in = ButtonProps::new("collab-sign-in", W::SignIn.text(locale))
+            .kind(ButtonKind::Secondary)
+            .size(ButtonSize::Small)
+            .view(t, move |s: &mut S| send(s, CollabIntent::SignIn))
+            .min_h(look::control_height(t, size).max(touch_target(t, size)));
+        col()
+            .w_full()
+            .gap(t.layout.space.xs)
+            .child(
+                Callout::new(
+                    "collab-callout",
+                    CalloutTone::Info,
+                    said,
+                    W::UnavailableCause.text(locale),
+                )
+                .size_class(size)
+                .build(t),
+            )
+            .child(sign_in)
+    } else if let Some((tone, cause)) = callout(notice) {
         Callout::new("collab-callout", tone, said, cause.text(locale))
             .size_class(size)
             .build(t)

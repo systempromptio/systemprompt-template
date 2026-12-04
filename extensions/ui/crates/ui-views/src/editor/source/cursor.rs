@@ -34,7 +34,7 @@ impl LiveSource {
 
     // Why: the table the row keyed `row` sits in shows its first row as a
     // header, or stops; answers whether the key named a table's row.
-    pub fn toggle_header_row(&mut self, row: BlockKey) -> Result<bool, LiveSourceError> {
+    pub fn toggle_header_row(&self, row: BlockKey) -> Result<bool, LiveSourceError> {
         let table = match self.book.borrow().nodes.get(&row) {
             Some(Node::Row { table, .. }) => table.clone(),
             _ => return Ok(false),

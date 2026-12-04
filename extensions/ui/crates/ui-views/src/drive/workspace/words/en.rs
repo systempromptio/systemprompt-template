@@ -26,7 +26,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::ModeRead => "Read",
         WorkspaceWords::ModeEdit => "Edit",
         WorkspaceWords::EditLater => {
-            "Editing comes in a later version. Read and comment here, or open the document in the browser."
+            "This kind of file has no editor here. You can read it and comment on it."
         },
         WorkspaceWords::EditLevel => {
             "Your access lets you read this document: its owner can let you edit it."
@@ -36,7 +36,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::HereNow => "Here now: {{names}}",
         WorkspaceWords::MoreHere => "+{{count}}",
         WorkspaceWords::Loading => "Loading the document",
-        WorkspaceWords::NextOpen => "Open it in the browser instead.",
+        WorkspaceWords::NextOpen => "Try opening it again.",
         WorkspaceWords::ImageLoading => "Drawing the image",
         WorkspaceWords::PdfPrevious => "Previous page",
         WorkspaceWords::PdfNext => "Next page",
@@ -62,7 +62,7 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         },
         WorkspaceWords::NoResolved => "No resolved comments.",
         WorkspaceWords::NewComment => "New comment",
-        WorkspaceWords::SendComment => "Send",
+        WorkspaceWords::SendComment | WorkspaceWords::SendReply => "Send",
         WorkspaceWords::OutlineCurrent => "{{heading}} (you are here)",
         WorkspaceWords::ReadOnly => "You can read this document and its comments, not write them.",
         WorkspaceWords::PdfNoComments => "A PDF does not take comments.",
@@ -70,12 +70,11 @@ pub(super) const fn text(key: WorkspaceWords) -> &'static str {
         WorkspaceWords::CommentGone => "This comment is no longer on the document.",
         WorkspaceWords::Reply => "Reply",
         WorkspaceWords::ReplyField => "Reply, or mention @Agent",
-        WorkspaceWords::SendReply => "Send",
         WorkspaceWords::CancelReply => "Cancel",
         WorkspaceWords::Resolve => "Resolve",
         WorkspaceWords::Reopen => "Reopen",
         WorkspaceWords::Resolved => "Resolved",
-        WorkspaceWords::NextThread => "Try again, or open the document in the browser.",
+        WorkspaceWords::NextThread => "Try again in a moment.",
         WorkspaceWords::CmdBack => "Go back to the Drive",
         WorkspaceWords::CmdOutline => "Show or hide the contents",
         WorkspaceWords::CmdMarks => "Show or hide the comments on the document",

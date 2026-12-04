@@ -4,102 +4,121 @@ use super::DriveWords;
 
 #[must_use]
 pub(super) const fn text(key: DriveWords) -> &'static str {
+    if let Some(word) = head(key) {
+        return word;
+    }
+    if let Some(word) = middle(key) {
+        return word;
+    }
+    tail(key)
+}
+
+const fn head(key: DriveWords) -> Option<&'static str> {
     match key {
-        DriveWords::Title => "Drive",
-        DriveWords::Scopes => "Welke documenten",
-        DriveWords::Recent => "Recent",
-        DriveWords::Mine => "Mijn bestanden",
-        DriveWords::Shared => "Gedeeld",
-        DriveWords::Search => "Zoeken op naam",
-        DriveWords::ClearSearch => "Zoekopdracht wissen",
-        DriveWords::Top => "Drive",
-        DriveWords::BackTo => "Terug naar {{folder}}",
-        DriveWords::Path => "Pad",
-        DriveWords::SortName => "Naam",
-        DriveWords::SortModified => "Laatst gewijzigd",
-        DriveWords::SortKind => "Type",
-        DriveWords::SortBy => "Sorteren: {{key}}",
-        DriveWords::SortTitle => "Sorteren op",
-        DriveWords::New => "Nieuw",
-        DriveWords::NewTitle => "Toevoegen aan deze map",
-        DriveWords::NewFolder => "Nieuwe map",
-        DriveWords::NewDocument => "Nieuw document",
-        DriveWords::NewSheet => "Nieuwe spreadsheet",
-        DriveWords::NewDeck => "Nieuwe presentatie",
-        DriveWords::Upload => "Een bestand uploaden",
-        DriveWords::Uploading => "{{name}} wordt geüpload…",
-        DriveWords::UploadFailed => "{{name}} is niet geüpload",
-        DriveWords::Loading => "Documenten laden",
+        DriveWords::Title | DriveWords::Top => Some("Drive"),
+        DriveWords::Scopes => Some("Welke documenten"),
+        DriveWords::Recent => Some("Recent"),
+        DriveWords::Mine => Some("Mijn bestanden"),
+        DriveWords::Shared => Some("Gedeeld"),
+        DriveWords::Search => Some("Zoeken op naam"),
+        DriveWords::ClearSearch => Some("Zoekopdracht wissen"),
+        DriveWords::BackTo => Some("Terug naar {{folder}}"),
+        DriveWords::Path => Some("Pad"),
+        DriveWords::SortName | DriveWords::NameLabel => Some("Naam"),
+        DriveWords::SortModified => Some("Laatst gewijzigd"),
+        DriveWords::SortKind => Some("Type"),
+        DriveWords::SortBy => Some("Sorteren: {{key}}"),
+        DriveWords::SortTitle => Some("Sorteren op"),
+        DriveWords::New => Some("Nieuw"),
+        DriveWords::NewTitle => Some("Toevoegen aan deze map"),
+        DriveWords::NewFolder => Some("Nieuwe map"),
+        DriveWords::NewDocument => Some("Nieuw document"),
+        DriveWords::NewSheet => Some("Nieuwe spreadsheet"),
+        DriveWords::NewDeck => Some("Nieuwe presentatie"),
+        DriveWords::Upload => Some("Een bestand uploaden"),
+        DriveWords::Uploading => Some("{{name}} wordt geüpload…"),
+        DriveWords::UploadFailed => Some("{{name}} is niet geüpload"),
+        DriveWords::Loading => Some("Documenten laden"),
         DriveWords::EmptyFolder => {
-            "Deze map is leeg. Voeg een map, document of bestand toe met Nieuw."
+            Some("Deze map is leeg. Voeg een map, document of bestand toe met Nieuw.")
         },
         DriveWords::EmptyRecent => {
-            "Onlangs niets geopend. Documenten die je opent of wijzigt verschijnen hier."
+            Some("Onlangs niets geopend. Documenten die je opent of wijzigt verschijnen hier.")
         },
-        DriveWords::EmptyShared => "Er is nog niets met je gedeeld.",
-        DriveWords::NoMatches => "Geen naam komt overeen met “{{query}}”.",
-        DriveWords::ListFailed => "De documenten konden niet worden gelezen",
-        DriveWords::Offline => "Je bent offline",
-        DriveWords::Retry => "Opnieuw proberen",
-        DriveWords::More => "Meer tonen",
-        DriveWords::Folder => "Map",
-        DriveWords::KindMarkdown => "Markdown",
-        DriveWords::KindText => "Tekst",
-        DriveWords::KindWord => "Document",
-        DriveWords::KindSlides => "Presentatie",
-        DriveWords::KindSheet => "Spreadsheet",
-        DriveWords::KindPdf => "PDF",
-        DriveWords::KindImage => "Afbeelding",
-        DriveWords::KindOther => "Bestand",
-        DriveWords::OwnedBy => "Van {{owner}}",
-        DriveWords::Actions => "Acties voor {{name}}",
-        DriveWords::Open => "Openen",
-        DriveWords::Rename => "Naam wijzigen",
-        DriveWords::Move => "Verplaatsen",
-        DriveWords::Copy => "Kopie maken",
-        DriveWords::Share => "Delen",
-        DriveWords::Select => "Selecteren",
-        DriveWords::Trash => "Naar prullenbak",
-        DriveWords::SelectedCount => "{{count}} geselecteerd",
-        DriveWords::SelectAll => "Alles selecteren",
-        DriveWords::Done => "Klaar",
-        DriveWords::Picked => "Geselecteerd",
-        DriveWords::NameLabel => "Naam",
-        DriveWords::RenameTitle => "Naam wijzigen",
-        DriveWords::Save => "Opslaan",
-        DriveWords::Create => "Maken",
-        DriveWords::Cancel => "Annuleren",
-        DriveWords::MoveTitle => "Verplaatsen naar",
-        DriveWords::CopyTitle => "Kopiëren naar",
-        DriveWords::MoveHere => "Hierheen verplaatsen",
-        DriveWords::CopyHere => "Hierheen kopiëren",
-        DriveWords::NoFolders => "Geen mappen hier.",
-        DriveWords::TrashTitle => "Naar prullenbak verplaatsen?",
+        DriveWords::EmptyShared => Some("Er is nog niets met je gedeeld."),
+        DriveWords::NoMatches => Some("Geen naam komt overeen met “{{query}}”."),
+        DriveWords::ListFailed => Some("De documenten konden niet worden gelezen"),
+        DriveWords::Offline => Some("Je bent offline"),
+        DriveWords::Retry => Some("Opnieuw proberen"),
+        DriveWords::More => Some("Meer tonen"),
+        DriveWords::Folder => Some("Map"),
+        DriveWords::KindMarkdown => Some("Markdown"),
+        DriveWords::KindText => Some("Tekst"),
+        DriveWords::KindWord => Some("Document"),
+        DriveWords::KindSlides => Some("Presentatie"),
+        DriveWords::KindSheet => Some("Spreadsheet"),
+        DriveWords::KindPdf => Some("PDF"),
+        DriveWords::KindImage => Some("Afbeelding"),
+        DriveWords::KindOther => Some("Bestand"),
+        DriveWords::OwnedBy => Some("Van {{owner}}"),
+        DriveWords::Actions => Some("Acties voor {{name}}"),
+        _ => None,
+    }
+}
+
+const fn middle(key: DriveWords) -> Option<&'static str> {
+    match key {
+        DriveWords::Open => Some("Openen"),
+        DriveWords::Rename | DriveWords::RenameTitle => Some("Naam wijzigen"),
+        DriveWords::Move => Some("Verplaatsen"),
+        DriveWords::Copy => Some("Kopie maken"),
+        DriveWords::Share => Some("Delen"),
+        DriveWords::Select => Some("Selecteren"),
+        DriveWords::Trash => Some("Naar prullenbak"),
+        DriveWords::SelectedCount => Some("{{count}} geselecteerd"),
+        DriveWords::SelectAll => Some("Alles selecteren"),
+        DriveWords::Done => Some("Klaar"),
+        DriveWords::Picked => Some("Geselecteerd"),
+        DriveWords::Save => Some("Opslaan"),
+        DriveWords::Create => Some("Maken"),
+        DriveWords::Cancel => Some("Annuleren"),
+        DriveWords::MoveTitle => Some("Verplaatsen naar"),
+        DriveWords::CopyTitle => Some("Kopiëren naar"),
+        DriveWords::MoveHere => Some("Hierheen verplaatsen"),
+        DriveWords::CopyHere => Some("Hierheen kopiëren"),
+        DriveWords::NoFolders => Some("Geen mappen hier."),
+        DriveWords::TrashTitle => Some("Naar prullenbak verplaatsen?"),
         DriveWords::TrashOne => {
-            "“{{name}}” verdwijnt uit de Drive. Je kunt het direct daarna terugzetten."
+            Some("“{{name}}” verdwijnt uit de Drive. Je kunt het direct daarna terugzetten.")
         },
         DriveWords::TrashFolder => {
-            "De map “{{name}}” wordt verwijderd. Dit kan niet ongedaan worden gemaakt."
+            Some("De map “{{name}}” wordt verwijderd. Dit kan niet ongedaan worden gemaakt.")
         },
-        DriveWords::TrashMany => {
-            "{{count}} items verdwijnen uit de Drive. Mappen daartussen worden definitief verwijderd."
-        },
-        DriveWords::Trashed => "“{{name}}” naar prullenbak verplaatst.",
-        DriveWords::Undo => "Ongedaan maken",
-        DriveWords::Dismiss => "Sluiten",
-        DriveWords::Comments => "Opmerkingen",
-        DriveWords::CommentsCount => "Opmerkingen ({{count}})",
-        DriveWords::NoComments => "Nog geen opmerkingen. Schrijf hieronder de eerste.",
-        DriveWords::AddComment => "Opmerking toevoegen",
-        DriveWords::Post => "Plaatsen",
-        DriveWords::Resolve => "Oplossen",
-        DriveWords::Reopen => "Heropenen",
-        DriveWords::Resolved => "Opgelost",
-        DriveWords::Revisions => "Revisies",
-        DriveWords::NoRevisions => "Nog geen revisies.",
-        DriveWords::ByAgent => "{{name}} (agent)",
-        DriveWords::Restore => "Herstellen",
-        DriveWords::RestoreTitle => "Deze revisie herstellen?",
+        DriveWords::TrashMany => Some(
+            "{{count}} items verdwijnen uit de Drive. Mappen daartussen worden definitief verwijderd.",
+        ),
+        DriveWords::Trashed => Some("“{{name}}” naar prullenbak verplaatst."),
+        DriveWords::Undo => Some("Ongedaan maken"),
+        DriveWords::Dismiss => Some("Sluiten"),
+        DriveWords::Comments => Some("Opmerkingen"),
+        DriveWords::CommentsCount => Some("Opmerkingen ({{count}})"),
+        DriveWords::NoComments => Some("Nog geen opmerkingen. Schrijf hieronder de eerste."),
+        DriveWords::AddComment => Some("Opmerking toevoegen"),
+        DriveWords::Post => Some("Plaatsen"),
+        DriveWords::Resolve => Some("Oplossen"),
+        DriveWords::Reopen => Some("Heropenen"),
+        DriveWords::Resolved => Some("Opgelost"),
+        DriveWords::Revisions => Some("Revisies"),
+        DriveWords::NoRevisions => Some("Nog geen revisies."),
+        DriveWords::ByAgent => Some("{{name}} (agent)"),
+        DriveWords::Restore => Some("Herstellen"),
+        DriveWords::RestoreTitle => Some("Deze revisie herstellen?"),
+        _ => None,
+    }
+}
+
+const fn tail(key: DriveWords) -> &'static str {
+    match key {
         DriveWords::RestoreBody => {
             "Het document gaat terug naar deze revisie als een nieuwe. Er gaat niets verloren."
         },
@@ -141,5 +160,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::LinkExpires => "Tot {{date}}",
         DriveWords::Revoke => "Intrekken",
         DriveWords::ShareLoading => "Lezen wie toegang heeft",
+        // Why: every key is answered above; the other two tables own the rest.
+        _ => "",
     }
 }

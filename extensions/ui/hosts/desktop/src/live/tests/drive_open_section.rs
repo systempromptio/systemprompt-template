@@ -160,7 +160,7 @@ fn keys(rt: &Runtime<LiveApp>) -> Vec<String> {
     rt.elements()
         .into_iter()
         .filter(|e| !e.exiting)
-        .filter_map(|e| e.key.clone())
+        .filter_map(|e| e.key)
         .collect()
 }
 
@@ -236,8 +236,7 @@ fn the_palette_runs_back_and_add_a_sheet() {
         palette::entries(app, FrameOffers::ALL, &app.destinations())
             .into_iter()
             .find(|e| e.label == word)
-            .map(|e| e.id)
-            .unwrap_or_else(|| panic!("{word} is listed"))
+            .map_or_else(|| panic!("{word} is listed"), |e| e.id)
     };
     let sheets = |app: &LiveApp| {
         app.drive

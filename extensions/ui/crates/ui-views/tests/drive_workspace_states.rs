@@ -99,7 +99,7 @@ fn the_mode_switch_holds_edit_back_and_says_why() {
         find(&rt, "workspace-mode-reason")
             .text
             .unwrap_or_default()
-            .contains("later version")
+            .contains("no editor here")
     );
 }
 

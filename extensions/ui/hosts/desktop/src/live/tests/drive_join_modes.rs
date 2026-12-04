@@ -1,8 +1,9 @@
 //! Every reader of a text document joins its live session in the mode
 //! their access gives: a viewer in view mode, where typing changes nothing;
 //! a commenter in comment mode, who still comments; the bar says the join
-//! is under way over the last read body until the editor replaces it; and
-//! one Read or Edit switch is drawn for a text document, a sheet and a deck.
+//! is under way over the last read body until the editor replaces it; one
+//! Read or Edit switch is drawn for a text document, and none over a sheet
+//! or a deck its reader may edit, which has no read mode of its own.
 
 use systemprompt_drive::client::{CollabJoinMode, CollabJoined};
 use systemprompt_identifiers::DocumentEditSessionId;
@@ -24,6 +25,7 @@ use super::super::{Effect, LiveApp, Page, view};
 use super::drive_desks::{
     DECK_MIME, SHEET_MIME, Server, browsing_as, doc_id, edits, opened, settle,
 };
+use super::drive_edit::generation_of;
 use super::drive_join::{DOC, open_document};
 
 const SESSION: &str = "6d7e8f9a-0b1c-4d2e-8f3a-4b5c6d7e8f9a";
@@ -67,10 +69,12 @@ fn join_mode(asked: &[EditEffect]) -> Option<CollabJoinMode> {
 }
 
 fn answer(app: &mut LiveApp, level: AccessLevel) {
+    let generation = generation_of(app);
     on_event(
         app,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Ok(joined(level)),
         },
     );
@@ -175,7 +179,7 @@ fn the_joining_state_is_drawn_then_replaced_by_the_editor() {
 }
 
 #[test]
-fn one_mode_switch_is_drawn_for_a_text_document_a_sheet_and_a_deck() {
+fn one_mode_switch_is_drawn_for_a_text_document_and_none_over_an_editable_desk() {
     for (access, level) in [("owner", AccessLevel::Edit), ("viewer", AccessLevel::View)] {
         let (mut app, _) = open_as(access);
         answer(&mut app, level);
@@ -189,6 +193,6 @@ fn one_mode_switch_is_drawn_for_a_text_document_a_sheet_and_a_deck() {
         ("pptx", DECK_MIME, Server::deck()),
     ] {
         let keys = drawn(opened(format, mime, &mut server));
-        assert_eq!(count(&keys, MODE), 1, "{format}: {keys:?}");
+        assert_eq!(count(&keys, MODE), 0, "{format}: {keys:?}");
     }
 }

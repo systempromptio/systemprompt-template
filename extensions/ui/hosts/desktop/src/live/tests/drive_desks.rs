@@ -11,6 +11,7 @@ use systemprompt_drive::collab::rich::LiveBlockKind;
 use systemprompt_drive::collab::sheet::LiveCellWrite;
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId, UserId};
 use systemprompt_models::documents::AccessLevel;
+use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::sheet::SheetAccess;
 use systemprompt_ui_views::slides::{DeckFrame, SlideOp};
@@ -20,7 +21,7 @@ use super::super::drive::actions::DriveAnswer;
 use super::super::drive::edit::{EditEffect, EditEvent, PushFailure, flush, on_event};
 use super::super::drive::sheet::pasted;
 use super::super::drive::slides::slides_apply;
-use super::super::drive::ui::follow_desks;
+use super::super::drive::ui::{follow_desks, workspace_intent};
 use super::super::{Effect, Event, LiveApp, intents};
 use super::drive_join::{DOC, listing, open_document};
 use super::signed_in;
@@ -153,17 +154,20 @@ pub(super) fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut Li
         }
         for effect in asked {
             match effect {
-                EditEffect::Join { .. } => {
+                EditEffect::Join { generation, .. } => {
                     let joined = server.join();
                     hear(
                         app,
                         EditEvent::Joined {
                             id: doc_id(),
+                            generation,
                             result: Ok(joined),
                         },
                     );
                 },
-                EditEffect::Push { update, .. } => {
+                EditEffect::Push {
+                    update, generation, ..
+                } => {
                     let applied = server.push(&update);
                     for other in others.iter_mut() {
                         hear(other, server.relay(applied.seq, update.clone()));
@@ -173,17 +177,24 @@ pub(super) fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut Li
                         app,
                         EditEvent::Pushed {
                             id: doc_id(),
+                            generation,
                             result: Ok(applied),
                         },
                     );
                 },
-                EditEffect::Wake { at, probe, .. } => {
+                EditEffect::Wake {
+                    at,
+                    probe,
+                    generation,
+                    ..
+                } => {
                     hear(
                         app,
                         EditEvent::Due {
                             id: doc_id(),
                             at,
                             probe,
+                            generation,
                         },
                     );
                 },
@@ -374,7 +385,10 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
     edit(app, 0);
     for effect in edits(app) {
         if let EditEffect::Wake {
-            at, probe: false, ..
+            at,
+            probe: false,
+            generation,
+            ..
         } = effect
         {
             hear(
@@ -383,6 +397,7 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
                     id: doc_id(),
                     at,
                     probe: false,
+                    generation,
                 },
             );
         }
@@ -392,10 +407,12 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
             .iter()
             .any(|e| matches!(e, EditEffect::Push { .. }))
     );
+    let generation = app.drive.ui.desks.generation;
     hear(
         app,
         EditEvent::Pushed {
             id: doc_id(),
+            generation,
             result: Err(PushFailure::Unreachable),
         },
     );
@@ -408,6 +425,7 @@ fn offline_then_back(app: &mut LiveApp, server: &mut Server, edit: &dyn Fn(&mut 
             id: doc_id(),
             at: probe,
             probe: true,
+            generation,
         },
     );
     assert_eq!(pump(app, server, &mut []), 2, "each held edit goes again");
@@ -464,4 +482,26 @@ fn deck_edits_made_offline_go_again_after_the_rejoin() {
             .iter()
             .any(|s| s.id == shape.id && s.frame.y == frame.y)
     );
+}
+
+#[test]
+fn present_on_a_deck_presents_its_slides() {
+    let mut server = Server::deck();
+    let mut app = opened("pptx", DECK_MIME, &mut server);
+    workspace_intent(&mut app, WorkspaceIntent::Present);
+    let presenting = |app: &LiveApp| {
+        app.drive
+            .ui
+            .desks
+            .deck
+            .as_ref()
+            .is_some_and(|d| d.state().presenting().is_some())
+    };
+    assert!(presenting(&app), "the deck presents its own slides");
+    assert!(
+        !app.drive.ui.workspace.presenting,
+        "the workspace's own presenting view stays away"
+    );
+    workspace_intent(&mut app, WorkspaceIntent::ExitPresent);
+    assert!(!presenting(&app), "and Exit puts the editor back");
 }

@@ -9,9 +9,10 @@
 //! Open a folder beside it), the destinations card while the sidebar is
 //! closed, and the instance card under its own heading; the wide one holds
 //! the sessions card, its rows by day, or the designed empty state when
-//! there are none (New session stays the header's one primary). Only at the wide size do the columns stand
-//! side by side; below it the project column stacks above the sessions so a
-//! title keeps the row's width. A row's press opens its session in a tab.
+//! there are none (New session stays the header's one primary). Only at the
+//! wide size do the columns stand side by side; below it the project column
+//! stacks above the sessions so a title keeps the row's width. A row's press
+//! opens its session in a tab.
 
 pub mod hero;
 mod list;

@@ -3,8 +3,8 @@
 //! Saving a document where the person chooses, choosing a folder, Present
 //! full screen, keeping the computer awake and files dropped onto the window.
 //! The reducer asks with [`PlatformEffect`]s and hears back through
-//! [`PlatformEvent`]s, so it is tested without a window; [`run`] carries each effect out through the
-//! window's own `Tx` or handle.
+//! [`PlatformEvent`]s, so it is tested without a window; [`run`] carries each
+//! effect out through the window's own `Tx` or handle.
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};

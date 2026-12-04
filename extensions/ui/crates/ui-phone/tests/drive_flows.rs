@@ -206,10 +206,7 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         }));
     });
     assert!(rt.state.drive.is_uploading());
-    until(&mut rt, "the upload answered", |s| {
-        !s.drive.is_uploading()
-    })
-    .await;
+    until(&mut rt, "the upload answered", |s| !s.drive.is_uploading()).await;
     assert!(
         rt.state.drive.notice.is_none(),
         "{:?}",

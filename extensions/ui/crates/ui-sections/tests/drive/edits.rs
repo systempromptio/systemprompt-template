@@ -30,13 +30,13 @@ fn type_name(fake: &mut Fake, name: &str) {
 fn a_name_is_checked_before_anything_is_asked() {
     let mut fake = Fake::read();
     fake.press(DriveIntent::AskNewFolder);
-    assert!(fake.press(DriveIntent::SubmitName).is_empty());
+    assert_eq!(fake.press(DriveIntent::SubmitName), Vec::new());
     let DriveSheet::Name(form) = &fake.state.sheet else {
         panic!("the form stays open");
     };
     assert_eq!(form.error, Some(DriveProblem::NameEmpty));
     type_name(&mut fake, "a/b");
-    assert!(fake.press(DriveIntent::SubmitName).is_empty());
+    assert_eq!(fake.press(DriveIntent::SubmitName), Vec::new());
     type_name(&mut fake, " Reports ");
     let asked = fake.press(DriveIntent::SubmitName);
     assert!(matches!(
@@ -75,7 +75,7 @@ fn a_rename_shows_at_once_and_is_put_back_when_refused() {
 fn an_unchanged_name_asks_nothing() {
     let mut fake = Fake::read();
     fake.press(DriveIntent::AskRename(at("notes")));
-    assert!(fake.press(DriveIntent::SubmitName).is_empty());
+    assert_eq!(fake.press(DriveIntent::SubmitName), Vec::new());
     assert!(!fake.state.sheet.is_open());
 }
 
@@ -113,7 +113,7 @@ fn a_trashed_document_can_be_put_back_and_a_folder_cannot() {
 #[test]
 fn the_selection_is_trashed_after_one_confirmation() {
     let mut fake = Fake::read();
-    assert!(fake.press(DriveIntent::AskTrashSelected).is_empty());
+    assert_eq!(fake.press(DriveIntent::AskTrashSelected), Vec::new());
     assert!(!fake.state.sheet.is_open());
     fake.press(DriveIntent::Select(at("notes")));
     fake.press(DriveIntent::ToggleSelect(at("brief")));
@@ -159,7 +159,7 @@ fn a_folder_is_never_moved_into_itself() {
         }],
     });
     fake.press(DriveIntent::PickerOpen(at("plans")));
-    assert!(fake.press(DriveIntent::PickerConfirm).is_empty());
+    assert_eq!(fake.press(DriveIntent::PickerConfirm), Vec::new());
     assert_eq!(
         fake.state.notice.map(|n| n.problem),
         Some(DriveProblem::IntoItself)
@@ -169,7 +169,7 @@ fn a_folder_is_never_moved_into_itself() {
 #[test]
 fn a_copy_is_named_for_its_original_and_folders_are_not_copied() {
     let mut fake = Fake::read();
-    assert!(fake.press(DriveIntent::AskCopy(at("plans"))).is_empty());
+    assert_eq!(fake.press(DriveIntent::AskCopy(at("plans"))), Vec::new());
     fake.press(DriveIntent::AskCopy(at("notes")));
     let asked = fake.press(DriveIntent::PickerConfirm);
     assert!(matches!(
@@ -201,11 +201,11 @@ fn an_upload_names_the_folder_shown_and_says_when_it_fails() {
         fake.state.notice.map(|n| n.title),
         Some(NoticeTitle::NotUploaded)
     );
-    assert!(
+    assert_eq!(
         fake.hear(DriveAnswer::Uploaded {
             ticket,
             entry: None
-        })
-        .is_empty()
+        }),
+        Vec::new()
     );
 }

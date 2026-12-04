@@ -11,8 +11,8 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Transition, Tx, col, row};
 
 use super::{
-    Ctx, approvals, brain, chat, drive, governance, home, notices, preferences, remote,
-    runs, scheduled, signin,
+    Ctx, approvals, brain, chat, drive, governance, home, notices, preferences, remote, runs,
+    scheduled, signin,
 };
 use crate::route::Screen;
 use crate::state::PhoneState;

@@ -16,8 +16,7 @@ use systemprompt_ui_components::typography;
 use super::answers::{answers, reason_stage, widening_cards};
 use super::strings::{self, ApprovalWords as W, word};
 use super::{
-    ApprovalsHost, RecentApproval, RequestFace, RequestModel,
-    WaitingApproval, WaitingRequest,
+    ApprovalsHost, RecentApproval, RequestFace, RequestModel, WaitingApproval, WaitingRequest,
 };
 use crate::compact::skeleton_card;
 use crate::governance::ago_in;
@@ -145,11 +144,16 @@ fn waiting_cards<S: 'static>(
     let mut out = vec![facts(t, &waiting.request, cx)];
     if let Some(why) = &waiting.fault {
         out.push(
-            Callout::new("refused", CalloutTone::Danger, word(l, W::NotSent), why.clone())
-                .next_step(word(l, W::StillWaiting))
-                .size_class(size)
-                .build(t)
-                .live_region(LiveRegion::Assertive),
+            Callout::new(
+                "refused",
+                CalloutTone::Danger,
+                word(l, W::NotSent),
+                why.clone(),
+            )
+            .next_step(word(l, W::StillWaiting))
+            .size_class(size)
+            .build(t)
+            .live_region(LiveRegion::Assertive),
         );
     }
     if waiting.reasoning {

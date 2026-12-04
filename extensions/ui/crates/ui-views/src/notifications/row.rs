@@ -1,11 +1,11 @@
 //! One inbox row: the notice's type glyph in one compact leading slot with
-//! the unread dot as a badge on its top trailing corner, the title with its age on the same line at the trailing edge, the
-//! preview under it. An unread row's title is strong and its preview reads at
-//! full ink; a read row's title is regular and its preview muted. The row
-//! says unread in its label, so the dot is never the only sign. A mark in
-//! flight draws the row read at once with a quiet "Saving" in place of its
-//! age; a mark the instance refused draws it as it was, with "Not saved",
-//! undoing what the press drew.
+//! the unread dot as a badge on its top trailing corner, the title with its age
+//! on the same line at the trailing edge, the preview under it. An unread row's
+//! title is strong and its preview reads at full ink; a read row's title is
+//! regular and its preview muted. The row says unread in its label, so the dot
+//! is never the only sign. A mark in flight draws the row read at once with a
+//! quiet "Saving" in place of its age; a mark the instance refused draws it as
+//! it was, with "Not saved", undoing what the press drew.
 
 use systemprompt_ui_components::layout::edge_rule;
 use systemprompt_ui_components::locale::Locale;
@@ -22,8 +22,8 @@ use crate::governance::{ago_in, two_line_height};
 
 // Why: where a row's title starts, measured from the row's leading edge:
 // the row's inset, the glyph (the dot overlays its corner and takes no
-// width) and the gap to the copy. The reference chips and Show older start there too, so they
-// stand under the titles they belong to.
+// width) and the gap to the copy. The reference chips and Show older start
+// there too, so they stand under the titles they belong to.
 pub(super) const fn title_inset(t: &Tokens) -> f32 {
     let s = &t.layout.space;
     s.sm + t.icons.sm + s.sm

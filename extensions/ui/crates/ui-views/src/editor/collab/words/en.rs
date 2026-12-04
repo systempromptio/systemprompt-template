@@ -26,8 +26,11 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::RevokedCause => {
             "You no longer have access to this document. Changes not yet saved were not kept."
         },
-        CollabWords::Unavailable => "Live editing is not available for this document.",
-        CollabWords::UnavailableCause => "Read it here, or open it in the browser.",
+        CollabWords::Unavailable => "Editing is not available with this sign-in.",
+        CollabWords::UnavailableCause => {
+            "Sign in as yourself to edit this document here. You can keep reading it meanwhile."
+        },
+        CollabWords::SignIn => "Sign in as yourself",
         CollabWords::ReadOnly => "You can read this document, not edit it.",
         CollabWords::CommentOnly => "You can comment on this document, not edit it.",
         CollabWords::TryNow => "Try now",
@@ -42,5 +45,6 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::CaretHere => "{{name}} is here",
         CollabWords::CmdRetry => "Reconnect to the live document now",
         CollabWords::CmdFollow => "Go to where this person is in the document",
+        CollabWords::CmdSignIn => "Sign in as yourself to edit this document",
     }
 }

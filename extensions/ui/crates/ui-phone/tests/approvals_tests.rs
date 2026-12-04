@@ -163,7 +163,11 @@ fn a_decision_is_sent_once_with_a_haptic_and_shows_in_flight() {
     tap(&mut rt, "deny");
     tap(&mut rt, "allow");
     assert_eq!(
-        rt.state.sent.iter().filter(|i| matches!(i, Intent::Decide { .. })).count(),
+        rt.state
+            .sent
+            .iter()
+            .filter(|i| matches!(i, Intent::Decide { .. }))
+            .count(),
         1,
         "the other action is disabled while one is in flight"
     );

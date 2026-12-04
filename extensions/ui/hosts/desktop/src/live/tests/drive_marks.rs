@@ -1,15 +1,18 @@
 //! The outline and the comment marks over the live editor: the outline is
 //! the editor's headings as they stand, the current one follows the caret, a
 //! heading pressed puts the caret at its block, a mark opens its thread in
-//! the popup at its block and Escape puts it away, and with the drawer on
-//! Comments a mark selects its thread there instead.
+//! the popup at its block and Escape puts it away, with the drawer on
+//! Comments a mark selects its thread there instead, and a thread whose node
+//! only the last read names sits beside the block that opens as its line did.
 
 use systemprompt_drive::collab::rich::LiveBlockKind;
+use systemprompt_harness::client::screen::drive::{AnchorChoice, PreviewText};
 use systemprompt_models::documents::client::DriveComment;
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::drive::workspace::{CommentPopup, WorkspaceDocument, WorkspaceIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::destinations::drive::{DriveEvent, DriveProblem, PreviewRead};
 use super::super::drive::actions::DriveAnswer;
 use super::super::drive::ui::{part_keys, workspace_document, workspace_intent};
 use super::super::{Event, LiveApp};
@@ -156,6 +159,74 @@ fn a_thread_on_a_node_no_block_holds_is_gone_while_editing() {
         !keys.iter().any(|k| k.starts_with("comment-mark-")),
         "no block carries its mark: {keys:?}"
     );
+}
+
+// Why: the last read's lines as the instance names them, which are not the
+// nodes the joined replica gives the same blocks.
+fn read(app: &mut LiveApp, lines: &[(&str, &str)]) {
+    let anchors = lines
+        .iter()
+        .map(|(node, excerpt)| AnchorChoice {
+            node: (*node).to_owned(),
+            excerpt: (*excerpt).to_owned(),
+        })
+        .collect();
+    app.on(Event::Drive(DriveEvent::Preview {
+        id: doc_id(),
+        read: Box::new(PreviewRead {
+            detail: Err(DriveProblem::Withheld),
+            text: Ok(PreviewText {
+                markdown: "# Plan\n\nFirst words\n\n## Costs\n\nSecond words".to_owned(),
+                anchors,
+                truncated: false,
+            }),
+            revisions: Ok(Vec::new()),
+            threads: Ok(Vec::new()),
+        }),
+    }));
+}
+
+#[test]
+fn a_thread_on_a_node_only_the_read_names_sits_beside_the_block_with_its_words() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    read(
+        &mut app,
+        &[
+            ("read.2", "Plan"),
+            ("read.4", "First words"),
+            ("read.6", "Costs"),
+            ("read.8", "Second words"),
+        ],
+    );
+    anchored(&mut app, "read.8");
+    let doc = document(&app);
+    assert_eq!(doc.threads.list().len(), 1);
+    assert_eq!(
+        doc.threads.list()[0].paragraph(),
+        Some(3),
+        "the thread sits beside the block that opens as the read's line did"
+    );
+    let keys = part_keys(&app);
+    assert!(
+        keys.iter().any(|k| k.starts_with("comment-mark-")),
+        "its block carries the mark: {keys:?}"
+    );
+}
+
+#[test]
+fn the_outline_chord_opens_the_flyout_where_the_rail_has_no_room() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    app.window.frame.width = 480.0;
+    app.work.side.width = 0.0;
+    workspace_intent(&mut app, WorkspaceIntent::ToggleOutline);
+    assert!(
+        app.drive.ui.workspace.panes.over,
+        "the chord opens the outline over the page"
+    );
+    workspace_intent(&mut app, WorkspaceIntent::ToggleOutline);
+    assert!(!app.drive.ui.workspace.panes.over, "and puts it away again");
 }
 
 #[test]

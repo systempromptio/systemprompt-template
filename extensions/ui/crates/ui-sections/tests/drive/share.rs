@@ -52,7 +52,7 @@ fn people_are_found_for_what_is_typed_and_a_stale_answer_dropped() {
         query: "b".to_owned(),
         found: vec![bea()],
     });
-    assert!(share(&mut fake).found.is_empty());
+    assert_eq!(share(&mut fake).found, Vec::new());
     fake.hear(DriveAnswer::People {
         query: "be".to_owned(),
         found: vec![bea()],
@@ -73,7 +73,7 @@ fn a_grant_goes_out_at_the_level_chosen_and_the_access_is_read_again() {
             level: Access::Edit,
         }]
     );
-    assert!(fake.press(DriveIntent::CreateLink).is_empty());
+    assert_eq!(fake.press(DriveIntent::CreateLink), Vec::new());
     let asked = fake.hear(DriveAnswer::Shared);
     assert_eq!(asked, [DriveRequest::Access(at("notes"))]);
     assert!(!share(&mut fake).working);
@@ -82,7 +82,7 @@ fn a_grant_goes_out_at_the_level_chosen_and_the_access_is_read_again() {
 #[test]
 fn an_address_nobody_carries_is_invited() {
     let mut fake = sharing();
-    assert!(fake.press(DriveIntent::InviteTyped).is_empty());
+    assert_eq!(fake.press(DriveIntent::InviteTyped), Vec::new());
     fake.state.people.text = "cy@example.com".to_owned();
     let asked = fake.press(DriveIntent::InviteTyped);
     assert!(matches!(

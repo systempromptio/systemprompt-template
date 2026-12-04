@@ -29,7 +29,7 @@ fn pair() -> (LiveSource, LiveSource) {
     (a, LiveSource::new(b))
 }
 
-fn send(from: &mut LiveSource, to: &mut LiveSource) {
+fn send(from: &mut LiveSource, to: &LiveSource) {
     let update = from
         .take_update()
         .unwrap_or_else(|e| panic!("take: {e}"))
@@ -51,7 +51,7 @@ fn keys(source: &LiveSource) -> Vec<BlockKey> {
 }
 
 // Why: a two-by-two table after the first block, made on `a` and sent.
-fn with_table(a: &mut LiveSource, b: &mut LiveSource) -> BlockKey {
+fn with_table(a: &mut LiveSource, b: &LiveSource) -> BlockKey {
     let first = keys(a)[0];
     let table = BlockKey(BlockKey::MINTED | 7);
     let row = |n: u64, header, text: [&str; 2]| {
@@ -80,7 +80,7 @@ fn with_table(a: &mut LiveSource, b: &mut LiveSource) -> BlockKey {
 
 #[test]
 fn joining_two_blocks_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
+    let (mut a, b) = pair();
     let k = keys(&a);
     apply(
         &mut a,
@@ -89,14 +89,14 @@ fn joining_two_blocks_reaches_the_other_replica() {
             next: k[1],
         }],
     );
-    send(&mut a, &mut b);
+    send(&mut a, &b);
     assert_eq!(texts(&b), ["hello world"]);
     assert_eq!(texts(&a), texts(&b));
 }
 
 #[test]
 fn deleting_text_and_a_block_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
+    let (mut a, b) = pair();
     let k = keys(&a);
     let second = a.read_blocks()[1].clone();
     apply(
@@ -114,14 +114,14 @@ fn deleting_text_and_a_block_reaches_the_other_replica() {
             },
         ],
     );
-    send(&mut a, &mut b);
+    send(&mut a, &b);
     assert_eq!(texts(&b), ["hlo"]);
 }
 
 #[test]
 fn a_new_table_keeps_its_header_row() {
-    let (mut a, mut b) = pair();
-    with_table(&mut a, &mut b);
+    let (mut a, b) = pair();
+    with_table(&mut a, &b);
     let rows: Vec<bool> = b
         .read_blocks()
         .iter()
@@ -136,7 +136,7 @@ fn a_new_table_keeps_its_header_row() {
 #[test]
 fn a_row_added_to_a_table_that_exists_reaches_the_other_replica() {
     let (mut a, mut b) = pair();
-    with_table(&mut a, &mut b);
+    with_table(&mut a, &b);
     let rows: Vec<EditBlock> = b
         .read_blocks()
         .into_iter()
@@ -160,7 +160,7 @@ fn a_row_added_to_a_table_that_exists_reaches_the_other_replica() {
             block: fresh,
         }],
     );
-    send(&mut b, &mut a);
+    send(&mut b, &a);
     let on_a: Vec<String> = texts(&a).into_iter().filter(|t| t.contains('\t')).collect();
     assert_eq!(on_a, ["a1\tb1", "x\ty", "a2\tb2"]);
     assert_eq!(texts(&a), texts(&b));
@@ -168,10 +168,10 @@ fn a_row_added_to_a_table_that_exists_reaches_the_other_replica() {
 
 #[test]
 fn adding_and_removing_a_column_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
-    let table = with_table(&mut a, &mut b);
+    let (mut a, b) = pair();
+    let table = with_table(&mut a, &b);
     apply(&mut a, &[EditOp::InsertColumn { table, at: 1 }]);
-    send(&mut a, &mut b);
+    send(&mut a, &b);
     let widths: Vec<usize> = b
         .read_blocks()
         .iter()
@@ -180,7 +180,7 @@ fn adding_and_removing_a_column_reaches_the_other_replica() {
         .collect();
     assert_eq!(widths, [3, 3]);
     apply(&mut a, &[EditOp::DeleteColumn { table, at: 0 }]);
-    send(&mut a, &mut b);
+    send(&mut a, &b);
     let rows: Vec<String> = texts(&b).into_iter().filter(|t| t.contains('\t')).collect();
     assert_eq!(rows, ["\tb1", "\tb2"]);
     assert_eq!(texts(&a), texts(&b));

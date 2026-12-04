@@ -53,6 +53,7 @@ mod drive_browse_verbs;
 mod drive_desks;
 mod drive_desks_slots;
 mod drive_edit;
+mod drive_edit_generation;
 mod drive_edit_leave;
 mod drive_join;
 mod drive_join_modes;

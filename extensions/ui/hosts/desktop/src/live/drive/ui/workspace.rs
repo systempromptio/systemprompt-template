@@ -147,6 +147,18 @@ fn access(app: &LiveApp, id: &DocumentId) -> Option<Access> {
         .map(|o| o.access)
 }
 
+fn people(app: &LiveApp) -> Vec<Person> {
+    app.drive
+        .actions
+        .people
+        .iter()
+        .map(|p| Person {
+            id: p.user_id.to_string(),
+            name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
+        })
+        .collect()
+}
+
 #[must_use]
 pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceDocument {
     let ui = &app.drive.ui.workspace;
@@ -208,16 +220,7 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
                 thread: ui.popup_thread.clone(),
             }),
         selected: ui.selected.clone(),
-        people: app
-            .drive
-            .actions
-            .people
-            .iter()
-            .map(|p| Person {
-                id: p.user_id.to_string(),
-                name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
-            })
-            .collect(),
+        people: people(app),
         facts: facts(app, held),
         revisions: revisions(held),
         panes: DocPanes {

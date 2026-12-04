@@ -11,6 +11,7 @@
 //! the client calls as [`EditEffect`]s and answers with [`EditEvent`]s.
 
 mod apply;
+mod channel;
 mod chrome;
 mod draw;
 mod follow;
@@ -32,8 +33,8 @@ use systemprompt_ui_views::components::anchored_popover::AnchoredState;
 use systemprompt_ui_views::components::editor::{BlockEditor, EditDoc};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::editor::EditorChrome;
 use systemprompt_ui_views::editor::collab::{CollabPushRefusal, CollabSession};
+use systemprompt_ui_views::editor::{EditorChrome, markdown_source};
 
 pub use draw::{editing_in, framed_desk};
 pub use follow::flush;
@@ -50,9 +51,11 @@ const EDITOR_ID: &str = "drive-doc";
 /// What the edit session asks of the Drive client.
 #[derive(Debug, Clone)]
 pub enum EditEffect {
+    // Why: `generation` names the session that asked; its answer echoes it.
     Join {
         id: DocumentId,
         mode: CollabJoinMode,
+        generation: u64,
     },
     // Why: `version` is the replica's version vector as the update leaves.
     Push {
@@ -60,6 +63,7 @@ pub enum EditEffect {
         session: DocumentEditSessionId,
         version: Vec<u8>,
         update: Vec<u8>,
+        generation: u64,
     },
     OpenLive(DocumentId),
     CloseLive(DocumentId),
@@ -83,6 +87,7 @@ pub enum EditEffect {
         at: u64,
         after: Duration,
         probe: bool,
+        generation: u64,
     },
 }
 
@@ -106,10 +111,12 @@ pub enum PushFailure {
 pub enum EditEvent {
     Joined {
         id: DocumentId,
+        generation: u64,
         result: Result<Box<CollabJoined>, JoinRefusal>,
     },
     Pushed {
         id: DocumentId,
+        generation: u64,
         result: Result<CollabApplied, PushFailure>,
     },
     // Why: `None` once the live channel has ended.
@@ -121,6 +128,7 @@ pub enum EditEvent {
         id: DocumentId,
         at: u64,
         probe: bool,
+        generation: u64,
     },
     Left {
         id: DocumentId,
@@ -137,6 +145,18 @@ impl EditEvent {
             | Self::Live { id, .. }
             | Self::Due { id, .. }
             | Self::Left { id, .. } => id,
+        }
+    }
+
+    // Why: the session an answer belongs to; the live channel is closed
+    // with its session and a leave is matched by `leaving`, so neither has one.
+    #[must_use]
+    pub const fn generation(&self) -> Option<u64> {
+        match self {
+            Self::Joined { generation, .. }
+            | Self::Pushed { generation, .. }
+            | Self::Due { generation, .. } => Some(*generation),
+            Self::Live { .. } | Self::Left { .. } => None,
         }
     }
 }
@@ -158,6 +178,9 @@ pub struct DocEdit {
     pub leaving: Option<DocumentId>,
     pub unsaved: Option<(DocumentId, SectionProblem)>,
     pub retrying: Option<DocumentId>,
+    // Why: how many sessions this window has started; each takes the next
+    // as its generation.
+    pub(super) generations: u64,
     // Why: the word before the caret when the menus last followed it.
     word: String,
 }
@@ -177,6 +200,7 @@ impl Default for DocEdit {
             leaving: None,
             unsaved: None,
             retrying: None,
+            generations: 0,
             word: String::new(),
         }
     }
@@ -195,5 +219,16 @@ impl DocEdit {
     #[must_use]
     pub fn session(&self) -> Option<&CollabSession> {
         self.live.as_ref().map(|l| &l.session)
+    }
+
+    // Why: what the session holds now, written as Markdown, while this
+    // document is joined; the last read misses what was typed since.
+    #[must_use]
+    pub fn live_markdown(&self, id: &DocumentId) -> Option<String> {
+        let joined = self
+            .live
+            .as_ref()
+            .is_some_and(|l| &l.id == id && l.source.is_some());
+        joined.then(|| markdown_source(&chrome::source_blocks(self.editor.doc())))
     }
 }

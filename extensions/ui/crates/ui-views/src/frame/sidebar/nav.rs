@@ -4,10 +4,10 @@
 //! radius; hover and pressed from the kit, the keyboard ring in the focus
 //! ink, and the selection the one selection ground every nav list shares
 //! (the settings list too) with the name in the base ink and the glyph in
-//! the accent ink: a soft accent tint in light, a calm neutral lift in dark. A trailing mark
-//! (an unread dot) sits in one fixed slot at the row's end, so the marks
-//! line up down the column. Labels and empty lines are captions at the
-//! titles' edge.
+//! the accent ink: a soft accent tint in light, a calm neutral lift in dark. A
+//! trailing mark (an unread dot) sits in one fixed slot at the row's end, so
+//! the marks line up down the column. Labels and empty lines are captions at
+//! the titles' edge.
 
 use systemprompt_ui_components::layout::hairline_rule;
 use systemprompt_ui_components::theme::Tokens;

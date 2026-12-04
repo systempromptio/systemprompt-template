@@ -80,7 +80,9 @@ fn folders(app: &mut LiveApp, parent: Option<RowRef>) {
         },
         None => None,
     };
-    session(app).picking = Some(parent.clone());
+    session(app).picking = Some(super::Picking {
+        parent: parent.clone(),
+    });
     push(app, DriveRequest::Subfolders(parent));
 }
 
@@ -93,8 +95,10 @@ pub(super) fn carry(app: &mut LiveApp, request: Request) {
         } => read(app, scope, folder.as_ref(), query),
         Request::More => more(app),
         Request::Folders(parent) => folders(app, parent),
-        request @ Request::CreateFolder { ticket, .. }
-        | request @ Request::CreateDocument { ticket, .. } => create(app, ticket, request),
+        request @ (Request::CreateFolder { ticket, .. }
+        | Request::CreateDocument { ticket, .. }) => {
+            create(app, ticket, request);
+        },
         Request::Upload { .. } => choose_files(app),
         Request::UploadFiles { parent, .. } => uploads::dropped(app, parent.as_ref()),
         Request::CancelUpload(ticket) => uploads::cancel(app, ticket),

@@ -6,7 +6,7 @@ use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::drive::{
-    DriveIntent, DrivePort, DriveSheet, DriveState, NameAsk, TrashAsk,
+    DriveIntent, DrivePort, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, TrashAsk,
 };
 
 use super::kit::press;
@@ -56,12 +56,12 @@ impl std::fmt::Debug for Over {
     }
 }
 
-fn sheet(key: &'static str, title: impl Into<String>, children: Vec<El>) -> Option<Over> {
-    Some(Over::Sheet(SheetView {
+fn sheet(key: &'static str, title: impl Into<String>, children: Vec<El>) -> Over {
+    Over::Sheet(SheetView {
         key,
         title: title.into(),
         children,
-    }))
+    })
 }
 
 fn trash(state: &DriveState, ask: &TrashAsk) -> Option<Over> {
@@ -92,6 +92,42 @@ fn trash(state: &DriveState, ask: &TrashAsk) -> Option<Over> {
     }))
 }
 
+fn name_sheet<P: DrivePort + 'static>(
+    t: &Tokens,
+    state: &DriveState,
+    form: &NameForm,
+    cx: Cx<P>,
+) -> Over {
+    let title = match form.ask {
+        NameAsk::NewFolder => W::NewFolder,
+        NameAsk::NewDocument(kind) => W::new_document(kind),
+        NameAsk::Rename(_) => W::RenameTitle,
+    };
+    sheet(
+        "drive-name",
+        title.text(state.locale),
+        sheets::name(t, state, form, cx),
+    )
+}
+
+fn move_sheet<P: DrivePort + 'static>(
+    t: &Tokens,
+    state: &DriveState,
+    picker: &MovePicker,
+    cx: Cx<P>,
+) -> Over {
+    let title = if picker.copy {
+        W::CopyTitle
+    } else {
+        W::MoveTitle
+    };
+    sheet(
+        "drive-move",
+        title.text(state.locale),
+        sheets::picker(t, state, picker, cx),
+    )
+}
+
 // Why: `None` while nothing is open, or its row or document has gone.
 pub fn drive_over<P: DrivePort + 'static>(
     t: &Tokens,
@@ -103,70 +139,48 @@ pub fn drive_over<P: DrivePort + 'static>(
         DriveSheet::None => None,
         DriveSheet::Menu(id) => {
             let entry = state.entry(id)?;
-            sheet(
+            Some(sheet(
                 "drive-menu",
                 entry.name.clone(),
                 commands::menu(t, state, entry, cx),
-            )
+            ))
         },
-        DriveSheet::Create => sheet(
+        DriveSheet::Create => Some(sheet(
             "drive-create",
             W::NewTitle.text(l),
             commands::create(t, state, cx),
-        ),
-        DriveSheet::Sort => sheet(
+        )),
+        DriveSheet::Sort => Some(sheet(
             "drive-sort-sheet",
             W::SortTitle.text(l),
             commands::sort(t, state, cx),
-        ),
-        DriveSheet::Name(form) => {
-            let title = match form.ask {
-                NameAsk::NewFolder => W::NewFolder,
-                NameAsk::NewDocument(kind) => W::new_document(kind),
-                NameAsk::Rename(_) => W::RenameTitle,
-            };
-            sheet(
-                "drive-name",
-                title.text(l),
-                sheets::name(t, state, form, cx),
-            )
-        },
-        DriveSheet::Move(picker) => {
-            let title = if picker.copy {
-                W::CopyTitle
-            } else {
-                W::MoveTitle
-            };
-            sheet(
-                "drive-move",
-                title.text(l),
-                sheets::picker(t, state, picker, cx),
-            )
-        },
+        )),
+        DriveSheet::Name(form) => Some(name_sheet(t, state, form, cx)),
+        DriveSheet::Move(picker) => Some(move_sheet(t, state, picker, cx)),
         DriveSheet::Trash(ask) => trash(state, ask),
         DriveSheet::Share(sharing) => {
             let title = W::ShareTitle.say(l, &[("name", &sharing.name)]);
-            sheet(
+            Some(sheet(
                 "drive-share-sheet",
                 title,
                 share::body(t, state, sharing, cx),
-            )
+            ))
         },
         DriveSheet::Comments => {
             let open = state.reader.as_ref()?;
-            sheet(
+            Some(sheet(
                 "drive-comments-sheet",
                 W::Comments.text(l),
                 panels::comments(t, state, open, cx),
-            )
+            ))
         },
         DriveSheet::Revisions => {
             let open = state.reader.as_ref()?;
-            sheet(
+            Some(sheet(
                 "drive-revisions-sheet",
                 W::Revisions.text(l),
                 panels::revisions(t, state, open, cx),
-            )
+            ))
         },
         DriveSheet::RestoreRevision(_) => Some(Over::Confirm(ConfirmView {
             key: "drive-restore-ask",

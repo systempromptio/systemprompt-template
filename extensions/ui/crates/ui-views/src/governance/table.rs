@@ -11,14 +11,13 @@
 //! squeezes to a few letters at the smallest window or beside the pane. With
 //! no decisions at all the table is the kit's empty state, with no header.
 
-use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
-use systemprompt_ui_components::typography;
+use systemprompt_ui_components::{glyphs, typography};
 
 use super::model::DecisionFilter;
 use super::rows::action_chip;

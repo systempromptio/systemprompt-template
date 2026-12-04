@@ -70,12 +70,17 @@ struct Reading {
     folders: Option<Vec<Entry>>,
 }
 
+#[derive(Debug, Clone)]
+struct Picking {
+    parent: Option<DocumentFolderId>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct DriveSession {
     // Why: the window's Drive opens on Mine the first time it shows.
     begun: bool,
     reading: Option<Reading>,
-    picking: Option<Option<DocumentFolderId>>,
+    picking: Option<Picking>,
     waits: Vec<Wait>,
     uploads: Vec<(UploadTicket, Ticket)>,
     dropped: Option<DropUpload>,
@@ -104,7 +109,7 @@ pub(crate) fn begin(app: &mut LiveApp) {
     systemprompt_ui_sections::drive::enter(app, locale);
 }
 
-fn session(app: &mut LiveApp) -> &mut DriveSession {
+const fn session(app: &mut LiveApp) -> &mut DriveSession {
     &mut app.drive.session
 }
 
@@ -112,10 +117,10 @@ fn wait(app: &mut LiveApp, on: Waited, ticket: Option<Ticket>) {
     session(app).waits.push(Wait { on, ticket });
 }
 
-fn waited(app: &mut LiveApp, on: &Waited) -> Option<Option<Ticket>> {
+fn waited(app: &mut LiveApp, on: &Waited) -> Option<Wait> {
     let waits = &mut session(app).waits;
     let at = waits.iter().position(|w| &w.on == on)?;
-    Some(waits.remove(at).ticket)
+    Some(waits.remove(at))
 }
 
 fn refuse(app: &mut LiveApp, asked: Asked, problem: Problem) {

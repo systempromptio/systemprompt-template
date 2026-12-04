@@ -4,96 +4,119 @@ use super::DriveWords;
 
 #[must_use]
 pub(super) const fn text(key: DriveWords) -> &'static str {
+    if let Some(word) = head(key) {
+        return word;
+    }
+    if let Some(word) = middle(key) {
+        return word;
+    }
+    tail(key)
+}
+
+const fn head(key: DriveWords) -> Option<&'static str> {
     match key {
-        DriveWords::Title => "Drive",
-        DriveWords::Scopes => "Qué documentos",
-        DriveWords::Recent => "Recientes",
-        DriveWords::Mine => "Mis archivos",
-        DriveWords::Shared => "Compartidos",
-        DriveWords::Search => "Buscar por nombre",
-        DriveWords::ClearSearch => "Borrar la búsqueda",
-        DriveWords::Top => "Drive",
-        DriveWords::BackTo => "Volver a {{folder}}",
-        DriveWords::Path => "Ruta",
-        DriveWords::SortName => "Nombre",
-        DriveWords::SortModified => "Última modificación",
-        DriveWords::SortKind => "Tipo",
-        DriveWords::SortBy => "Orden: {{key}}",
-        DriveWords::SortTitle => "Ordenar por",
-        DriveWords::New => "Nuevo",
-        DriveWords::NewTitle => "Añadir a esta carpeta",
-        DriveWords::NewFolder => "Carpeta nueva",
-        DriveWords::NewDocument => "Documento nuevo",
-        DriveWords::NewSheet => "Hoja de cálculo nueva",
-        DriveWords::NewDeck => "Presentación nueva",
-        DriveWords::Upload => "Subir un archivo",
-        DriveWords::Uploading => "Subiendo {{name}}…",
-        DriveWords::UploadFailed => "{{name}} no se subió",
-        DriveWords::Loading => "Cargando documentos",
+        DriveWords::Title | DriveWords::Top => Some("Drive"),
+        DriveWords::Scopes => Some("Qué documentos"),
+        DriveWords::Recent => Some("Recientes"),
+        DriveWords::Mine => Some("Mis archivos"),
+        DriveWords::Shared => Some("Compartidos"),
+        DriveWords::Search => Some("Buscar por nombre"),
+        DriveWords::ClearSearch => Some("Borrar la búsqueda"),
+        DriveWords::BackTo => Some("Volver a {{folder}}"),
+        DriveWords::Path => Some("Ruta"),
+        DriveWords::SortName | DriveWords::NameLabel => Some("Nombre"),
+        DriveWords::SortModified => Some("Última modificación"),
+        DriveWords::SortKind => Some("Tipo"),
+        DriveWords::SortBy => Some("Orden: {{key}}"),
+        DriveWords::SortTitle => Some("Ordenar por"),
+        DriveWords::New => Some("Nuevo"),
+        DriveWords::NewTitle => Some("Añadir a esta carpeta"),
+        DriveWords::NewFolder => Some("Carpeta nueva"),
+        DriveWords::NewDocument => Some("Documento nuevo"),
+        DriveWords::NewSheet => Some("Hoja de cálculo nueva"),
+        DriveWords::NewDeck => Some("Presentación nueva"),
+        DriveWords::Upload => Some("Subir un archivo"),
+        DriveWords::Uploading => Some("Subiendo {{name}}…"),
+        DriveWords::UploadFailed => Some("{{name}} no se subió"),
+        DriveWords::Loading => Some("Cargando documentos"),
         DriveWords::EmptyFolder => {
-            "Esta carpeta está vacía. Añade una carpeta, un documento o un archivo con Nuevo."
+            Some("Esta carpeta está vacía. Añade una carpeta, un documento o un archivo con Nuevo.")
         },
         DriveWords::EmptyRecent => {
-            "Nada abierto últimamente. Los documentos que abras o cambies aparecen aquí."
+            Some("Nada abierto últimamente. Los documentos que abras o cambies aparecen aquí.")
         },
-        DriveWords::EmptyShared => "Aún no se ha compartido nada contigo.",
-        DriveWords::NoMatches => "Ningún nombre coincide con «{{query}}».",
-        DriveWords::ListFailed => "No se pudieron leer los documentos",
-        DriveWords::Offline => "Estás sin conexión",
-        DriveWords::Retry => "Reintentar",
-        DriveWords::More => "Mostrar más",
-        DriveWords::Folder => "Carpeta",
-        DriveWords::KindMarkdown => "Markdown",
-        DriveWords::KindText => "Texto",
-        DriveWords::KindWord => "Documento",
-        DriveWords::KindSlides => "Presentación",
-        DriveWords::KindSheet => "Hoja de cálculo",
-        DriveWords::KindPdf => "PDF",
-        DriveWords::KindImage => "Imagen",
-        DriveWords::KindOther => "Archivo",
-        DriveWords::OwnedBy => "De {{owner}}",
-        DriveWords::Actions => "Acciones para {{name}}",
-        DriveWords::Open => "Abrir",
-        DriveWords::Rename => "Cambiar nombre",
-        DriveWords::Move => "Mover",
-        DriveWords::Copy => "Hacer una copia",
-        DriveWords::Share => "Compartir",
-        DriveWords::Select => "Seleccionar",
-        DriveWords::Trash => "Mover a la papelera",
-        DriveWords::SelectedCount => "{{count}} seleccionados",
-        DriveWords::SelectAll => "Seleccionar todo",
-        DriveWords::Done => "Listo",
-        DriveWords::Picked => "Seleccionado",
-        DriveWords::NameLabel => "Nombre",
-        DriveWords::RenameTitle => "Cambiar nombre",
-        DriveWords::Save => "Guardar",
-        DriveWords::Create => "Crear",
-        DriveWords::Cancel => "Cancelar",
-        DriveWords::MoveTitle => "Mover a",
-        DriveWords::CopyTitle => "Copiar a",
-        DriveWords::MoveHere => "Mover aquí",
-        DriveWords::CopyHere => "Copiar aquí",
-        DriveWords::NoFolders => "No hay carpetas aquí.",
-        DriveWords::TrashTitle => "¿Mover a la papelera?",
-        DriveWords::TrashOne => "«{{name}}» saldrá de Drive. Puedes devolverlo justo después.",
-        DriveWords::TrashFolder => "La carpeta «{{name}}» se eliminará. No se puede deshacer.",
-        DriveWords::TrashMany => {
-            "{{count}} elementos saldrán de Drive. Las carpetas entre ellos se eliminan para siempre."
+        DriveWords::EmptyShared => Some("Aún no se ha compartido nada contigo."),
+        DriveWords::NoMatches => Some("Ningún nombre coincide con «{{query}}»."),
+        DriveWords::ListFailed => Some("No se pudieron leer los documentos"),
+        DriveWords::Offline => Some("Estás sin conexión"),
+        DriveWords::Retry => Some("Reintentar"),
+        DriveWords::More => Some("Mostrar más"),
+        DriveWords::Folder => Some("Carpeta"),
+        DriveWords::KindMarkdown => Some("Markdown"),
+        DriveWords::KindText => Some("Texto"),
+        DriveWords::KindWord => Some("Documento"),
+        DriveWords::KindSlides => Some("Presentación"),
+        DriveWords::KindSheet => Some("Hoja de cálculo"),
+        DriveWords::KindPdf => Some("PDF"),
+        DriveWords::KindImage => Some("Imagen"),
+        DriveWords::KindOther => Some("Archivo"),
+        _ => None,
+    }
+}
+
+const fn middle(key: DriveWords) -> Option<&'static str> {
+    match key {
+        DriveWords::OwnedBy => Some("De {{owner}}"),
+        DriveWords::Actions => Some("Acciones para {{name}}"),
+        DriveWords::Open => Some("Abrir"),
+        DriveWords::Rename | DriveWords::RenameTitle => Some("Cambiar nombre"),
+        DriveWords::Move => Some("Mover"),
+        DriveWords::Copy => Some("Hacer una copia"),
+        DriveWords::Share => Some("Compartir"),
+        DriveWords::Select => Some("Seleccionar"),
+        DriveWords::Trash => Some("Mover a la papelera"),
+        DriveWords::SelectedCount => Some("{{count}} seleccionados"),
+        DriveWords::SelectAll => Some("Seleccionar todo"),
+        DriveWords::Done => Some("Listo"),
+        DriveWords::Picked => Some("Seleccionado"),
+        DriveWords::Save => Some("Guardar"),
+        DriveWords::Create => Some("Crear"),
+        DriveWords::Cancel => Some("Cancelar"),
+        DriveWords::MoveTitle => Some("Mover a"),
+        DriveWords::CopyTitle => Some("Copiar a"),
+        DriveWords::MoveHere => Some("Mover aquí"),
+        DriveWords::CopyHere => Some("Copiar aquí"),
+        DriveWords::NoFolders => Some("No hay carpetas aquí."),
+        DriveWords::TrashTitle => Some("¿Mover a la papelera?"),
+        DriveWords::TrashOne => {
+            Some("«{{name}}» saldrá de Drive. Puedes devolverlo justo después.")
         },
-        DriveWords::Trashed => "«{{name}}» se movió a la papelera.",
-        DriveWords::Undo => "Deshacer",
-        DriveWords::Dismiss => "Descartar",
-        DriveWords::Comments => "Comentarios",
-        DriveWords::CommentsCount => "Comentarios ({{count}})",
-        DriveWords::NoComments => "Aún no hay comentarios. Escribe el primero abajo.",
-        DriveWords::AddComment => "Añadir un comentario",
-        DriveWords::Post => "Publicar",
-        DriveWords::Resolve => "Resolver",
-        DriveWords::Reopen => "Reabrir",
-        DriveWords::Resolved => "Resuelto",
-        DriveWords::Revisions => "Revisiones",
-        DriveWords::NoRevisions => "Aún no hay revisiones.",
-        DriveWords::ByAgent => "{{name}} (agente)",
+        DriveWords::TrashFolder => {
+            Some("La carpeta «{{name}}» se eliminará. No se puede deshacer.")
+        },
+        DriveWords::TrashMany => Some(
+            "{{count}} elementos saldrán de Drive. Las carpetas entre ellos se eliminan para siempre.",
+        ),
+        DriveWords::Trashed => Some("«{{name}}» se movió a la papelera."),
+        DriveWords::Undo => Some("Deshacer"),
+        DriveWords::Dismiss => Some("Descartar"),
+        DriveWords::Comments => Some("Comentarios"),
+        DriveWords::CommentsCount => Some("Comentarios ({{count}})"),
+        DriveWords::NoComments => Some("Aún no hay comentarios. Escribe el primero abajo."),
+        DriveWords::AddComment => Some("Añadir un comentario"),
+        DriveWords::Post => Some("Publicar"),
+        DriveWords::Resolve => Some("Resolver"),
+        DriveWords::Reopen => Some("Reabrir"),
+        DriveWords::Resolved => Some("Resuelto"),
+        DriveWords::Revisions => Some("Revisiones"),
+        DriveWords::NoRevisions => Some("Aún no hay revisiones."),
+        DriveWords::ByAgent => Some("{{name}} (agente)"),
+        _ => None,
+    }
+}
+
+const fn tail(key: DriveWords) -> &'static str {
+    match key {
         DriveWords::Restore => "Restaurar",
         DriveWords::RestoreTitle => "¿Restaurar esta revisión?",
         DriveWords::RestoreBody => {
@@ -137,5 +160,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::LinkExpires => "Hasta el {{date}}",
         DriveWords::Revoke => "Revocar",
         DriveWords::ShareLoading => "Leyendo quién tiene acceso",
+        // Why: every key is answered above; the other two tables own the rest.
+        _ => "",
     }
 }

@@ -29,7 +29,7 @@ fn mixed() -> Fake {
 fn the_layout_is_set_and_asks_nothing() {
     let mut fake = mixed();
     assert_eq!(fake.state.layout, Layout::List);
-    assert!(fake.press(DriveIntent::SetLayout(Layout::Grid)).is_empty());
+    assert_eq!(fake.press(DriveIntent::SetLayout(Layout::Grid)), Vec::new());
     assert_eq!(fake.state.layout, Layout::Grid);
 }
 

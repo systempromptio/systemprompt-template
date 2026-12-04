@@ -33,7 +33,8 @@ pub struct GroupDraft {
 
 /// The Members destination as drawn. A row's `selected` is whether it is
 /// chosen for the group; `searching` is whether the rows shown are the ones a
-/// search kept, so a section with none says no one matches, not that none exist.
+/// search kept, so a section with none says no one matches, not that none
+/// exist.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MembersModel {
     pub locale: Locale,

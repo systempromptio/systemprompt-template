@@ -1,7 +1,9 @@
 //! Two copies on one document, as the host tests stand in for the walk's
 //! two windows: one moves its caret and the other shows that person in the
 //! presence, with their caret and name flag over the paragraph; and a copy
-//! joined to view sees an edit made in the other and cannot write.
+//! joined to view sees an edit made in the other and cannot write; a caret
+//! moved while the join is in flight is posted once it answers; and a
+//! person's own place relayed back to them is not another person.
 
 use chrono::{Duration, Utc};
 use systemprompt_drive::client::CollabLiveEvent;
@@ -17,7 +19,7 @@ use systemprompt_ui_views::components::editor::{BlockKind, EditCommand};
 use super::super::drive::edit::{EditEffect, EditEvent, flush};
 use super::super::drive::ui::workspace_document;
 use super::super::{LiveApp, view};
-use super::drive_edit::{Server, command, doc_id, edits, hear, opened, pump};
+use super::drive_edit::{Server, command, doc_id, edits, generation_of, hear, opened, pump};
 use super::drive_join::{DOC, browsing, open_document};
 
 fn server() -> Server {
@@ -36,12 +38,18 @@ fn caret_posted(app: &mut LiveApp, at: usize) -> AwarenessCursor {
         for effect in edits(app) {
             match effect {
                 EditEffect::Cursor { cursor, .. } => return cursor,
-                EditEffect::Wake { at, probe, .. } => hear(
+                EditEffect::Wake {
+                    at,
+                    probe,
+                    generation,
+                    ..
+                } => hear(
                     app,
                     EditEvent::Due {
                         id: doc_id(),
                         at,
                         probe,
+                        generation,
                     },
                 ),
                 _ => {},
@@ -110,6 +118,30 @@ fn one_copys_caret_shows_in_the_other_with_its_name_flag_and_presence() {
 }
 
 #[test]
+fn a_persons_own_place_relayed_back_is_not_another_person() {
+    let mut server = server();
+    let mut app = browsing("markdown", "text/markdown");
+    app.drive.actions.me = Some(UserId::new("user-ana"));
+    open_document(&mut app, DOC);
+    flush(&mut app);
+    pump(&mut app, &mut server, &mut []);
+    let cursor = caret_posted(&mut app, 1);
+    relayed(&mut app, &server, cursor);
+    let doc = workspace_document(&app, &doc_id(), "Plan.md");
+    assert_eq!(
+        doc.presence.len(),
+        0,
+        "their own place is not a second person: {:?}",
+        doc.presence
+    );
+    let keys = drawn(app);
+    assert!(
+        !keys.iter().any(|k| k == "editor-peer-0-flag"),
+        "no name flag over their own caret"
+    );
+}
+
+#[test]
 fn a_copy_joined_to_view_sees_the_others_edit_and_cannot_write() {
     let mut server = server();
     let mut typing = opened(&mut server);
@@ -117,10 +149,12 @@ fn a_copy_joined_to_view_sees_the_others_edit_and_cannot_write() {
     open_document(&mut viewing, DOC);
     flush(&mut viewing);
     let joined = server.join(AccessLevel::View);
+    let generation = generation_of(&viewing);
     hear(
         &mut viewing,
         EditEvent::Joined {
             id: doc_id(),
+            generation,
             result: Ok(joined),
         },
     );
@@ -144,4 +178,46 @@ fn a_copy_joined_to_view_sees_the_others_edit_and_cannot_write() {
         viewing.drive.ui.edit.editor.doc().blocks()[0].kind,
         BlockKind::Heading { level: 1 }
     );
+}
+
+#[test]
+fn a_caret_moved_while_joining_is_posted_once_the_join_answers() {
+    let mut server = server();
+    let mut app = opened(&mut server);
+    app.drive.open = None;
+    flush(&mut app);
+    let _left = edits(&mut app);
+    open_document(&mut app, DOC);
+    flush(&mut app);
+    let generation = edits(&mut app)
+        .iter()
+        .find_map(|e| match e {
+            EditEffect::Join { generation, .. } => Some(*generation),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("a join"));
+    app.drive.ui.edit.editor.go_to(1);
+    flush(&mut app);
+    app.drive.ui.edit.editor.go_to(0);
+    flush(&mut app);
+    assert!(
+        edits(&mut app)
+            .iter()
+            .all(|e| !matches!(e, EditEffect::Cursor { .. })),
+        "nothing is posted before the join"
+    );
+    let joined = server.join(AccessLevel::Edit);
+    hear(
+        &mut app,
+        EditEvent::Joined {
+            id: doc_id(),
+            generation,
+            result: Ok(joined),
+        },
+    );
+    let posted = edits(&mut app)
+        .iter()
+        .filter(|e| matches!(e, EditEffect::Cursor { .. }))
+        .count();
+    assert_eq!(posted, 1, "the latest place is posted once");
 }

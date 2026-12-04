@@ -35,18 +35,16 @@ pub(super) fn heading(t: &Tokens, key: &str, words: &str, size: SizeClass) -> El
 // Why: one line of the sheet: who or what, a fact under it, and one action.
 pub(super) fn line<P: DrivePort + 'static>(
     t: &Tokens,
-    key: String,
-    (title, fact): (&str, &str),
+    (key, title, fact): (&str, &str, &str),
     action: Option<(W, DriveIntent)>,
-    locale: Locale,
-    busy: bool,
+    (locale, busy): (Locale, bool),
     cx: Cx<P>,
 ) -> El {
     let (size, send) = cx;
     let s = &t.layout.space;
     let said = format!("{title}, {fact}");
     let mut out = row()
-        .key(key.clone())
+        .key(key.to_owned())
         .role("listitem")
         .label(said)
         .w_full()
@@ -108,8 +106,7 @@ fn finder<P: DrivePort + 'static>(
     let level = choice(
         t,
         ("drive-share-level", W::Level.text(l)),
-        options,
-        held_level,
+        (options, held_level),
         size,
         pick,
     );
@@ -128,11 +125,13 @@ fn finder<P: DrivePort + 'static>(
         let held_level = person.access.map(|access| access_words(access).text(l));
         line(
             t,
-            format!("drive-person-{}", person.id),
-            (&person.name, held_level.unwrap_or(&fact)),
+            (
+                &format!("drive-person-{}", person.id),
+                &person.name,
+                held_level.unwrap_or(&fact),
+            ),
             Some((W::Add, DriveIntent::ShareWith(person.id.clone()))),
-            l,
-            share.working,
+            (l, share.working),
             cx,
         )
     }));
@@ -166,32 +165,32 @@ fn held_access<P: DrivePort + 'static>(
     let mut out = vec![heading(t, "drive-people-heading", W::People.text(l), size)];
     out.push(line(
         t,
-        "drive-owner".to_owned(),
-        (&held_sharing.owner, W::Owner.text(l)),
+        ("drive-owner", &held_sharing.owner, W::Owner.text(l)),
         None,
-        l,
-        busy,
+        (l, busy),
         cx,
     ));
     out.extend(held_sharing.grants.iter().map(|grant| {
         let level = access_words(grant.level).text(l);
-        let (fact, action) = match &grant.inherited_from {
-            Some(folder) => (
-                format!("{level} · {}", W::Inherited.say(l, &[("folder", folder)])),
-                None,
-            ),
-            None => (
-                level.to_owned(),
-                Some((W::Remove, DriveIntent::Revoke(grant.id.clone()))),
-            ),
-        };
+        let (fact, action) = grant.inherited_from.as_ref().map_or_else(
+            || {
+                (
+                    level.to_owned(),
+                    Some((W::Remove, DriveIntent::Revoke(grant.id.clone()))),
+                )
+            },
+            |folder| {
+                (
+                    format!("{level} · {}", W::Inherited.say(l, &[("folder", folder)])),
+                    None,
+                )
+            },
+        );
         line(
             t,
-            format!("drive-grant-{}", grant.id),
-            (&grant.name, &fact),
+            (&format!("drive-grant-{}", grant.id), &grant.name, &fact),
             action,
-            l,
-            busy,
+            (l, busy),
             cx,
         )
     }));
@@ -214,11 +213,9 @@ fn held_access<P: DrivePort + 'static>(
             (!invite.claimed).then(|| (W::Revoke, DriveIntent::RevokeInvite(invite.id.clone())));
         line(
             t,
-            format!("drive-invite-{}", invite.id),
-            (&invite.email, &fact),
+            (&format!("drive-invite-{}", invite.id), &invite.email, &fact),
             action,
-            l,
-            busy,
+            (l, busy),
             cx,
         )
     }));
@@ -237,8 +234,7 @@ pub(super) fn body<P: DrivePort + 'static>(
         out.push(failure(
             t,
             ("drive-share-failed", W::ListFailed),
-            problem,
-            l,
+            (problem, l),
             cx,
             None,
         ));

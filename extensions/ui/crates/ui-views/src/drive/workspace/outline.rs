@@ -40,10 +40,11 @@ pub(super) enum Rail {
 }
 
 // Why: whether the rail, the page and the drawer beside it all fit.
-pub(super) fn fits(t: &Tokens, (width, drawer): (f32, bool)) -> bool {
+#[must_use]
+pub fn fits(t: &Tokens, (width, drawer): (f32, bool)) -> bool {
     let em = t.kit.ty.ui.size;
     let side = if drawer { em * DRAWER_EMS } else { 0.0 };
-    width >= em * RAIL_EMS + PREVIEW_MEASURE + side
+    width >= em.mul_add(RAIL_EMS, PREVIEW_MEASURE) + side
 }
 
 // Why: with room the rail shows while it is wanted; without, the outline

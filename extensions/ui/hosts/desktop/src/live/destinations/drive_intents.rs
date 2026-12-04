@@ -213,19 +213,19 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
             super::super::accounts::intent(app, AccountsIntent::RenewSession);
         },
         DriveIntent::AcceptProposal(row) => {
-            work::review::decide(app, &row, ProposalVerdict::Accept)
+            work::review::decide(app, &row, ProposalVerdict::Accept);
         },
         DriveIntent::RejectProposal(row) => {
-            work::review::decide(app, &row, ProposalVerdict::Reject)
+            work::review::decide(app, &row, ProposalVerdict::Reject);
         },
-        // Why: the instance offers no access request route, so the page
-        // draws no Ask for access and no key reaches it (N13).
-        DriveIntent::AskForAccess => {},
         DriveIntent::ChooseSyncFolder => choose_folder(app),
         DriveIntent::StopSync => stop_sync(app),
-        // Why: the open document's threads are the Drive section's, answered
-        // in its workspace; the old preview's thread presses reach nothing.
-        DriveIntent::ReplyTo(_)
+        // Why: the instance offers no access request route, so the page
+        // draws no Ask for access and no key reaches it (N13); the open
+        // document's threads are the Drive section's, answered in its
+        // workspace, so the old preview's thread presses reach nothing.
+        DriveIntent::AskForAccess
+        | DriveIntent::ReplyTo(_)
         | DriveIntent::CancelReply
         | DriveIntent::SendReply
         | DriveIntent::ResolveThread(_) => {},

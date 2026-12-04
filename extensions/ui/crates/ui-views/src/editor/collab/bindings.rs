@@ -18,5 +18,6 @@ pub fn collab_bindings(locale: Locale) -> Vec<Binding<CollabIntent>> {
         chord(CollabIntent::RetryNow, "Mod+Alt+L"),
         palette(CollabIntent::RetryNow, W::CmdRetry.text(locale)),
         palette(CollabIntent::FollowPeer, W::CmdFollow.text(locale)),
+        palette(CollabIntent::SignIn, W::CmdSignIn.text(locale)),
     ]
 }

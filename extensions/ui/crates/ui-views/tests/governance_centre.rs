@@ -1,7 +1,8 @@
 // The governance centre on the page scaffold: two section cards under one
-// heading style, the rules stacked over the decisions at every width, a table whose outcome, call and age never overlap at the
-// smallest desktop window, a designed empty rules state and a session
-// toggle apart from the outcome switch.
+// heading style, the rules stacked over the decisions at every width, a table
+// whose outcome, call and age never overlap at the smallest desktop window, a
+// designed empty rules state and a session toggle apart from the outcome
+// switch.
 
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit};

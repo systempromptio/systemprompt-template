@@ -28,6 +28,17 @@ fn copy(app: &mut LiveApp, path: Option<String>) {
     app.push(Effect::Copy(link));
 }
 
+fn sign_in(app: &mut LiveApp) {
+    if app.accounts.active_account().is_some() {
+        accounts::intent(app, AccountsIntent::RenewSession);
+    } else {
+        app.gate = Some(Gate::at(SignInStage::Instance {
+            checking: false,
+            problem: None,
+        }));
+    }
+}
+
 pub(super) fn links(app: &mut LiveApp, id: &DocumentId, intent: ShareIntent) {
     let ui = &mut app.drive.ui.share;
     match intent {
@@ -93,16 +104,7 @@ pub(super) fn links(app: &mut LiveApp, id: &DocumentId, intent: ShareIntent) {
         },
         // Why: with an instance applied the sign-in opens the person's
         // session on it; the panel reads again once that session is held.
-        ShareIntent::SignIn => {
-            if app.accounts.active_account().is_some() {
-                accounts::intent(app, AccountsIntent::RenewSession);
-            } else {
-                app.gate = Some(Gate::at(SignInStage::Instance {
-                    checking: false,
-                    problem: None,
-                }));
-            }
-        },
+        ShareIntent::SignIn => sign_in(app),
         ShareIntent::OpenGovernance => {
             ui.open = false;
             intents::frame(app, FrameIntent::OpenDestination(governance::ID.to_owned()));

@@ -107,6 +107,7 @@ fn act(
                 session: live.session.session(),
                 version,
                 now,
+                generation: live.generation,
             };
             out.extend(transport::carry(&live.id, other, leaving));
         },

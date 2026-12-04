@@ -4,100 +4,122 @@ use super::DriveWords;
 
 #[must_use]
 pub(super) const fn text(key: DriveWords) -> &'static str {
+    if let Some(word) = head(key) {
+        return word;
+    }
+    if let Some(word) = middle(key) {
+        return word;
+    }
+    tail(key)
+}
+
+const fn head(key: DriveWords) -> Option<&'static str> {
     match key {
-        DriveWords::Title => "Drive",
-        DriveWords::Scopes => "Quels documents",
-        DriveWords::Recent => "Récents",
-        DriveWords::Mine => "Mes fichiers",
-        DriveWords::Shared => "Partagés",
-        DriveWords::Search => "Rechercher par nom",
-        DriveWords::ClearSearch => "Effacer la recherche",
-        DriveWords::Top => "Drive",
-        DriveWords::BackTo => "Retour à {{folder}}",
-        DriveWords::Path => "Chemin",
-        DriveWords::SortName => "Nom",
-        DriveWords::SortModified => "Dernière modification",
-        DriveWords::SortKind => "Type",
-        DriveWords::SortBy => "Tri : {{key}}",
-        DriveWords::SortTitle => "Trier par",
-        DriveWords::New => "Nouveau",
-        DriveWords::NewTitle => "Ajouter à ce dossier",
-        DriveWords::NewFolder => "Nouveau dossier",
-        DriveWords::NewDocument => "Nouveau document",
-        DriveWords::NewSheet => "Nouvelle feuille de calcul",
-        DriveWords::NewDeck => "Nouvelle présentation",
-        DriveWords::Upload => "Envoyer un fichier",
-        DriveWords::Uploading => "Envoi de {{name}}…",
-        DriveWords::UploadFailed => "{{name}} n'a pas été envoyé",
-        DriveWords::Loading => "Chargement des documents",
+        DriveWords::Title | DriveWords::Top => Some("Drive"),
+        DriveWords::Scopes => Some("Quels documents"),
+        DriveWords::Recent => Some("Récents"),
+        DriveWords::Mine => Some("Mes fichiers"),
+        DriveWords::Shared => Some("Partagés"),
+        DriveWords::Search => Some("Rechercher par nom"),
+        DriveWords::ClearSearch => Some("Effacer la recherche"),
+        DriveWords::BackTo => Some("Retour à {{folder}}"),
+        DriveWords::Path => Some("Chemin"),
+        DriveWords::SortName | DriveWords::NameLabel => Some("Nom"),
+        DriveWords::SortModified => Some("Dernière modification"),
+        DriveWords::SortKind => Some("Type"),
+        DriveWords::SortBy => Some("Tri : {{key}}"),
+        DriveWords::SortTitle => Some("Trier par"),
+        DriveWords::New => Some("Nouveau"),
+        DriveWords::NewTitle => Some("Ajouter à ce dossier"),
+        DriveWords::NewFolder => Some("Nouveau dossier"),
+        DriveWords::NewDocument => Some("Nouveau document"),
+        DriveWords::NewSheet => Some("Nouvelle feuille de calcul"),
+        DriveWords::NewDeck => Some("Nouvelle présentation"),
+        DriveWords::Upload => Some("Envoyer un fichier"),
+        DriveWords::Uploading => Some("Envoi de {{name}}…"),
+        DriveWords::UploadFailed => Some("{{name}} n'a pas été envoyé"),
+        DriveWords::Loading => Some("Chargement des documents"),
         DriveWords::EmptyFolder => {
-            "Ce dossier est vide. Ajoutez un dossier, un document ou un fichier avec Nouveau."
+            Some("Ce dossier est vide. Ajoutez un dossier, un document ou un fichier avec Nouveau.")
         },
-        DriveWords::EmptyRecent => {
-            "Rien d'ouvert récemment. Les documents que vous ouvrez ou modifiez apparaissent ici."
-        },
-        DriveWords::EmptyShared => "Rien n'est encore partagé avec vous.",
-        DriveWords::NoMatches => "Aucun nom ne correspond à « {{query}} ».",
-        DriveWords::ListFailed => "Les documents n'ont pas pu être lus",
-        DriveWords::Offline => "Vous êtes hors ligne",
-        DriveWords::Retry => "Réessayer",
-        DriveWords::More => "Afficher plus",
-        DriveWords::Folder => "Dossier",
-        DriveWords::KindMarkdown => "Markdown",
-        DriveWords::KindText => "Texte",
-        DriveWords::KindWord => "Document",
-        DriveWords::KindSlides => "Présentation",
-        DriveWords::KindSheet => "Feuille de calcul",
-        DriveWords::KindPdf => "PDF",
-        DriveWords::KindImage => "Image",
-        DriveWords::KindOther => "Fichier",
-        DriveWords::OwnedBy => "De {{owner}}",
-        DriveWords::Actions => "Actions pour {{name}}",
-        DriveWords::Open => "Ouvrir",
-        DriveWords::Rename => "Renommer",
-        DriveWords::Move => "Déplacer",
-        DriveWords::Copy => "Faire une copie",
-        DriveWords::Share => "Partager",
-        DriveWords::Select => "Sélectionner",
-        DriveWords::Trash => "Mettre à la corbeille",
-        DriveWords::SelectedCount => "{{count}} sélectionnés",
-        DriveWords::SelectAll => "Tout sélectionner",
-        DriveWords::Done => "Terminé",
-        DriveWords::Picked => "Sélectionné",
-        DriveWords::NameLabel => "Nom",
-        DriveWords::RenameTitle => "Renommer",
-        DriveWords::Save => "Enregistrer",
-        DriveWords::Create => "Créer",
-        DriveWords::Cancel => "Annuler",
-        DriveWords::MoveTitle => "Déplacer vers",
-        DriveWords::CopyTitle => "Copier vers",
-        DriveWords::MoveHere => "Déplacer ici",
-        DriveWords::CopyHere => "Copier ici",
-        DriveWords::NoFolders => "Aucun dossier ici.",
-        DriveWords::TrashTitle => "Mettre à la corbeille ?",
+        DriveWords::EmptyRecent => Some(
+            "Rien d'ouvert récemment. Les documents que vous ouvrez ou modifiez apparaissent ici.",
+        ),
+        DriveWords::EmptyShared => Some("Rien n'est encore partagé avec vous."),
+        DriveWords::NoMatches => Some("Aucun nom ne correspond à « {{query}} »."),
+        DriveWords::ListFailed => Some("Les documents n'ont pas pu être lus"),
+        DriveWords::Offline => Some("Vous êtes hors ligne"),
+        DriveWords::Retry => Some("Réessayer"),
+        DriveWords::More => Some("Afficher plus"),
+        DriveWords::Folder => Some("Dossier"),
+        DriveWords::KindMarkdown => Some("Markdown"),
+        DriveWords::KindText => Some("Texte"),
+        DriveWords::KindWord => Some("Document"),
+        DriveWords::KindSlides => Some("Présentation"),
+        DriveWords::KindSheet => Some("Feuille de calcul"),
+        DriveWords::KindPdf => Some("PDF"),
+        DriveWords::KindImage => Some("Image"),
+        DriveWords::KindOther => Some("Fichier"),
+        DriveWords::OwnedBy => Some("De {{owner}}"),
+        DriveWords::Actions => Some("Actions pour {{name}}"),
+        _ => None,
+    }
+}
+
+const fn middle(key: DriveWords) -> Option<&'static str> {
+    match key {
+        DriveWords::Open => Some("Ouvrir"),
+        DriveWords::Rename | DriveWords::RenameTitle => Some("Renommer"),
+        DriveWords::Move => Some("Déplacer"),
+        DriveWords::Copy => Some("Faire une copie"),
+        DriveWords::Share => Some("Partager"),
+        DriveWords::Select => Some("Sélectionner"),
+        DriveWords::Trash => Some("Mettre à la corbeille"),
+        DriveWords::SelectedCount => Some("{{count}} sélectionnés"),
+        DriveWords::SelectAll => Some("Tout sélectionner"),
+        DriveWords::Done => Some("Terminé"),
+        DriveWords::Picked => Some("Sélectionné"),
+        DriveWords::Save => Some("Enregistrer"),
+        DriveWords::Create => Some("Créer"),
+        DriveWords::Cancel | DriveWords::Undo => Some("Annuler"),
+        DriveWords::MoveTitle => Some("Déplacer vers"),
+        DriveWords::CopyTitle => Some("Copier vers"),
+        DriveWords::MoveHere => Some("Déplacer ici"),
+        DriveWords::CopyHere => Some("Copier ici"),
+        DriveWords::NoFolders => Some("Aucun dossier ici."),
+        DriveWords::TrashTitle => Some("Mettre à la corbeille ?"),
         DriveWords::TrashOne => {
-            "« {{name}} » quittera le Drive. Vous pourrez le remettre juste après."
+            Some("« {{name}} » quittera le Drive. Vous pourrez le remettre juste après.")
         },
-        DriveWords::TrashFolder => "Le dossier « {{name}} » sera supprimé. C'est irréversible.",
-        DriveWords::TrashMany => {
-            "{{count}} éléments quitteront le Drive. Les dossiers parmi eux sont supprimés définitivement."
+        DriveWords::TrashFolder => {
+            Some("Le dossier « {{name}} » sera supprimé. C'est irréversible.")
         },
-        DriveWords::Trashed => "« {{name}} » mis à la corbeille.",
-        DriveWords::Undo => "Annuler",
-        DriveWords::Dismiss => "Fermer",
-        DriveWords::Comments => "Commentaires",
-        DriveWords::CommentsCount => "Commentaires ({{count}})",
-        DriveWords::NoComments => "Pas encore de commentaires. Écrivez le premier ci-dessous.",
-        DriveWords::AddComment => "Ajouter un commentaire",
-        DriveWords::Post => "Publier",
-        DriveWords::Resolve => "Résoudre",
-        DriveWords::Reopen => "Rouvrir",
-        DriveWords::Resolved => "Résolu",
-        DriveWords::Revisions => "Révisions",
-        DriveWords::NoRevisions => "Pas encore de révisions.",
-        DriveWords::ByAgent => "{{name}} (agent)",
-        DriveWords::Restore => "Restaurer",
-        DriveWords::RestoreTitle => "Restaurer cette révision ?",
+        DriveWords::TrashMany => Some(
+            "{{count}} éléments quitteront le Drive. Les dossiers parmi eux sont supprimés définitivement.",
+        ),
+        DriveWords::Trashed => Some("« {{name}} » mis à la corbeille."),
+        DriveWords::Dismiss => Some("Fermer"),
+        DriveWords::Comments => Some("Commentaires"),
+        DriveWords::CommentsCount => Some("Commentaires ({{count}})"),
+        DriveWords::NoComments => {
+            Some("Pas encore de commentaires. Écrivez le premier ci-dessous.")
+        },
+        DriveWords::AddComment => Some("Ajouter un commentaire"),
+        DriveWords::Post => Some("Publier"),
+        DriveWords::Resolve => Some("Résoudre"),
+        DriveWords::Reopen => Some("Rouvrir"),
+        DriveWords::Resolved => Some("Résolu"),
+        DriveWords::Revisions => Some("Révisions"),
+        DriveWords::NoRevisions => Some("Pas encore de révisions."),
+        DriveWords::ByAgent => Some("{{name}} (agent)"),
+        DriveWords::Restore => Some("Restaurer"),
+        DriveWords::RestoreTitle => Some("Restaurer cette révision ?"),
+        _ => None,
+    }
+}
+
+const fn tail(key: DriveWords) -> &'static str {
+    match key {
         DriveWords::RestoreBody => {
             "Le document revient à cette révision sous forme d'une nouvelle. Rien n'est perdu."
         },
@@ -141,5 +163,7 @@ pub(super) const fn text(key: DriveWords) -> &'static str {
         DriveWords::LinkExpires => "Jusqu'au {{date}}",
         DriveWords::Revoke => "Révoquer",
         DriveWords::ShareLoading => "Lecture des accès",
+        // Why: every key is answered above; the other two tables own the rest.
+        _ => "",
     }
 }

@@ -3,8 +3,8 @@
 
 use systemprompt_mobile::{
     AgentDirectorySnapshot, ApprovalsSnapshot, ChatHistorySnapshot, ConversationSnapshot,
-    HomeSnapshot, InboxSnapshot, PreferencesSnapshot,
-    RunDetailSnapshot, RunListSnapshot, SessionSnapshot, SignInSnapshot,
+    HomeSnapshot, InboxSnapshot, PreferencesSnapshot, RunDetailSnapshot, RunListSnapshot,
+    SessionSnapshot, SignInSnapshot,
 };
 use systemprompt_ui_sections::brain::BrainAnswer;
 use systemprompt_ui_sections::governance::GovernanceAnswer;

@@ -57,6 +57,7 @@ pub(super) fn send(app: &mut LiveApp, effect: CollabEffect) {
         session: copy.session().session(),
         version: copy.replica().map(LiveReplica::version).unwrap_or_default(),
         now: clock(),
+        generation: desks.generation,
     };
     if let Some(effect) = carry(&id, effect, leaving) {
         app.push(Effect::DriveEdit(effect));
@@ -105,17 +106,26 @@ fn step(app: &mut LiveApp, now: u64, heard: Heard) {
 fn offline(app: &mut LiveApp, id: DocumentId) {
     let now = clock();
     step(app, now, Heard::Event(CollabEvent::Online(false)));
+    let generation = app.drive.ui.desks.generation;
     app.push(Effect::DriveEdit(EditEffect::Wake {
         id,
         at: now + RETRY_MS,
         after: Duration::from_millis(RETRY_MS),
         probe: true,
+        generation,
     }));
 }
 
 pub(crate) fn on_event(app: &mut LiveApp, event: EditEvent) {
     let id = event.document().clone();
     if opened(app).as_ref() != Some(&id) {
+        return;
+    }
+    // Why: a late answer to the desk opened before this one is not its own.
+    if event
+        .generation()
+        .is_some_and(|g| g != app.drive.ui.desks.generation)
+    {
         return;
     }
     let now = clock();

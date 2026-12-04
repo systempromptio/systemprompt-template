@@ -36,6 +36,7 @@ pub use model::{
     BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread,
     DocThreads, ThreadAnchor, WorkspaceDocument,
 };
+pub use outline::fits as outline_fits;
 pub use sharing::drive_workspace_sharing;
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredState};

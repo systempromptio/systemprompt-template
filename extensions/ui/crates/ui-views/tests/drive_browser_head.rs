@@ -153,5 +153,5 @@ fn the_search_shares_the_toolbar_line_and_the_menu_column_has_no_title() {
     assert!((mid(search) - mid(sort)).abs() < 1.0, "{search:?} {sort:?}");
     assert!(search[0] < sort[0]);
     let menu = find(&rt, "browser-items-head-3");
-    assert!(menu.label.unwrap_or_default().is_empty());
+    assert_eq!(menu.label.unwrap_or_default(), "");
 }

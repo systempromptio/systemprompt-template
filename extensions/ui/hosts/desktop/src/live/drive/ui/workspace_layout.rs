@@ -7,6 +7,7 @@ use std::sync::Arc;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::drive::workspace::DocBody;
+use systemprompt_ui_views::slides::SlidesIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::{LiveApp, platform_requests, work};
@@ -20,23 +21,44 @@ pub(super) fn open_id(app: &LiveApp) -> Option<(DocumentId, String)> {
         .map(|o| (o.id.clone(), o.name.clone()))
 }
 
+// Why: a deck presents its own slides; the workspace's presenting view
+// has no body for one and said the file does not show here.
 pub(super) fn present(app: &mut LiveApp, on: bool) {
+    if super::desks::deck_open(app) {
+        let intent = if on {
+            SlidesIntent::Present
+        } else {
+            SlidesIntent::ExitPresent
+        };
+        return super::desks::slides_intent(app, intent);
+    }
     app.drive.ui.workspace.presenting = on;
     platform_requests::present(app, on);
 }
 
-// Why: a document read as text is saved as that text; another format's
-// bytes are not held by the window yet.
+fn read_text(app: &LiveApp, id: &DocumentId, name: &str) -> Option<String> {
+    match workspace::document(app, id, name).body {
+        DocBody::Markdown(paras) | DocBody::Text(paras) => Some(paras.join("\n\n")),
+        _ => None,
+    }
+}
+
+// Why: a document read as text is saved as that text, and one being edited
+// as what its session holds now; another format's bytes are not held by
+// the window yet.
 pub(super) fn download(app: &mut LiveApp) {
     let Some((id, name)) = open_id(app) else {
         return;
     };
-    let text = match workspace::document(app, &id, &name).body {
-        DocBody::Markdown(paras) | DocBody::Text(paras) => paras.join("\n\n"),
-        _ => {
-            tracing::debug!("the open document's bytes are not held to save");
-            return;
-        },
+    let text = app
+        .drive
+        .ui
+        .edit
+        .live_markdown(&id)
+        .or_else(|| read_text(app, &id, &name));
+    let Some(text) = text else {
+        tracing::debug!("the open document's bytes are not held to save");
+        return;
     };
     let request = SaveRequest {
         title: name.clone(),

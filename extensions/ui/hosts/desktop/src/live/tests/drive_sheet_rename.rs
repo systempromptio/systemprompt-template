@@ -1,6 +1,7 @@
 //! A sheet renamed from the palette: the command opens the tab's field and
-//! takes focus to it, the typed name lands, and Return gives the tab back
-//! under its own key with the new name.
+//! takes focus to it, the typed name lands, Return gives the tab back under
+//! its own key with the new name, and the name leaves for the document with
+//! that Return. The sheet's tabs are drawn inside the window.
 
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
@@ -8,7 +9,7 @@ use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtim
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::super::{Effect, LiveApp, intents, view};
-use super::drive_desks::{SHEET_MIME, Server, opened};
+use super::drive_desks::{SHEET_MIME, Server, opened, pump};
 
 fn press(rt: &mut Runtime<LiveApp>, key: Key) {
     capture::press(
@@ -86,5 +87,34 @@ fn a_sheet_renamed_from_the_palette_gives_its_tab_back_with_the_new_name() {
             .iter()
             .any(|e| e.key.as_deref() == Some("sheet-rename-0") && !e.exiting),
         "the field is gone"
+    );
+    // Why: the name is an edit the tab queued; it leaves with the Return
+    // that ended the rename, not with whatever the person does next.
+    let mut pushed = 0;
+    rt.update(|app, _| pushed = pump(app, &mut server, &mut []));
+    assert!(pushed >= 1, "the rename is pushed");
+    let held = format!("{:?}", server.doc.read_sheets()[0].name);
+    assert!(held.contains("Plan"), "the document holds the name: {held}");
+}
+
+const WINDOW: (f32, f32) = (1200.0, 800.0);
+
+#[test]
+fn the_sheet_tabs_are_drawn_inside_the_window() {
+    let mut server = Server::sheet();
+    let app = opened("xlsx", SHEET_MIME, &mut server);
+    let mut rt = capture::start(app, view::view, BRAND_SCHEME[0], WINDOW);
+    capture::settle(&mut rt);
+    let strip = rt
+        .elements()
+        .into_iter()
+        .find(|e| e.key.as_deref() == Some("sheet-tab-strip") && !e.exiting)
+        .map(|e| e.rect);
+    let Some(strip) = strip else {
+        panic!("the tab strip is drawn");
+    };
+    assert!(
+        strip[1] > 0.0 && strip[1] + 24.0 <= WINDOW.1,
+        "the tab strip sits inside the window: {strip:?}"
     );
 }

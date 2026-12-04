@@ -47,11 +47,11 @@ fn each_upload_keeps_its_own_progress_and_landing_reads_the_folder() {
 fn a_cancel_shows_at_once_and_a_retry_sends_it_again() {
     let mut fake = Fake::read();
     let ticket = sending(&mut fake, "a.pdf");
-    assert!(fake.press(DriveIntent::RetryUpload(ticket)).is_empty());
+    assert_eq!(fake.press(DriveIntent::RetryUpload(ticket)), Vec::new());
     let asked = fake.press(DriveIntent::CancelUpload(ticket));
     assert_eq!(asked, [DriveRequest::CancelUpload(ticket)]);
     assert_eq!(fake.state.uploads[0].stage, UploadStage::Cancelled);
-    assert!(fake.press(DriveIntent::CancelUpload(ticket)).is_empty());
+    assert_eq!(fake.press(DriveIntent::CancelUpload(ticket)), Vec::new());
     let asked = fake.press(DriveIntent::RetryUpload(ticket));
     assert_eq!(asked, [DriveRequest::RetryUpload(ticket)]);
     assert_eq!(fake.state.uploads[0].stage, UploadStage::Sending);
@@ -65,7 +65,7 @@ fn a_cancel_shows_at_once_and_a_retry_sends_it_again() {
 #[test]
 fn files_dropped_upload_to_the_folder_shown_by_name() {
     let mut fake = Fake::read();
-    assert!(fake.press(DriveIntent::Dropped(Vec::new())).is_empty());
+    assert_eq!(fake.press(DriveIntent::Dropped(Vec::new())), Vec::new());
     fake.press(DriveIntent::Open(at("plans")));
     let asked = fake.press(DriveIntent::Dropped(vec!["a.txt".to_owned()]));
     assert_eq!(
@@ -109,7 +109,7 @@ fn a_trashed_row_is_put_back_and_forgotten_by_undo() {
 #[test]
 fn a_transfer_goes_to_the_person_picked_in_the_share_sheet() {
     let mut fake = Fake::read();
-    assert!(fake.press(DriveIntent::Transfer(at("grace"))).is_empty());
+    assert_eq!(fake.press(DriveIntent::Transfer(at("grace"))), Vec::new());
     fake.press(DriveIntent::AskShare(at("notes")));
     let asked = fake.press(DriveIntent::Transfer(at("grace")));
     assert_eq!(

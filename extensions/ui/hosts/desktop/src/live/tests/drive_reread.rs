@@ -45,12 +45,12 @@ fn a_row_opened_from_the_selection_leaves_it() {
     let mut app = browsing("markdown", "text/markdown");
     let row = RowRef(DOC.to_owned());
     browser_intent(&mut app, BrowserIntent::ToggleSelect(row.clone()));
-    assert_eq!(browser_page(&app, 1.0).selected, [row.clone()]);
+    assert_eq!(browser_page(&app, 1.0).selected, std::slice::from_ref(&row));
     browser_intent(&mut app, BrowserIntent::Open(row));
-    assert!(browser_page(&app, 1.0).selected.is_empty());
+    assert_eq!(browser_page(&app, 1.0).selected.len(), 0);
     assert!(!app.drive.section.is_selecting());
     workspace_intent(&mut app, WorkspaceIntent::Back);
-    assert!(browser_page(&app, 1.0).selected.is_empty());
+    assert_eq!(browser_page(&app, 1.0).selected.len(), 0);
 }
 
 #[test]
