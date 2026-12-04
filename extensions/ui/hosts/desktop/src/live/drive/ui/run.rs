@@ -223,7 +223,7 @@ fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
             Ok(client) => client
                 .content(&document, ContentFormat::Stored, None)
                 .await
-                .map(|read| read.bytes.to_vec())
+                .map(|read| read.bytes.clone())
                 .map_err(|error| tracing::warn!(%error, "the document was not read to save"))
                 .ok(),
             Err(_) => None,

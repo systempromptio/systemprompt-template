@@ -142,7 +142,7 @@ fn an_old_refusal_never_locks_an_empty_scope() {
     answered(&mut app, empty(), Vec::new());
     let page = browser_page(&app, 1.0);
     assert_eq!(page.read, DriveRead::Ready, "an empty scope reads as empty");
-    assert!(page.items.is_empty());
+    assert_eq!(page.items.len(), 0);
 
     browser_intent(&mut app, BrowserIntent::Retry);
     let generation = app.drive.actions.generation;
@@ -181,7 +181,7 @@ fn select_all_takes_only_the_rows_shown() {
     );
     assert!(browser_page(&app, 1.0).all_selected());
     browser_intent(&mut app, BrowserIntent::ClearSelection);
-    assert!(browser_page(&app, 1.0).selected.is_empty());
+    assert_eq!(browser_page(&app, 1.0).selected.len(), 0);
 
     app.drive.ui.browser.filters.types = Pick::Some(vec!["markdown".to_owned()]);
     browser_intent(&mut app, BrowserIntent::Refilter);

@@ -138,7 +138,7 @@ fn an_added_slide_takes_the_shown_slide_s_layout_and_only_its_title_and_body() {
         .map(|s| {
             s.paragraphs
                 .iter()
-                .map(|b| b.text())
+                .map(systemprompt_drive::collab::rich::LiveBlock::text)
                 .collect::<Vec<_>>()
                 .join("\n")
         })

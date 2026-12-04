@@ -194,7 +194,7 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
                 .list()
                 .iter()
                 .find(|th| th.id == id)
-                .and_then(|th| th.paragraph());
+                .and_then(DocThread::paragraph);
             app.doc.popup = at.map(|paragraph| CommentPopup {
                 paragraph,
                 thread: Some(id),

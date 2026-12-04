@@ -51,7 +51,7 @@ fn keys(source: &LiveSource) -> Vec<BlockKey> {
 }
 
 // Why: a two-by-two table after the first block, made on `a` and sent.
-fn with_table(a: &mut LiveSource, b: &mut LiveSource) -> BlockKey {
+fn with_table(a: &mut LiveSource, b: &LiveSource) -> BlockKey {
     let first = keys(a)[0];
     let table = BlockKey(BlockKey::MINTED | 7);
     let row = |n: u64, header, text: [&str; 2]| {
@@ -80,7 +80,7 @@ fn with_table(a: &mut LiveSource, b: &mut LiveSource) -> BlockKey {
 
 #[test]
 fn joining_two_blocks_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
+    let (mut a, b) = pair();
     let k = keys(&a);
     apply(
         &mut a,
@@ -96,7 +96,7 @@ fn joining_two_blocks_reaches_the_other_replica() {
 
 #[test]
 fn deleting_text_and_a_block_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
+    let (mut a, b) = pair();
     let k = keys(&a);
     let second = a.read_blocks()[1].clone();
     apply(
@@ -120,8 +120,8 @@ fn deleting_text_and_a_block_reaches_the_other_replica() {
 
 #[test]
 fn a_new_table_keeps_its_header_row() {
-    let (mut a, mut b) = pair();
-    with_table(&mut a, &mut b);
+    let (mut a, b) = pair();
+    with_table(&mut a, &b);
     let rows: Vec<bool> = b
         .read_blocks()
         .iter()
@@ -136,7 +136,7 @@ fn a_new_table_keeps_its_header_row() {
 #[test]
 fn a_row_added_to_a_table_that_exists_reaches_the_other_replica() {
     let (mut a, mut b) = pair();
-    with_table(&mut a, &mut b);
+    with_table(&mut a, &b);
     let rows: Vec<EditBlock> = b
         .read_blocks()
         .into_iter()
@@ -168,8 +168,8 @@ fn a_row_added_to_a_table_that_exists_reaches_the_other_replica() {
 
 #[test]
 fn adding_and_removing_a_column_reaches_the_other_replica() {
-    let (mut a, mut b) = pair();
-    let table = with_table(&mut a, &mut b);
+    let (mut a, b) = pair();
+    let table = with_table(&mut a, &b);
     apply(&mut a, &[EditOp::InsertColumn { table, at: 1 }]);
     send(&mut a, &b);
     let widths: Vec<usize> = b

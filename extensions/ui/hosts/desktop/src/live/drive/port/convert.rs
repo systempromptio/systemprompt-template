@@ -16,7 +16,7 @@ use super::convert_reads::{listed, subfolders};
 use super::entries::{document, folder, opened, person};
 use super::share::Part;
 use super::uploads::section_ticket;
-use super::{Waited, document, problem, refuse, row, share, waited};
+use super::{Wait, Waited, document, problem, refuse, row, share, waited};
 use crate::live::LiveApp;
 use crate::live::destinations::drive::DriveProblem;
 
@@ -26,7 +26,11 @@ fn settle<T>(
     result: Result<T, DriveProblem>,
     kept: impl FnOnce(&mut LiveApp, Ticket, T),
 ) {
-    let Some(Some(ticket)) = waited(app, on) else {
+    let Some(Wait {
+        ticket: Some(ticket),
+        ..
+    }) = waited(app, on)
+    else {
         return;
     };
     match result {
@@ -82,7 +86,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 let id = entry.id.clone();
                 created(app, ticket, entry);
                 dispatch(app, DriveIntent::AskRename(id));
-            })
+            });
         },
         DriveAnswer::DocumentCreated { result } => {
             settle(app, &Waited::NewDocument, result, |app, ticket, made| {
@@ -90,19 +94,19 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 let (id, name) = (entry.id.0.clone(), entry.name.clone());
                 created(app, ticket, entry);
                 open_document(app, &id, &name);
-            })
+            });
         },
         DriveAnswer::Copied { id, result } => {
             settle(app, &Waited::Copy(id), result, |app, ticket, made| {
                 let entry = document(app, &made.document);
                 created(app, ticket, entry);
-            })
+            });
         },
         DriveAnswer::Renamed { ticket, result, .. } | DriveAnswer::Moved { ticket, result, .. } => {
             settle(app, &Waited::Op(ticket), result, kept);
         },
         DriveAnswer::Trashed { ticket, result, .. } => {
-            settle(app, &Waited::Op(ticket), result, kept)
+            settle(app, &Waited::Op(ticket), result, kept);
         },
         DriveAnswer::FolderRenamed { id, result } | DriveAnswer::FolderMoved { id, result } => {
             settle(app, &Waited::Folder(id), result, kept);
@@ -214,7 +218,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                     },
                 ),
                 Err(UploadFault::Unreadable) => {
-                    refuse(app, Asked::Upload(Some(ticket)), Problem::FileUnread)
+                    refuse(app, Asked::Upload(Some(ticket)), Problem::FileUnread);
                 },
                 Err(UploadFault::Problem(fault)) => {
                     refuse(app, Asked::Upload(Some(ticket)), problem(fault));

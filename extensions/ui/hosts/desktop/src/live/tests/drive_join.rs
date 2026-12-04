@@ -159,7 +159,7 @@ fn files_chosen_upload_and_a_cancel_stops_them() {
         &mut app,
         BrowserIntent::DismissUpload(RowRef(String::new())),
     );
-    assert!(browser_page(&app, 1.0).uploads.is_empty());
+    assert_eq!(browser_page(&app, 1.0).uploads.len(), 0);
 }
 
 fn comment(body: &str, parent: Option<&str>) -> DriveComment {

@@ -283,13 +283,13 @@ pub(super) fn sheet(
     if super::desks::presenting(app) {
         return desk.unwrap_or_else(col);
     }
-    let editing = match desk {
-        Some(body) => Some(framed(app, t, (id, size), body)),
-        None => {
+    let editing = desk.map_or_else(
+        || {
             let marks = margin_marks(t, &doc, (size, WORKSPACE_HOST.send));
             edit::editing_in(app, t, (id, size, parts.width), (marks, layer))
         },
-    };
+        |body| Some(framed(app, t, (id, size), body)),
+    );
     match (editing, seat) {
         (Some(e), Seat::Centre) => {
             drive_workspace_editing(t, &doc, (parts, false), host, (e, layer))

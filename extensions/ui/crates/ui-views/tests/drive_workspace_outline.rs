@@ -191,7 +191,7 @@ fn a_paragraphs_mark_counts_the_threads_the_filter_shows() {
         .collect();
     assert_eq!(all, [(0, 1), (1, 2)]);
     doc.panes.marks = false;
-    assert!(margin_threads(&doc).is_empty());
+    assert_eq!(margin_threads(&doc).len(), 0);
 }
 
 #[test]

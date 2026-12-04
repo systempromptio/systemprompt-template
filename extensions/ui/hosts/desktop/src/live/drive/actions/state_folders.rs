@@ -1,12 +1,14 @@
 //! The folders and owners the actions hold: the folders read under each
 //! parent, and who owns the documents listed, named once and asked for once.
 
+use systemprompt_drive::view::DocumentItem;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId, UserId};
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_models::documents::client::{DriveDocument, DriveFolder, DrivePerson};
 
 use super::abilities::DriveAbilities;
-use super::state::DriveActions;
+use super::answer::DriveAnswer;
+use super::state::{DriveActions, DriveVerb};
 
 impl DriveActions {
     pub(super) fn keep_folders(
@@ -87,5 +89,31 @@ impl DriveActions {
 
     pub(super) fn forget_unnamed(&mut self) {
         self.owner_names.retain(|_, name| name.is_some());
+    }
+
+    // Why: the answers that put a document in the listing; any other is handed back.
+    pub(super) fn on_created(&mut self, answer: DriveAnswer) -> Option<DriveAnswer> {
+        match answer {
+            DriveAnswer::DocumentCreated { result } => match result {
+                Ok(created) => {
+                    let item = DocumentItem::from(&created.document);
+                    if item.folder_id == self.showing && !self.items.iter().any(|i| i.id == item.id) {
+                        self.items.insert(0, item);
+                    }
+                },
+                Err(problem) => self.fault(DriveVerb::CreateDocument, problem),
+            },
+            DriveAnswer::Copied { result, .. } => match result {
+                Ok(created) => {
+                    let item = DocumentItem::from(&created.document);
+                    if item.folder_id == self.showing {
+                        self.items.push(item);
+                    }
+                },
+                Err(problem) => self.fault(DriveVerb::Copy, problem),
+            },
+            other => return Some(other),
+        }
+        None
     }
 }

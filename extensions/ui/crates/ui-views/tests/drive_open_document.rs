@@ -126,5 +126,5 @@ fn a_tab_takes_the_width_its_name_needs_up_to_a_cap() {
     );
     let long = find(&rt, "doc-tab-d0").rect[2];
     assert!(long >= wide, "the longest takes the cap: {long} vs {wide}");
-    assert!(long <= size * 16.0 + 1.0, "the cap holds: {long}");
+    assert!(long <= size.mul_add(16.0, 1.0), "the cap holds: {long}");
 }

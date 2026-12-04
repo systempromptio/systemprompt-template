@@ -3,7 +3,8 @@
 
 use std::time::Duration;
 
-use systemprompt_drive::client::DriveClient;
+use systemprompt_drive::client::{CollabJoinMode, DriveClient};
+use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
 use systemprompt_ui_views::editor::collab::{
     CollabEvent, CollabJoinAnswer, CollabLiveSignal, RETRY_MS,
 };
@@ -163,6 +164,75 @@ fn answer(
     });
 }
 
+fn join(
+    link: &'static ServiceLink,
+    drive: Option<DriveClient>,
+    id: DocumentId,
+    mode: CollabJoinMode,
+    generation: u64,
+) {
+    answer(link, async move {
+        let result = match drive {
+            Some(c) => c
+                .collab_join(&id, mode)
+                .await
+                .map(Box::new)
+                .map_err(|e| wire::join_refusal(&e)),
+            None => Err(JoinRefusal::Unreachable),
+        };
+        Some(EditEvent::Joined {
+            id,
+            generation,
+            result,
+        })
+    });
+}
+
+fn push(
+    link: &'static ServiceLink,
+    drive: Option<DriveClient>,
+    (id, session): (DocumentId, DocumentEditSessionId),
+    (version, update): (Vec<u8>, Vec<u8>),
+    generation: u64,
+) {
+    answer(link, async move {
+        let result = match drive {
+            Some(c) => c
+                .collab_push(&id, &session, Some(&version), &update)
+                .await
+                .map_err(|e| wire::push_failure(&e)),
+            None => Err(PushFailure::Unreachable),
+        };
+        Some(EditEvent::Pushed {
+            id,
+            generation,
+            result,
+        })
+    });
+}
+
+fn leave_session(
+    link: &'static ServiceLink,
+    drive: Option<DriveClient>,
+    id: DocumentId,
+    session: DocumentEditSessionId,
+) {
+    answer(link, async move {
+        let result = match drive {
+            Some(c) => c
+                .collab_leave(&id, &session)
+                .await
+                .map(drop)
+                .map_err(|error| {
+                    tracing::debug!(%error, "the edit session was not left cleanly");
+                    wire::leave_problem(&error)
+                }),
+            None => Err(SectionProblem::Unreachable),
+        };
+        Some(EditEvent::Left { id, result })
+    });
+}
+
 pub fn run(link: &'static ServiceLink, effect: EditEffect) {
     let drive = client(link);
     match effect {
@@ -170,41 +240,14 @@ pub fn run(link: &'static ServiceLink, effect: EditEffect) {
             id,
             mode,
             generation,
-        } => answer(link, async move {
-            let result = match drive {
-                Some(c) => c
-                    .collab_join(&id, mode)
-                    .await
-                    .map(Box::new)
-                    .map_err(|e| wire::join_refusal(&e)),
-                None => Err(JoinRefusal::Unreachable),
-            };
-            Some(EditEvent::Joined {
-                id,
-                generation,
-                result,
-            })
-        }),
+        } => join(link, drive, id, mode, generation),
         EditEffect::Push {
             id,
             session,
             version,
             update,
             generation,
-        } => answer(link, async move {
-            let result = match drive {
-                Some(c) => c
-                    .collab_push(&id, &session, Some(&version), &update)
-                    .await
-                    .map_err(|e| wire::push_failure(&e)),
-                None => Err(PushFailure::Unreachable),
-            };
-            Some(EditEvent::Pushed {
-                id,
-                generation,
-                result,
-            })
-        }),
+        } => push(link, drive, (id, session), (version, update), generation),
         EditEffect::OpenLive(id) => channel::open(link, id),
         EditEffect::CloseLive(id) => channel::close(link, &id),
         EditEffect::Awareness { id, state } => answer(link, async move {
@@ -227,20 +270,7 @@ pub fn run(link: &'static ServiceLink, effect: EditEffect) {
             }
             None
         }),
-        EditEffect::Leave { id, session } => answer(link, async move {
-            let result = match drive {
-                Some(c) => c
-                    .collab_leave(&id, &session)
-                    .await
-                    .map(drop)
-                    .map_err(|error| {
-                        tracing::debug!(%error, "the edit session was not left cleanly");
-                        wire::leave_problem(&error)
-                    }),
-                None => Err(SectionProblem::Unreachable),
-            };
-            Some(EditEvent::Left { id, result })
-        }),
+        EditEffect::Leave { id, session } => leave_session(link, drive, id, session),
         EditEffect::Wake {
             id,
             at,

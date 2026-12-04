@@ -159,7 +159,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     root(col().w_full().child(page).children(over), layer)
 }
 
-fn drawn(app: App, key: &str) {
+fn drawn(app: &App, key: &str) {
     for (size, window) in sizes() {
         let app = App {
             state: app.state.clone(),
@@ -180,8 +180,8 @@ fn every_word_is_written_in_every_language() {
 
 #[test]
 fn the_list_draws_loading_rows_empty_and_failed_at_every_size() {
-    drawn(empty(SizeClass::Compact), "drive-loading");
-    drawn(listed(SizeClass::Compact), &entry_key("notes"));
+    drawn(&empty(SizeClass::Compact), "drive-loading");
+    drawn(&listed(SizeClass::Compact), &entry_key("notes"));
     let mut none = empty(SizeClass::Compact);
     answer(
         &mut none,
@@ -190,10 +190,10 @@ fn the_list_draws_loading_rows_empty_and_failed_at_every_size() {
             extends: false,
         },
     );
-    drawn(none, "drive-empty");
+    drawn(&none, "drive-empty");
     let mut failed = empty(SizeClass::Compact);
     failed.state.failed = Some(DriveProblem::Unreachable);
-    drawn(failed, "drive-failed");
+    drawn(&failed, "drive-failed");
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn every_sheet_draws_at_every_size() {
     for (intent, key) in sheets {
         let mut app = listed(SizeClass::Compact);
         dispatch(&mut app, intent);
-        drawn(app, key);
+        drawn(&app, key);
     }
 }
 
@@ -304,7 +304,7 @@ fn a_document_reads_as_its_kind_at_every_size() {
     for (kind, body, key) in bodies {
         let app = opened(SizeClass::Compact, kind, body);
         assert!(app.state.reader.is_some());
-        drawn(app, key);
+        drawn(&app, key);
     }
     let rt = run(
         opened(
@@ -324,16 +324,7 @@ fn a_document_reads_as_its_kind_at_every_size() {
     );
 }
 
-#[test]
-fn comments_revisions_and_sharing_are_sheets_over_the_document() {
-    let mut comments = opened(
-        SizeClass::Compact,
-        DocKind::Text,
-        Body::Text("x".to_owned()),
-    );
-    dispatch(&mut comments, DriveIntent::ShowComments);
-    drawn(comments, "drive-comment-field");
-
+fn with_revisions() -> App {
     let mut revisions = opened(
         SizeClass::Compact,
         DocKind::Text,
@@ -362,7 +353,20 @@ fn comments_revisions_and_sharing_are_sheets_over_the_document() {
             ],
         },
     );
-    drawn(revisions, "drive-revision-restore-r1");
+    revisions
+}
+
+#[test]
+fn comments_revisions_and_sharing_are_sheets_over_the_document() {
+    let mut comments = opened(
+        SizeClass::Compact,
+        DocKind::Text,
+        Body::Text("x".to_owned()),
+    );
+    dispatch(&mut comments, DriveIntent::ShowComments);
+    drawn(&comments, "drive-comment-field");
+
+    drawn(&with_revisions(), "drive-revision-restore-r1");
 
     let mut share = opened(
         SizeClass::Compact,
@@ -399,7 +403,7 @@ fn comments_revisions_and_sharing_are_sheets_over_the_document() {
         },
     );
     let state = share.state.clone();
-    drawn(share, "drive-grant-g1");
+    drawn(&share, "drive-grant-g1");
     let app = App {
         state,
         size: SizeClass::Compact,

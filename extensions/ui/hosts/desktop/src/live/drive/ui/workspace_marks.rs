@@ -63,7 +63,7 @@ pub(super) fn mark(app: &mut LiveApp, row: RowRef, centred: bool) {
         .list()
         .iter()
         .find(|th| th.id == row)
-        .and_then(|th| th.paragraph());
+        .and_then(systemprompt_ui_views::drive::workspace::DocThread::paragraph);
     let Some(paragraph) = paragraph else {
         select(app, row);
         thread(app, centred);

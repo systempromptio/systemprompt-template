@@ -123,8 +123,8 @@ fn opens_with(block: &AnchorChoice, line: &AnchorChoice) -> bool {
 pub(super) fn read_names(read: &[AnchorChoice], live: &[AnchorChoice]) -> Vec<AnchorChoice> {
     live.iter()
         .map(|block| {
-            let mut lines = read.iter().filter(|line| opens_with(block, line));
-            let node = match (lines.next(), lines.next()) {
+            let mut candidates = read.iter().filter(|line| opens_with(block, line));
+            let node = match (candidates.next(), candidates.next()) {
                 (Some(line), None) if live.iter().filter(|b| opens_with(b, line)).count() == 1 => {
                     line.node.clone()
                 },

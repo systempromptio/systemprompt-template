@@ -55,10 +55,10 @@ fn the_host_takes_the_person_session_once_and_nothing_after_it_can() {
     assert!(!host.is_held(), "no account is signed in");
     assert!(host.changes().is_some());
 
-    let shared = accounts.clone();
+    let shared = accounts;
     assert!(PersonDrive::take(&shared, http).changes().is_none());
     assert!(shared.take_person_sessions(person_ui_client()).is_none());
-    let _ = std::fs::remove_dir_all(&dir);
+    let _removed = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

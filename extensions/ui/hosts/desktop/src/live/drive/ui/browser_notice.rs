@@ -10,7 +10,7 @@ use super::super::actions::DriveRequest;
 
 // Why: a write this person's access does not allow is never sent; the
 // notice says so rather than the press doing nothing.
-pub(super) fn refuse(app: &mut LiveApp, title: NoticeTitle) {
+pub(super) const fn refuse(app: &mut LiveApp, title: NoticeTitle) {
     app.drive.section.notice = Some(DriveNotice {
         title,
         problem: DriveProblem::Instance(InstanceFault::Forbidden),
