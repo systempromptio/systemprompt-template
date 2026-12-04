@@ -53,6 +53,10 @@
       }
     },
     {
+      "key": "mode-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "mode",
       "role": "radio-group",
       "label": "Mode"

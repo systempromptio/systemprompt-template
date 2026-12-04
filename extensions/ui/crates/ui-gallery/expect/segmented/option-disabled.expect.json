@@ -17,6 +17,10 @@
       }
     },
     {
+      "key": "layout-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "segment0",
       "role": "radio-button",
       "label": "List",
