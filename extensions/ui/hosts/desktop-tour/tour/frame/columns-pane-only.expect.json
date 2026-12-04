@@ -76,6 +76,11 @@
       "label": "Details"
     },
     {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
       "key": "work-close",
       "role": "button",
       "label": "Close the working pane"
@@ -160,6 +165,16 @@
       "key": "toggle-prt_00000000000000000000000009/tool-state",
       "role": "image",
       "label": "Done"
+    },
+    {
+      "key": "work-chip",
+      "role": "button",
+      "label": "Working on Drive"
+    },
+    {
+      "key": "work-chip-clear",
+      "role": "button",
+      "label": "Stop working on Drive"
     },
     {
       "key": "scroll",

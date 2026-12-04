@@ -92,7 +92,11 @@
       "label": "Plan *"
     },
     {
-      "key": "artifact-form-notes-input/input",
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "scroll/input",
       "role": "multiline-text-input",
       "label": "Notes"
     },

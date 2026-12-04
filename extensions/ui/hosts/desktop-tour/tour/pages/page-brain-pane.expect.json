@@ -450,7 +450,7 @@
     {
       "key": "filter-all",
       "role": "button",
-      "label": "All, 0",
+      "label": "All",
       "states": {
         "checked": true
       }

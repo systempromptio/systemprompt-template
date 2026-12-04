@@ -48,6 +48,11 @@
       }
     },
     {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
       "key": "work-close",
       "role": "button",
       "label": "Close the working pane"

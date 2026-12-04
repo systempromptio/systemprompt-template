@@ -53,6 +53,20 @@
       "label": "Home"
     },
     {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "open-sessions",
       "role": "list-box",
       "label": "Open sessions"
@@ -76,16 +90,6 @@
       "key": "open-close-ses_00000000000000000000000003",
       "role": "button",
       "label": "Close session"
-    },
-    {
-      "key": "search",
-      "role": "search",
-      "label": "Search"
-    },
-    {
-      "key": "input",
-      "role": "text-input",
-      "label": "Search sessions"
     },
     {
       "key": "session-list-scroll-area",
@@ -241,8 +245,8 @@
     "close-drawer",
     "new-session",
     "home",
-    "open-ses_00000000000000000000000001",
     "input",
+    "open-ses_00000000000000000000000001",
     "session-ses_00000000000000000000000001",
     "destination-approvals",
     "instance",

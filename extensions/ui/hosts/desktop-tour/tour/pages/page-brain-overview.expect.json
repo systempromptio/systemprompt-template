@@ -340,10 +340,6 @@
       "label": "Facts by kind"
     },
     {
-      "key": "brain-overview-kinds-scroll",
-      "role": "scroll-view"
-    },
-    {
       "key": "brain-overview-kinds-header",
       "role": "row",
       "label": "Kind Live facts Times recalled Cited rate Corrected rate Review due"
