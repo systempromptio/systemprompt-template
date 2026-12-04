@@ -233,7 +233,11 @@ pub(super) fn instance_row<S: InstancesHost>(
         .label(r.label.clone())
         .description(line)
         .w_full()
-        .min_h(two_line_height(t, look.size))
+        .min_h(if look.size.is_compact() {
+            two_line_height(t, look.size)
+        } else {
+            look.size.row_height(t)
+        })
         .gap(s.sm)
         .center_y()
         .child(dot);
