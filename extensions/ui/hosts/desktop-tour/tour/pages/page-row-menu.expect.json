@@ -1,0 +1,75 @@
+{
+  "story": "page-row-menu",
+  "purpose": "A session row's menu open in the sidebar over Home",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "home-page",
+      "role": "main",
+      "label": "Home"
+    },
+    {
+      "key": "home-session-list",
+      "role": "list-box",
+      "label": "Sessions"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-button",
+      "role": "button",
+      "label": "Session actions",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-menu",
+      "role": "menu",
+      "label": "Session actions"
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-rename",
+      "role": "menu-item",
+      "label": "Rename"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-compact",
+      "role": "menu-item",
+      "label": "Compact"
+    },
+    {
+      "key": "session-menu-row-ses_00000000000000000000000001-delete",
+      "role": "menu-item",
+      "label": "Delete"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "separator",
+      "label": "Resize the sidebar",
+      "outside_tree": true
+    }
+  ],
+  "focus": [
+    "session-menu-row-ses_00000000000000000000000001-rename"
+  ]
+}

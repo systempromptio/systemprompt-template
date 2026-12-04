@@ -19,7 +19,7 @@ fn opened(id: &str) -> Opened {
     }
 }
 
-fn comment(id: &str, resolved: bool) -> Comment {
+pub(crate) fn comment(id: &str, resolved: bool) -> Comment {
     Comment {
         id: at(id),
         author: "Bea".to_owned(),
@@ -27,10 +27,12 @@ fn comment(id: &str, resolved: bool) -> Comment {
         at: None,
         resolved,
         reply: false,
+        anchor: None,
+        parent: None,
     }
 }
 
-fn reading() -> Fake {
+pub(crate) fn reading() -> Fake {
     let mut fake = Fake::read();
     fake.press(DriveIntent::Open(at("notes")));
     fake.hear(DriveAnswer::Opened(Box::new(opened("notes"))));
@@ -105,6 +107,7 @@ fn a_comment_is_sent_once_and_the_thread_read_again() {
         [DriveRequest::Comment {
             id: at("notes"),
             body: "Ship it".to_owned(),
+            anchor: None,
         }]
     );
     assert!(fake.press(DriveIntent::SendComment).is_empty());

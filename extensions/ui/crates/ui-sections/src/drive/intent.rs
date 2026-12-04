@@ -1,6 +1,6 @@
 //! What a press or a key in the Drive asks for.
 
-use super::model::{Access, DocKind, DriveScope, SortKey};
+use super::model::{Access, CommentFilter, DocKind, DriveScope, SortKey};
 use super::shown::Layout;
 use super::state::Ticket;
 use crate::row::RowRef;
@@ -56,8 +56,14 @@ pub enum DriveIntent {
     Back,
     RetryBody,
     ShowComments,
+    // Why: the place the next comment is pinned to, as the host names it.
+    CommentOn(Option<String>),
     SendComment,
     SettleComment(RowRef),
+    ReplyTo(RowRef),
+    SendReply,
+    CancelReply,
+    FilterComments(CommentFilter),
     ShowRevisions,
     ViewRevision(Option<RowRef>),
     AskRestoreRevision(RowRef),

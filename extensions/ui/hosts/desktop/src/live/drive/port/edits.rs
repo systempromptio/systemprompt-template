@@ -34,9 +34,7 @@ fn edit(app: &mut LiveApp, ticket: Ticket, request: Option<DriveRequest>) {
 
 pub(super) fn rename(app: &mut LiveApp, ticket: Ticket, target: &Target, name: String) {
     let request = match target {
-        Target::Document(at) => {
-            document_id(at).and_then(|id| app.drive.actions.rename(&id, &name))
-        },
+        Target::Document(at) => document_id(at).and_then(|id| app.drive.actions.rename(&id, &name)),
         Target::Folder(at) => folder_id(at).map(|id| DriveRequest::RenameFolder { id, name }),
     };
     edit(app, ticket, request);
@@ -76,9 +74,13 @@ pub(super) fn create(app: &mut LiveApp, ticket: Ticket, request: Request) {
             name, parent, kind, ..
         } => {
             let Some(template) = kind.template() else {
-                return refuse(app, Asked::Edit(ticket), Problem::Withheld {
-                    capability: Capability::NewDocument,
-                });
+                return refuse(
+                    app,
+                    Asked::Edit(ticket),
+                    Problem::Withheld {
+                        capability: Capability::NewDocument,
+                    },
+                );
             };
             wait(app, Waited::NewDocument, Some(ticket));
             let folder = parent.as_ref().and_then(folder_id);
@@ -95,7 +97,11 @@ pub(super) fn create(app: &mut LiveApp, ticket: Ticket, request: Request) {
     }
 }
 
-pub(super) fn copy(app: &mut LiveApp, ticket: Ticket, (at, name, to): (&RowRef, String, Option<&RowRef>)) {
+pub(super) fn copy(
+    app: &mut LiveApp,
+    ticket: Ticket,
+    (at, name, to): (&RowRef, String, Option<&RowRef>),
+) {
     let Some(id) = document_id(at) else {
         return refuse(app, Asked::Edit(ticket), gone());
     };

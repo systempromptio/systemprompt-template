@@ -18,17 +18,15 @@ use systemprompt_ui_views::drive::live_page::live_page;
 use systemprompt_ui_views::drive::section::drive_dialogs;
 use systemprompt_ui_views::drive::share::{ShareFields, ShareHost, share_popover_anchored};
 use systemprompt_ui_views::drive::workspace::{
-    WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
+    DocEditing, WorkspaceHost, WorkspaceParts, drive_workspace_centre, drive_workspace_editing,
     drive_workspace_pane, drive_workspace_sharing,
 };
-use systemprompt_ui_views::drive::{ReplyBox, drive_preview_replying};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::tabs::{TabHost, doc_tabs};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive;
-use super::super::actions::DriveVerb;
 use super::super::edit;
 use super::pane::Seat;
 use super::workspace::{self, DocFace, document, face};
@@ -72,10 +70,6 @@ const fn zone(app: &mut LiveApp) -> &mut ZoneState {
 
 fn choose_zone(app: &mut LiveApp, name: &str) {
     name.clone_into(&mut app.drive.ui.share.expiry.zone);
-}
-
-const fn reply_text(app: &mut LiveApp) -> &mut TextEdit {
-    &mut app.drive.threads.reply
 }
 
 const fn drag(app: &mut LiveApp) -> &mut DragState {
@@ -221,24 +215,6 @@ fn live(app: &LiveApp, t: &'static Tokens, (id, name): (&DocumentId, &str), size
     live_page(t, &page, (size, keys::live))
 }
 
-// Why: an instance that withholds the document's detail read still answers
-// its preview, drawn as before with its replies.
-fn withheld(app: &LiveApp, id: &DocumentId) -> bool {
-    let actions = &app.drive.actions;
-    actions.open.as_ref().is_none_or(|d| &d.document.id != id)
-        && actions.faults.iter().any(|f| f.verb == DriveVerb::Open)
-}
-
-fn fallback(app: &LiveApp, t: &'static Tokens, size: SizeClass) -> El {
-    let reply = ReplyBox {
-        text: &app.drive.threads.reply,
-        edit: reply_text,
-    };
-    app.drive.page.preview.as_ref().map_or_else(col, |p| {
-        drive_preview_replying(t, p, reply, size, drive::intent)
-    })
-}
-
 pub(super) fn parts(app: &LiveApp, size: SizeClass) -> WorkspaceParts<'_> {
     let ws = &app.drive.ui.workspace;
     WorkspaceParts {
@@ -251,8 +227,48 @@ pub(super) fn parts(app: &LiveApp, size: SizeClass) -> WorkspaceParts<'_> {
     }
 }
 
+// Why: a workbook, a deck or a live page is the host's own body, framed by
+// the same workspace as a text document: the bar with Back, the name, the
+// format and Share over the desk's own toolbar, and the drawer beside it.
+fn desk(
+    app: &LiveApp,
+    t: &'static Tokens,
+    (id, name): (&DocumentId, &str),
+    size: SizeClass,
+    layer: &mut Vec<El>,
+) -> Option<El> {
+    let body = if face(app, id) == DocFace::Live {
+        Some(live(app, t, (id, name), size))
+    } else {
+        super::desks::draw(app, t, (id, size), layer)
+    }?;
+    Some(
+        el().key("workspace-desk")
+            .w_full()
+            .grow(1.0)
+            .min_h(t.layout.space.none)
+            .child(body),
+    )
+}
+
+fn framed(
+    app: &LiveApp,
+    t: &Tokens,
+    at: (&DocumentId, SizeClass),
+    body: El,
+) -> DocEditing<LiveApp> {
+    DocEditing {
+        can_edit: false,
+        editing: true,
+        send: edit::mode_intent,
+        editor: Some(edit::framed_desk(app, t, at, body)),
+        status: None,
+    }
+}
+
 // Why: the document's own page; in the centre its drawer is the pane's,
-// and the bar's toggle says whether the pane shows it.
+// and the bar's toggle says whether the pane shows it. A deck presenting
+// takes the whole room, with no workspace around it.
 pub(super) fn sheet(
     app: &LiveApp,
     t: &'static Tokens,
@@ -260,22 +276,18 @@ pub(super) fn sheet(
     (size, seat): (SizeClass, Seat),
     layer: &mut Vec<El>,
 ) -> El {
-    if withheld(app, id) {
-        return fallback(app, t, size);
-    }
-    if face(app, id) == DocFace::Live {
-        return live(app, t, (id, name), size);
-    }
-    if let Some(page) = super::desks::draw(app, t, (id, size), layer) {
-        return page;
-    }
     let mut doc = document(app, id, name);
     seat.settle(app, &mut doc);
     let (parts, host) = (seat.parts(app, size), WORKSPACE_HOST);
-    match (
-        edit::editing_in(app, t, (id, size, parts.width), layer),
-        seat,
-    ) {
+    let desk = desk(app, t, (id, name), size, layer);
+    if super::desks::presenting(app) {
+        return desk.unwrap_or_else(col);
+    }
+    let editing = match desk {
+        Some(body) => Some(framed(app, t, (id, size), body)),
+        None => edit::editing_in(app, t, (id, size, parts.width), layer),
+    };
+    match (editing, seat) {
         (Some(e), Seat::Centre) => {
             drive_workspace_editing(t, &doc, (parts, false), host, (e, layer))
         },

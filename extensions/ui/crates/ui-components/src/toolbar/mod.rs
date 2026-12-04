@@ -14,6 +14,7 @@ mod view;
 
 pub use fit::{Slot, hidden};
 pub use strings::ToolbarWords;
+pub(crate) use view::{badged, labelled};
 
 use crate::locale::Locale;
 use crate::menu::Menu;
@@ -39,6 +40,8 @@ pub struct Tool<I> {
     pub(crate) disabled: bool,
     pub(crate) priority: Priority,
     pub(crate) shortcut: Option<String>,
+    // Why: a count the tool carries beside its icon (the open threads).
+    pub(crate) badge: Option<String>,
 }
 
 impl<I> Tool<I> {
@@ -57,7 +60,14 @@ impl<I> Tool<I> {
             disabled: false,
             priority: Priority::High,
             shortcut: None,
+            badge: None,
         }
+    }
+
+    #[must_use]
+    pub fn badge(mut self, count: impl Into<String>) -> Self {
+        self.badge = Some(count.into());
+        self
     }
 
     #[must_use]

@@ -133,7 +133,7 @@ async fn settle(inner: &Arc<Inner>, at: RowRef, comment: &RowRef, reopen: bool) 
         let error = MobileError::Faulted {
             fault: held.fault.clone(),
         };
-        return refused(Asked::Comment, read::problem(&error));
+        return refused(Asked::Settle, read::problem(&error));
     }
     Ok(vec![DriveAnswer::Comments {
         id: at,
@@ -145,7 +145,7 @@ pub(super) async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
     match request {
         DriveRequest::Open(at) => open(inner, at).await,
         DriveRequest::Body { id, kind, revision } => body(inner, id, kind, revision).await,
-        DriveRequest::Comment { id, body } => comment(inner, id, body).await,
+        DriveRequest::Comment { id, body, .. } => comment(inner, id, body).await,
         DriveRequest::SettleComment {
             id,
             comment,

@@ -113,6 +113,15 @@ pub(super) const fn deck_open(app: &LiveApp) -> bool {
     app.drive.ui.desks.deck.is_some()
 }
 
+pub(super) fn presenting(app: &LiveApp) -> bool {
+    app.drive
+        .ui
+        .desks
+        .deck
+        .as_ref()
+        .is_some_and(|desk| desk.state().presenting().is_some())
+}
+
 fn mode(app: &LiveApp, id: &DocumentId) -> CollabMode {
     let level = app.drive.actions.abilities(id).level;
     if level.is_some_and(|l| l >= AccessLevel::Edit) {

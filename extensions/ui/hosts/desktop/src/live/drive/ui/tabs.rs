@@ -5,33 +5,35 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::drag_list::{move_item, step};
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::frame::work::tabs::{DocTab, TabIntent};
+use systemprompt_ui_views::frame::work::tabs::{DocTab, DocTabKind, TabIntent};
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::super::{Effect, LiveApp, work};
-use super::super::actions::DriveRequest;
+use super::super::super::{LiveApp, work};
+use super::workspace::DocFace;
 
-// Why: a document opened anywhere gets its tab, its detail and comments
-// read, and becomes what the share panel and the workspace speak of.
+// Why: a document opened anywhere gets its tab, its glyph as its format
+// reads, and becomes what the share panel and the workspace speak of.
 pub fn opened(app: &mut LiveApp, id: &DocumentId, title: &str) {
+    let kind = match super::workspace::face(app, id) {
+        DocFace::Sheet => DocTabKind::Sheet,
+        DocFace::Slides => DocTabKind::Deck,
+        DocFace::Workspace | DocFace::Live => DocTabKind::Text,
+    };
     let ui = &mut app.drive.ui;
     if !ui.tabs.tabs.iter().any(|t| &t.id == id) {
         ui.tabs.tabs.push(DocTab {
             id: id.clone(),
             title: title.to_owned(),
+            kind,
         });
     }
     ui.tabs.selected = Some(id.clone());
     if ui.share.document.as_ref() != Some(id) {
         ui.share.document = Some(id.clone());
         ui.share.open = false;
-        ui.workspace.threads_read = false;
-        ui.workspace.replying = None;
         ui.workspace.page = 1;
     }
-    app.push(Effect::DriveAction(DriveRequest::Open(id.clone())));
-    app.push(Effect::DriveAction(DriveRequest::Comments(id.clone())));
 }
 
 fn show(app: &mut LiveApp, at: usize) {

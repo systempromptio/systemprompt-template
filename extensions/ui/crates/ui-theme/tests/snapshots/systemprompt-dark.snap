@@ -1283,10 +1283,10 @@ colors: ExtraColors {
         a: 1.0,
     },
     interaction_selected: Color {
-        r: 0.9559735,
-        g: 0.9386859,
-        b: 0.92158204,
-        a: 0.12156863,
+        r: 0.9130987,
+        g: 0.21586053,
+        b: 0.02121901,
+        a: 0.21960784,
     },
     accent_subtle: Color {
         r: 0.035601314,

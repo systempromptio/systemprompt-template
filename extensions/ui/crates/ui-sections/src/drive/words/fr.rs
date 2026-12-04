@@ -34,5 +34,15 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::CanRevisions => "L'historique des révisions",
         DriveSay::CanComments => "Les commentaires",
         DriveSay::CanDownload => "Le téléchargement d'un fichier",
+        DriveSay::FactAccess => "Accès",
+        DriveSay::FactFolder => "Dossier",
+        DriveSay::FactUpdated => "Modifié",
+        DriveSay::FactComments => "Commentaires",
+        DriveSay::CommentsCount => "{{open}} ouverts, {{resolved}} résolus",
+        DriveSay::LevelView => "Peut voir",
+        DriveSay::LevelComment => "Peut commenter",
+        DriveSay::LevelEdit => "Peut modifier",
+        DriveSay::LevelShare => "Peut partager",
+        DriveSay::LevelOwn => "Propriétaire",
     }
 }

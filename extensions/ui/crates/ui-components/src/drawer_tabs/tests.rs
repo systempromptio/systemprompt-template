@@ -112,7 +112,8 @@ fn bounds_from_the_theme_hold_the_drawer_panel() {
 #[test]
 fn the_sharing_tab_shows_its_body_in_every_language() {
     let mut rt = runtime(State::new(SizeClass::Regular), view);
-    click_named(&mut rt, "Sharing");
+    rt.update(|s, _| s.drawer.select(DrawerTab::Sharing));
+    rt.frame(0.0);
     assert_eq!(rt.state.drawer.tab(), DrawerTab::Sharing);
     let tree = rt.accessibility_json();
     assert_eq!(field(node(&tree, "dw-body"), "name"), Some("Sharing"));

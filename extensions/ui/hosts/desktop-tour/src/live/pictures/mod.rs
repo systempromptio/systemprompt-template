@@ -39,10 +39,10 @@ pub struct Picture {
 // first-run gate, which no page state shows; the tests hold every page
 // to its own state.
 fn seed(build: fn(&Observed) -> Result<LiveApp, SceneError>) -> LiveApp {
-    observed()
-        .and_then(|o| build(&o))
-        .map(brain_on)
-        .unwrap_or_else(|_unreached| settled(LiveApp::new(Start::default())))
+    observed().and_then(|o| build(&o)).map_or_else(
+        |_unreached| settled(LiveApp::new(Start::default())),
+        brain_on,
+    )
 }
 
 // Why: the reading admits the Brain but no service reports its feed, so

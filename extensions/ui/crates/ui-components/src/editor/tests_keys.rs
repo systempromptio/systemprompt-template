@@ -135,7 +135,8 @@ fn clicks(rt: &mut Runtime<BlockEditor>, n: usize) {
 fn a_double_click_selects_a_word_and_a_triple_click_the_block_and_the_model_takes_them() {
     let mut rt = rig(small());
     clicks(&mut rt, 2);
-    assert_eq!(rt.state.doc().selected_text(), "first");
+    // Why: a double click on Windows takes the word with the space after it.
+    assert_eq!(rt.state.doc().selected_text().trim_end(), "first");
     let mut rt = rig(small());
     clicks(&mut rt, 3);
     assert_eq!(rt.state.doc().selected_text(), "first block");

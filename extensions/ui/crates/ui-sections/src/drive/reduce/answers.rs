@@ -6,7 +6,7 @@ use super::super::model::{Entry, Listing};
 use super::super::port::{Asked, DriveAnswer, DrivePort};
 use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
 use super::super::state::{Body, DriveSheet, DriveState, Ticket};
-use super::{reader, reread, share, uploads};
+use super::{reader, reread, share, threads, uploads};
 use crate::row::RowRef;
 
 fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
@@ -99,13 +99,7 @@ fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
                 reader.body = Body::Failed(problem);
             }
         },
-        Asked::Comment => {
-            if let Some(reader) = s.reader.as_mut() {
-                reader.sending = false;
-            }
-            notify(s, NoticeTitle::NotCommented, problem);
-            reader::reopen(port);
-        },
+        Asked::Comment | Asked::Reply | Asked::Settle => threads::refused(port, *asked, problem),
         Asked::Revisions => {
             if let Some(reader) = s.reader.as_mut() {
                 reader.revisions_failed = Some(problem);
@@ -175,9 +169,16 @@ pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
         DriveAnswer::Comments { id, comments } => {
             if let Some(reader) = reading(s, &id) {
                 reader.comments = Some(comments);
+                reader.settling.clear();
             }
         },
-        DriveAnswer::Commented => reader::commented(port),
+        DriveAnswer::Commented => threads::commented(port),
+        DriveAnswer::Replied => threads::replied(port),
+        DriveAnswer::Presence { id, editors } => {
+            if let Some(reader) = reading(s, &id) {
+                reader.editors = editors;
+            }
+        },
         DriveAnswer::Revisions { id, revisions } => {
             if let Some(reader) = reading(s, &id) {
                 reader.revisions = Some(revisions);

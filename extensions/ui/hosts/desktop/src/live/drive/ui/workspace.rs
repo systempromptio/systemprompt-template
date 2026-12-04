@@ -1,25 +1,22 @@
-//! The open document's workspace built from what the Drive answered: its
-//! body in the shape its format reads in, its index, its comment threads
-//! anchored to paragraphs, its details and history.
+//! The open document's workspace built from the Drive section's reader:
+//! its body in the shape its format reads in (a PDF and a picture as the
+//! window draws them), its index, its comment threads anchored to
+//! paragraphs, its details and history, and who else has it open.
 
-use chrono::Utc;
-use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::drive::AnchorChoice;
 use systemprompt_identifiers::DocumentId;
-use systemprompt_models::documents::client::DriveComment;
+use systemprompt_ui_sections::drive::model::{Access, DocKind};
+use systemprompt_ui_sections::drive::{Body, Reader};
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
-    BarMenus, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads, ThreadAnchor,
-    WorkspaceDocument,
+    BarMenus, DocBody, DocHeading, DocPanes, DocPresence, WorkspaceDocument,
 };
-use systemprompt_ui_views::drive::{CommentLine, PreviewBody, ThreadAct};
 use systemprompt_ui_views::editor::DocSave;
 use systemprompt_ui_views::editor::collab::CollabPeer;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
-use super::super::super::destinations::drive_model::when;
-use super::super::actions::DriveAbility;
+use super::super::port::anchors;
+use super::workspace_threads::{facts, filter, revisions, threads};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
@@ -29,36 +26,50 @@ pub(crate) enum DocFace {
     Slides,
 }
 
-fn item<'a>(app: &'a LiveApp, id: &DocumentId) -> Option<&'a DocumentItem> {
-    app.drive.actions.items.iter().find(|i| &i.id == id)
+// Why: the format as the opened document states it, else as the listing
+// named it, so a desk opens before the document's own read answers.
+fn format_of(app: &LiveApp, id: &DocumentId) -> (String, String) {
+    let actions = &app.drive.actions;
+    if let Some(d) = actions.open.as_ref().filter(|d| &d.document.id == id) {
+        return (d.document.format.clone(), d.document.mime_type.clone());
+    }
+    actions
+        .items
+        .iter()
+        .find(|i| &i.id == id)
+        .map(|i| (i.format.clone(), i.mime_type.clone()))
+        .unwrap_or_default()
 }
 
-fn format_of(app: &LiveApp, id: &DocumentId) -> (String, String) {
-    if let Some(detail) = app
-        .drive
-        .actions
-        .open
-        .as_ref()
-        .filter(|d| &d.document.id == id)
-    {
-        return (
-            detail.document.format.clone(),
-            detail.document.mime_type.clone(),
-        );
+// Why: the kind the section holds of the document, from the reader once it
+// is open and from the list before.
+fn kind_of(app: &LiveApp, id: &DocumentId) -> DocKind {
+    let at = RowRef(id.to_string());
+    let s = &app.drive.section;
+    if let Some(reader) = s.reader.as_ref().filter(|r| r.id == at) {
+        return reader.opened.as_ref().map_or(reader.kind, |o| o.kind);
     }
-    item(app, id).map_or_else(Default::default, |i| {
-        (i.format.clone(), i.mime_type.clone())
-    })
+    s.entry(&at)
+        .and_then(|e| match e.kind {
+            systemprompt_ui_sections::drive::model::EntryKind::Document(kind) => Some(kind),
+            systemprompt_ui_sections::drive::model::EntryKind::Folder => None,
+        })
+        .unwrap_or_default()
 }
 
 #[must_use]
 pub(crate) fn face(app: &LiveApp, id: &DocumentId) -> DocFace {
     let (format, mime) = format_of(app, id);
+    let kind = if format.is_empty() && mime.is_empty() {
+        kind_of(app, id)
+    } else {
+        DocKind::of(&format, &mime)
+    };
     if format == "html" || mime == "text/html" {
         DocFace::Live
-    } else if matches!(format.as_str(), "xlsx" | "ods") || mime.contains("spreadsheet") {
+    } else if kind == DocKind::Sheet && format != "csv" {
         DocFace::Sheet
-    } else if matches!(format.as_str(), "pptx" | "odp") || mime.contains("presentation") {
+    } else if kind == DocKind::Slides {
         DocFace::Slides
     } else {
         DocFace::Workspace
@@ -68,7 +79,11 @@ pub(crate) fn face(app: &LiveApp, id: &DocumentId) -> DocFace {
 #[must_use]
 pub(crate) fn is_pdf(app: &LiveApp, id: &DocumentId) -> bool {
     let (format, mime) = format_of(app, id);
-    format == "pdf" || mime == "application/pdf"
+    format == "pdf" || mime == "application/pdf" || kind_of(app, id) == DocKind::Pdf
+}
+
+fn is_image(app: &LiveApp, id: &DocumentId) -> bool {
+    format_of(app, id).1.starts_with("image/") || kind_of(app, id) == DocKind::Image
 }
 
 fn paragraphs(text: &str) -> Vec<String> {
@@ -78,21 +93,27 @@ fn paragraphs(text: &str) -> Vec<String> {
         .collect()
 }
 
+#[must_use]
+pub(crate) fn reader<'a>(app: &'a LiveApp, id: &DocumentId) -> Option<&'a Reader> {
+    let at = RowRef(id.to_string());
+    app.drive.section.reader.as_ref().filter(|r| r.id == at)
+}
+
 fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
-    let (_, mime) = format_of(app, id);
     if is_pdf(app, id) {
         return super::slots::pdf_body(app.drive.ui.pdf.shown());
     }
-    if mime.starts_with("image/") {
+    if is_image(app, id) {
         return DocBody::Image(None);
     }
-    match app.drive.page.preview.as_ref().map(|p| &p.body) {
-        None | Some(PreviewBody::Loading) => DocBody::Loading,
-        Some(PreviewBody::Markdown { source, .. }) => DocBody::Markdown(paragraphs(source)),
-        Some(PreviewBody::Text(text)) => DocBody::Text(paragraphs(text)),
-        Some(PreviewBody::None) => DocBody::Unknown,
-        Some(PreviewBody::Failed { cause }) => DocBody::Failed {
-            cause: cause.clone(),
+    match reader(app, id).map(|r| &r.body) {
+        None | Some(Body::Loading) => DocBody::Loading,
+        Some(Body::Markdown(text) | Body::Text(text)) if text.trim().is_empty() => DocBody::Unknown,
+        Some(Body::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
+        Some(Body::Text(text)) => DocBody::Text(paragraphs(text)),
+        Some(Body::Page(_) | Body::Unreadable | Body::Desk(_)) => DocBody::Unknown,
+        Some(Body::Failed(problem)) => DocBody::Failed {
+            cause: problem.text(app.locale),
         },
     }
 }
@@ -116,87 +137,47 @@ fn outline(body: &DocBody) -> Vec<DocHeading> {
         .collect()
 }
 
-fn anchors(app: &LiveApp) -> &[AnchorChoice] {
-    app.drive
-        .open
-        .as_ref()
-        .and_then(|o| o.read.as_ref())
-        .and_then(|r| r.text.as_ref().ok())
-        .map_or(&[], |t| t.anchors.as_slice())
-}
-
-fn line(comment: &DriveComment) -> CommentLine {
-    CommentLine {
-        id: RowRef(comment.id.to_string()),
-        author: comment
-            .author_name
-            .clone()
-            .unwrap_or_else(|| comment.author_user_id.to_string()),
-        body: comment.body.clone(),
-        when: when(&comment.created_at, Utc::now()),
-    }
-}
-
-fn threads(app: &LiveApp) -> DocThreads {
-    let ui = &app.drive.ui.workspace;
-    if !ui.threads_read {
-        return DocThreads::Loading;
-    }
-    let comments = &app.drive.actions.comments;
-    let marks = anchors(app);
-    let list = comments
-        .iter()
-        .filter(|c| c.parent_id.is_none())
-        .map(|root| {
-            let id = RowRef(root.id.to_string());
-            let replies = comments
-                .iter()
-                .filter(|c| c.parent_id.as_ref() == Some(&root.id));
-            DocThread {
-                anchor: root.anchor.as_ref().map(|a| ThreadAnchor {
-                    paragraph: marks.iter().position(|m| m.node == a.node),
-                    quote: a.find.clone().unwrap_or_default(),
-                }),
-                comments: std::iter::once(root).chain(replies).map(line).collect(),
-                resolved: root.resolved_at.is_some(),
-                replying: ui.replying.as_ref() == Some(&id),
-                reply: ThreadAct::Idle,
-                resolve: ThreadAct::Idle,
-                id,
-            }
-        })
-        .collect();
-    DocThreads::Ready(list)
+// Why: what the person may do follows the access the opened document
+// states; nothing is offered before it answers.
+fn access(app: &LiveApp, id: &DocumentId) -> Option<Access> {
+    reader(app, id)
+        .and_then(|r| r.opened.as_ref())
+        .map(|o| o.access)
 }
 
 #[must_use]
 pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceDocument {
     let ui = &app.drive.ui.workspace;
-    let abilities = app.drive.actions.abilities(id);
+    let level = access(app, id);
+    let allows = |at: Access| level.is_some_and(|held| held >= at);
     let body = body(app, id);
-    let preview = app.drive.page.preview.as_ref();
+    let held = reader(app, id);
     WorkspaceDocument {
         id: RowRef(id.to_string()),
-        name: name.to_owned(),
+        name: held.map_or_else(|| name.to_owned(), |r| r.name.clone()),
         locale: app.locale,
-        presence: peers(app, id)
-            .into_iter()
-            .map(|p| DocPresence {
-                id: RowRef(p.key.row()),
-                name: p.state.name.clone(),
+        presence: held
+            .map(|r| r.editors.as_slice())
+            .unwrap_or_default()
+            .iter()
+            .map(|name| DocPresence {
+                id: RowRef(name.clone()),
+                name: name.clone(),
             })
             .collect(),
-        can_comment: abilities.allows(DriveAbility::Comment),
-        can_share: abilities.allows(DriveAbility::Share),
-        can_rename: abilities.allows(DriveAbility::Rename),
-        can_move: abilities.allows(DriveAbility::Move),
-        can_restore: abilities.allows(DriveAbility::Restore),
-        head: head(app, id),
+        can_comment: allows(Access::Comment),
+        can_share: allows(Access::Share),
+        can_rename: allows(Access::Edit),
+        can_move: allows(Access::Edit),
+        can_restore: allows(Access::Edit),
+        head: held
+            .and_then(|r| r.opened.as_ref())
+            .map(|o| RowRef(o.head.0.clone())),
         outline: outline(&body),
         reading: ui.reading,
-        threads: threads(app),
-        filter: ui.filter,
-        comment: ThreadAct::Idle,
+        threads: threads(held, anchors(app)),
+        filter: filter(held),
+        comment: super::workspace_threads::sending(held),
         people: app
             .drive
             .actions
@@ -207,8 +188,8 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
                 name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
             })
             .collect(),
-        facts: preview.map(|p| p.facts.clone()).unwrap_or_default(),
-        revisions: preview.map(|p| p.revisions.clone()).unwrap_or_default(),
+        facts: facts(app, held),
+        revisions: revisions(held),
         panes: DocPanes {
             presenting: ui.presenting,
             ..ui.panes
@@ -223,18 +204,8 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
     }
 }
 
-fn head(app: &LiveApp, id: &DocumentId) -> Option<RowRef> {
-    app.drive
-        .open
-        .as_ref()
-        .filter(|o| &o.id == id)
-        .and_then(|o| o.read.as_ref())
-        .and_then(|r| r.detail.as_ref().ok())
-        .map(|d| RowRef(d.head.id.to_string()))
-}
-
 // Why: the badge names the format as the file does, its extension in
-// capitals; a document with no format named shows none.
+// capitals; a document whose format is not read yet shows none.
 fn badge(app: &LiveApp, id: &DocumentId) -> String {
     format_of(app, id).0.to_uppercase()
 }

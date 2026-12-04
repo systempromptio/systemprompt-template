@@ -37,9 +37,15 @@ fn the_layout_is_set_and_asks_nothing() {
 fn the_kind_order_groups_documents_and_a_header_names_the_direction() {
     let mut fake = mixed();
     fake.press(DriveIntent::SortBy(SortKey::Kind));
-    assert_eq!(fake.names(), ["Plans", "Notes.md", "Brief.docx", "Deck.pptx"]);
+    assert_eq!(
+        fake.names(),
+        ["Plans", "Notes.md", "Brief.docx", "Deck.pptx"]
+    );
     fake.press(DriveIntent::SortDir(true));
-    assert_eq!(fake.names(), ["Plans", "Deck.pptx", "Brief.docx", "Notes.md"]);
+    assert_eq!(
+        fake.names(),
+        ["Plans", "Deck.pptx", "Brief.docx", "Notes.md"]
+    );
     fake.press(DriveIntent::SortDir(true));
     assert!(fake.state.order.descending);
     fake.press(DriveIntent::SortBy(SortKey::Kind));
@@ -52,7 +58,10 @@ fn filters_narrow_the_rows_and_select_all_takes_only_what_is_shown() {
     fake.press(DriveIntent::ToggleFilters);
     assert!(fake.state.filters_open);
     fake.press(DriveIntent::Select(at("plans")));
-    fake.press(DriveIntent::SetKinds(vec![DocKind::Markdown, DocKind::Slides]));
+    fake.press(DriveIntent::SetKinds(vec![
+        DocKind::Markdown,
+        DocKind::Slides,
+    ]));
     assert_eq!(fake.names(), ["Deck.pptx", "Notes.md"]);
     assert_eq!(fake.state.selected, Some(Vec::new()));
     fake.press(DriveIntent::SelectAll);

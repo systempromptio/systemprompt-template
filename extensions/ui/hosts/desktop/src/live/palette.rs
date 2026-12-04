@@ -8,7 +8,9 @@
 //! and, while Messages is admitted, one entry per conversation (opening its
 //! thread) and one per person or agent in the directory (starting a direct
 //! message), and, while a session, a document or an approval is in front,
-//! one "Share to" entry per conversation this account posts to.
+//! one "Share to" entry per conversation this account posts to, and the
+//! open document's own commands (its workspace's, its workbook's or deck's)
+//! while it is in front.
 //!
 //! A choice runs the same handler its own control does.
 
@@ -87,6 +89,7 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
     if signed_in {
         all.extend(messages_entries(app));
         all.extend(super::destinations::brain::palette_entries(app));
+        all.extend(super::drive::ui::palette_entries(app));
     }
     all.extend(update_entries(app));
     let general = say(HostWords::GroupGeneral);
@@ -158,6 +161,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
         || super::remote::run_palette(app, id)
         || palette_messages::run(app, id)
         || super::destinations::brain::run_palette(app, id)
+        || super::drive::ui::run_palette(app, id)
     {
         return;
     }

@@ -54,9 +54,11 @@ impl Strip<'_> {
         if self.tabs {
             track = track.orientation(Orientation::Horizontal);
         }
-        let segments = self.labels.iter().enumerate().map(|(i, words)| {
-            self.segment(t, (m, n), (i, words), on_select.clone())
-        });
+        let segments = self
+            .labels
+            .iter()
+            .enumerate()
+            .map(|(i, words)| self.segment(t, (m, n), (i, words), on_select.clone()));
         // Why: the viewport takes the pane's width and its content keeps the
         // labels' natural width, so a strip that does not fit scrolls rather
         // than cutting a label; one that fits keeps its own size.
@@ -72,7 +74,7 @@ impl Strip<'_> {
     fn segment<S: 'static>(
         &self,
         t: &Tokens,
-        (m, n): (SegmentedMetrics, usize),
+        (metrics, count): (SegmentedMetrics, usize),
         (i, words): (usize, &String),
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
@@ -100,12 +102,18 @@ impl Strip<'_> {
             .focusable(!off)
             .focus_selected(on)
             .disabled(off)
-            .position_in_set(i + 1, n)
-            .h(m.height - m.inset - m.inset)
-            .px(m.padding_x)
+            .position_in_set(i + 1, count)
+            .h(metrics.height - metrics.inset - metrics.inset)
+            .px(metrics.padding_x)
             .center()
-            .radius((m.radius - m.inset).max(t.layout.space.none))
-            .child(text(words.clone()).key("label").font(font).color(ink).a11y_hidden());
+            .radius((metrics.radius - metrics.inset).max(t.layout.space.none))
+            .child(
+                text(words.clone())
+                    .key("label")
+                    .font(font)
+                    .color(ink)
+                    .a11y_hidden(),
+            );
         if on && let Some(panel) = self.controls {
             seg = seg.controls(panel.to_owned());
         }

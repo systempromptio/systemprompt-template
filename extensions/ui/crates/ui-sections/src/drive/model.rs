@@ -113,6 +113,18 @@ pub enum Access {
 impl Access {
     // Why: the levels a person can be given; owning is handed over, not shared.
     pub const GRANTABLE: [Self; 4] = [Self::View, Self::Comment, Self::Edit, Self::Share];
+
+    #[must_use]
+    pub const fn words(self) -> super::words::DriveSay {
+        use super::words::DriveSay as W;
+        match self {
+            Self::View => W::LevelView,
+            Self::Comment => W::LevelComment,
+            Self::Edit => W::LevelEdit,
+            Self::Share => W::LevelShare,
+            Self::Own => W::LevelOwn,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -212,6 +224,19 @@ pub struct Comment {
     pub at: Option<DateTime<Utc>>,
     pub resolved: bool,
     pub reply: bool,
+    // Why: the place in the body the comment is pinned to, as the host
+    // names it (a node of the document); `None` for the whole document.
+    pub anchor: Option<String>,
+    // Why: the comment a reply answers; `None` for a thread's first.
+    pub parent: Option<RowRef>,
+}
+
+/// Which threads of the open document are listed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum CommentFilter {
+    #[default]
+    Open,
+    Resolved,
 }
 
 /// One revision of the open document.

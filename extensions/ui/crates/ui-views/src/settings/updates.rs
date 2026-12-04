@@ -186,7 +186,5 @@ pub(super) fn updates<S: 'static>(
     // than loose on the page.
     let more =
         (!access.more.is_empty()).then(|| card(t, "updates-background", None, access.more.clone()));
-    section
-        .child(card(t, "updates", None, rows))
-        .children(more)
+    section.child(card(t, "updates", None, rows)).children(more)
 }

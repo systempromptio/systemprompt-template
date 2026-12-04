@@ -211,10 +211,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -285,11 +282,6 @@
       "key": "inbox-body",
       "role": "region",
       "label": "Notifications"
-    },
-    {
-      "key": "inbox-count",
-      "role": "status",
-      "label": "All read"
     },
     {
       "key": "inbox-day-Older",
@@ -365,6 +357,11 @@
       "key": "inbox-more",
       "role": "button",
       "label": "Show older"
+    },
+    {
+      "key": "inbox-count",
+      "role": "status",
+      "label": "All read"
     }
   ],
   "focus": [

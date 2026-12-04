@@ -22,6 +22,7 @@ pub(super) struct Unsent {
 #[derive(Debug)]
 pub struct LiveEdit {
     pub id: DocumentId,
+    pub wanted: CollabMode,
     pub session: CollabSession,
     pub source: Option<LiveSource>,
     pub roster: CollabRoster,
@@ -35,7 +36,7 @@ pub struct LiveEdit {
 
 impl LiveEdit {
     #[must_use]
-    pub(super) fn new(id: DocumentId, me: UserId) -> Self {
+    pub(super) fn new(id: DocumentId, me: UserId, wanted: CollabMode) -> Self {
         let started = Instant::now();
         // Why: the contention jitter's seed differs per window and per
         // opening, so two contenders spread out.
@@ -48,7 +49,8 @@ impl LiveEdit {
             .fold(u64::from(wall), |h, b| h.rotate_left(5) ^ u64::from(b));
         Self {
             id,
-            session: CollabSession::new(CollabMode::Edit, seed),
+            wanted,
+            session: CollabSession::new(wanted, seed),
             source: None,
             roster: CollabRoster::new(me),
             joined: None,

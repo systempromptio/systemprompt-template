@@ -52,6 +52,11 @@ pub(crate) enum BarMenu {
 }
 
 /// The open spreadsheet's state, which the host keeps and lends the view.
+// Why: the grid offers empty cells past the data, as a spreadsheet does, so
+// an empty sheet fills its pane and a new value can go anywhere in view.
+pub(crate) const SHOWN_ROWS: usize = 100;
+pub(crate) const SHOWN_COLS: usize = 26;
+
 #[derive(Debug)]
 pub struct SheetState {
     pub locale: Locale,
@@ -131,8 +136,8 @@ impl SheetState {
         self.tracks
             .resize_with(pages.len(), || [Track::new(m.row, 0), Track::new(m.col, 0)]);
         for (track, page) in self.tracks.iter_mut().zip(&pages) {
-            track[0].set_count(page.rows.max(1));
-            track[1].set_count(page.cols.max(1));
+            track[0].set_count(page.rows.max(SHOWN_ROWS));
+            track[1].set_count(page.cols.max(SHOWN_COLS));
         }
         self.pages = pages;
         let renamed_gone = self

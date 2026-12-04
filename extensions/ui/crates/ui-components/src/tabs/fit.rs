@@ -25,4 +25,3 @@ pub(crate) fn kit(t: &Tokens, compact: bool) -> Cow<'_, Kit> {
     });
     Cow::Owned(kit)
 }
-

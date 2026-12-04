@@ -19,7 +19,9 @@ mod desks;
 mod draw;
 mod keys;
 mod live_frame;
+mod palette;
 mod pane;
+mod part_keys;
 mod run;
 mod share;
 mod share_links;
@@ -28,7 +30,9 @@ mod tabs;
 mod watch;
 mod workspace;
 mod workspace_intents;
+mod workspace_layout;
 mod workspace_place;
+mod workspace_threads;
 
 use chrono::{Duration as Days, Utc};
 use systemprompt_identifiers::{DocumentId, UserId};
@@ -40,9 +44,8 @@ use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::BrowserFilters;
 use systemprompt_ui_views::drive::share::{OwnerTransfer, Revoking};
-use systemprompt_ui_views::drive::workspace::{CommentFilter, DocPanes};
+use systemprompt_ui_views::drive::workspace::DocPanes;
 use systemprompt_ui_views::frame::work::tabs::DocTabs;
-use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
 
@@ -51,7 +54,9 @@ pub(crate) use desk_live::on_event as desk_heard;
 pub use desks::{Desks, follow as follow_desks, pixel_ratio as pdf_pixel_ratio};
 pub use draw::drive_list;
 pub use keys::page_key;
+pub use palette::{entries as palette_entries, run as run_palette};
 pub use pane::document_body;
+pub use part_keys::part_keys;
 pub use run::{DriveUiEffect, DriveUiEvent, on_event, run};
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
@@ -88,17 +93,13 @@ pub struct BrowserUi {
 #[derive(Debug, Clone)]
 pub struct WorkspaceUi {
     pub panes: DocPanes,
-    pub filter: CommentFilter,
     pub reading: Option<usize>,
     pub page: u32,
     pub presenting: bool,
     pub popup: AnchoredState,
     pub note: TextEdit,
     pub reply: MentionState,
-    pub replying: Option<RowRef>,
     pub comment_on: Option<usize>,
-    // Why: the open document's comments have answered once.
-    pub threads_read: bool,
     pub drawer: DrawerTabsState,
     // Why: in the working pane the drawer is a page the overflow menu's Info
     // asks for, and `more` is whether that menu is open.
@@ -111,16 +112,13 @@ impl Default for WorkspaceUi {
     fn default() -> Self {
         Self {
             panes: DocPanes::default(),
-            filter: CommentFilter::default(),
             reading: None,
             page: 1,
             presenting: false,
             popup: AnchoredState::default(),
             note: TextEdit::default(),
             reply: MentionState::default(),
-            replying: None,
             comment_on: None,
-            threads_read: false,
             drawer: DrawerTabsState::from_tokens(current().tokens(false)),
             info: false,
             more: false,

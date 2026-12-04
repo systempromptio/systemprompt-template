@@ -17,11 +17,12 @@ pub(super) fn action_button<S: 'static, I: Clone + 'static>(
     on_intent: impl Fn(&mut S, I) + 'static,
 ) -> El {
     let intent = tool.intent.clone();
-    IconButtonProps::new(tool.key.clone(), tool.icon, tool.label.clone())
+    let button = IconButtonProps::new(tool.key.clone(), tool.icon, tool.label.clone())
         .kind(IconButtonKind::Ghost)
         .disabled(tool.disabled)
         .pressed(tool.toggled.unwrap_or(false))
-        .view(t, move |st: &mut S| on_intent(st, intent.clone()))
+        .view(t, move |st: &mut S| on_intent(st, intent.clone()));
+    crate::toolbar::badged(t, tool, SizeClass::Regular, button)
 }
 
 pub(super) fn more_menu<S: 'static, I: Clone + 'static>(
@@ -47,7 +48,7 @@ pub(super) fn more_menu<S: 'static, I: Clone + 'static>(
         .row_height(size.is_compact().then(|| size.hit_target(t)))
         .on_close(move |st: &mut S| on_more(st, false));
     for tool in actions {
-        let mut item = MenuItem::new(tool.key.clone(), tool.label.clone())
+        let mut item = MenuItem::new(tool.key.clone(), crate::toolbar::labelled(tool))
             .icon(tool.icon)
             .disabled(tool.disabled);
         if let Some(on) = tool.toggled {

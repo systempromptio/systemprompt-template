@@ -72,8 +72,11 @@ impl SheetState {
         self.show_head();
     }
 
+    // Why: all is the data, not the empty cells drawn past it.
     fn select_all(&mut self) {
-        let (rows, cols) = self.extent();
+        let (rows, cols) = self
+            .page()
+            .map_or((1, 1), |p| (p.rows.max(1), p.cols.max(1)));
         self.selection.anchor = GridPos { row: 0, col: 0 };
         self.selection.head = GridPos {
             row: rows.saturating_sub(1),
@@ -174,8 +177,8 @@ impl SheetState {
             }
         }
         let (rows, cols) = (page.rows, page.cols);
-        self.tracks[active][0].set_count(rows);
-        self.tracks[active][1].set_count(cols);
+        self.tracks[active][0].set_count(rows.max(super::state::SHOWN_ROWS));
+        self.tracks[active][1].set_count(cols.max(super::state::SHOWN_COLS));
         self.edits.push(SheetEdit::WriteCells {
             sheet: page.id.clone(),
             writes,

@@ -182,6 +182,25 @@ fn dots(side: f32, ink: Color) -> El {
         }))
 }
 
+// Why: A status dot's colour. Neutral is the off state: the theme's
+// disabled text colour, a mid grey in both schemes that reads as turned off
+// beside a lit dot, never the muted ink (near-black in light, near-white in
+// dark). A lit tone is its solid mark while that reaches the text ratio on a
+// card, else its text colour: the dot is smaller than a glyph, so it is held
+// to the ratio its label is (the light info mark sat near 3.5 to 1).
+#[must_use]
+pub fn dot_ink(t: &Tokens, tone: Tone) -> Color {
+    if tone == Tone::Neutral {
+        return t.colors.text_disabled;
+    }
+    let colors = tone.colors(t);
+    crate::contrast::first_reaching(
+        &[colors.solid, colors.fg],
+        t.kit.c.layer_01,
+        crate::contrast::TEXT,
+    )
+}
+
 /// A small dot in a tone for a status (connected, syncing, failed). With
 /// `pulse` it breathes on the theme's pulse loop and reads as busy.
 #[derive(Debug)]
@@ -216,7 +235,7 @@ impl StatusDot {
             .label(self.label)
             .size(size, size)
             .radius(t.layout.radius_full)
-            .fill(self.tone.colors(t).solid)
+            .fill(dot_ink(t, self.tone))
             .busy(self.pulse);
         if self.pulse {
             dot.looping(pulse(t))

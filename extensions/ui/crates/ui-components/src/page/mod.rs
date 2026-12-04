@@ -25,7 +25,7 @@ pub use toolbar::{SEARCH_WIDTH, Toolbar};
 use crate::locale::Locale;
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
-use crate::theme::rune::{El, ScrollSpec, col};
+use crate::theme::rune::{El, ScrollSpec, col, row};
 
 #[must_use]
 pub fn ground(t: &Tokens, el: El) -> El {
@@ -97,6 +97,7 @@ pub struct Page {
     title: String,
     description: Option<String>,
     actions: Vec<El>,
+    back: Option<El>,
     toolbar: Option<El>,
     body: Vec<El>,
     place: Place,
@@ -114,6 +115,7 @@ impl Page {
             title: title.into(),
             description: None,
             actions: Vec::new(),
+            back: None,
             toolbar: None,
             body: Vec::new(),
             place: Place::Centre,
@@ -134,6 +136,14 @@ impl Page {
     #[must_use]
     pub fn action(mut self, action: El) -> Self {
         self.actions.push(action);
+        self
+    }
+
+    // Why: a way back (a back link, a breadcrumb) on the title's leading
+    // edge, above it, for a page opened from another.
+    #[must_use]
+    pub fn back(mut self, back: El) -> Self {
+        self.back = Some(back);
         self
     }
 
@@ -213,8 +223,17 @@ impl Page {
             .w_full()
             .max_w(self.measure.width())
             .px(edge)
-            .py(edge)
+            .pt(edge)
+            .pb(if self.scrolls {
+                edge
+            } else {
+                t.layout.space.none
+            })
             .gap(rhythm(t, place, size))
+            .children(
+                self.back
+                    .map(|back| row().key(format!("{}-back", self.key)).w_full().child(back)),
+            )
             .child(head)
             .children(self.toolbar);
         if self.scrolls {

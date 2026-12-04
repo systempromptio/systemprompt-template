@@ -76,6 +76,7 @@ fn heard(app: &mut LiveApp, event: Option<systemprompt_drive::client::CollabLive
         let now = live.now();
         let (key, state) = wire::peer(*said);
         live.roster.receive(now, key, state);
+        super::super::port::presence(app);
         return;
     }
     if let Some(signal) = wire::signal(event) {

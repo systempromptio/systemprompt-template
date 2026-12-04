@@ -254,7 +254,6 @@ fn divider<S: 'static>(
         .focusable(true)
         .hover_fill(k.c.hover)
         .press_fill(t.colors.interaction_selected)
-        .focus_fill(t.colors.selection)
         .focus_ring(HAIRLINE * 2.0, -HAIRLINE, k.c.border_focus)
         .child(line)
         .on_drag(move |st: &mut S, d: &mut Drag, _| {

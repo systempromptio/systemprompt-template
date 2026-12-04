@@ -23,7 +23,7 @@ pub mod words;
 pub use intent::DriveIntent;
 pub use port::{Asked, DriveAnswer, DrivePort, DriveRequest};
 pub use problem::{Capability, DriveNotice, DriveProblem, NoticeTitle};
-pub use reduce::{answer, dispatch, enter};
+pub use reduce::{answer, dispatch, enter, open_document};
 pub use shown::{Filters, Layout, Upload, UploadStage};
 pub use state::{
     Body, DrivePage, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Optimism, Pending,

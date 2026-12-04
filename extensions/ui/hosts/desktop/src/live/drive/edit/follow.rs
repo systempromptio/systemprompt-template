@@ -1,14 +1,15 @@
 //! What runs after every handler: the session follows the open document
-//! (joined for a text document the reader may edit, left when it closes or
-//! the reader chooses Read), the editor's edits leave as updates, and the
-//! caret is posted to the others at the throttle's pace.
+//! (every reader of a text document joins, in the mode their access gives
+//! or in view mode when they chose Read; left when it closes), the editor's
+//! edits leave as updates, and the caret is posted to the others at the
+//! throttle's pace.
 
 use std::time::Duration;
 
 use systemprompt_identifiers::{DocumentId, UserId};
 use systemprompt_models::documents::{AccessLevel, AwarenessCursor};
 use systemprompt_ui_views::components::editor::{EditOp, SourceChange};
-use systemprompt_ui_views::editor::collab::CollabEvent;
+use systemprompt_ui_views::editor::collab::{CollabEvent, CollabMode};
 
 use super::super::super::{Effect, LiveApp};
 use super::apply::feed;
@@ -51,10 +52,24 @@ pub(crate) fn can_edit(app: &LiveApp, id: &DocumentId) -> bool {
         .is_some_and(|l| l >= AccessLevel::Edit)
 }
 
-fn wanted(app: &LiveApp) -> Option<DocumentId> {
+// Why: the mode a reader joins in: edit for someone who may edit and has
+// not chosen Read, comment for a commenter, view for everyone else.
+#[must_use]
+pub(crate) fn join_as(app: &LiveApp, id: &DocumentId) -> CollabMode {
+    let chosen_read = app.drive.ui.edit.reading.as_ref() == Some(id);
+    match app.drive.actions.abilities(id).level {
+        Some(l) if l >= AccessLevel::Edit && !chosen_read => CollabMode::Edit,
+        Some(l) if l >= AccessLevel::Comment && l < AccessLevel::Edit => CollabMode::Comment,
+        _ => CollabMode::View,
+    }
+}
+
+fn wanted(app: &LiveApp) -> Option<(DocumentId, CollabMode)> {
     let id = app.drive.open.as_ref().map(|o| o.id.clone())?;
-    let chosen_read = app.drive.ui.edit.reading.as_ref() == Some(&id);
-    (!chosen_read && is_text(app, &id) && can_edit(app, &id)).then_some(id)
+    is_text(app, &id).then(|| {
+        let mode = join_as(app, &id);
+        (id, mode)
+    })
 }
 
 fn me(app: &LiveApp) -> UserId {
@@ -75,8 +90,8 @@ pub(super) fn leave(app: &mut LiveApp) {
     app.drive.ui.edit.live = None;
 }
 
-fn begin(app: &mut LiveApp, id: DocumentId) {
-    let live = LiveEdit::new(id, me(app));
+fn begin(app: &mut LiveApp, (id, mode): (DocumentId, CollabMode)) {
+    let live = LiveEdit::new(id, me(app), mode);
     app.drive.ui.edit.live = Some(live);
     app.drive.ui.edit.editor.locale = app.locale;
     feed(app, CollabEvent::Start);
@@ -84,13 +99,19 @@ fn begin(app: &mut LiveApp, id: DocumentId) {
 
 pub(super) fn follow(app: &mut LiveApp) {
     let wanted = wanted(app);
-    let held = app.drive.ui.edit.live.as_ref().map(|l| l.id.clone());
+    let held = app
+        .drive
+        .ui
+        .edit
+        .live
+        .as_ref()
+        .map(|l| (l.id.clone(), l.wanted));
     if wanted == held {
         return;
     }
     leave(app);
-    if let Some(id) = wanted {
-        begin(app, id);
+    if let Some(at) = wanted {
+        begin(app, at);
     }
 }
 

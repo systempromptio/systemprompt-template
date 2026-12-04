@@ -141,15 +141,21 @@ fn tools(doc: &WorkspaceDocument, parts: WorkspaceParts<'_>) -> Vec<Tool<Workspa
             .toggled(doc.panes.outline),
         );
     }
-    tools.push(
-        Tool::icon(
-            "workspace-comments-toggle",
-            &glyphs::COMMENT,
-            W::Comments.text(l),
-            WorkspaceIntent::OpenTab(DrawerTab::Comments),
-        )
-        .toggled(showing(doc, parts, DrawerTab::Comments)),
-    );
+    // Why: an open thread shows its count on the button, so a comment left
+    // for the reader is seen before the drawer is opened.
+    let open = doc.threads.list().iter().filter(|th| !th.resolved).count();
+    let comments = Tool::icon(
+        "workspace-comments-toggle",
+        &glyphs::COMMENT,
+        W::Comments.text(l),
+        WorkspaceIntent::OpenTab(DrawerTab::Comments),
+    )
+    .toggled(showing(doc, parts, DrawerTab::Comments));
+    tools.push(if open > 0 {
+        comments.badge(open.to_string())
+    } else {
+        comments
+    });
     tools.push(Tool::icon(
         "workspace-present",
         &glyphs::PRESENT,

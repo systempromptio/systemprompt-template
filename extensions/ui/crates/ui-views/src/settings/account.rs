@@ -102,7 +102,7 @@ pub(super) fn account<S: 'static>(
         .child(row().grow(1.0).a11y_hidden())
         .child(touch(
             ButtonProps::new("sign-out", Words::SignOut.text(l))
-                .kind(ButtonKind::Secondary)
+                .kind(ButtonKind::DangerQuiet)
                 .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut)),
         ));
     col()

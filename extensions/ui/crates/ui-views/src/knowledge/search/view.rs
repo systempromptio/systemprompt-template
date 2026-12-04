@@ -179,6 +179,7 @@ pub fn knowledge_search<S: 'static>(
         .role("search")
         .label(W::Search.text(l))
         .w_full()
+        .h_full()
         .min_h(t.layout.space.none)
         .gap(t.layout.space.sm)
         .child(field(t, page, edit, host, size));

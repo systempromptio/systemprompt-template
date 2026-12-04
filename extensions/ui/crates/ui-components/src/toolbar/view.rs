@@ -112,13 +112,14 @@ fn tool_button<S: 'static, I: Clone + 'static>(
         .view(t, move |s: &mut S| on_intent(s, intent.clone()))
         .min_h(hit)
         .min_w(hit);
-    if tool.toggled == Some(true) {
+    let button = if tool.toggled == Some(true) {
         button
             .fill(t.colors.interaction_selected)
             .radius(t.layout.control_radius)
     } else {
         button
-    }
+    };
+    badged(t, tool, size, button)
 }
 
 fn more_menu<S: 'static, I: Clone + 'static>(
@@ -142,7 +143,7 @@ fn more_menu<S: 'static, I: Clone + 'static>(
         .row_height(more.size.is_compact().then(|| more.size.hit_target(t)))
         .on_close(move |s: &mut S| on_more(s, false));
     for tool in spill {
-        let mut item = MenuItem::new(tool.key.clone(), tool.label.clone())
+        let mut item = MenuItem::new(tool.key.clone(), labelled(&tool))
             .icon(tool.icon)
             .disabled(tool.disabled);
         if let Some(on) = tool.toggled {
@@ -156,4 +157,27 @@ fn more_menu<S: 'static, I: Clone + 'static>(
         menu = menu.item(item.on_select(move |s: &mut S| send(s, intent.clone())));
     }
     menu.build(t, layer)
+}
+
+// Why: a count a tool carries is drawn beside its icon, keyed by the tool,
+// so a walk and a reader find it.
+pub(crate) fn badged<I>(t: &Tokens, tool: &Tool<I>, size: SizeClass, button: El) -> El {
+    match &tool.badge {
+        Some(count) => row()
+            .key(format!("{}-badged", tool.key))
+            .center_y()
+            .child(button)
+            .child(
+                crate::typography::meta(t, size, count.clone()).key(format!("{}-count", tool.key)),
+            ),
+        None => button,
+    }
+}
+
+// Why: folded into a menu, the count follows the tool's name.
+pub(crate) fn labelled<I>(tool: &Tool<I>) -> String {
+    tool.badge.as_ref().map_or_else(
+        || tool.label.clone(),
+        |count| format!("{} {count}", tool.label),
+    )
 }

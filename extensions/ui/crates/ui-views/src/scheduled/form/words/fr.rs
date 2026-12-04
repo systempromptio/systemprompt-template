@@ -86,6 +86,7 @@ pub(super) const fn text(key: RoutineFormWords) -> &'static str {
         },
         RoutineFormWords::Attention => "Certains champs demandent votre attention.",
         RoutineFormWords::Cancel => "Annuler",
+        RoutineFormWords::Back => "Planifiées",
         RoutineFormWords::Save => "Enregistrer la routine",
         RoutineFormWords::Saving => "Enregistrement",
         RoutineFormWords::Dirty => "Modifications non enregistrées",
