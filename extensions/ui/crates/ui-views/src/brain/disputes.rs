@@ -119,7 +119,7 @@ fn dispute_row<S: 'static>(
     .size_class(size)
     .on_press(move |state: &mut S| send(state, BrainIntent::OpenFact(fact.clone())));
     let open = page.resolving.as_ref().filter(|r| r.id == dispute.id);
-    if page.admin && open.is_none() {
+    if dispute.can_resolve && open.is_none() {
         built = built.trailing(small(
             t,
             (

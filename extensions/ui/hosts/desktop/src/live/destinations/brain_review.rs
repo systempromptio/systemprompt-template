@@ -186,6 +186,7 @@ impl Default for BrainState {
             resolving: None,
             reads: BrainReads::default(),
             me: None,
+            governs: std::collections::BTreeMap::new(),
         }
     }
 }

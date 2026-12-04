@@ -171,6 +171,7 @@ pub struct Dispute {
     pub kind: String,
     pub reason: String,
     pub when: When,
+    pub can_resolve: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -29,8 +29,11 @@ fn counts() -> serde_json::Value {
 }
 
 pub(super) fn overview(scope: &str) -> Event {
-    Event::Brain(BrainEvent::Overview(Box::new(Ok(json(
-        serde_json::json!({
+    overview_as(scope, Some(scope == "global"))
+}
+
+pub(super) fn overview_as(scope: &str, is_admin: Option<bool>) -> Event {
+    let mut body = serde_json::json!({
             "scope": scope,
             "totals": counts(),
             "kinds": [
@@ -41,8 +44,11 @@ pub(super) fn overview(scope: &str) -> Event {
             "open_disputes": 0,
             "recalls_30d": 2,
             "injected_30d": 5
-        }),
-    )))))
+    });
+    if let Some(is_admin) = is_admin {
+        body["is_admin"] = serde_json::Value::Bool(is_admin);
+    }
+    Event::Brain(BrainEvent::Overview(Box::new(Ok(json(body)))))
 }
 
 fn open_brain() -> LiveApp {

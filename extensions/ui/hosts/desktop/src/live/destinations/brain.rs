@@ -1,6 +1,8 @@
 //! The Brain as a destination: its state, effects, events and its sidebar
 //! entry.
 
+use std::collections::BTreeMap;
+
 use chrono::Utc;
 use systemprompt_harness::client::screen::brain::{
     Availability, BrainFailure, FactDetail, FactListing, Load, ProposalInbox,
@@ -10,12 +12,12 @@ use systemprompt_harness::client::screen::destinations::{
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId, BrainRecallId, UserId};
-use systemprompt_models::brain::client::ReplayReport;
+use systemprompt_models::brain::client::{FactPage, ReplayReport};
 use systemprompt_models::brain::views::{
-    BrainGraph, BrainOverview, DisputeView, KindView, OverviewScope, RecallDetail, RecallSummary,
-    TopicView,
+    BrainGraph, BrainOverview, DisputeView, FactView, FactViewPage, KindView, RecallDetail,
+    RecallSummary, TopicView,
 };
-use systemprompt_models::brain::{BrainFact, FactScope, SubjectKey};
+use systemprompt_models::brain::{BrainFact, SubjectKey};
 use systemprompt_ui_views::brain::{
     BrainLayout, BrainTab, FactAction, FactForm, FieldsForm, GraphPanel, RecallAudience, Resolving,
     WhyBody,
@@ -97,6 +99,7 @@ pub struct BrainState {
     pub resolving: Option<Resolving>,
     pub reads: BrainReads,
     pub me: Option<UserId>,
+    pub governs: BTreeMap<BrainFactId, bool>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {
@@ -123,19 +126,24 @@ impl BrainState {
 
     #[must_use]
     pub fn admin(&self) -> bool {
-        self.reads
-            .overview
-            .ready()
-            .is_some_and(|o| o.scope == OverviewScope::Global)
+        self.reads.overview.ready().is_some_and(|o| o.is_admin)
     }
 
     #[must_use]
-    pub fn owns(&self, fact: &BrainFact) -> bool {
-        let Some(me) = &self.me else {
-            return false;
-        };
-        matches!(&fact.scope, FactScope::User(owner) if owner == me)
-            || fact.owner_user_id.as_ref() == Some(me)
+    pub fn can_govern(&self, id: &BrainFactId) -> bool {
+        self.governs.get(id).copied().unwrap_or_default()
+    }
+
+    pub fn heard(&mut self, view: FactView) -> BrainFact {
+        self.governs.insert(view.fact.id.clone(), view.can_govern);
+        view.fact
+    }
+
+    pub fn heard_page(&mut self, page: FactViewPage) -> FactPage {
+        FactPage {
+            facts: page.facts.into_iter().map(|v| self.heard(v)).collect(),
+            next: page.next,
+        }
     }
 
     pub(in super::super) fn known_fact(&self, id: &BrainFactId) -> Option<&BrainFact> {

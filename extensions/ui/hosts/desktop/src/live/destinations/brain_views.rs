@@ -3,6 +3,7 @@
 
 use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
 use systemprompt_harness::members::brain::GraphQuery;
+use systemprompt_models::brain::client::FactPage;
 use systemprompt_models::brain::views::RecallPage;
 use systemprompt_ui_views::brain::{BrainTab, RecallAudience};
 
@@ -86,14 +87,24 @@ pub(super) fn heard(app: &mut LiveApp, event: BrainEvent) {
         BrainEvent::Kinds(result) => app.brain.reads.kinds = Load::settle(result),
         BrainEvent::Topics(result) => app.brain.reads.topics = Load::settle(result),
         BrainEvent::Searched { generation, result } => {
+            let result = result.map(|r| {
+                for hit in &r.facts {
+                    app.brain
+                        .governs
+                        .insert(hit.fact.id.clone(), hit.can_govern);
+                }
+                FactPage {
+                    facts: r.facts.into_iter().map(|h| h.fact).collect(),
+                    next: None,
+                }
+            });
             if let Some(search) = app
                 .brain
                 .searched
                 .as_mut()
                 .filter(|s| s.generation == generation)
             {
-                search.hits =
-                    Load::settle(result.map(|r| r.facts.into_iter().map(|h| h.fact).collect()));
+                search.hits = Load::settle(result.map(|r| r.facts));
             }
         },
         BrainEvent::Recalls {
@@ -117,6 +128,7 @@ pub(super) fn heard(app: &mut LiveApp, event: BrainEvent) {
             }
         },
         BrainEvent::Subject { subject, result } => {
+            let page = result.map(|p| app.brain.heard_page(p));
             if let Some(open) = app
                 .brain
                 .reads
@@ -124,7 +136,7 @@ pub(super) fn heard(app: &mut LiveApp, event: BrainEvent) {
                 .as_mut()
                 .filter(|s| s.subject == subject)
             {
-                open.facts = Load::settle(result.map(|page| page.facts));
+                open.facts = Load::settle(page.map(|p| p.facts));
             }
         },
         BrainEvent::Disputes(result) => {

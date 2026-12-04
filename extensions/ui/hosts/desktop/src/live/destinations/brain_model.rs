@@ -4,8 +4,8 @@ use chrono::{DateTime, Utc};
 use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
 use systemprompt_models::brain::FactStatus;
 use systemprompt_ui_views::brain::{
-    BLOAT_ANALYSIS, BrainLink, BrainPage, FactActs, FactOpen, FactRow, FilterChip, GraphPanel,
-    Place, ProposalQueue, Replay, SubjectOpen,
+    BLOAT_ANALYSIS, BrainLink, BrainPage, Dispute, FactActs, FactOpen, FactRow, FilterChip,
+    GraphPanel, Place, ProposalQueue, Replay, SubjectOpen,
 };
 use systemprompt_ui_views::components::locale::Locale;
 
@@ -21,6 +21,21 @@ impl BrainState {
         kind_name_of(self.reads.kinds.ready().map(Vec::as_slice), id)
     }
 
+    fn disputes(&self, now: DateTime<Utc>) -> Load<Vec<Dispute>> {
+        map_load(&self.reads.disputes, |d| {
+            d.iter()
+                .map(|v| {
+                    let can = self
+                        .governs
+                        .get(&v.fact_id)
+                        .copied()
+                        .unwrap_or_else(|| self.admin());
+                    dispute(v, now, can)
+                })
+                .collect()
+        })
+    }
+
     pub(super) fn row_of(
         &self,
         fact: &systemprompt_models::brain::BrainFact,
@@ -28,7 +43,10 @@ impl BrainState {
     ) -> FactRow {
         let mut shown = fact_row(fact, now);
         shown.kind_name = self.kind_title(fact.kind.as_str());
-        shown.owned = self.owns(fact);
+        let governs = self.can_govern(&fact.id);
+        shown.can_govern = governs;
+        shown.can_confirm &= governs;
+        shown.can_remove &= governs;
         shown
     }
 
@@ -52,7 +70,7 @@ impl BrainState {
             return FactActs::default();
         };
         let known = self.known_fact(&detail.id);
-        let governs = known.is_some_and(|f| self.admin() || self.owns(f));
+        let governs = known.is_some_and(|f| self.can_govern(&f.id));
         let at = |r: &Option<systemprompt_ui_views::transcript::RowRef>| {
             r.as_ref().is_some_and(|r| r.0 == detail.id.as_str())
         };
@@ -181,9 +199,7 @@ impl BrainState {
                 .recall
                 .as_ref()
                 .map(|(id, load)| (row(id.as_str()), map_load(load, recall_open))),
-            disputes: map_load(&self.reads.disputes, |d| {
-                d.iter().map(|v| dispute(v, now)).collect()
-            }),
+            disputes: self.disputes(now),
             resolving: self.resolving.clone(),
             replay: self.reads.replay.as_ref().map(|(id, load)| Replay {
                 id: row(id.as_str()),

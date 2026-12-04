@@ -36,7 +36,7 @@ pub struct FactRow {
     pub source_key: Option<String>,
     pub can_confirm: bool,
     pub can_remove: bool,
-    pub owned: bool,
+    pub can_govern: bool,
     pub review: Option<When>,
 }
 

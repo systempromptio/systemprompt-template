@@ -3,12 +3,12 @@
 use systemprompt_harness::client::screen::brain::{BrainFailure, FactFilter};
 use systemprompt_harness::members::brain::{BrainFeed, GraphQuery};
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, BrainRecallId};
-use systemprompt_models::brain::client::{FactPage, FactWhy, ReplayReport, ResolveRequest};
+use systemprompt_models::brain::client::{FactWhy, ReplayReport, ResolveRequest};
 use systemprompt_models::brain::views::{
-    BrainGraph, BrainOverview, DisputePage, KindView, RecallDetail, RecallPage, SearchResults,
-    TopicView,
+    BrainGraph, BrainOverview, DisputePage, FactView, FactViewPage, KindView, RecallDetail,
+    RecallPage, SearchResults, TopicView,
 };
-use systemprompt_models::brain::{BrainFact, BrainProposal, EnteredFact, FactRevision, SubjectKey};
+use systemprompt_models::brain::{BrainProposal, EnteredFact, FactRevision, SubjectKey};
 use systemprompt_ui_views::brain::{DisputeReason, FactAction};
 
 #[derive(Debug, Clone)]
@@ -66,7 +66,7 @@ pub enum BrainEvent {
     Feed(BrainFeed),
     Facts {
         generation: u64,
-        result: Result<FactPage, BrainFailure>,
+        result: Result<FactViewPage, BrainFailure>,
     },
     Searched {
         generation: u64,
@@ -75,7 +75,7 @@ pub enum BrainEvent {
     Proposals(Result<Vec<BrainProposal>, BrainFailure>),
     Fact {
         id: BrainFactId,
-        fact: Box<Result<BrainFact, BrainFailure>>,
+        fact: Box<Result<FactView, BrainFailure>>,
         timeline: Result<Vec<FactRevision>, BrainFailure>,
     },
     Decided {
@@ -115,7 +115,7 @@ pub enum BrainEvent {
     },
     Subject {
         subject: SubjectKey,
-        result: Result<FactPage, BrainFailure>,
+        result: Result<FactViewPage, BrainFailure>,
     },
     Disputes(Result<DisputePage, BrainFailure>),
     Resolved {
