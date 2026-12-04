@@ -1,6 +1,6 @@
 {
   "story": "status-dot/pulse",
-  "purpose": "A pulsing status dot for work in progress.",
+  "purpose": "A pulsing status dot while its run is in flight.",
   "nodes": [
     {
       "key": "syncing",
@@ -15,7 +15,14 @@
         "invalid": false,
         "busy": true
       }
+    },
+    {
+      "key": "stop",
+      "role": "button",
+      "label": "Stop"
     }
   ],
-  "focus": []
+  "focus": [
+    "stop"
+  ]
 }

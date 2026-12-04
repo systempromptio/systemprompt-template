@@ -1,6 +1,6 @@
 {
   "story": "spinner/default",
-  "purpose": "A labelled spinner that readers hear as busy.",
+  "purpose": "A labelled spinner that readers hear as busy, beside the Stop of the run it waits on.",
   "nodes": [
     {
       "key": "spinner",
@@ -19,7 +19,14 @@
     {
       "key": "arc",
       "role": "image"
+    },
+    {
+      "key": "stop",
+      "role": "button",
+      "label": "Stop"
     }
   ],
-  "focus": []
+  "focus": [
+    "stop"
+  ]
 }
