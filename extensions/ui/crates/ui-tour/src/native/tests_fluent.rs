@@ -104,6 +104,22 @@ fn a_two_line_list_row_is_at_most_68_and_a_one_line_row_36() {
 }
 
 #[test]
+fn a_subtitled_row_is_at_most_44_and_a_one_line_row_stays_at_36() {
+    assert!(metrics::check(&capture(listed("session-row", 44.0, true))).is_ok());
+    assert!(metrics::check(&capture(listed("session-row", 45.0, true))).is_err());
+    assert!(metrics::check(&capture(listed("session-row", 40.0, false))).is_err());
+    assert!(metrics::check(&capture(listed("session-row", 36.0, false))).is_ok());
+}
+
+#[test]
+fn a_chip_beside_the_title_is_not_a_second_line() {
+    let mut drawn = option("session-row", 40.0);
+    drawn.push(text("page/row/title", 1, "Title", [8.0, 10.0, 200.0, 18.0]));
+    drawn.push(text("page/row/chip", 1, "Active", [216.0, 8.0, 60.0, 24.0]));
+    assert!(metrics::check(&capture(drawn)).is_err());
+}
+
+#[test]
 fn a_request_option_with_a_description_is_a_two_line_row() {
     assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, true))).is_ok());
     assert!(metrics::check(&capture(listed("option-c1-allow", 60.0, false))).is_err());

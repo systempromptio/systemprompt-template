@@ -137,7 +137,7 @@ fn copy(look: AccountsLook<'_>, r: &InstanceRow, key: &str) -> El {
         .grow(1.0)
         .shrink()
         .min_w(s.none)
-        .gap(s.xxs)
+        .gap(s.none)
         .child(title)
         .child(
             typography::meta(t, size, meta)

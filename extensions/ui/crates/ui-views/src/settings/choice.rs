@@ -116,7 +116,7 @@ fn option<S: 'static>(
     item = if inline {
         item.center_y().child(text)
     } else if line.is_some() {
-        item.w_full().py(s.xs).child(text.grow(1.0).min_w(s.none))
+        item.w_full().center_y().child(text.grow(1.0).min_w(s.none))
     } else {
         item.w_full().center_y().child(text.grow(1.0))
     };
