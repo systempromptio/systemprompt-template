@@ -211,10 +211,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -287,14 +284,14 @@
       "label": "Notifications"
     },
     {
-      "key": "inbox-count",
-      "role": "status",
-      "label": "All read"
-    },
-    {
       "key": "inbox-empty",
       "role": "status",
       "label": "You are all caught up."
+    },
+    {
+      "key": "inbox-count",
+      "role": "status",
+      "label": "All read"
     }
   ],
   "focus": [

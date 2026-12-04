@@ -41,8 +41,10 @@ pub struct Picture {
 fn seed(build: fn(&Observed) -> Result<LiveApp, SceneError>) -> LiveApp {
     observed()
         .and_then(|o| build(&o))
-        .map(brain_on)
-        .unwrap_or_else(|_unreached| settled(LiveApp::new(Start::default())))
+        .map_or_else(
+            |_unreached| settled(LiveApp::new(Start::default())),
+            brain_on,
+        )
 }
 
 // Why: the reading admits the Brain but no service reports its feed, so

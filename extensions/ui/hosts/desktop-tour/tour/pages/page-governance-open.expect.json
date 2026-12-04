@@ -258,10 +258,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain",
-      "states": {
-        "disabled": true
-      }
+      "label": "Brain"
     },
     {
       "key": "destination-governance",
@@ -339,6 +336,10 @@
       "label": "Search decisions"
     },
     {
+      "key": "governance-filter-outcome-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "governance-filter-outcome",
       "role": "radio-group",
       "label": "Show"
@@ -384,7 +385,7 @@
     {
       "key": "governance-table-head",
       "role": "row",
-      "label": "Outcome Call Rule When"
+      "label": "Outcome Call When"
     },
     {
       "key": "governance-col-outcome",
@@ -395,11 +396,6 @@
       "key": "governance-col-call",
       "role": "column-header",
       "label": "Call"
-    },
-    {
-      "key": "governance-col-rule",
-      "role": "column-header",
-      "label": "Rule"
     },
     {
       "key": "governance-col-when",
