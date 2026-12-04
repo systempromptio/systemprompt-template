@@ -205,6 +205,8 @@ pub(crate) fn opened(id: &str, name: &str, kind: DocKind, body: Body) -> PhoneSt
                     at: Some(now() - TimeDelta::hours(3)),
                     resolved: false,
                     reply: false,
+                    anchor: None,
+                    parent: None,
                 },
                 Comment {
                     id: at("c2"),
@@ -213,6 +215,8 @@ pub(crate) fn opened(id: &str, name: &str, kind: DocKind, body: Body) -> PhoneSt
                     at: Some(now() - TimeDelta::hours(2)),
                     resolved: false,
                     reply: true,
+                    anchor: None,
+                    parent: Some(at("c1")),
                 },
             ],
         },

@@ -32,8 +32,9 @@ impl DraftErrors {
 
 const ACTIONS: [Action; 3] = [Action::Allow, Action::Ask, Action::Deny];
 
-// Why: a permission and a pattern are short; their fields stop at a
-// reading width instead of running the card's whole width.
+// Why: a permission and a pattern are short; the whole form (fields and
+// Add) stops at one reading width, so Add sits on the fields' trailing edge
+// at every window size.
 const FIELD_MEASURE: f32 = 480.0;
 
 #[must_use]
@@ -78,13 +79,11 @@ pub(super) fn editor<S: 'static>(
     let permission = TextFieldProps::new("rule-permission", Words::Permission.text(l))
         .hint(Words::PermissionHint.text(l))
         .error(errors.permission)
-        .view(t, &model.draft.permission, host.permission)
-        .max_w(FIELD_MEASURE);
+        .view(t, &model.draft.permission, host.permission);
     let pattern = TextFieldProps::new("rule-pattern", Words::Pattern.text(l))
         .hint(Words::PatternHint.text(l))
         .error(errors.pattern)
-        .view(t, &model.draft.pattern, host.pattern)
-        .max_w(FIELD_MEASURE);
+        .view(t, &model.draft.pattern, host.pattern);
     let action = choices(
         t,
         Choices {
@@ -124,6 +123,7 @@ pub(super) fn editor<S: 'static>(
         .role("form")
         .label(Words::AddTitle.text(l))
         .w_full()
+        .max_w(FIELD_MEASURE)
         .gap(s.md)
         .child(permission)
         .child(pattern)

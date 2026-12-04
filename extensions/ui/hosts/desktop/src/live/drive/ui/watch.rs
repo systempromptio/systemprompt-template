@@ -85,7 +85,6 @@ pub fn focused(app: &mut LiveApp) {
 // comments mark the threads read.
 pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
     super::super::port::heard(app, &answer);
-    browser_notice::heard(app, &answer);
     let follow_up = match &answer {
         DriveAnswer::Listed { generation, result }
         | DriveAnswer::Searched { generation, result }
@@ -94,10 +93,6 @@ pub fn answered(app: &mut LiveApp, answer: DriveAnswer) {
             let watch = &mut app.drive.actions.watch;
             let again = watch.reading && watch.answered(result.is_ok(), Instant::now());
             again.then_some(None)
-        },
-        DriveAnswer::Comments { .. } => {
-            app.drive.ui.workspace.threads_read = true;
-            None
         },
         DriveAnswer::Shared { id, .. } | DriveAnswer::Revoked { id, .. } => {
             Some(Some(DriveRequest::Grants(id.clone())))

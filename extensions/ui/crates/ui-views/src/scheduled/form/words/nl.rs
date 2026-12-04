@@ -82,6 +82,7 @@ pub(super) const fn text(key: RoutineFormWords) -> &'static str {
         },
         RoutineFormWords::Attention => "Sommige velden vragen aandacht.",
         RoutineFormWords::Cancel => "Annuleren",
+        RoutineFormWords::Back => "Gepland",
         RoutineFormWords::Save => "Routine opslaan",
         RoutineFormWords::Saving => "Opslaan bezig",
         RoutineFormWords::Dirty => "Niet-opgeslagen wijzigingen",

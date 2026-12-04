@@ -24,9 +24,8 @@ use systemprompt_ui_views::editor::collab::PresenceMode;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::LiveApp;
-use super::super::super::destinations::drive_folder::sync_folder;
+use super::super::super::destinations::drive_folder::{progress, sync_folder};
 use super::super::super::destinations::drive_model::when;
-use super::super::super::destinations::drive_preview::progress;
 use super::workspace::peers;
 
 fn format_type(item: &DocumentItem) -> DocType {

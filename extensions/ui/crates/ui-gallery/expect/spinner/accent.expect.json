@@ -1,6 +1,6 @@
 {
   "story": "spinner/accent",
-  "purpose": "The accent spinner.",
+  "purpose": "The accent spinner, beside the Stop of the run it waits on.",
   "nodes": [
     {
       "key": "spinner",
@@ -19,7 +19,14 @@
     {
       "key": "arc",
       "role": "image"
+    },
+    {
+      "key": "stop",
+      "role": "button",
+      "label": "Stop"
     }
   ],
-  "focus": []
+  "focus": [
+    "stop"
+  ]
 }

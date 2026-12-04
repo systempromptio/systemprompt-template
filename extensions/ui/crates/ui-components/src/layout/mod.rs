@@ -24,6 +24,11 @@ pub fn hairline_rule(t: &Tokens, key: impl Into<String>) -> El {
 }
 
 #[must_use]
+pub fn hairline_frame(t: &Tokens, el: El) -> El {
+    el.border(hairline(t), t.kit.c.border_base)
+}
+
+#[must_use]
 pub fn edge_rule(t: &Tokens, key: impl Into<String>) -> El {
     el().key(key)
         .w_full()

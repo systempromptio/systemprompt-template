@@ -171,14 +171,20 @@ pub(super) fn updates<S: 'static>(
         ));
     }
     rows.extend([auto, notes]);
+    // Why: the update action and why it waits belong to the version they
+    // act on, so they close the card rather than float between cards.
+    rows.push(
+        col()
+            .key("updates-footer")
+            .w_full()
+            .gap(t.layout.space.xs)
+            .children(why)
+            .child(actions(t, size, access, extras.locale)),
+    );
     // Why: the host's own rows (keep running when closed) are settings
     // like the switches above, so they sit in a card of their own rather
     // than loose on the page.
     let more =
         (!access.more.is_empty()).then(|| card(t, "updates-background", None, access.more.clone()));
-    section
-        .child(card(t, "updates", None, rows))
-        .child(actions(t, size, access, extras.locale))
-        .children(why)
-        .children(more)
+    section.child(card(t, "updates", None, rows)).children(more)
 }

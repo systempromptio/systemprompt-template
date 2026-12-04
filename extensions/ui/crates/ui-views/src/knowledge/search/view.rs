@@ -87,7 +87,7 @@ fn field<S: 'static>(
         .child(
             button(
                 t,
-                ("doc-search-filters", filters.text(l), ButtonKind::Ghost),
+                ("doc-search-filters", filters.text(l), ButtonKind::Secondary),
                 size,
                 (send, DocSearchIntent::ToggleFilters),
             )

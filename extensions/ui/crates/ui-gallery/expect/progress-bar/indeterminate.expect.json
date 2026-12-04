@@ -1,6 +1,6 @@
 {
   "story": "progress-bar/indeterminate",
-  "purpose": "A progress bar with no known fraction.",
+  "purpose": "A progress bar with no known fraction, moving while its run is in flight.",
   "nodes": [
     {
       "key": "pending",
@@ -15,7 +15,14 @@
         "invalid": false,
         "busy": true
       }
+    },
+    {
+      "key": "stop",
+      "role": "button",
+      "label": "Stop"
     }
   ],
-  "focus": []
+  "focus": [
+    "stop"
+  ]
 }

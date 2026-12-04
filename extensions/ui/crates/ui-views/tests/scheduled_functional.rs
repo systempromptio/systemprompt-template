@@ -73,10 +73,7 @@ fn detail_shows_its_title_in_its_region() {
     assert_eq!(region.role, "region");
     let title = find(&rt, "scheduled-detail-name");
     assert_eq!(title.role, "heading");
-    assert_eq!(
-        title.text.or(title.label).as_deref(),
-        Some("Morning brief")
-    );
+    assert_eq!(title.text.or(title.label).as_deref(), Some("Morning brief"));
     assert!(has(&rt, "scheduled-detail-actions"));
 }
 
@@ -141,7 +138,9 @@ fn detail_failed_read_shows_the_callout_with_retry() {
     tab_to(&mut rt, "scheduled-retry");
     press(&mut rt, Key::Text(" ".into()));
     rt.frame(0.0);
-    assert!(read(&mut rt, |a| a.intents.contains(&ScheduledIntent::Retry)));
+    assert!(read(&mut rt, |a| a
+        .intents
+        .contains(&ScheduledIntent::Retry)));
 }
 
 #[test]

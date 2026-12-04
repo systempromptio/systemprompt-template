@@ -27,17 +27,8 @@
       "label": "Toolbar"
     },
     {
-      "key": "all",
-      "role": "button",
-      "label": "All",
-      "states": {
-        "checked": true
-      }
-    },
-    {
-      "key": "failed",
-      "role": "button",
-      "label": "Failed"
+      "key": "span-scroll",
+      "role": "scroll-view"
     },
     {
       "key": "span",
@@ -61,6 +52,19 @@
       "key": "new-run",
       "role": "button",
       "label": "New run"
+    },
+    {
+      "key": "all",
+      "role": "button",
+      "label": "All",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "failed",
+      "role": "button",
+      "label": "Failed"
     },
     {
       "key": "notice-0",
@@ -87,10 +91,10 @@
     }
   ],
   "focus": [
-    "all",
-    "failed",
     "segment0",
     "new-run",
+    "all",
+    "failed",
     "notice-0",
     "notice-1",
     "notice-2",

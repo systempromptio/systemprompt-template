@@ -39,6 +39,7 @@ systemprompt_ui_components::catalogue_keys! {
         PairText,
         PairQr,
         PairCode,
+        PairCodeTitle,
         PairExpires,
         PairExpired,
         PairRefresh,

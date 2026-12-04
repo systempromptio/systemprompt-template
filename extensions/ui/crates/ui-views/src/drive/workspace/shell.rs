@@ -2,14 +2,18 @@
 //! row under it, the body and, beside it or over it, the drawer.
 
 use systemprompt_ui_components::drawer_tabs::DrawerTabsHost;
+use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col};
 
 use super::model::{DocPanes, WorkspaceDocument};
+use super::words::WorkspaceWords as W;
 use super::{
-    DocEditing, WORKSPACE_KEY, WorkspaceHost, WorkspaceIntent, WorkspaceParts, bar, drawer, mode,
-    pane_bar, popup, viewer,
+    DocEditing, Send, WORKSPACE_KEY, WorkspaceHost, WorkspaceIntent, WorkspaceParts, bar, drawer,
+    mode, pane_bar, popup, viewer,
 };
+use crate::editor::doc_mode_bar;
 
 // Why: where the workspace is drawn decides its bar and where its drawer goes.
 #[derive(Debug, Clone, Copy)]
@@ -27,6 +31,36 @@ fn narrowed(doc: &WorkspaceDocument) -> WorkspaceDocument {
         },
         ..doc.clone()
     }
+}
+
+fn mode_bar<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    size: SizeClass,
+    sw: &bar::Switch<S>,
+) -> El {
+    let why = (!sw.can_edit).then(|| W::EditLevel.text(doc.locale).to_owned());
+    doc_mode_bar(
+        t,
+        (doc.locale, size),
+        ((sw.can_edit, sw.editing), why),
+        sw.send,
+    )
+}
+
+fn reading<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    size: SizeClass,
+    (row, send): (El, Send<S>),
+) -> El {
+    col()
+        .key("workspace-reading")
+        .w_full()
+        .grow(1.0)
+        .min_h(t.layout.space.none)
+        .child(row)
+        .child(viewer::main(t, doc, size, send))
 }
 
 pub(super) fn workspace<S: DrawerTabsHost + 'static>(
@@ -70,33 +104,31 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
             editing: e.editing,
             send: e.send,
         };
-        (Some(switch), e.editor.filter(|_| e.editing), e.status)
+        (Some(switch), e.editor, e.status)
     });
-    // Why: the editor brings its own toolbar, which ends in the switch; the
-    // viewer has the switch's row over it instead, so one switch shows.
-    let live = editor.is_some();
-    let main = match (editor, place) {
+    // Why: the editor brings the one Read or Edit switch, at the end of its
+    // toolbar or on its own row; while the session is still joining the
+    // last read body stays drawn under that same row, so one switch shows.
+    let main = match (editor, switch) {
         (Some(editor), _) => editor,
-        (None, WorkPlace::Pane { .. }) => viewer::main(t, doc, parts.size, send),
-        (None, _) => {
-            let row = switch.as_ref().map_or_else(
-                || mode::held::<S>(t, doc.locale, parts.size),
-                |sw| mode::live(t, doc.locale, parts.size, sw),
-            );
-            col()
-                .key("workspace-reading")
-                .w_full()
-                .grow(1.0)
-                .min_h(t.layout.space.none)
-                .child(row)
-                .child(viewer::main(t, doc, parts.size, send))
+        (None, Some(sw)) => reading(
+            t,
+            doc,
+            parts.size,
+            (mode_bar(t, doc, parts.size, &sw), send),
+        ),
+        (None, None) if matches!(place, WorkPlace::Pane { .. }) => {
+            viewer::main(t, doc, parts.size, send)
         },
+        (None, None) => reading(
+            t,
+            doc,
+            parts.size,
+            (mode::held::<S>(t, doc.locale, parts.size), send),
+        ),
     };
     let top = match place {
-        WorkPlace::Pane { more } => {
-            let offered = switch.filter(|_| !live);
-            pane_bar::bar(t, doc, parts.size, (send, offered, more), layer)
-        },
+        WorkPlace::Pane { more } => pane_bar::bar(t, doc, parts.size, (send, more), layer),
         WorkPlace::Beside | WorkPlace::Column => bar::bar(t, doc, parts, (send, status), layer),
     };
     let body = if !matches!(place, WorkPlace::Column) && doc.panes.drawer {

@@ -120,6 +120,8 @@ fn opened(size: SizeClass, kind: DocKind, body: Body) -> App {
                     at: None,
                     resolved: false,
                     reply: false,
+                    anchor: None,
+                    parent: None,
                 },
                 Comment {
                     id: at("c2"),
@@ -128,6 +130,8 @@ fn opened(size: SizeClass, kind: DocKind, body: Body) -> App {
                     at: None,
                     resolved: true,
                     reply: true,
+                    anchor: None,
+                    parent: Some(at("c1")),
                 },
             ],
         },

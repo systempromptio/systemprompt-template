@@ -196,3 +196,26 @@ fn remote_the_pairing_card_holds_everything_inside_it() {
         "Copy sits beside the code"
     );
 }
+
+// Why: the code's label sits on its own line and the code reads whole, and
+// at 1000x700 the small QR stays beside the code and steps rather than
+// pushing them below it.
+#[test]
+fn remote_the_pairing_code_reads_whole_beside_a_small_qr() {
+    let mut a = app("acme.example", RelayState::Connected);
+    let whole = "systemprompt://pair/acme.example/7f3a9c2e4b1d";
+    a.page.pairing = PairingPanel::Shown(ShownPairingCode {
+        payload: whole.to_owned(),
+        code: whole.to_owned(),
+        seconds_left: 120,
+        copied: false,
+    });
+    let rt = run(a, view, (1000.0, 700.0 * 2.0), false);
+    assert!(has(&rt, "remote-pair-code-title"));
+    assert_eq!(find(&rt, "remote-pair-code").text.as_deref(), Some(whole));
+    let qr = find(&rt, "remote-pair-qr").rect;
+    let beside = find(&rt, "remote-pair-beside").rect;
+    assert!(beside[0] >= qr[0] + qr[2], "the steps sit beside the QR");
+    let card = find(&rt, "remote-pairing").rect;
+    assert!(beside[0] + beside[2] <= card[0] + card[2] + 0.5);
+}

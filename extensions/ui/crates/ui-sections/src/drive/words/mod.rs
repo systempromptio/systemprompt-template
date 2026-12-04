@@ -35,6 +35,16 @@ systemprompt_ui_components::catalogue_keys! {
         CanRevisions,
         CanComments,
         CanDownload,
+        FactAccess,
+        FactFolder,
+        FactUpdated,
+        FactComments,
+        CommentsCount,
+        LevelView,
+        LevelComment,
+        LevelEdit,
+        LevelShare,
+        LevelOwn,
     }
 }
 

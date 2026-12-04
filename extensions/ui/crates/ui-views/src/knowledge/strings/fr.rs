@@ -84,7 +84,7 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::NextFailed => "Réessayez dans un instant.",
         KnowledgeWords::Retry => "Réessayer",
         KnowledgeWords::Spaces => "Espaces",
-        KnowledgeWords::TreeEmpty => "Aucun espace pour le moment.",
+        KnowledgeWords::TreeEmpty => "Aucun espace pour le moment",
         KnowledgeWords::TreeEmptyLine => {
             "Les espaces partagés avec vous s'affichent ici, chacun avec ses documents."
         },

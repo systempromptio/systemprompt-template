@@ -10,6 +10,7 @@ mod browse;
 mod edits;
 mod reader;
 mod share;
+mod threads;
 mod trash;
 mod uploads;
 
@@ -20,6 +21,7 @@ use super::port::{DrivePort, DriveRequest};
 use super::state::{DrivePage, DriveSheet, DriveState};
 
 pub use answers::answer;
+pub use reader::open_document;
 
 // Why: the folder shown read again; the rows drawn stay until it answers.
 pub(super) fn reread<P: DrivePort>(port: &mut P) {
@@ -124,12 +126,17 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         I::Back => back(port),
         I::RetryBody
         | I::ShowComments
-        | I::SendComment
-        | I::SettleComment(_)
         | I::ShowRevisions
         | I::ViewRevision(_)
         | I::AskRestoreRevision(_)
         | I::ConfirmRestoreRevision => reader::dispatch(port, intent),
+        I::CommentOn(_)
+        | I::SendComment
+        | I::SettleComment(_)
+        | I::ReplyTo(_)
+        | I::SendReply
+        | I::CancelReply
+        | I::FilterComments(_) => threads::dispatch(port, intent),
         I::AskShare(_)
         | I::FindPeople
         | I::SetLevel(_)

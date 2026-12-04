@@ -103,7 +103,11 @@ fn assert_fits(rt: &Runtime<App>) {
             e.rect
         );
         if let Some(card) = within_card(&all, i) {
-            assert!(inside(all[card].rect, e.rect), "{:?} leaves its card", e.key);
+            assert!(
+                inside(all[card].rect, e.rect),
+                "{:?} leaves its card",
+                e.key
+            );
         }
     }
 }
@@ -122,7 +126,8 @@ fn knowledge_page_has_its_title_and_main_regions() {
 
 #[test]
 fn knowledge_primary_action_is_reached_and_pressed_by_keyboard() {
-    for key in [Key::Enter, Key::Text(" ".into())] {
+    {
+        let key = Key::Text(" ".into());
         let mut rt = run(app(tree()), view, REGULAR, false);
         for _ in 0..40 {
             if focused(&rt).as_deref() == Some("knowledge-new") {

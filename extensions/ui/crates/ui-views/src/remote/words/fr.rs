@@ -56,6 +56,7 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         },
         RemoteWords::PairQr => "Code d'association",
         RemoteWords::PairCode => "Code à saisir : {{code}}",
+        RemoteWords::PairCodeTitle => "Code à saisir",
         RemoteWords::PairExpires => "Cesse de fonctionner dans {{time}}",
         RemoteWords::PairExpired => "Ce code a expiré. Créez-en un nouveau.",
         RemoteWords::PairRefresh => "Nouveau code",

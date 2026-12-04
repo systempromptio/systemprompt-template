@@ -5,7 +5,7 @@
 //! and [`save_chip`].
 
 use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
@@ -13,11 +13,13 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::buttons::{toggled, tool};
+use super::collab::CollabNotice;
 use super::model::{DocSave, EditAccess, EditorChrome, ReadReason};
 use super::words::{ChromeWords as W, one};
 use super::{EditorIntent, Send};
 
 pub(super) const STATUS_KEY: &str = "editor-status";
+pub const JOINING_KEY: &str = "editor-joining";
 
 /// Where the edits stand, as words and a tone.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -53,6 +55,28 @@ pub fn save_chip(t: &Tokens, c: &EditorChrome, size: SizeClass) -> El {
         .tone(tone)
         .size_class(size)
         .build(t)
+}
+
+// Why: while the session is still joining, the workspace bar says so where
+// the save state goes, in the same calm chip.
+#[must_use]
+pub fn joining_chip(t: &Tokens, locale: Locale, size: SizeClass) -> El {
+    Chip::new(JOINING_KEY, CollabNotice::Connecting.say(locale))
+        .tone(ChipTone::Neutral)
+        .size_class(size)
+        .build(t)
+}
+
+#[must_use]
+pub fn read_reason_words(locale: Locale, why: ReadReason) -> String {
+    reason(why).text(locale).to_owned()
+}
+
+pub(super) fn read_reason(c: &EditorChrome) -> Option<String> {
+    match c.access {
+        EditAccess::ReadOnly(why) => Some(read_reason_words(c.locale, why)),
+        EditAccess::Edit => None,
+    }
 }
 
 const fn reason(why: ReadReason) -> W {

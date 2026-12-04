@@ -240,7 +240,6 @@ pub fn inbox_in<S: 'static>(
         .w_full()
         .min_w(t.layout.space.none)
         .gap(t.layout.space.md)
-        .children(count(model))
         .children(
             model
                 .push
@@ -253,7 +252,10 @@ pub fn inbox_in<S: 'static>(
                 .as_deref()
                 .map(|cause| action_failed(t, cause, (size, l), send)),
         )
-        .children(by_load(t, model, size, send));
+        .children(by_load(t, model, size, send))
+        // Why: the count draws nothing; last, its gap falls after the list
+        // rather than between the header and the first day.
+        .children(count(model));
     let mut page = Page::new(INBOX_KEY, word(l, W::Inbox))
         .description(word(l, W::Summary))
         .child(body)

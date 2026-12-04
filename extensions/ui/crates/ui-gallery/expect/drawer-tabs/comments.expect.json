@@ -30,6 +30,10 @@
       "label": "Inspector"
     },
     {
+      "key": "drawer-tabs-scroll",
+      "role": "scroll-view"
+    },
+    {
       "key": "drawer-tabs",
       "role": "tab-list",
       "label": "Document detail views"

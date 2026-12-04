@@ -79,10 +79,12 @@ fn accounts_functional_title_and_main_region_are_present() {
 }
 
 #[test]
-fn accounts_functional_add_instance_is_reached_by_tab_and_enter_opens_it() {
+fn accounts_functional_return_leaves_the_focused_add_button_to_space() {
     let mut rt = run(app(PageLoad::Ready), view, WINDOW, false);
     tab_to(&mut rt, "instances-add-open");
     press(&mut rt, Key::Enter);
+    assert_eq!(intents(&mut rt), Vec::<AccountsIntent>::new());
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), vec![AccountsIntent::OpenAdd]);
 }
 
@@ -138,6 +140,32 @@ fn accounts_functional_a_failed_load_says_why_and_retries() {
     assert!(!has(&rt, "instances-list"));
     assert_fits(&rt);
     tab_to(&mut rt, "instances-retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), vec![AccountsIntent::Retry]);
+}
+
+// Why: each row shows one overflow button; the drag list's move menu is
+// off and the row's own menu carries Move up and Move down where they apply.
+#[test]
+fn accounts_functional_a_row_has_one_overflow_menu_carrying_the_moves() {
+    let rt = run(app(PageLoad::Ready), view, WINDOW, false);
+    let els: Vec<ElementInfo> = rt.elements();
+    assert!(
+        !els.iter().any(|e| e
+            .key
+            .as_deref()
+            .is_some_and(|k| k.starts_with("instances-list-move-"))),
+        "the list draws no move menu of its own"
+    );
+    let mut a = app(PageLoad::Ready);
+    let first = a.page.rows[0].id.clone();
+    a.page.menu = Some(first.clone());
+    let rt = run(a, view, WINDOW, false);
+    let key = format!("instance-{}", first.as_str());
+    assert!(has(&rt, &format!("{key}-more")));
+    assert!(has(&rt, &format!("{key}-move-down")));
+    assert!(
+        !has(&rt, &format!("{key}-move-up")),
+        "the first row cannot move up"
+    );
 }

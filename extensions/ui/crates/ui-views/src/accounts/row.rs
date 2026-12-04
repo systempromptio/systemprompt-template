@@ -50,7 +50,9 @@ fn item<S: InstancesHost>(key: String, words: &str, intent: AccountsIntent) -> M
 
 fn menu<S: InstancesHost>(
     look: AccountsLook<'_>,
-    r: &InstanceRow,
+    // Why: the row's index and the list's length: the drag list's own move
+    // menu is off, so this menu carries Move up and Move down.
+    (r, place): (&InstanceRow, (usize, usize)),
     open: bool,
     layer: &mut Vec<El>,
 ) -> El {
@@ -75,6 +77,21 @@ fn menu<S: InstancesHost>(
             format!("{key}-activate"),
             W::MakeActive.text(l),
             AccountsIntent::Activate(r.id.clone()),
+        ));
+    }
+    let at = (place.0 > 0, place.0 + 1 < place.1);
+    if at.0 {
+        menu = menu.item(item::<S>(
+            format!("{key}-move-up"),
+            W::MoveUp.text(l),
+            AccountsIntent::MoveUp(r.id.clone()),
+        ));
+    }
+    if at.1 {
+        menu = menu.item(item::<S>(
+            format!("{key}-move-down"),
+            W::MoveDown.text(l),
+            AccountsIntent::MoveDown(r.id.clone()),
         ));
     }
     menu.item(item::<S>(
@@ -120,7 +137,7 @@ fn copy(look: AccountsLook<'_>, r: &InstanceRow, key: &str) -> El {
         .grow(1.0)
         .shrink()
         .min_w(s.none)
-        .gap(s.xxs)
+        .gap(s.none)
         .child(title)
         .child(
             typography::meta(t, size, meta)
@@ -216,7 +233,11 @@ pub(super) fn instance_row<S: InstancesHost>(
         .label(r.label.clone())
         .description(line)
         .w_full()
-        .min_h(two_line_height(t, look.size))
+        .min_h(if look.size.is_compact() {
+            two_line_height(t, look.size)
+        } else {
+            look.size.row_height(t)
+        })
         .gap(s.sm)
         .center_y()
         .child(dot);
@@ -224,8 +245,10 @@ pub(super) fn instance_row<S: InstancesHost>(
         return base.child(renaming::<S>(look, page, name, &key));
     }
     let busy = page.busy.as_ref() == Some(&r.id);
+    let index = page.rows.iter().position(|row| row.id == r.id).unwrap_or(0);
+    let place = (index, page.rows.len());
     let open = page.menu.as_ref() == Some(&r.id);
     base.child(copy(look, r, &key))
         .children(action::<S>(look, r, busy, &key))
-        .child(menu::<S>(look, r, open, layer))
+        .child(menu::<S>(look, (r, place), open, layer))
 }

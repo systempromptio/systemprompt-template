@@ -164,7 +164,11 @@ fn prompt<S: RoutineFormHost>(
         .key("routine-prompt-field")
         .w_full()
         .gap(t.layout.space.xs)
-        .child(typography::meta(t, size, say(l, W::Prompt)).key("routine-prompt-label"))
+        .child(
+            typography::body_strong(t, size, say(l, W::Prompt))
+                .key("routine-prompt-label")
+                .a11y_hidden(),
+        )
         .child(
             TextAreaProps::new("routine-prompt", say(l, W::Prompt))
                 .placeholder(say(l, W::PromptPlaceholder))

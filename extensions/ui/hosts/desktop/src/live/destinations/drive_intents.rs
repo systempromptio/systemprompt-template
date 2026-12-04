@@ -19,7 +19,6 @@ use super::drive::{DriveEffect, admission, admitted, is_open, key_of, sort_of};
 use super::drive_folder::{choose_folder, stop_sync};
 use super::drive_levels::{read_level, read_open_levels};
 use super::drive_model::{Picked, build, picked};
-use super::drive_threads::{cancel_reply, reply_to, resolve_thread, send_reply};
 use super::governance_intents::follow_admission;
 
 impl LiveApp {
@@ -225,10 +224,12 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
         DriveIntent::AskForAccess => {},
         DriveIntent::ChooseSyncFolder => choose_folder(app),
         DriveIntent::StopSync => stop_sync(app),
-        DriveIntent::ReplyTo(row) => reply_to(app, &row),
-        DriveIntent::CancelReply => cancel_reply(app),
-        DriveIntent::SendReply => send_reply(app),
-        DriveIntent::ResolveThread(row) => resolve_thread(app, &row),
+        // Why: the open document's threads are the Drive section's, answered
+        // in its workspace; the old preview's thread presses reach nothing.
+        DriveIntent::ReplyTo(_)
+        | DriveIntent::CancelReply
+        | DriveIntent::SendReply
+        | DriveIntent::ResolveThread(_) => {},
         DriveIntent::OpenReference(reference) => {
             members::messages::open_reference(app, reference);
         },

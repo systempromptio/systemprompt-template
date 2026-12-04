@@ -192,6 +192,8 @@ fn comment(comment: &DriveComment) -> Comment {
         at: instant(&comment.created_at),
         resolved: comment.resolved_at.is_some(),
         reply: comment.parent_id.is_some(),
+        anchor: comment.anchor.as_ref().map(|a| a.node.clone()),
+        parent: comment.parent_id.as_ref().map(at),
     }
 }
 

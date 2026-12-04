@@ -13,7 +13,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::{focus, typography};
 
 use super::words::TabWords;
-use super::{DocTab, DocTabs, TabHost, TabIntent, tab_width};
+use super::{DocTab, DocTabKind, DocTabs, TabHost, TabIntent, needed, tab_width};
 use crate::transcript::RowRef;
 
 pub(super) struct TabPlace {
@@ -50,7 +50,12 @@ pub(super) fn cell<S: 'static>(
     } else {
         typography::body(t, size, doc.title.clone())
     };
-    let glyph = icon(&glyphs::FILE_TEXT, t.icons.md)
+    let shape = match doc.kind {
+        DocTabKind::Text => &glyphs::FILE_TEXT,
+        DocTabKind::Sheet => &systemprompt_ui_components::glyphs::SHEET,
+        DocTabKind::Deck => &systemprompt_ui_components::glyphs::DECK,
+    };
+    let glyph = icon(shape, t.icons.md)
         .color(if chosen {
             k.c.icon_base
         } else {
@@ -69,6 +74,7 @@ pub(super) fn cell<S: 'static>(
         .focus_selected(chosen)
         .focusable(true)
         .hover_group()
+        .w(needed(t, &doc.title))
         .max_w(tab_width(t))
         .min_w(s.none)
         .shrink()
@@ -80,7 +86,7 @@ pub(super) fn cell<S: 'static>(
         .child(name.truncate().grow(1.0).shrink().min_w(s.none))
         .child(close)
         .on_press(move |st: &mut S| send(st, TabIntent::Select(pick.clone())));
-    let cell = movable(cell, (index, len, tab_width(t)), host);
+    let cell = movable(cell, (index, len, needed(t, &doc.title)), host);
     let cell = if chosen {
         cell.fill(t.material.surface)
     } else {

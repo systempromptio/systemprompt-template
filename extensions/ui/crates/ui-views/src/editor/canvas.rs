@@ -1,7 +1,7 @@
 //! The canvas: the document as a page on a raised surface, centred at a
 //! reading measure on the app surface, the editor in it scrolling on its
 //! own; and the mode switch on a row of its own when the reader may not
-//! edit.
+//! edit, the reason beside it, or while the session is still joining.
 
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Locale;
@@ -9,6 +9,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, Surface, content};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_components::typography;
 
 use crate::drive::PREVIEW_MEASURE;
 use crate::drive::workspace::{ModeSend, doc_mode_switch};
@@ -45,20 +46,34 @@ pub(super) fn page(t: &Tokens, size: SizeClass, body: El) -> El {
     )
 }
 
-pub(super) fn mode_row<S: 'static>(
+/// The document's one Read or Edit switch on a row of its own, with why
+/// Edit is held back when `reason` says so.
+pub fn doc_mode_bar<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
-    flags: (bool, bool),
+    (flags, reason): ((bool, bool), Option<String>),
     pick: ModeSend<S>,
 ) -> El {
     let s = &t.layout.space;
+    let lead = reason.map_or_else(
+        || el().grow(1.0),
+        |words| {
+            typography::meta(t, size, words)
+                .key("editor-mode-reason")
+                .grow(1.0)
+                .shrink()
+                .min_w(s.none)
+                .wrap()
+        },
+    );
     row()
         .key("editor-mode-bar")
         .w_full()
         .min_h(size.bar_height(t))
         .px(s.sm)
+        .gap(s.sm)
         .center_y()
         .border_sides([s.none, s.none, edge(t), s.none], t.kit.c.border_base)
-        .child(el().grow(1.0))
+        .child(lead)
         .child(doc_mode_switch(t, locale, flags, pick))
 }

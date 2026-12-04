@@ -282,12 +282,11 @@ fn an_unadmitted_instance_says_why_in_one_line() {
 fn headings_and_rows_share_the_panes_inset() {
     for (size, window) in sizes() {
         let rt = run(GovernanceApp::new(BRAND, false, size), view, window, false);
-        let header = find(&rt, "governance-rules-title");
-        let title = rt
-            .elements()
-            .into_iter()
-            .find(|e| e.key.as_deref() == Some("title") && e.path.starts_with(&header.path))
-            .unwrap_or_else(|| panic!("{size:?}: the rules heading has no title"));
+        let title = find(&rt, "governance-rules-title");
+        assert_eq!(
+            title.role, "heading",
+            "{size:?}: the rules heading is a heading"
+        );
         for key in ["rule-a1-action", "decision-d2-action"] {
             let chip = find(&rt, key);
             assert!(

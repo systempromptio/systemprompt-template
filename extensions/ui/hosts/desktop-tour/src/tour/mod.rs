@@ -18,6 +18,7 @@ mod registry_dock;
 mod registry_flow;
 mod registry_frame;
 mod registry_pages;
+mod registry_pages_extra;
 mod registry_pages_more;
 mod registry_talk;
 mod registry_work;
@@ -51,6 +52,7 @@ pub fn pages() -> impl Iterator<Item = &'static TourState> {
     registry_pages::STATES
         .iter()
         .chain(registry_pages_more::STATES)
+        .chain(registry_pages_extra::STATES)
 }
 
 pub fn all() -> impl Iterator<Item = &'static TourState> {
@@ -100,9 +102,19 @@ pub struct TourState {
 }
 
 impl TourState {
+    // Why: the live window never draws Compact (the desktop's minimum
+    // window width is above the compact break), so a page captured there
+    // is the phone's frame, not the desktop's page.
     pub fn cells(&self) -> Vec<Cell> {
         let dark: Vec<bool> = self.schemes.iter().map(|s| *s == Scheme::Dark).collect();
-        cell::matrix(&dark)
+        let cells = cell::matrix(&dark);
+        match self.script {
+            Screen::Live(_) => cells
+                .into_iter()
+                .filter(|c| c.size != SizeClass::Compact)
+                .collect(),
+            _ => cells,
+        }
     }
 
     pub fn capture(&self, cell: Cell) -> Capture {

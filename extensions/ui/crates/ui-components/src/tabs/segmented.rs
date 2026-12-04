@@ -4,9 +4,9 @@
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
-use systemprompt_ui_theme::rune_kit::{SegmentedControl, State};
+use systemprompt_ui_theme::rune_kit::State;
 
-use super::fit;
+use super::strip::Strip;
 
 /// What a segmented control shows. The caller owns the selected index.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +17,7 @@ pub struct SegmentedProps {
     selected: Option<usize>,
     shown: Vec<(usize, State)>,
     compact: bool,
+    touch: bool,
 }
 
 impl SegmentedProps {
@@ -28,6 +29,7 @@ impl SegmentedProps {
             selected: None,
             shown: Vec::new(),
             compact: false,
+            touch: false,
         }
     }
 
@@ -40,6 +42,13 @@ impl SegmentedProps {
     #[must_use]
     pub const fn compact(mut self) -> Self {
         self.compact = true;
+        self
+    }
+
+    // Why: on a touch screen each segment is a full touch target tall.
+    #[must_use]
+    pub const fn touch(mut self) -> Self {
+        self.touch = true;
         self
     }
 
@@ -57,17 +66,18 @@ impl SegmentedProps {
         tokens: &Tokens,
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
-        let mut control = SegmentedControl::new(&self.options, self.selected)
-            .label(self.label.clone())
-            .fit();
-        for (index, shown) in &self.shown {
-            control = control.segment_state(*index, *shown);
+        Strip {
+            key: &self.key,
+            label: &self.label,
+            labels: &self.options,
+            keys: &[],
+            selected: self.selected,
+            shown: &self.shown,
+            tabs: false,
+            controls: None,
+            compact: self.compact,
+            touch: self.touch,
         }
-        let kit = fit::kit(tokens, self.compact);
-        let strip = control
-            .on_pick(move |s: &mut S, index, _| on_select(s, index))
-            .build(&kit)
-            .key(self.key.clone());
-        fit::inside_pane(strip)
+        .build(tokens, on_select)
     }
 }

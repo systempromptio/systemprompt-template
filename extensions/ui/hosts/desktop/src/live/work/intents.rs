@@ -10,7 +10,7 @@ use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_views::frame::work::{DestinationView, Side, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::destinations::drive::{DriveEffect, OpenDocument};
+use super::super::destinations::drive::OpenDocument;
 use super::super::destinations::{brain, drive, governance, notifications};
 use super::super::{Effect, LiveApp, Page, members};
 use super::state::{ProposalsLoad, pane_width, sidebar_width};
@@ -52,7 +52,7 @@ fn open_document(app: &mut LiveApp, id: &str, title: &str) {
             name: title.to_owned(),
             read: None,
         });
-        app.push(Effect::Drive(DriveEffect::Preview(id.clone())));
+        super::super::drive::port::open(app, &id, title);
         super::super::drive::ui::opened(app, &id, title);
         app.rebuild_drive();
     }

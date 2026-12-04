@@ -6,11 +6,15 @@
 //!
 //! The outcome and the age keep their own widths so the pill and the age
 //! never clip; the call takes the room that is left. Where the page is
-//! wide the rule has a column of its own; elsewhere it is the call's quieter
-//! second line, so nothing squeezes to a few letters at the smallest window.
+//! wide and no decision is open in the working pane the rule has a column of
+//! its own; elsewhere it is the call's quieter second line, so nothing
+//! squeezes to a few letters at the smallest window or beside the pane. With
+//! no decisions at all the table is the kit's empty state, with no header.
 
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::Empty;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
@@ -31,8 +35,8 @@ const OUTCOME_COLUMN: f32 = 120.0;
 const WHEN_COLUMN: f32 = 112.0;
 // Why: where the rule has a column it shares the flexible room with the
 // call two to one; the call is what a reader scans for.
-const CALL_SHARE: f32 = 2.0;
-const RULE_SHARE: f32 = 1.0;
+const CALL_SHARE: f32 = 3.0;
+const RULE_SHARE: f32 = 2.0;
 
 pub(super) type Cx = (SizeClass, Locale);
 
@@ -48,7 +52,7 @@ fn flexible(el: El, share: f32, t: &Tokens) -> El {
 // data: the small medium step in the muted ink, at the row's height, over
 // the one point rule in the base border, in the same cells the rows use so
 // every name stands over its column.
-fn head(t: &Tokens, (size, l): Cx) -> El {
+fn head(t: &Tokens, (size, l): Cx, wide: bool) -> El {
     let s = &t.layout.space;
     let c = &t.kit.c;
     let name = |key: &str, words: W| {
@@ -61,7 +65,6 @@ fn head(t: &Tokens, (size, l): Cx) -> El {
             .color(c.text_muted)
             .truncate()
     };
-    let wide = size.is_wide();
     row()
         .key("governance-table-head")
         .role("row")
@@ -80,7 +83,7 @@ fn head(t: &Tokens, (size, l): Cx) -> El {
 fn line<S: 'static>(
     t: &Tokens,
     decision: &GovernorDecision,
-    (size, l): Cx,
+    ((size, l), wide): (Cx, bool),
     selected: bool,
     send: Dispatch<S>,
 ) -> El {
@@ -107,7 +110,6 @@ fn line<S: 'static>(
         .key(format!("{key}-rule"))
         .truncate()
         .a11y_hidden();
-    let wide = size.is_wide();
     let (call_cell, rule_cell) = if wide {
         (call_text, Some(flexible(rule_text, RULE_SHARE, t)))
     } else {
@@ -165,29 +167,36 @@ pub(super) fn table<S: 'static>(
 ) -> El {
     let (size, l) = cx;
     let narrowed = model.wide.searching || model.wide.filter != DecisionFilter::All;
+    let open = model.wide.selected.as_ref();
+    let wide = size.is_wide() && open.is_none();
     let body = col()
         .key(DECISIONS_TABLE_KEY)
         .role("table")
         .label(strings::word(l, W::Decisions))
         .w_full()
-        .child(head(t, cx));
+        .min_w(t.layout.space.none);
     if model.decisions.is_empty() {
-        let words = if narrowed {
-            W::NoMatches
-        } else {
-            W::NoDecisionsLine
-        };
+        if narrowed {
+            return body.child(
+                muted_line(t, "decisions-empty", strings::word(l, W::NoMatches), size)
+                    .px(t.layout.space.sm)
+                    .py(t.layout.space.md),
+            );
+        }
         return body.child(
-            muted_line(t, "decisions-empty", strings::word(l, words), size)
-                .px(t.layout.space.sm)
-                .py(t.layout.space.md),
+            Empty::new(
+                "decisions-empty",
+                strings::word(l, W::DecisionsEmpty),
+                strings::word(l, W::NoDecisionsLine),
+            )
+            .glyph(&glyphs::SHIELD_CHECK)
+            .build(t, size),
         );
     }
-    let open = model.wide.selected.as_ref();
-    body.children(
+    body.child(head(t, cx, wide)).children(
         model
             .decisions
             .iter()
-            .map(|d| line(t, d, cx, open == Some(&d.id), send)),
+            .map(|d| line(t, d, (cx, wide), open == Some(&d.id), send)),
     )
 }

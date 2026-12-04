@@ -7,7 +7,8 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{
-    Comment, Crumb, DocKind, DriveScope, Entry, Opened, Order, RenderedPage, Revision, Target,
+    Comment, CommentFilter, Crumb, DocKind, DriveScope, Entry, Opened, Order, RenderedPage,
+    Revision, Target,
 };
 use super::problem::{DriveNotice, DriveProblem};
 use super::sharing::ShareState;
@@ -121,6 +122,9 @@ pub enum Body {
     Page(RenderedPage),
     // Why: a kind with nothing to read here (a picture, an archive).
     Unreadable,
+    // Why: the host draws this body itself (a sheet, a deck, a live page)
+    // and the section still frames it as the open document.
+    Desk(DocKind),
     Failed(DriveProblem),
 }
 
@@ -135,20 +139,55 @@ pub struct Reader {
     pub body: Body,
     pub comments: Option<Vec<Comment>>,
     pub sending: bool,
+    // Why: a reply on its way, apart from a new comment's.
+    pub answering: bool,
     pub revisions: Option<Vec<Revision>>,
     pub revisions_failed: Option<DriveProblem>,
     // Why: the earlier revision the body shows, `None` at the head.
     pub viewing: Option<RowRef>,
     // Why: the last restore waits for a person's review instead of landing.
     pub restore_proposed: bool,
+    // Why: where the next comment is pinned, as the host names the place.
+    pub anchor: Option<String>,
+    // Why: the comment a reply is being written to.
+    pub replying: Option<RowRef>,
+    pub filter: CommentFilter,
+    // Why: the others with the document open now, by name; the host keeps
+    // the transport and what they edit.
+    pub editors: Vec<String>,
+    // Why: comments resolved or reopened ahead of the host, put back when it
+    // refuses.
+    pub settling: Vec<RowRef>,
 }
 
 impl Reader {
     #[must_use]
     pub fn open_comments(&self) -> usize {
+        self.comments.as_ref().map_or(0, |all| {
+            all.iter()
+                .filter(|c| c.parent.is_none() && !c.resolved)
+                .count()
+        })
+    }
+
+    // Why: the threads the filter lists, each by its first comment.
+    #[must_use]
+    pub fn threads(&self) -> Vec<&Comment> {
+        let resolved = self.filter == CommentFilter::Resolved;
         self.comments
-            .as_ref()
-            .map_or(0, |all| all.iter().filter(|c| !c.resolved).count())
+            .iter()
+            .flatten()
+            .filter(|c| c.parent.is_none() && c.resolved == resolved)
+            .collect()
+    }
+
+    #[must_use]
+    pub fn replies_to(&self, id: &RowRef) -> Vec<&Comment> {
+        self.comments
+            .iter()
+            .flatten()
+            .filter(|c| c.parent.as_ref() == Some(id))
+            .collect()
     }
 }
 
@@ -187,6 +226,7 @@ pub struct DriveState {
     pub naming: TextEdit,
     pub people: TextEdit,
     pub commenting: TextEdit,
+    pub replying: TextEdit,
     pub page: DrivePage,
     pub reader: Option<Reader>,
     pub optimism: Vec<Optimism>,

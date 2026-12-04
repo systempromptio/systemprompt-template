@@ -7,6 +7,7 @@
 use super::strings::RowWords;
 use super::variable_name;
 use crate::button::{ButtonKind, ButtonProps, fit};
+use crate::empty_state::EmptyState;
 use crate::icon_button::{IconButtonKind, IconButtonProps};
 use crate::locale::{Catalogue, Locale};
 use crate::size_class::SizeClass;
@@ -217,7 +218,7 @@ impl<'a, S: 'static> RowEditor<'a, S> {
                 EditorRowKind::Variables => RowWords::EmptyVariables,
             };
             editor = editor.child(
-                caption(t, self.class, empty.text(self.locale)).key(format!("{}-empty", self.key)),
+                EmptyState::new(format!("{}-empty", self.key), empty.text(self.locale)).build(t),
             );
         } else {
             editor = editor.child(list);

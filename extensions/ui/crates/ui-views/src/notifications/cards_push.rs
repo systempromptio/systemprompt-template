@@ -47,20 +47,7 @@ pub(super) fn push_line<S: 'static>(
         }
     };
     match banner {
-        PushBanner::Ask => Callout::new(
-            "push-ask",
-            CalloutTone::Info,
-            say(W::PushAskTitle),
-            say(W::PushAsk),
-        )
-        .size_class(size)
-        .action_keyed(
-            PUSH_ALLOW_KEY,
-            ButtonKind::Primary,
-            say(W::PushAllow),
-            call(send, NotificationIntent::AllowPush),
-        )
-        .build(t),
+        PushBanner::Ask => ask_line(t, (size, l), send),
         PushBanner::Denied => Callout::new(
             "push-denied",
             CalloutTone::Warning,
@@ -98,24 +85,51 @@ pub(super) fn push_line<S: 'static>(
         PushBanner::Failed {
             cause,
             can_register,
-        } => {
-            let callout = Callout::new(
-                "push-failed",
-                CalloutTone::Danger,
-                say(W::PushFailedTitle),
-                cause.clone(),
-            )
-            .size_class(size);
-            if *can_register {
-                callout
-                    .action(say(W::Retry), call(send, NotificationIntent::RegisterPush))
-                    .build(t)
-            } else {
-                callout.build(t)
-            }
-        },
+        } => failed_line(t, (cause.as_str(), *can_register), (size, l), send),
         PushBanner::Refused => {
             register(quiet("push-refused", say(W::PushRefused), size), true).build(t)
         },
+    }
+}
+
+fn ask_line<S: 'static>(t: &Tokens, (size, l): (SizeClass, Locale), send: Dispatch<S>) -> El {
+    Callout::new(
+        "push-ask",
+        CalloutTone::Info,
+        word(l, W::PushAskTitle).to_owned(),
+        word(l, W::PushAsk).to_owned(),
+    )
+    .size_class(size)
+    .action_keyed(
+        PUSH_ALLOW_KEY,
+        ButtonKind::Primary,
+        word(l, W::PushAllow).to_owned(),
+        call(send, NotificationIntent::AllowPush),
+    )
+    .build(t)
+}
+
+fn failed_line<S: 'static>(
+    t: &Tokens,
+    (cause, can_register): (&str, bool),
+    (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    let callout = Callout::new(
+        "push-failed",
+        CalloutTone::Danger,
+        word(l, W::PushFailedTitle).to_owned(),
+        cause.to_owned(),
+    )
+    .size_class(size);
+    if can_register {
+        callout
+            .action(
+                word(l, W::Retry).to_owned(),
+                call(send, NotificationIntent::RegisterPush),
+            )
+            .build(t)
+    } else {
+        callout.build(t)
     }
 }

@@ -2,7 +2,7 @@
 //! core's `folder_rows` flattens it with the listed documents under the open
 //! folder, the path and the read's state;
 //!
-//! the open document and the sync's figures are `drive_preview`'s.
+//! the sync's figures; the open document is the Drive section's.
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_drive::view::DocumentItem;
@@ -18,8 +18,7 @@ use systemprompt_ui_views::drive::{
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::drive::{DriveProblem, DriveState, sort_of, words};
-use super::drive_folder::sync_folder;
-use super::drive_preview::{preview, progress};
+use super::drive_folder::{progress, sync_folder};
 
 pub const ROOT: &str = "drive-root";
 const ROOT_NAME: &str = "Drive";
@@ -277,7 +276,7 @@ pub fn build(state: &DriveState, admission: DestinationAdmission, now: DateTime<
         more: state.browse.next_cursor.is_some(),
         sync: progress(&state.sync),
         issues_open: state.issues_open,
-        preview: state.open.as_ref().map(|open| preview(state, open, now)),
+        preview: None,
         folder: sync_folder(state.folder, state.sync.root.as_deref()),
         ask: false,
     }

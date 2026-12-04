@@ -1,0 +1,355 @@
+{
+  "story": "page-settings-about",
+  "purpose": "The facts about this build, with Copy diagnostics",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "launch-programme"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Not synced yet"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "instance-pill",
+      "role": "button",
+      "label": "Instance Acme: Connected"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-projects-heading",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "projects-add",
+      "role": "button",
+      "label": "Add project"
+    },
+    {
+      "key": "project-order",
+      "role": "list",
+      "label": "Projects"
+    },
+    {
+      "key": "project-order-item-prj_00000000000000000000000001",
+      "role": "list-item",
+      "label": "launch-programme, 12 sessions"
+    },
+    {
+      "key": "project-order-move-0",
+      "role": "button",
+      "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Older",
+      "role": "heading",
+      "label": "Older"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Rewrite the onboarding checklist so every new starter has the same first week"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Fix flaky test"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Quarterly governance review for the platform team and the security office"
+    },
+    {
+      "key": "session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Draft release notes"
+    },
+    {
+      "key": "session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Q3"
+    },
+    {
+      "key": "session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Migrate the billing service off the legacy queue"
+    },
+    {
+      "key": "session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Customer interview notes, Rotterdam"
+    },
+    {
+      "key": "session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Tidy imports"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Investigate why the nightly export to the data warehouse stops at 02:00 on Sundays"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Pricing page copy"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Retro"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-brain",
+      "role": "link",
+      "label": "Brain"
+    },
+    {
+      "key": "destination-governance",
+      "role": "link",
+      "label": "Governance"
+    },
+    {
+      "key": "destination-scheduled",
+      "role": "link",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "destination-knowledge",
+      "role": "link",
+      "label": "Knowledge"
+    },
+    {
+      "key": "destination-members",
+      "role": "link",
+      "label": "Members"
+    },
+    {
+      "key": "destination-messages",
+      "role": "link",
+      "label": "Messages"
+    },
+    {
+      "key": "destination-notifications",
+      "role": "link",
+      "label": "Notifications"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "settings",
+      "role": "main",
+      "label": "Settings"
+    },
+    {
+      "key": "settings-title",
+      "role": "heading",
+      "label": "Settings"
+    },
+    {
+      "key": "settings-sections",
+      "role": "tab-list",
+      "label": "Settings sections"
+    },
+    {
+      "key": "section-account",
+      "role": "tab",
+      "label": "Account and instance"
+    },
+    {
+      "key": "section-models",
+      "role": "tab",
+      "label": "Models and providers"
+    },
+    {
+      "key": "section-agents",
+      "role": "tab",
+      "label": "Agents and skills"
+    },
+    {
+      "key": "section-servers",
+      "role": "tab",
+      "label": "MCP servers"
+    },
+    {
+      "key": "section-permissions",
+      "role": "tab",
+      "label": "Permission rules"
+    },
+    {
+      "key": "section-appearance",
+      "role": "tab",
+      "label": "Appearance"
+    },
+    {
+      "key": "section-notifications",
+      "role": "tab",
+      "label": "Notifications"
+    },
+    {
+      "key": "section-shortcuts",
+      "role": "tab",
+      "label": "Keyboard shortcuts"
+    },
+    {
+      "key": "section-updates",
+      "role": "tab",
+      "label": "Updates"
+    },
+    {
+      "key": "section-about",
+      "role": "tab",
+      "label": "About",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "settings-section",
+      "role": "tab-panel",
+      "label": "About"
+    },
+    {
+      "key": "settings-heading",
+      "role": "heading",
+      "label": "About"
+    },
+    {
+      "key": "copy-diagnostics",
+      "role": "button",
+      "label": "Copy diagnostics"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "instance-pill",
+    "input",
+    "projects-add",
+    "project-order-item-prj_00000000000000000000000001",
+    "project-order-move-0",
+    "session-ses_00000000000000000000000001",
+    "destination-settings",
+    "instance"
+  ]
+}

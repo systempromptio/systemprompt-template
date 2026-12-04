@@ -1,0 +1,575 @@
+{
+  "story": "page-scheduled-list",
+  "purpose": "A dozen routines, some paused, some without a schedule",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "launch-programme"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Not synced yet"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "instance-pill",
+      "role": "button",
+      "label": "Instance Acme: Connected"
+    },
+    {
+      "key": "search-field/value/input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-projects-heading",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "projects-add",
+      "role": "button",
+      "label": "Add project"
+    },
+    {
+      "key": "project-order",
+      "role": "list",
+      "label": "Projects"
+    },
+    {
+      "key": "project-order-item-prj_00000000000000000000000001",
+      "role": "list-item",
+      "label": "launch-programme, 12 sessions"
+    },
+    {
+      "key": "project-order-move-0",
+      "role": "button",
+      "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "session-list-scroll-area",
+      "role": "list-box"
+    },
+    {
+      "key": "session-list",
+      "role": "scroll-view",
+      "label": "Session list"
+    },
+    {
+      "key": "day-Older",
+      "role": "heading",
+      "label": "Older"
+    },
+    {
+      "key": "session-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan"
+    },
+    {
+      "key": "session-ses_00000000000000000000000002",
+      "role": "list-box-option",
+      "label": "Rewrite the onboarding checklist so every new starter has the same first week"
+    },
+    {
+      "key": "session-ses_00000000000000000000000003",
+      "role": "list-box-option",
+      "label": "Fix flaky test"
+    },
+    {
+      "key": "session-ses_00000000000000000000000004",
+      "role": "list-box-option",
+      "label": "Quarterly governance review for the platform team and the security office"
+    },
+    {
+      "key": "session-ses_00000000000000000000000005",
+      "role": "list-box-option",
+      "label": "Draft release notes"
+    },
+    {
+      "key": "session-ses_00000000000000000000000006",
+      "role": "list-box-option",
+      "label": "Q3"
+    },
+    {
+      "key": "session-ses_00000000000000000000000007",
+      "role": "list-box-option",
+      "label": "Migrate the billing service off the legacy queue"
+    },
+    {
+      "key": "session-ses_00000000000000000000000008",
+      "role": "list-box-option",
+      "label": "Customer interview notes, Rotterdam"
+    },
+    {
+      "key": "session-ses_00000000000000000000000009",
+      "role": "list-box-option",
+      "label": "Tidy imports"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000a",
+      "role": "list-box-option",
+      "label": "Investigate why the nightly export to the data warehouse stops at 02:00 on Sundays"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000b",
+      "role": "list-box-option",
+      "label": "Pricing page copy"
+    },
+    {
+      "key": "session-ses_0000000000000000000000000c",
+      "role": "list-box-option",
+      "label": "Retro"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-brain",
+      "role": "link",
+      "label": "Brain"
+    },
+    {
+      "key": "destination-governance",
+      "role": "link",
+      "label": "Governance"
+    },
+    {
+      "key": "destination-scheduled",
+      "role": "link",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "destination-knowledge",
+      "role": "link",
+      "label": "Knowledge"
+    },
+    {
+      "key": "destination-members",
+      "role": "link",
+      "label": "Members"
+    },
+    {
+      "key": "destination-messages",
+      "role": "link",
+      "label": "Messages"
+    },
+    {
+      "key": "destination-notifications",
+      "role": "link",
+      "label": "Notifications"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "scheduled-list",
+      "role": "region",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "scheduled-title",
+      "role": "heading",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "scheduled-new",
+      "role": "button",
+      "label": "New task"
+    },
+    {
+      "key": "scheduled-show-runs",
+      "role": "button",
+      "label": "Runs"
+    },
+    {
+      "key": "scheduled-show-plans",
+      "role": "button",
+      "label": "Plans"
+    },
+    {
+      "key": "scheduled-tabs",
+      "role": "tab-list",
+      "label": "Scheduled"
+    },
+    {
+      "key": "scheduled-tab-0",
+      "role": "button",
+      "label": "My tasks",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "scheduled-tab-1",
+      "role": "button",
+      "label": "Shared with me"
+    },
+    {
+      "key": "scheduled-tab-2",
+      "role": "button",
+      "label": "Cloud"
+    },
+    {
+      "key": "scheduled-tab-3",
+      "role": "button",
+      "label": "Paused"
+    },
+    {
+      "key": "scheduled-find",
+      "role": "search",
+      "label": "Filters"
+    },
+    {
+      "key": "scheduled-search-input/value/input",
+      "role": "text-input",
+      "label": "Search tasks"
+    },
+    {
+      "key": "scheduled-filter-state-active",
+      "role": "button",
+      "label": "Active"
+    },
+    {
+      "key": "scheduled-filter-state-paused",
+      "role": "button",
+      "label": "Paused"
+    },
+    {
+      "key": "scheduled-filter-state-failing",
+      "role": "button",
+      "label": "Failing"
+    },
+    {
+      "key": "scheduled-filter-state-running",
+      "role": "button",
+      "label": "Running"
+    },
+    {
+      "key": "scheduled-filter-owner-This computer",
+      "role": "button",
+      "label": "This computer"
+    },
+    {
+      "key": "scheduled-table",
+      "role": "table",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "scheduled-table-head",
+      "role": "row",
+      "label": "Task, sorted ascending Status Sort by Next run Sort by Last run Owner"
+    },
+    {
+      "key": "scheduled-col-name",
+      "role": "column-header",
+      "label": "Task, sorted ascending"
+    },
+    {
+      "key": "scheduled-col-status",
+      "role": "column-header",
+      "label": "Status"
+    },
+    {
+      "key": "scheduled-col-next",
+      "role": "column-header",
+      "label": "Sort by Next run"
+    },
+    {
+      "key": "scheduled-col-last",
+      "role": "column-header",
+      "label": "Sort by Last run"
+    },
+    {
+      "key": "scheduled-col-owner",
+      "role": "column-header",
+      "label": "Owner"
+    },
+    {
+      "key": "routine-rtn_page_06",
+      "role": "row",
+      "label": "Check the nightly export, Active, Next run: in 19 h, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_06-select",
+      "role": "check-box",
+      "label": "Select Check the nightly export"
+    },
+    {
+      "key": "routine-rtn_page_06-more",
+      "role": "button",
+      "label": "Actions for Check the nightly export"
+    },
+    {
+      "key": "routine-rtn_page_09",
+      "role": "row",
+      "label": "Flaky test sweep, Active, Next run: in 3 days, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_09-select",
+      "role": "check-box",
+      "label": "Select Flaky test sweep"
+    },
+    {
+      "key": "routine-rtn_page_09-more",
+      "role": "button",
+      "label": "Actions for Flaky test sweep"
+    },
+    {
+      "key": "routine-rtn_page_08",
+      "role": "row",
+      "label": "Inbox zero, Active, Next run: in 10 h, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_08-select",
+      "role": "check-box",
+      "label": "Select Inbox zero"
+    },
+    {
+      "key": "routine-rtn_page_08-more",
+      "role": "button",
+      "label": "Actions for Inbox zero"
+    },
+    {
+      "key": "routine-rtn_page_00",
+      "role": "row",
+      "label": "Morning digest, Active, Next run: in 1 h, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_00-select",
+      "role": "check-box",
+      "label": "Select Morning digest"
+    },
+    {
+      "key": "routine-rtn_page_00-more",
+      "role": "button",
+      "label": "Actions for Morning digest"
+    },
+    {
+      "key": "routine-rtn_page_10",
+      "role": "row",
+      "label": "Onboarding checklist refresh, Paused, Next run: Not scheduled, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_10-select",
+      "role": "check-box",
+      "label": "Select Onboarding checklist refresh"
+    },
+    {
+      "key": "routine-rtn_page_10-more",
+      "role": "button",
+      "label": "Actions for Onboarding checklist refresh"
+    },
+    {
+      "key": "routine-rtn_page_07",
+      "role": "row",
+      "label": "Pricing page review, Paused, Next run: Not scheduled, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_07-select",
+      "role": "check-box",
+      "label": "Select Pricing page review"
+    },
+    {
+      "key": "routine-rtn_page_07-more",
+      "role": "button",
+      "label": "Actions for Pricing page review"
+    },
+    {
+      "key": "routine-rtn_page_05",
+      "role": "row",
+      "label": "Q3, Active, Next run: in 27 days, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_05-select",
+      "role": "check-box",
+      "label": "Select Q3"
+    },
+    {
+      "key": "routine-rtn_page_05-more",
+      "role": "button",
+      "label": "Actions for Q3"
+    },
+    {
+      "key": "routine-rtn_page_04",
+      "role": "row",
+      "label": "Release notes, Manual only, Next run: Not scheduled, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_04-select",
+      "role": "check-box",
+      "label": "Select Release notes"
+    },
+    {
+      "key": "routine-rtn_page_04-more",
+      "role": "button",
+      "label": "Actions for Release notes"
+    },
+    {
+      "key": "routine-rtn_page_11",
+      "role": "row",
+      "label": "Retro prep, Active, Next run: in 8 h, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_11-select",
+      "role": "check-box",
+      "label": "Select Retro prep"
+    },
+    {
+      "key": "routine-rtn_page_11-more",
+      "role": "button",
+      "label": "Actions for Retro prep"
+    },
+    {
+      "key": "routine-rtn_page_03",
+      "role": "row",
+      "label": "Summarise every customer interview from the Rotterdam and Utrecht visits into one brief, Active, Next run: in 27 min, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_03-select",
+      "role": "check-box",
+      "label": "Select Summarise every customer interview from the Rotterdam and Utrecht visits into one brief"
+    },
+    {
+      "key": "routine-rtn_page_03-more",
+      "role": "button",
+      "label": "Actions for Summarise every customer interview from the Rotterdam and Utrecht visits into one brief"
+    },
+    {
+      "key": "routine-rtn_page_02",
+      "role": "row",
+      "label": "Tidy stale branches, Paused, Next run: Not scheduled, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_02-select",
+      "role": "check-box",
+      "label": "Select Tidy stale branches"
+    },
+    {
+      "key": "routine-rtn_page_02-more",
+      "role": "button",
+      "label": "Actions for Tidy stale branches"
+    },
+    {
+      "key": "routine-rtn_page_01",
+      "role": "row",
+      "label": "Weekly governance report, Active, Next run: in 3 days, Last run: Never run, This computer"
+    },
+    {
+      "key": "routine-rtn_page_01-select",
+      "role": "check-box",
+      "label": "Select Weekly governance report"
+    },
+    {
+      "key": "routine-rtn_page_01-more",
+      "role": "button",
+      "label": "Actions for Weekly governance report"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "instance-pill",
+    "input",
+    "projects-add",
+    "project-order-item-prj_00000000000000000000000001",
+    "project-order-move-0",
+    "session-ses_00000000000000000000000001",
+    "destination-scheduled",
+    "instance"
+  ]
+}

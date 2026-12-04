@@ -19,49 +19,17 @@ use crate::governance::{muted_line, touch_height};
 
 const fn tone(state: &ServerState) -> Tone {
     match state {
-        ServerState::Connecting => Tone::Info,
+        ServerState::Connecting | ServerState::Disabled => Tone::Neutral,
         ServerState::Connected { .. } => Tone::Success,
         ServerState::Failed { .. } => Tone::Danger,
         ServerState::NeedsSignIn => Tone::Warning,
-        ServerState::Disabled => Tone::Neutral,
     }
 }
 
-fn server_row(
-    t: &Tokens,
-    (model, l): (&SettingsModel<'_>, Locale),
-    r: &ServerRow,
-    size: SizeClass,
-) -> El {
+fn server_row(t: &Tokens, l: Locale, r: &ServerRow, size: SizeClass) -> El {
     let s = &t.layout.space;
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(l, &r.state);
-    let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
-    let stroke = row()
-        .key(format!("{key}-line"))
-        .w_full()
-        .min_h(touch_height(t, size))
-        .gap(s.sm)
-        .center_y()
-        .a11y_hidden()
-        .child(
-            StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone())
-                .pulse(live)
-                .build(t),
-        )
-        .child(
-            typography::body(t, size, r.name.clone())
-                .key(format!("{key}-name"))
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .wrap(),
-        )
-        .child(
-            typography::meta(t, size, strings::source_word(l, r.source))
-                .key(format!("{key}-source")),
-        )
-        .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
     let cause = match &r.state {
         ServerState::Failed { cause } => Some(
             typography::meta(t, size, cause.clone())
@@ -73,6 +41,35 @@ fn server_row(
         ),
         _ => None,
     };
+    // Why: the name holds one line so every row keeps one height, and a
+    // failure's cause hangs under the name, on its leading edge.
+    let text = col()
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none)
+        .gap(s.xxs)
+        .child(
+            typography::body(t, size, r.name.clone())
+                .key(format!("{key}-name"))
+                .w_full()
+                .min_w(s.none)
+                .truncate(),
+        )
+        .children(cause);
+    let stroke = row()
+        .key(format!("{key}-line"))
+        .w_full()
+        .min_h(touch_height(t, size))
+        .gap(s.sm)
+        .center_y()
+        .a11y_hidden()
+        .child(StatusDot::new(format!("{key}-state"), tone(&r.state), words.clone()).build(t))
+        .child(text)
+        .child(
+            typography::meta(t, size, strings::source_word(l, r.source))
+                .key(format!("{key}-source")),
+        )
+        .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
     let said = match &r.state {
         ServerState::Failed { cause } => {
             Words::ServerFailed.say(l, &[("state", &words), ("cause", cause)])
@@ -85,8 +82,8 @@ fn server_row(
         .label(strings::listed(l, &r.name, r.source, &said))
         .w_full()
         .px(s.sm)
+        .py(s.xxs)
         .child(stroke)
-        .children(cause)
 }
 
 pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass) -> El {
@@ -94,10 +91,7 @@ pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size
     if list.is_empty() {
         return muted_line(t, "servers-empty", Words::NoServers.text(l), size);
     }
-    let rows = list
-        .iter()
-        .map(|r| server_row(t, (model, l), r, size))
-        .collect();
+    let rows = list.iter().map(|r| server_row(t, l, r, size)).collect();
     let list = col()
         .key("servers")
         .role("list")

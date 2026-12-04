@@ -27,6 +27,7 @@ mod toolbar;
 mod words;
 
 pub use bindings::editor_bindings;
+pub use canvas::doc_mode_bar;
 pub use keys::{SlashItem, mention_people, menu_key, slash_items};
 pub use markdown::{SourceBlock, SourceKind, SourceRun, markdown_source};
 pub use model::{
@@ -34,7 +35,7 @@ pub use model::{
     ReadReason, TableSpot,
 };
 pub use source::{LiveSource, LiveSourceError};
-pub use status::{SAVE_KEY, SaveStatus, save_chip};
+pub use status::{JOINING_KEY, SAVE_KEY, SaveStatus, joining_chip, read_reason_words, save_chip};
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredPopover, AnchoredState};
 use systemprompt_ui_components::locale::Catalogue;
@@ -156,7 +157,8 @@ pub fn editor_chrome<S: 'static>(
         };
         root = root.child(toolbar::toolbar(t, chrome, &bounds, send, layer));
     } else if let Some((switch, pick)) = offered {
-        root = root.child(canvas::mode_row(t, (chrome.locale, size), switch, pick));
+        let why = (!switch.0).then(|| status::read_reason(chrome)).flatten();
+        root = root.child(doc_mode_bar(t, (chrome.locale, size), (switch, why), pick));
     }
     if let Some(tools) = table::tools(t, chrome, size, send) {
         root = root.child(tools);

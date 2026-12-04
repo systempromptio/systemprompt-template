@@ -68,7 +68,9 @@ const fn kind_of(entry: &Entry) -> Option<DocKind> {
 
 impl DriveState {
     pub fn upload(&mut self, ticket: Ticket) -> Option<&mut Upload> {
-        self.uploads.iter_mut().find(|upload| upload.ticket == ticket)
+        self.uploads
+            .iter_mut()
+            .find(|upload| upload.ticket == ticket)
     }
 
     #[must_use]

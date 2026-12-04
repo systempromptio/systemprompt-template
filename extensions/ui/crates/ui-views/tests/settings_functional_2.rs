@@ -66,7 +66,7 @@ fn phone_at(state: SettingsState, section: Option<SettingsSection>) -> Runtime<A
 }
 
 #[test]
-fn a_failed_read_says_its_cause_and_its_retry_answers_enter() {
+fn a_failed_read_says_its_cause_and_its_retry_answers_space() {
     let mut app = opened(Page::Account);
     app.load = PageLoad::Failed {
         cause: "The instance did not answer".to_owned(),
@@ -80,7 +80,7 @@ fn a_failed_read_says_its_cause_and_its_retry_answers_enter() {
     );
     assert!(!has(&rt, "account"), "no stale content under the failure");
     tab_to(&mut rt, "settings-retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(intents(&mut rt), [PageIntent::RetryLoad]);
 }
 
@@ -130,12 +130,12 @@ fn notifications_updates_and_shortcuts_without_content_draw_their_designed_empty
 }
 
 #[test]
-fn the_grouped_root_lists_its_pages_and_enter_opens_the_focused_one() {
+fn the_grouped_root_lists_its_pages_and_space_opens_the_focused_one() {
     let mut rt = phone_at(phone(), None);
     assert!(has(&rt, "settings-root"));
     assert_eq!(find(&rt, "section-appearance").role, "link");
     tab_to(&mut rt, "section-appearance");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(
         read(&mut rt, |app| app.sent.clone()),
         [SettingsIntent::Open(SettingsSection::Appearance)]
@@ -162,7 +162,11 @@ fn the_grouped_scheme_reads_its_chosen_row_and_space_picks_another() {
 
 #[test]
 fn no_grouped_page_is_wider_than_its_cards_or_the_window() {
-    for section in [None, Some(SettingsSection::Account), Some(SettingsSection::About)] {
+    for section in [
+        None,
+        Some(SettingsSection::Account),
+        Some(SettingsSection::About),
+    ] {
         let rt = phone_at(phone(), section);
         assert_fits(&rt, WINDOW);
     }
@@ -175,7 +179,7 @@ fn a_grouped_failed_page_offers_a_retry_and_a_withheld_one_does_not() {
     let mut rt = phone_at(state, Some(SettingsSection::Servers));
     assert!(has(&rt, "reason"));
     tab_to(&mut rt, "retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(
         read(&mut rt, |app| app.sent.clone()),
         [SettingsIntent::Retry]

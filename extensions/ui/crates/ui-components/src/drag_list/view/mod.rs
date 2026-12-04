@@ -16,6 +16,8 @@ use crate::theme::Tokens;
 use crate::theme::rune::{Drag, El, Key, KeyEvent, Phase, col, row};
 use crate::typography::caption;
 
+mod move_menu;
+
 /// Which way the items run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Axis {
@@ -37,6 +39,7 @@ pub struct DragList<S> {
     access: fn(&mut S) -> &mut DragState,
     moved: fn(&mut S, usize, usize),
     pressed: Option<fn(&mut S, usize)>,
+    move_menu: bool,
 }
 
 impl<S: 'static> DragList<S> {
@@ -58,6 +61,7 @@ impl<S: 'static> DragList<S> {
             access,
             moved,
             pressed: None,
+            move_menu: true,
         }
     }
 
@@ -160,7 +164,9 @@ impl<S: 'static> DragList<S> {
         if self.disabled {
             return cell.disabled(true);
         }
-        let menu = self.menu(t, place, &item.label, layer);
+        let menu = self
+            .move_menu
+            .then(|| self.menu(t, place, &item.label, layer));
         if state.held() == Some(index) {
             cell = cell.fill(t.colors.interaction_selected);
         }
@@ -170,7 +176,7 @@ impl<S: 'static> DragList<S> {
         let (access, moved, axis) = (self.access, self.moved, self.axis);
         let gap = space.xs;
         cell = cell
-            .child(menu)
+            .children(menu)
             .description(DragWords::Hint.text(self.locale))
             .focusable(true)
             .on_drag(move |s: &mut S, d: &mut Drag, _| {

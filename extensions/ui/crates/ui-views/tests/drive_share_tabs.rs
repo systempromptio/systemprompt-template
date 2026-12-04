@@ -7,7 +7,9 @@ use systemprompt_ui_views::components::drag_list::DragState;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, KeyEvent, Mods, col};
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::frame::work::tabs::{DocTab, DocTabs, TabHost, TabIntent, doc_tabs};
+use systemprompt_ui_views::frame::work::tabs::{
+    DocTab, DocTabKind, DocTabs, TabHost, TabIntent, doc_tabs,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 use crate::work_support::{BRAND, PANE, assert_labelled, click, find, has, run, tokens};
@@ -51,6 +53,7 @@ fn host(count: usize, selected: usize) -> Host {
         .map(|i| DocTab {
             id: DocumentId::new(format!("d{i}")),
             title: format!("Doc {i}"),
+            kind: DocTabKind::Text,
         })
         .collect();
     Host {

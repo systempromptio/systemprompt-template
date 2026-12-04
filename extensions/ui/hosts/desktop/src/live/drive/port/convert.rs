@@ -16,7 +16,7 @@ use super::super::ui::open_document;
 use super::entries::{document, folder, opened, person};
 use super::share::Part;
 use super::uploads::section_ticket;
-use super::{Waited, problem, refuse, row, session, share, waited};
+use super::{Waited, document, problem, refuse, row, session, share, waited};
 use crate::live::LiveApp;
 use crate::live::destinations::drive::DriveProblem;
 
@@ -224,7 +224,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
             if waited(app, &Waited::Settle(ticket)).is_some()
                 && let Err(fault) = result
             {
-                refuse(app, Asked::Comment, problem(fault));
+                refuse(app, Asked::Settle, problem(fault));
             }
         },
         DriveAnswer::Restored { id, result } => {
@@ -313,10 +313,28 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 },
             }
         },
+        DriveAnswer::Comments {
+            id,
+            result: Ok(all),
+        } => {
+            let comments = all.iter().map(document::comment).collect();
+            answer(
+                app,
+                Answer::Comments {
+                    id: row(&id),
+                    comments,
+                },
+            );
+        },
+        DriveAnswer::Replied { id, result } => quiet(
+            app,
+            &Waited::Reply(id),
+            Asked::Reply,
+            result.map(|_| Answer::Replied),
+        ),
         DriveAnswer::OwnersNamed { .. }
         | DriveAnswer::People { .. }
         | DriveAnswer::Comments { .. }
-        | DriveAnswer::Replied { .. }
         | DriveAnswer::Thumbnail { .. } => {},
     }
 }

@@ -40,10 +40,9 @@ pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
 pub use super::drive_intents::{intent, read};
 use super::drive_levels::{LevelRead, Levels};
 pub use super::drive_run::run;
-use super::drive_threads::{ThreadTarget, ThreadsState};
 
 pub const ID: &str = "drive";
-const LABEL: &str = "Drive";
+pub(crate) const LABEL: &str = "Drive";
 
 /// Why a Drive read did not answer: the Drive withheld (no applied instance
 /// enables it), or the instance's answer reduced by core.
@@ -77,8 +76,6 @@ pub enum DriveEffect {
     // Why: the sync folder the person chose, written to the Drive's
     // preferences; `None` clears it and the sync stops.
     SetFolder(Option<PathBuf>),
-    Reply { target: ThreadTarget, body: String },
-    ResolveThread(ThreadTarget),
 }
 
 /// The open document's reads, each settled on its own.
@@ -113,14 +110,6 @@ pub enum DriveEvent {
     // closed it, or why no dialog could show.
     FolderChosen(Result<Option<PathBuf>, DriveProblem>),
     FolderSet(Result<(), DriveProblem>),
-    Replied {
-        target: ThreadTarget,
-        result: Result<(), DriveProblem>,
-    },
-    Resolved {
-        target: ThreadTarget,
-        result: Result<(), DriveProblem>,
-    },
 }
 
 /// The open document as this window holds it.
@@ -140,7 +129,6 @@ pub struct DriveState {
     pub sync: DriveStatus,
     pub issues_open: bool,
     pub folder: FolderState,
-    pub threads: ThreadsState,
     // Why: every folder level read so far, the tree's source.
     pub levels: Levels,
     // Why: the documents of the last listing that answered, and when, drawn

@@ -1,0 +1,51 @@
+{
+  "story": "page-delete-dialog",
+  "purpose": "The dialog asking before a session is deleted",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      },
+      "outside_tree": true
+    },
+    {
+      "key": "delete-session-dialog",
+      "role": "dialog",
+      "label": "Delete “Launch plan”?"
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "delete-session-cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "delete-session-confirm",
+      "role": "button",
+      "label": "Delete"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "separator",
+      "label": "Resize the sidebar",
+      "outside_tree": true
+    }
+  ],
+  "focus": [
+    "delete-session-confirm",
+    "close",
+    "delete-session-cancel"
+  ]
+}

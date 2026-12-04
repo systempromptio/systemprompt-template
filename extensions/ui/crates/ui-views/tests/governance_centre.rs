@@ -1,6 +1,5 @@
 // The governance centre on the page scaffold: two section cards under one
-// heading style, beside each other where the page is wide and stacked
-// elsewhere, a table whose outcome, call and age never overlap at the
+// heading style, the rules stacked over the decisions at every width, a table whose outcome, call and age never overlap at the
 // smallest desktop window, a designed empty rules state and a session
 // toggle apart from the outcome switch.
 
@@ -43,7 +42,7 @@ fn card_title(rt: &Runtime<Centre>, card: &str) -> [f32; 4] {
 }
 
 #[test]
-fn the_rules_and_decisions_are_two_cards_beside_or_above_each_other() {
+fn the_rules_and_decisions_are_two_cards_one_above_the_other() {
     for (size, window) in [
         (SizeClass::Regular, NARROW),
         (SizeClass::Regular, REGULAR),
@@ -60,17 +59,10 @@ fn the_rules_and_decisions_are_two_cards_beside_or_above_each_other() {
             (rules[3] - decisions[3]).abs() < 0.5,
             "{size:?}: the two headings share one style"
         );
-        if size.is_wide() {
-            assert!(
-                (rules[1] - decisions[1]).abs() < 0.5,
-                "{size:?}: side by side the headings share a line"
-            );
-        } else {
-            assert!(
-                (rules[0] - decisions[0]).abs() < 0.5 && rules[1] < decisions[1],
-                "{size:?}: stacked, the rules stand over the decisions at one edge"
-            );
-        }
+        assert!(
+            (rules[0] - decisions[0]).abs() < 0.5 && rules[1] < decisions[1],
+            "{size:?}: stacked, the rules stand over the decisions at one edge"
+        );
         let search = find(&rt, "governance-search").rect;
         assert!(
             search[1] + search[3] <= rules[1].min(decisions[1]),
@@ -203,4 +195,70 @@ fn an_opened_decision_is_a_record_of_fact_rows_that_fits_the_pane() {
     assert!(read(&mut rt, |a: &GovernanceApp| a.intents.contains(
         &GovernanceIntent::AskForAccess(RowRef("d2".to_owned()))
     )));
+}
+
+fn inside(rt: &Runtime<Centre>, outer: &str) {
+    let card = find(rt, outer);
+    let right = card.rect[0] + card.rect[2] + 0.5;
+    for e in rt.elements() {
+        if e.path.starts_with(&card.path) {
+            assert!(
+                e.rect[0] + e.rect[2] <= right,
+                "{:?} is wider than {outer}",
+                e.key
+            );
+        }
+    }
+}
+
+#[test]
+fn an_open_decision_folds_the_rule_under_the_call_and_nothing_overflows_its_card() {
+    for (size, window) in [
+        (SizeClass::Regular, NARROW),
+        (SizeClass::Regular, (1000.0, 700.0)),
+        (SizeClass::Wide, crate::views_support::WIDE),
+    ] {
+        let mut app = GovernanceApp::new(BRAND, false, size);
+        app.detail.wide.selected = Some(RowRef("d1".to_owned()));
+        let state = Centre {
+            app,
+            search: TextEdit::default(),
+        };
+        let rt = run(state, centre_view, window, false);
+        assert!(
+            !has(&rt, "governance-col-rule"),
+            "{size:?}: with the pane open the rule is the call's second line"
+        );
+        assert!(has(&rt, "decision-d1-rule"));
+        inside(&rt, "governance-rules-card");
+        inside(&rt, "governance-decisions-card");
+    }
+}
+
+#[test]
+fn no_rules_of_its_own_fits_its_card_at_the_smallest_window() {
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Regular);
+    app.detail.applied.clear();
+    let state = Centre {
+        app,
+        search: TextEdit::default(),
+    };
+    let rt = run(state, centre_view, (1000.0, 700.0), false);
+    assert!(has(&rt, "rules-empty-line"));
+    inside(&rt, "governance-rules-card");
+}
+
+#[test]
+fn no_decisions_is_the_designed_empty_state_without_a_header() {
+    let mut app = GovernanceApp::new(BRAND, false, SizeClass::Wide);
+    app.detail.decisions.clear();
+    let state = Centre {
+        app,
+        search: TextEdit::default(),
+    };
+    let rt = run(state, centre_view, crate::views_support::WIDE, false);
+    assert_eq!(find(&rt, "decisions-empty").role, "status");
+    assert!(has(&rt, "decisions-empty-title"));
+    assert!(has(&rt, "decisions-empty-glyph"));
+    assert!(!has(&rt, "governance-table-head"));
 }

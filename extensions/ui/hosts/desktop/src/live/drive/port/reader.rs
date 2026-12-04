@@ -1,23 +1,21 @@
 //! The section's requests about one document carried out through the
-//! actions: it opened, a comment sent or settled, a revision restored, and
-//! each change to who reaches it. The body and the revision list stay with
-//! the window's own workspace for now and are refused with that said.
+//! actions: it opened with its body and revisions, a comment or a reply
+//! sent, a comment settled, a revision restored, and each change to who
+//! reaches it.
 
 use systemprompt_drive::client::{InviteRequest, PublicLinkRequest};
-use systemprompt_identifiers::{DocumentCommentId, DocumentInviteId, DocumentRevisionId, PublicLinkId, UserId};
+use systemprompt_identifiers::{
+    DocumentCommentId, DocumentInviteId, DocumentRevisionId, PublicLinkId, UserId,
+};
 use systemprompt_models::documents::access::AccessLevel;
 use systemprompt_ui_sections::drive::model::Access;
-use systemprompt_ui_sections::drive::{Asked, Capability, DriveProblem as Problem, DriveRequest as Request};
+use systemprompt_ui_sections::drive::{Asked, DriveRequest as Request};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::actions::DriveRequest;
 use super::carry::push;
-use super::{Waited, document_id, forbidden, gone, refuse, wait};
+use super::{Waited, document, document_id, forbidden, gone, refuse, wait};
 use crate::live::LiveApp;
-
-const fn withheld(capability: Capability) -> Problem {
-    Problem::Withheld { capability }
-}
 
 const fn level(level: Access) -> AccessLevel {
     match level {
@@ -39,7 +37,11 @@ const fn level_key(access: Access) -> &'static str {
     }
 }
 
-fn shared(app: &mut LiveApp, at: &RowRef, request: impl FnOnce(&mut LiveApp) -> Option<DriveRequest>) {
+fn shared(
+    app: &mut LiveApp,
+    at: &RowRef,
+    request: impl FnOnce(&mut LiveApp) -> Option<DriveRequest>,
+) {
     let Some(id) = document_id(at) else {
         return refuse(app, Asked::Share, gone());
     };
@@ -67,12 +69,16 @@ pub(super) fn sharing(app: &mut LiveApp, request: Request) {
         return refuse(app, Asked::Share, gone());
     };
     shared(app, &at, move |app| match request {
-        Request::Share { person, level: to, .. } => Some(DriveRequest::Share {
+        Request::Share {
+            person, level: to, ..
+        } => Some(DriveRequest::Share {
             id,
             user: UserId::try_new(person.0).ok()?,
             level: level_key(to).to_owned(),
         }),
-        Request::Invite { email, level: to, .. } => Some(DriveRequest::CreateInvite {
+        Request::Invite {
+            email, level: to, ..
+        } => Some(DriveRequest::CreateInvite {
             id,
             request: InviteRequest {
                 email,
@@ -106,25 +112,17 @@ pub(super) fn sharing(app: &mut LiveApp, request: Request) {
 
 pub(super) fn reader(app: &mut LiveApp, request: Request) {
     match request {
-        Request::Open(at) => match document_id(&at) {
-            Some(id) => push(app, DriveRequest::Open(id)),
-            None => refuse(app, Asked::Open, gone()),
-        },
-        Request::Comment { id: at, body } => match document_id(&at) {
-            Some(id) => {
-                wait(app, Waited::Comment(id.clone()), None);
-                push(
-                    app,
-                    DriveRequest::Comment {
-                        id,
-                        body,
-                        anchor: None,
-                        context: None,
-                    },
-                );
-            },
-            None => refuse(app, Asked::Comment, gone()),
-        },
+        Request::Open(at) => document::opened(app, &at),
+        Request::Comment {
+            id: at,
+            body,
+            anchor,
+        } => document::send_comment(app, &at, body, anchor),
+        Request::Reply {
+            id: at,
+            parent,
+            body,
+        } => document::send_reply(app, &at, &parent, body),
         Request::SettleComment {
             id: at,
             comment,
@@ -143,7 +141,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
                     wait(app, Waited::Settle(ticket), None);
                     push(app, request);
                 },
-                _ => refuse(app, Asked::Comment, forbidden()),
+                _ => refuse(app, Asked::Settle, forbidden()),
             }
         },
         Request::RestoreRevision {
@@ -151,13 +149,10 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
             revision,
             head,
         } => {
-            let revision =
-                DocumentRevisionId::try_new(revision.0).ok();
+            let revision = DocumentRevisionId::try_new(revision.0).ok();
             match document_id(&at).zip(revision) {
                 Some((id, revision)) => {
-                    let head = head.and_then(|h| {
-                        DocumentRevisionId::try_new(h.0).ok()
-                    });
+                    let head = head.and_then(|h| DocumentRevisionId::try_new(h.0).ok());
                     wait(app, Waited::Restore(id.clone()), None);
                     push(
                         app,
@@ -172,8 +167,8 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
                 None => refuse(app, Asked::RestoreRevision, gone()),
             }
         },
-        Request::Body { .. } => refuse(app, Asked::Body, withheld(Capability::PageView)),
-        Request::Revisions(_) => refuse(app, Asked::Revisions, withheld(Capability::Revisions)),
+        Request::Body { id, kind, revision } => document::body(app, id, kind, revision),
+        Request::Revisions(at) => document::revisions(app, &at),
         _ => {},
     }
 }

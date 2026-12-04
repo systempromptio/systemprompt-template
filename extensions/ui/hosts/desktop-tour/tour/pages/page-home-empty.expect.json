@@ -1,0 +1,248 @@
+{
+  "story": "page-home-empty",
+  "purpose": "The greeting and the composer with nothing listed",
+  "nodes": [
+    {
+      "key": "main",
+      "role": "main",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "titlebar",
+      "role": "banner",
+      "label": "Title bar"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Hide sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
+      "key": "project-switcher",
+      "role": "button",
+      "label": "launch-programme"
+    },
+    {
+      "key": "open-palette",
+      "role": "button",
+      "label": "Command palette"
+    },
+    {
+      "key": "sync",
+      "role": "button",
+      "label": "Not synced yet"
+    },
+    {
+      "key": "toggle-pane",
+      "role": "button",
+      "label": "Show the working pane"
+    },
+    {
+      "key": "sidebar",
+      "role": "navigation",
+      "label": "Sidebar",
+      "states": {
+        "expanded": true
+      }
+    },
+    {
+      "key": "new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home",
+      "role": "button",
+      "label": "Home"
+    },
+    {
+      "key": "search",
+      "role": "search",
+      "label": "Search"
+    },
+    {
+      "key": "instance-pill",
+      "role": "button",
+      "label": "Instance Acme: Connected"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "Search sessions"
+    },
+    {
+      "key": "sidebar-projects-heading",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "projects-add",
+      "role": "button",
+      "label": "Add project"
+    },
+    {
+      "key": "projects-empty",
+      "role": "status",
+      "label": "No projects yet"
+    },
+    {
+      "key": "session-slot/sessions-empty",
+      "role": "status",
+      "label": "No sessions yet"
+    },
+    {
+      "key": "destinations",
+      "role": "list",
+      "label": "Destinations"
+    },
+    {
+      "key": "destination-drive",
+      "role": "link",
+      "label": "Drive"
+    },
+    {
+      "key": "destination-brain",
+      "role": "link",
+      "label": "Brain"
+    },
+    {
+      "key": "destination-governance",
+      "role": "link",
+      "label": "Governance"
+    },
+    {
+      "key": "destination-scheduled",
+      "role": "link",
+      "label": "Scheduled tasks"
+    },
+    {
+      "key": "destination-knowledge",
+      "role": "link",
+      "label": "Knowledge"
+    },
+    {
+      "key": "destination-members",
+      "role": "link",
+      "label": "Members"
+    },
+    {
+      "key": "destination-messages",
+      "role": "link",
+      "label": "Messages"
+    },
+    {
+      "key": "destination-notifications",
+      "role": "link",
+      "label": "Notifications"
+    },
+    {
+      "key": "destination-settings",
+      "role": "link",
+      "label": "Settings"
+    },
+    {
+      "key": "sidebar-foot/account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "account-menu-trigger/instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "divider-sidebar",
+      "role": "splitter",
+      "label": "Resize the sidebar"
+    },
+    {
+      "key": "home-page",
+      "role": "main",
+      "label": "Home"
+    },
+    {
+      "key": "home-page-title",
+      "role": "heading",
+      "label": "Home"
+    },
+    {
+      "key": "home-new-session",
+      "role": "button",
+      "label": "New session"
+    },
+    {
+      "key": "home-projects-label",
+      "role": "heading",
+      "label": "Projects"
+    },
+    {
+      "key": "add-project",
+      "role": "button",
+      "label": "Open a folder"
+    },
+    {
+      "key": "home-instance-label",
+      "role": "heading",
+      "label": "Instance"
+    },
+    {
+      "key": "account-slot/account",
+      "role": "toolbar",
+      "label": "Account and instance"
+    },
+    {
+      "key": "account/instance",
+      "role": "button",
+      "label": "Acme"
+    },
+    {
+      "key": "home-sessions-label",
+      "role": "heading",
+      "label": "Sessions"
+    },
+    {
+      "key": "home-sessions-card/sessions-empty",
+      "role": "status",
+      "label": "No sessions yet"
+    },
+    {
+      "key": "home-empty-new-session",
+      "role": "button",
+      "label": "New session"
+    }
+  ],
+  "focus": [
+    "toggle-sidebar",
+    "app-menu",
+    "project-switcher",
+    "open-palette",
+    "sync",
+    "toggle-pane",
+    "new-session",
+    "home",
+    "instance-pill",
+    "input",
+    "projects-add",
+    "destination-drive",
+    "instance",
+    "divider-sidebar",
+    "home-new-session",
+    "add-project"
+  ]
+}

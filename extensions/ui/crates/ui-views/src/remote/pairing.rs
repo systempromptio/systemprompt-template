@@ -6,6 +6,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::indicators::Spinner;
+use systemprompt_ui_components::layout::hairline_frame;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
 use systemprompt_ui_components::qr::QrView;
@@ -82,6 +83,24 @@ fn shown_actions<S: 'static>(t: &Tokens, l: Locale, send: Send<S>, size: SizeCla
         ))
 }
 
+// Why: one plate in both schemes: a hairline round the QR's quiet zone,
+// so a light plate on a light card still reads as a plate.
+fn qr_plate(t: &Tokens, code: &ShownPairingCode, l: Locale, size: SizeClass) -> El {
+    let qr = QrView::new("remote-pair-qr", code.payload.clone())
+        .label(W::PairQr.text(l))
+        .locale(l)
+        .size_class(size)
+        .module(t.layout.space.xxs)
+        .build(t);
+    hairline_frame(
+        t,
+        row()
+            .key("remote-pair-qr-plate")
+            .radius(t.layout.control_radius),
+    )
+    .child(qr)
+}
+
 fn shown<S: 'static>(
     t: &Tokens,
     model: &RemotePageModel,
@@ -102,29 +121,36 @@ fn shown<S: 'static>(
         (send, I::CopyCode),
         size,
     );
-    let qr = QrView::new("remote-pair-qr", code.payload.clone())
-        .label(W::PairQr.text(l))
-        .locale(l)
-        .size_class(size)
-        .build(t);
+    let qr = qr_plate(t, code, l, size);
     let typed = W::PairCode.say(l, &[("code", code.code.as_str())]);
-    // Why: the code has no break in it; it gives way in the middle, whole
-    // in its label, with Copy at its trailing edge so it never leaves the card.
-    let code_row = row()
+    // Why: the label sits on its own line and the code, which has no break
+    // in it, wraps anywhere so all of it reads inside the card; Copy keeps
+    // its trailing edge.
+    let code_row = col()
         .key("remote-pair-code-row")
         .w_full()
-        .gap(t.layout.space.sm)
-        .center_y()
+        .gap(t.layout.space.xxs)
         .child(
-            typography::mono(t, size, typed.clone())
-                .key("remote-pair-code")
-                .label(typed)
-                .grow(1.0)
-                .shrink()
-                .min_w(t.layout.space.none)
-                .truncate_middle(),
+            typography::meta(t, size, W::PairCodeTitle.text(l))
+                .key("remote-pair-code-title")
+                .a11y_hidden(),
         )
-        .child(copy);
+        .child(
+            row()
+                .w_full()
+                .gap(t.layout.space.sm)
+                .center_y()
+                .child(
+                    typography::mono(t, size, code.code.clone())
+                        .key("remote-pair-code")
+                        .label(typed)
+                        .grow(1.0)
+                        .shrink()
+                        .min_w(t.layout.space.none)
+                        .wrap_anywhere(),
+                )
+                .child(copy),
+        );
     let beside = col()
         .key("remote-pair-beside")
         .grow(1.0)
@@ -143,12 +169,12 @@ fn shown<S: 'static>(
         )
         .child(steps(t, model, size))
         .child(shown_actions(t, l, send, size));
-    let body = if size == SizeClass::Compact {
-        col()
-    } else {
-        row().items_start().flex_wrap()
-    };
-    body.key("remote-pair-shown")
+    // Why: the QR holds a small module so it stays beside the code and
+    // steps at every width the two fit, keeping the actions above the fold.
+    row()
+        .items_start()
+        .flex_wrap()
+        .key("remote-pair-shown")
         .w_full()
         .gap(t.layout.space.lg)
         .child(qr)

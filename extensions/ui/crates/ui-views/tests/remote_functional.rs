@@ -1,6 +1,4 @@
-use systemprompt_ui_views::components::theme::rune::{
-    Cx, El, ElementInfo, Key, Runtime, TextEdit,
-};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Key, Runtime, TextEdit};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::remote::{
@@ -132,10 +130,10 @@ fn remote_functional_title_and_main_region_are_present() {
 }
 
 #[test]
-fn remote_functional_pair_is_reached_by_tab_and_enter_pairs() {
+fn remote_functional_pair_is_reached_by_tab_and_space_pairs() {
     let mut rt = run(app(), view, WINDOW, false);
     tab_to(&mut rt, "remote-pair");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(sent(&mut rt), vec![RemoteIntent::Pair]);
 }
 
@@ -179,6 +177,6 @@ fn remote_functional_a_failed_load_says_why_and_retries() {
     assert!(!has(&rt, "remote-toggle"));
     assert_fits(&rt);
     tab_to(&mut rt, "remote-retry");
-    press(&mut rt, Key::Enter);
+    press(&mut rt, Key::Text(" ".into()));
     assert_eq!(sent(&mut rt), vec![RemoteIntent::Retry]);
 }

@@ -1,8 +1,7 @@
-//! The read or edit switch. While reading it ends the row under the bar;
-//! while editing the editor's own toolbar ends with it, through
-//! [`doc_mode_switch`]. Edit is held back, its reason beside it, where the
-//! reader may not edit, and shown disabled with why where editing is not
-//! offered on this device at all.
+//! The read or edit switch, [`doc_mode_switch`]: the editor's toolbar ends
+//! with it, or its own row holds it (`editor::doc_mode_bar`). A document
+//! with no editor here shows it disabled with why, editing not offered on
+//! this device at all.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::edge;
@@ -11,11 +10,10 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{Elevation, fill};
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, el, row};
+use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_components::typography;
 
 use super::DocModeIntent;
-use super::bar::Switch;
 use super::words::WorkspaceWords as W;
 use crate::drive::states::button;
 
@@ -116,16 +114,6 @@ fn strip(t: &Tokens, children: Vec<El>) -> El {
         .fill(fill(t, Elevation::Flat))
         .border_sides([s.none, s.none, edge(t), s.none], t.kit.c.border_base)
         .children(children)
-}
-
-pub(super) fn live<S: 'static>(t: &Tokens, locale: Locale, size: SizeClass, sw: &Switch<S>) -> El {
-    let lead = if sw.can_edit {
-        el().grow(1.0)
-    } else {
-        reason(t, size, W::EditLevel.text(locale))
-    };
-    let switch = switch_at(t, (locale, size), (sw.can_edit, sw.editing), sw.send);
-    strip(t, vec![lead, switch])
 }
 
 // Why: no switch offered here: Read is the mode and Edit is shown held

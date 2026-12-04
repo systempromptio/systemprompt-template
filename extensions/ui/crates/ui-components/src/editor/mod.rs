@@ -11,6 +11,7 @@
 mod commands;
 mod keys;
 mod model;
+mod peers;
 mod pointer;
 mod runs;
 mod source;
@@ -24,9 +25,10 @@ pub use model::{
     BlockKey, BlockKind, CaretMove, ClipFragment, DocPos, EditBlock, EditDoc, EditMark, EditOp,
     Inline, MarkKind, MarkSpan, fragment_html,
 };
+pub use peers::PeerMark;
 pub use source::{DocumentSource, SourceChange};
 pub use state::BlockEditor;
-pub use view::{EditorLens, editor_view, editor_view_with};
+pub use view::{EditorLens, editor_view, editor_view_peers, editor_view_with};
 
 #[cfg(test)]
 mod fixture;
@@ -38,6 +40,8 @@ mod tests_input;
 mod tests_keys;
 #[cfg(test)]
 mod tests_model;
+#[cfg(test)]
+mod tests_peers;
 #[cfg(test)]
 mod tests_rules;
 #[cfg(test)]

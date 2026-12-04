@@ -1,10 +1,8 @@
-//! The open document: read as its kind reads, its comments sent and
-//! settled, its revisions listed, looked at and restored.
-
-use systemprompt_ui_components::theme::rune::TextEdit;
+//! The open document: opened from a row or by the host, read as its kind
+//! reads, its revisions listed, looked at and restored.
 
 use super::super::intent::DriveIntent;
-use super::super::model::{Entry, EntryKind, Reading};
+use super::super::model::{DocKind, Entry, EntryKind, Reading};
 use super::super::port::{DrivePort, DriveRequest};
 use super::super::state::{Body, DrivePage, DriveSheet, Reader};
 use crate::row::RowRef;
@@ -33,15 +31,27 @@ pub(super) fn open<P: DrivePort>(port: &mut P, entry: &Entry) {
     let EntryKind::Document(kind) = entry.kind else {
         return;
     };
+    open_document(port, entry.id.clone(), entry.name.clone(), kind);
+}
+
+// Why: a document the host opens itself (a tab, a link, a conversation's
+// reference) is the open document as one opened from a row is; the one
+// already open is left as it stands.
+pub fn open_document<P: DrivePort>(port: &mut P, id: RowRef, name: String, kind: DocKind) {
     let s = port.drive();
-    s.page = DrivePage::Document(entry.id.clone());
+    if s.reader.as_ref().is_some_and(|r| r.id == id) {
+        s.page = DrivePage::Document(id);
+        return;
+    }
+    s.page = DrivePage::Document(id.clone());
     s.reader = Some(Reader {
-        id: entry.id.clone(),
-        name: entry.name.clone(),
+        id: id.clone(),
+        name,
         kind,
         ..Reader::default()
     });
-    port.request(DriveRequest::Open(entry.id.clone()));
+    s.replying = systemprompt_ui_components::theme::rune::TextEdit::default();
+    port.request(DriveRequest::Open(id));
     read_body(port, None);
 }
 
@@ -55,43 +65,6 @@ pub(super) fn reopen<P: DrivePort>(port: &mut P) {
 pub(super) fn reread<P: DrivePort>(port: &mut P) {
     reopen(port);
     read_body(port, None);
-}
-
-fn send_comment<P: DrivePort>(port: &mut P) {
-    let s = port.drive();
-    let Some(reader) = s.reader.as_mut() else {
-        return;
-    };
-    let body = s.commenting.text.trim().to_owned();
-    if body.is_empty() || reader.sending {
-        return;
-    }
-    reader.sending = true;
-    let id = reader.id.clone();
-    port.request(DriveRequest::Comment { id, body });
-}
-
-// Why: resolved or reopened at once; a refusal reads the thread again.
-fn settle<P: DrivePort>(port: &mut P, comment: RowRef) {
-    let Some(reader) = port.drive().reader.as_mut() else {
-        return;
-    };
-    let found = reader
-        .comments
-        .iter_mut()
-        .flatten()
-        .find(|held| held.id == comment);
-    let Some(held) = found else {
-        return;
-    };
-    let reopen = held.resolved;
-    held.resolved = !reopen;
-    let id = reader.id.clone();
-    port.request(DriveRequest::SettleComment {
-        id,
-        comment,
-        reopen,
-    });
 }
 
 fn show_revisions<P: DrivePort>(port: &mut P) {
@@ -123,15 +96,6 @@ fn restore<P: DrivePort>(port: &mut P) {
     port.request(request);
 }
 
-pub(super) fn commented<P: DrivePort>(port: &mut P) {
-    let s = port.drive();
-    s.commenting = TextEdit::default();
-    if let Some(reader) = s.reader.as_mut() {
-        reader.sending = false;
-    }
-    reopen(port);
-}
-
 pub(super) fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
     match intent {
         DriveIntent::RetryBody => {
@@ -144,8 +108,6 @@ pub(super) fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
                 s.sheet = DriveSheet::Comments;
             }
         },
-        DriveIntent::SendComment => send_comment(port),
-        DriveIntent::SettleComment(comment) => settle(port, comment),
         DriveIntent::ShowRevisions => show_revisions(port),
         DriveIntent::ViewRevision(revision) => {
             port.drive().sheet = DriveSheet::None;

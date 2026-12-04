@@ -15,13 +15,44 @@ pub(super) const fn variant(kind: ButtonKind) -> ButtonVariant {
     match kind {
         ButtonKind::Primary => ButtonVariant::Submit,
         ButtonKind::Secondary | ButtonKind::Danger => ButtonVariant::Neutral,
-        ButtonKind::Ghost => ButtonVariant::Ghost,
+        ButtonKind::Ghost | ButtonKind::DangerQuiet => ButtonVariant::Ghost,
     }
 }
 
-// Why: the label ink a kind sets over the kit's: white on the danger fill.
+// Why: the label ink a kind sets over the kit's: white on the danger fill,
+// the danger text colour on the quiet destructive kind's bare ground.
 pub(super) fn ink(t: &Tokens, kind: ButtonKind) -> Option<Color> {
-    (kind == ButtonKind::Danger).then_some(t.kit.c.white)
+    match kind {
+        ButtonKind::Danger => Some(t.kit.c.white),
+        ButtonKind::DangerQuiet => Some(danger_ink(t)),
+        ButtonKind::Primary | ButtonKind::Secondary | ButtonKind::Ghost => None,
+    }
+}
+
+// Why: the quiet destructive kind's words: the danger tone's text colour,
+// which reaches the text contrast on the page and on a card.
+#[must_use]
+pub fn danger_ink(t: &Tokens) -> Color {
+    Tone::Danger.colors(t).fg
+}
+
+// Why: the ghost ladder's overlay `step` (the kit's hover or pressed
+// overlay) at its own strength, in the danger tone instead of the neutral
+// ink, so a quiet destructive button warms toward red as it is pressed.
+fn danger_step(t: &Tokens, step: Color) -> Color {
+    t.kit.alpha(Tone::Danger.colors(t).solid, step.a)
+}
+
+// Why: the quiet destructive kind's hover and press overlays: the ghost
+// kind's ladder (hover on the pressed overlay, press one hover step past
+// it) in the danger tone.
+fn danger_quiet_steps(t: &Tokens) -> (Color, Color) {
+    let c = &t.kit.c;
+    let hover = danger_step(t, c.pressed);
+    let press = t
+        .kit
+        .alpha(Tone::Danger.colors(t).solid, c.pressed.a + c.hover.a);
+    (hover, press)
 }
 
 // Why: rune-kit's button for `kind`, its label in the kind's own ink.
@@ -45,6 +76,12 @@ pub(crate) fn skin(t: &Tokens, kind: ButtonKind, el: El) -> El {
         ButtonKind::Secondary => el.fill(control_fill(t)),
         ButtonKind::Ghost => el.hover(c.pressed).focus_fill(c.hover),
         ButtonKind::Danger => el.fill(danger_fill(t)),
+        ButtonKind::DangerQuiet => {
+            let (hover, press) = danger_quiet_steps(t);
+            el.hover(hover)
+                .press(press)
+                .focus_fill(danger_step(t, c.hover))
+        },
     }
 }
 
@@ -56,6 +93,14 @@ pub(crate) fn forced(t: &Tokens, kind: ButtonKind, shown: State, el: El) -> El {
     let base = match kind {
         ButtonKind::Secondary => control_fill(t),
         ButtonKind::Danger => danger_fill(t),
+        ButtonKind::DangerQuiet => {
+            let (hover, press) = danger_quiet_steps(t);
+            return match shown {
+                State::Hover => el.fill(hover),
+                State::Pressed => el.fill(press),
+                _ => el,
+            };
+        },
         ButtonKind::Primary | ButtonKind::Ghost => return el,
     };
     match shown {
@@ -72,9 +117,18 @@ pub(crate) fn disabled(t: &Tokens, el: El) -> El {
     el.fill(t.kit.c.surface_disabled)
 }
 
+// Why: the disabled label is the theme's disabled text colour, lifted
+// toward the base text by the least step at which it reaches the non-text
+// ratio on the control fill: still plainly off beside an enabled label, but
+// readable (the dark scheme's own disabled text sat at 2 to 1 there).
 #[must_use]
-pub(crate) const fn disabled_ink(t: &Tokens) -> Color {
-    t.colors.text_disabled
+pub fn disabled_ink(t: &Tokens) -> Color {
+    contrast::deepen(
+        t.colors.text_disabled,
+        control_fill(t),
+        t.kit.c.text_base,
+        contrast::NON_TEXT,
+    )
 }
 
 // Why: The fill of a secondary button: the first raised layer that stands

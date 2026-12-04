@@ -154,9 +154,7 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
                 }]);
             };
             let at = folder(parent.as_ref())?;
-            let made = drive
-                .create_document(template.to_owned(), name, at)
-                .await?;
+            let made = drive.create_document(template.to_owned(), name, at).await?;
             created(ticket, read::document(&made.document, &[]))
         },
         DriveRequest::Copy {

@@ -117,8 +117,9 @@ pub(super) const fn text(key: GovernanceWords) -> &'static str {
         GovernanceWords::CmdShowSession => "Mostrar las decisiones de esta sesión",
         GovernanceWords::RulesDefault => "Se aplica la configuración de la instancia",
         GovernanceWords::NoDecisionsLine => {
-            "Aún no hay decisiones. Cada llamada a una herramienta del agente se comprueba y aparece aquí."
+            "Cada llamada a una herramienta del agente se comprueba y aparece aquí."
         },
+        GovernanceWords::DecisionsEmpty => "Aún no hay decisiones",
         GovernanceWords::SetBy => "Definida en",
         GovernanceWords::Reason => "Motivo",
     }

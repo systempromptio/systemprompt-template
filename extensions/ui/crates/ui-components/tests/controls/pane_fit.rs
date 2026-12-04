@@ -3,7 +3,7 @@ use systemprompt_ui_components::indicators::ProgressBar;
 use systemprompt_ui_components::tabs::TabsProps;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::current;
-use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, col};
+use systemprompt_ui_components::theme::rune::{Cx, El, ElementInfo, Key, col};
 
 use super::harness::{Harness, name, tokens};
 
@@ -104,23 +104,69 @@ fn assert_inside_pane(h: &Harness<Pane>, control: &str) {
     }
 }
 
+fn assert_no_label_cut(h: &Harness<Pane>, control: &str) {
+    let root = find(h, control).path;
+    for e in live(h)
+        .iter()
+        .filter(|e| e.path.starts_with(&format!("{root}/")) && e.key.as_deref() == Some("label"))
+    {
+        let natural = e.text_size.map_or(0.0, |s| s[0]);
+        assert!(
+            e.rect[2] + SLACK >= natural,
+            "{:?} is {}pt wide for a {}pt label",
+            e.text,
+            e.rect[2],
+            natural
+        );
+    }
+}
+
+fn assert_shown_in_strip(h: &Harness<Pane>, viewport: &str, key: &str) {
+    let strip = find(h, viewport);
+    let seg = find(h, key);
+    assert!(
+        seg.rect[0] + SLACK >= strip.rect[0]
+            && seg.rect[0] + seg.rect[2] <= strip.rect[0] + strip.rect[2] + SLACK,
+        "{key} at {:?} is outside the strip at {:?}",
+        seg.rect,
+        strip.rect
+    );
+}
+
 #[test]
-fn five_long_tabs_stay_inside_a_320pt_pane_with_the_selected_tab_shown() {
+fn five_long_tabs_scroll_inside_a_320pt_pane_with_no_label_cut() {
     let views: [fn(&Pane, &mut Cx<Pane>) -> El; 2] = [tabs_view, compact_view];
     for view in views {
         for dark in [false, true] {
-            let state = Pane {
-                tab: LONG.len() - 1,
-                ..Pane::default()
-            };
-            let h = Harness::new(state, view, dark);
-            assert_inside_pane(&h, "sections");
-            let selected = find(&h, &format!("segment{}", LONG.len() - 1));
-            assert!(selected.rect[2] > 0.0, "the selected tab is drawn");
-            let indicator = find(&h, "indicator");
-            assert_ne!(indicator.fill.a, 0.0, "the selected tab carries its fill");
+            let t = current().tokens(dark);
+            let h = Harness::new(Pane::default(), view, dark);
+            let pane = find(&h, "pane");
+            let strip = find(&h, "sections-scroll");
+            assert!(
+                strip.rect[2] <= pane.rect[2] + SLACK,
+                "the strip keeps to the pane"
+            );
+            assert_no_label_cut(&h, "sections");
+            let chosen = find(&h, "segment0");
+            assert_eq!(
+                chosen.fill, t.colors.interaction_selected,
+                "the one selection tint"
+            );
+            assert_ne!(find(&h, "segment1").fill, t.colors.interaction_selected);
         }
     }
+}
+
+#[test]
+fn choosing_the_last_tab_brings_it_into_the_strip() {
+    let mut h = Harness::new(Pane::default(), tabs_view, false);
+    h.tab();
+    h.press(Key::End);
+    h.space();
+    h.settle();
+    assert_eq!(h.rt.state.tab, LONG.len() - 1);
+    assert_shown_in_strip(&h, "sections-scroll", &format!("segment{}", LONG.len() - 1));
+    assert_no_label_cut(&h, "sections");
 }
 
 #[test]
@@ -131,21 +177,22 @@ fn the_compact_strip_is_shorter_than_the_regular_one() {
 }
 
 #[test]
-fn five_long_options_stay_inside_a_320pt_pane() {
+fn five_long_options_scroll_inside_a_320pt_pane_with_no_label_cut() {
     let state = Pane {
         option: Some(2),
         ..Pane::default()
     };
     let h = Harness::new(state, segmented_view, false);
-    assert_inside_pane(&h, "layout");
+    assert!(find(&h, "layout-scroll").rect[2] <= find(&h, "pane").rect[2] + SLACK);
+    assert_no_label_cut(&h, "layout");
 }
 
 #[test]
-fn pressing_a_narrow_tab_selects_it_and_moves_focus_there() {
+fn pressing_a_tab_selects_it_and_moves_focus_there() {
     let mut h = Harness::new(Pane::default(), tabs_view, false);
-    h.click("segment3");
-    assert_eq!(h.rt.state.tab, 3);
-    assert!(h.focus_within("segment3"), "focus follows the press");
+    h.click("segment1");
+    assert_eq!(h.rt.state.tab, 1);
+    assert!(h.focus_within("segment1"), "focus follows the press");
 }
 
 #[test]

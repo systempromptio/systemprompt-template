@@ -72,6 +72,7 @@ fn list<S: InstancesHost>(
         .locale(l)
         .size_class(look.size)
         .reduced_motion(reduced)
+        .move_menu(false)
         .disabled(page.renaming.is_some());
     for r in &page.rows {
         list = list.item(DragItem {
