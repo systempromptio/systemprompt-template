@@ -2,7 +2,8 @@
 //! two windows: one moves its caret and the other shows that person in the
 //! presence, with their caret and name flag over the paragraph; and a copy
 //! joined to view sees an edit made in the other and cannot write; a caret
-//! moved while the join is in flight is posted once it answers.
+//! moved while the join is in flight is posted once it answers; and a
+//! person's own place relayed back to them is not another person.
 
 use chrono::{Duration, Utc};
 use systemprompt_drive::client::CollabLiveEvent;
@@ -114,6 +115,30 @@ fn one_copys_caret_shows_in_the_other_with_its_name_flag_and_presence() {
     for key in ["editor-peer-0-caret", "editor-peer-0-flag"] {
         assert!(keys.iter().any(|k| k == key), "{key} is drawn");
     }
+}
+
+#[test]
+fn a_persons_own_place_relayed_back_is_not_another_person() {
+    let mut server = server();
+    let mut app = browsing("markdown", "text/markdown");
+    app.drive.actions.me = Some(UserId::new("user-ana"));
+    open_document(&mut app, DOC);
+    flush(&mut app);
+    pump(&mut app, &mut server, &mut []);
+    let cursor = caret_posted(&mut app, 1);
+    relayed(&mut app, &server, cursor);
+    let doc = workspace_document(&app, &doc_id(), "Plan.md");
+    assert_eq!(
+        doc.presence.len(),
+        0,
+        "their own place is not a second person: {:?}",
+        doc.presence
+    );
+    let keys = drawn(app);
+    assert!(
+        !keys.iter().any(|k| k == "editor-peer-0-flag"),
+        "no name flag over their own caret"
+    );
 }
 
 #[test]
