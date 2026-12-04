@@ -1,3 +1,6 @@
+//! How a grouped row draws its title: the dense or body face, the ink the
+//! row asks for, and whether it wraps to a few lines or is cut at one.
+
 use super::GroupedRow;
 use crate::theme::Tokens;
 use crate::theme::rune::{El, text};
