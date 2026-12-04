@@ -99,7 +99,7 @@ fn no_facts_says_how_they_arrive_and_offers_nothing() {
         .filter_map(|e| e.text)
         .collect::<Vec<_>>()
         .join(" ");
-    assert!(words.contains("memory proposal"), "{words}");
+    assert!(words.contains("No facts yet."), "{words}");
 }
 
 #[test]

@@ -199,12 +199,15 @@ fn past(n: u8, title: &str, agent: &str) -> SessionRow {
 
 #[test]
 fn a_past_conversation_names_its_agent_once() {
+    let named = past(21, "Fix the build", "builder").heading();
     assert_eq!(
-        past(21, "Fix the build", "builder").heading(),
-        ("Fix the build", Some("builder"))
+        (named.title.as_str(), named.agent.as_deref()),
+        ("Fix the build", Some("Builder"))
     );
-    assert_eq!(past(22, "", "writer").heading(), ("writer", None));
-    assert_eq!(past(23, "writer", "writer").heading(), ("writer", None));
+    for unnamed in [past(22, "", "writer"), past(23, "writer", "writer")] {
+        let shown = unnamed.heading();
+        assert_eq!((shown.title.as_str(), shown.agent), ("Writer", None));
+    }
     let (mut state, _) = signed_in(COMPACT);
     state.routes.reset(Screen::Chat);
     with_agents(&mut state, &["builder", "writer"]);
@@ -218,10 +221,10 @@ fn a_past_conversation_names_its_agent_once() {
     );
     let rt = run(state, COMPACT, false);
     let label = |key: &str| find(&rt, key).label.unwrap_or_default();
-    assert!(label(&format!("past-{}", context(11))).starts_with("Fix the build, builder, "));
-    assert!(label(&format!("past-{}", context(12))).starts_with("Fix the build, writer, "));
+    assert!(label(&format!("past-{}", context(11))).starts_with("Fix the build, Builder, "));
+    assert!(label(&format!("past-{}", context(12))).starts_with("Fix the build, Writer, "));
     let unnamed = label(&format!("past-{}", context(13)));
-    assert!(unnamed.starts_with("writer, ") && !unnamed.starts_with("writer, writer"));
+    assert!(unnamed.starts_with("Writer, ") && !unnamed.starts_with("Writer, Writer"));
     assert!(unnamed.contains("updated"), "{unnamed}");
 }
 

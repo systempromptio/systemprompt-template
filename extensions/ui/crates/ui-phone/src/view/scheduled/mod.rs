@@ -7,8 +7,12 @@
 
 pub(crate) mod words;
 
+use systemprompt_ui_components::action_sheet::ActionRow;
+use systemprompt_ui_components::glyphs;
+use systemprompt_ui_components::grouped::glyphs::PLAY;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, Icon};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::scheduled::{ScheduledIntent, ScheduledPage};
 use systemprompt_ui_views::scheduled::list::{row_commands, row_menu_label};
 use systemprompt_ui_views::scheduled::{scheduled_page, scheduled_root};
@@ -53,6 +57,18 @@ fn under(c: &Ctx<'_>, s: &PhoneState) -> El {
     )
 }
 
+fn command_glyph(intent: &ScheduledIntent) -> Option<&'static Icon> {
+    Some(match intent {
+        ScheduledIntent::RunNow(_) => &PLAY,
+        ScheduledIntent::MoveHere(_) => &glyphs::PHONE,
+        ScheduledIntent::Pause(_) => &glyphs::PAUSE,
+        ScheduledIntent::Resume(_) => &glyphs::REFRESH,
+        ScheduledIntent::Duplicate(_) => &kit_glyphs::COPY,
+        ScheduledIntent::AskDelete(_) => &glyphs::TRASH,
+        _ => return None,
+    })
+}
+
 // Why: a row's menu on the phone is a sheet at the foot of the screen,
 // listing the commands the shared list's menu lists.
 fn row_menu(c: &Ctx<'_>, s: &PhoneState) {
@@ -68,15 +84,18 @@ fn row_menu(c: &Ctx<'_>, s: &PhoneState) {
         close,
     );
     for command in row_commands(row, s.locale) {
-        sheet = if command.disabled {
-            sheet.unavailable(c, command.key, command.label)
-        } else {
+        let mut drawn = ActionRow::new(command.key, command.label).danger(command.danger);
+        if let Some(glyph) = command_glyph(&command.intent) {
+            drawn = drawn.glyph(glyph);
+        }
+        if !command.disabled {
             let intent = command.intent;
-            sheet.action(c, command.key, command.label, move |s| {
+            drawn = drawn.on_press(move |s: &mut PhoneState| {
                 close(s);
                 send(s, intent.clone());
-            })
-        };
+            });
+        }
+        sheet = sheet.command(c, drawn);
     }
     c.overlay.sheet(c, s, sheet);
 }

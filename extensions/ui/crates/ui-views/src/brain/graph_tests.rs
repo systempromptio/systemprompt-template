@@ -127,7 +127,7 @@ fn the_tab_draws_the_toolbar_canvas_and_count() {
         "graph-find",
         "graph-depth",
         "graph-layout",
-        "graph-fit",
+        "brain-graph-zoom-reset",
         "brain-graph-count",
         "brain-graph-canvas",
     ] {

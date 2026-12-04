@@ -20,6 +20,7 @@
 pub mod intent;
 pub mod lines;
 pub mod model;
+pub mod naming;
 pub mod port;
 pub mod problem;
 pub mod reduce;

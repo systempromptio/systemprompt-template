@@ -11,6 +11,7 @@ use systemprompt_ui_components::theme::rune::{El, TextStyle, col, row, text};
 use systemprompt_ui_components::typography::{meta, mono};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::approvals::model::WaitingApproval;
+use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use super::strings::ConversationWords as W;
 
@@ -75,7 +76,7 @@ pub(super) fn held<P: 'static>(
                 .a11y_hidden()
                 .child(text(call.tool.clone()).font(strong).color(p.text_strong))
                 .child(
-                    meta(t, size, call.agent.clone())
+                    meta(t, size, agent_display(&call.agent))
                         .color(p.text_tertiary)
                         .truncate()
                         .shrink(),

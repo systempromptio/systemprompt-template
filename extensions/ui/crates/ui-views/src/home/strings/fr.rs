@@ -16,7 +16,8 @@ pub(super) const fn text(key: HomeWords) -> &'static str {
         HomeWords::Description => "Votre projet et les sessions que vous y avez menées.",
         HomeWords::Instance => "Instance",
         HomeWords::NoSessionsTitle => "Aucune session pour l’instant",
-        HomeWords::NoSessionsLine =>
-            "Démarrez une session pour demander, planifier ou construire dans ce projet. Elle apparaît ici dès qu’elle commence.",
+        HomeWords::NoSessionsLine => {
+            "Démarrez une session pour demander, planifier ou construire dans ce projet. Elle apparaît ici dès qu’elle commence."
+        },
     }
 }

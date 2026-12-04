@@ -9,12 +9,13 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_components::typography;
 
 use super::owners;
 use crate::governance::touch_height;
 use crate::scheduled::model::{PageChrome, ScheduledList, ScheduledTab, StatusFilter};
-use crate::scheduled::strings::{ScheduledWords as W, count, tab_key, word};
+use crate::scheduled::strings::{ScheduledWords as W, count, tab_key, word, word_at};
 use crate::scheduled::{Dispatch, ScheduledHost, ScheduledIntent};
 
 pub const SCHEDULED_SEARCH_KEY: &str = "scheduled-search";
@@ -30,7 +31,7 @@ pub(crate) fn title_bar<S: 'static>(
     chrome: PageChrome,
     send: Dispatch<S>,
 ) -> El {
-    let new = ButtonProps::new("scheduled-new", word(l, W::NewTask))
+    let new = ButtonProps::new("scheduled-new", word_at(l, size, W::NewTask))
         .kind(ButtonKind::Primary)
         .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
         .min_h(touch_height(t, size));
@@ -80,7 +81,7 @@ pub(crate) fn tabs<S: 'static>(
         .w_full()
         .gap(t.layout.space.xs);
     strip(t, tabs, size).children(ScheduledTab::ALL.into_iter().enumerate().map(|(i, tab)| {
-        Chip::new(format!("scheduled-tab-{i}"), word(l, tab_key(tab)))
+        Chip::new(format!("scheduled-tab-{i}"), word_at(l, size, tab_key(tab)))
             .size(ChipSize::Md)
             .selected(tab == model.tab)
             .size_class(size)
@@ -158,9 +159,15 @@ pub(crate) fn filters<S: 'static>(
 ) -> El {
     let l = model.locale;
     let send = host.send;
-    let search = TextFieldProps::new(SCHEDULED_SEARCH_KEY, word(l, W::Search))
+    let search = TextFieldProps::new(SCHEDULED_SEARCH_KEY, word_at(l, size, W::Search))
         .labelless()
-        .placeholder(word(l, W::Search))
+        .placeholder(word_at(l, size, W::Search));
+    let search = if size.is_compact() {
+        search.leading_icon(&kit_glyphs::SEARCH).soft()
+    } else {
+        search
+    };
+    let search = search
         .view_with(t, edit, host.search, |input| {
             input.on_submit(move |s: &mut S, _| send(s, ScheduledIntent::Search))
         })

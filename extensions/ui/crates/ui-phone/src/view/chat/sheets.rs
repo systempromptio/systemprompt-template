@@ -3,8 +3,10 @@
 //! menu as bottom sheets, and a delete as a confirmation. Each lists only
 //! what the phone serves, and each press goes back to the section.
 
+use systemprompt_ui_components::action_sheet::ActionRow;
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -32,11 +34,12 @@ fn press(intent: I) -> impl Fn(&mut PhoneState) + Clone + 'static {
 fn session_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, found: &SessionRow) {
     let l = st.locale;
     let id = &found.id;
-    let (title, _) = found.heading();
+    let title = found.heading().title;
     let mut sheet = Sheet::new("session-menu", title, press(I::CloseMenu));
     if st.can(Capability::Rename) {
         let rename = press(I::StartRename(id.clone()));
-        sheet = sheet.action(c, "session-rename", W::Rename.text(l), rename);
+        let row = ActionRow::new("session-rename", W::Rename.text(l)).glyph(&glyphs::PENCIL);
+        sheet = sheet.command(c, row.on_press(rename));
     }
     if st.can(Capability::Archive) {
         let (words, intent) = if st.sessions.archived {
@@ -44,11 +47,15 @@ fn session_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, found: &Ses
         } else {
             (W::Archive, I::Archive(id.clone()))
         };
-        sheet = sheet.action(c, "session-archive", words.text(l), press(intent));
+        let row = ActionRow::new("session-archive", words.text(l)).glyph(&glyphs::ARCHIVE);
+        sheet = sheet.command(c, row.on_press(press(intent)));
     }
     if st.can(Capability::Delete) {
         let delete = press(I::AskDelete(id.clone()));
-        sheet = sheet.action(c, "session-delete", W::Delete.text(l), delete);
+        let row = ActionRow::new("session-delete", W::Delete.text(l))
+            .glyph(&glyphs::TRASH)
+            .danger(true);
+        sheet = sheet.command(c, row.on_press(delete));
     }
     c.overlay.sheet(c, s, sheet);
 }
@@ -91,11 +98,11 @@ fn rename(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
 
 fn delete(c: &Ctx<'_>, st: &ConversationState, found: &SessionRow) {
     let l = st.locale;
-    let (title, _) = found.heading();
+    let title = found.heading().title;
     let ask = Confirm {
         key: "delete-conversation",
         title: W::DeleteTitle.text(l).to_owned(),
-        body: W::DeleteBody.say(l, &[("title", title)]),
+        body: W::DeleteBody.say(l, &[("title", title.as_str())]),
         cancel: W::Cancel.text(l).to_owned(),
         confirm: W::Delete.text(l).to_owned(),
         destructive: true,
@@ -113,8 +120,9 @@ fn agents(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
     for agent in &st.agents {
         let name = agent.name.as_str();
         let on = chosen == Some(name);
-        let mut item = ListRow::new(format!("pick-{name}"), name)
-            .leading(Avatar::new(name, name).build(c.t))
+        let label = agent.label();
+        let mut item = ListRow::new(format!("pick-{name}"), label.clone())
+            .leading(Avatar::new(name, label).build(c.t))
             .selected(on)
             .size_class(c.size)
             .flush()
@@ -139,28 +147,45 @@ fn message_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, line: usize
         press(I::CloseMessageMenu),
     );
     let offered = [
-        (Capability::Copy, "message-copy", W::Copy, I::Copy(line)),
-        (Capability::Retry, "message-retry", W::Retry, I::Retry(line)),
+        (
+            Capability::Copy,
+            "message-copy",
+            W::Copy,
+            &kit_glyphs::COPY,
+            I::Copy(line),
+        ),
+        (
+            Capability::Retry,
+            "message-retry",
+            W::Retry,
+            &glyphs::REFRESH,
+            I::Retry(line),
+        ),
         (
             Capability::EditResend,
             "message-edit",
             W::EditResend,
+            &glyphs::PENCIL,
             I::EditResend(line),
         ),
         (
             Capability::Revert,
             "message-revert",
             W::Revert,
+            &glyphs::UNDO,
             I::Revert(line),
         ),
     ];
-    for (capability, key, words, intent) in offered {
+    for (capability, key, words, glyph, intent) in offered {
         if st.can(capability) {
-            sheet = sheet.action(c, key, words.text(l), press(intent));
+            let row = ActionRow::new(key, words.text(l)).glyph(glyph);
+            sheet = sheet.command(c, row.on_press(press(intent)));
         }
     }
-    let select = press(I::SelectText(line));
-    sheet = sheet.action(c, "message-select", W::SelectText.text(l), select);
+    let select = ActionRow::new("message-select", W::SelectText.text(l))
+        .glyph(&kit_glyphs::CURSOR_TEXT)
+        .on_press(press(I::SelectText(line)));
+    sheet = sheet.command(c, select);
     c.overlay.sheet(c, s, sheet);
 }
 

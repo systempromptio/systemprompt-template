@@ -9,7 +9,7 @@
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::glyphs as sp_glyphs;
 use systemprompt_ui_components::grouped::{self, GroupedRow, glyphs};
-use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, Haptic, Icon, Tx, col, el, icon, row};
@@ -29,17 +29,18 @@ pub(super) const SECTIONS_KEY: &str = "nav-sections";
 const TILE_SHARE: f32 = 0.5;
 
 #[must_use]
-pub(super) const fn label(destination: Destination) -> &'static str {
-    match destination {
-        Destination::Approvals => "Approvals",
-        Destination::Inbox => "Inbox",
-        Destination::Runs => "Runs",
-        Destination::Schedules => "Schedules",
-        Destination::Governance => "Governance",
-        Destination::Brain => super::brain::TITLE,
-        Destination::Documents => "Documents",
-        Destination::Preferences => "Settings",
-    }
+pub(super) fn label(destination: Destination, locale: Locale) -> &'static str {
+    let words = match destination {
+        Destination::Approvals => W::Approvals,
+        Destination::Inbox => W::Inbox,
+        Destination::Runs => W::Runs,
+        Destination::Schedules => W::Schedules,
+        Destination::Governance => W::Governance,
+        Destination::Brain => return super::brain::TITLE,
+        Destination::Documents => W::Documents,
+        Destination::Preferences => W::Settings,
+    };
+    words.text(locale)
 }
 
 #[must_use]
@@ -147,14 +148,16 @@ fn tile_glyph(c: &Ctx<'_>, glyph: &'static Icon) -> El {
 
 fn destination_tile(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El {
     let waiting = count(s, destination);
-    let mut words = label(destination).to_owned();
-    let mut item = GroupedRow::new(destination.key(), label(destination))
+    let named = label(destination, s.locale);
+    let mut words = named.to_owned();
+    let mut item = GroupedRow::new(destination.key(), named)
         .dense()
         .leading(tile_glyph(c, glyph(destination)))
         .selected(*s.routes.root() == destination.screen());
     if waiting > 0 {
         item = item.meta(waiting.to_string());
-        words = format!("{words}, {waiting} waiting");
+        let count = waiting.to_string();
+        words = W::LabelWaiting.say(s.locale, &[("label", named), ("count", &count)]);
     }
     item.label(words)
         .on_press_tx(move |s: &mut PhoneState, tx| {
@@ -165,7 +168,8 @@ fn destination_tile(c: &Ctx<'_>, s: &PhoneState, destination: Destination) -> El
 }
 
 fn remote_tile(c: &Ctx<'_>, s: &PhoneState) -> El {
-    GroupedRow::new("nav-remote", super::remote::remote_nav_label(s.locale))
+    GroupedRow::new("nav-remote", W::Remote.text(s.locale))
+        .label(super::remote::remote_nav_label(s.locale))
         .dense()
         .leading(tile_glyph(c, &sp_glyphs::MONITOR))
         .selected(*s.routes.root() == Screen::Remote)

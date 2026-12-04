@@ -54,6 +54,13 @@ impl KnowledgeProblem {
         matches!(self, Self::Withheld { .. })
     }
 
+    // Why: the instance holds no knowledge base for this account: nothing
+    // failed, and asking again later may find one.
+    #[must_use]
+    pub const fn is_absent(self) -> bool {
+        matches!(self, Self::NotFound)
+    }
+
     #[must_use]
     pub fn text(self, locale: Locale) -> String {
         let key = match self {

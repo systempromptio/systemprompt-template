@@ -21,9 +21,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::PinnedDescription => "Épinglé, {{status}}, {{meta}}",
         BrainWords::Retry => "Réessayer",
         BrainWords::NextLoad => "Vérifiez la connexion, puis réessayez.",
-        BrainWords::Empty => {
-            "Aucun fait pour l'instant ; les propositions de mémoire acceptées arrivent ici."
-        },
+        BrainWords::Empty => "Aucun fait pour l'instant.",
         BrainWords::NoMatches => "Aucun fait ne correspond.",
         BrainWords::Unavailable => "Brain indisponible",
         BrainWords::OfflineTitle => "Hors ligne",
@@ -66,13 +64,13 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::Reject => "Rejeter",
         BrainWords::Accepting => "Enregistrement",
         BrainWords::Rejecting => "Rejet en cours",
-        BrainWords::Approved => "Proposition acceptée ; le Brain s'en souvient désormais.",
+        BrainWords::Approved => "Proposition acceptée ; votre décision est enregistrée.",
         BrainWords::Rejected => "Proposition rejetée ; rien n'a été mémorisé.",
         BrainWords::RefusedTitle => "Décision refusée",
         BrainWords::NextRefused => "La proposition est de retour dans la file ; décidez à nouveau.",
         BrainWords::PendingOne => "{{count}} proposition en attente",
         BrainWords::PendingOther => "{{count}} propositions en attente",
-        BrainWords::From => "Provenant de {{source}}, {{ago}}",
+        BrainWords::From => "Source : {{source}}, {{ago}}",
         BrainWords::FactMeta => "{{kind}}, {{source}}, {{when}}",
         BrainWords::Named => "{{what}} : {{name}}",
         BrainWords::FailNoInstance => "Aucune instance dotée du Brain n'est connectée",
@@ -111,9 +109,10 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::OpenFact => "Ouvrir le fait",
         BrainWords::Confirm => "Confirmer",
         BrainWords::Confirming => "Confirmation en cours",
-        BrainWords::Remove => "Retirer",
-        BrainWords::Removing => "Retrait en cours",
-        BrainWords::RemoveAsk => "Retirer ce fait du Brain ? Il ne sera plus rappelé.",
+        BrainWords::Removing => "Archivage",
+        BrainWords::RemoveAsk => {
+            "Archiver ce fait ? Il est conservé mais ne sera plus jamais rappelé."
+        },
         BrainWords::Keep => "Conserver",
         BrainWords::Pin => "Épingler",
         BrainWords::Unpin => "Désépingler",
@@ -128,7 +127,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         },
         BrainWords::CmdConfirm => "Confirmer ce fait",
         BrainWords::CmdPin => "Épingler ou désépingler ce fait",
-        BrainWords::CmdRemove => "Retirer ce fait",
+        BrainWords::CmdRemove => "Archiver ce fait",
         BrainWords::CmdRemoveYes => "Retirer le fait qui le demande",
         BrainWords::CmdKeep => "Conserver le fait",
         BrainWords::CmdShowCards => "Afficher le Brain en cartes",
@@ -159,7 +158,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::StatusDisputed => "Contesté",
         BrainWords::StatusStale => "Périmé",
         BrainWords::StatusSuperseded => "Remplacé",
-        BrainWords::StatusRetired => "Retiré",
+        BrainWords::StatusRetired => "Archivé",
         BrainWords::WithheldScope => {
             "il appartient à une autre personne, un autre projet ou groupe"
         },
@@ -191,7 +190,9 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::OverviewEmpty => "Pas encore de faits à résumer.",
         BrainWords::Why => "Pourquoi il est rappelé",
         BrainWords::WhyLoading => "Lecture des raisons du rappel",
-        BrainWords::WhyRecalled => "Rappelé chaque fois que le travail qu'il concerne revient.",
+        BrainWords::WhyRecalled => {
+            "Rien dans ce fait lui-même ne le retient ; le rappel le classe encore selon le travail de la session et son budget."
+        },
         BrainWords::WhyWithheld => "Retenu lors du rappel : {{reason}}.",
         BrainWords::WhyTerms => "De quoi se compose son rang",
         BrainWords::TermBase => "Importance du type",
@@ -215,7 +216,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
             "Cette instance ne déclare aucun type de fait que vous pouvez ajouter."
         },
         BrainWords::FormSubject => "Sujet",
-        BrainWords::FormSubjectHint => "Son identifiant, par exemple acme",
+        BrainWords::FormSubjectHint => "Son identifiant, comme dans {{subject}}:<id>",
         BrainWords::FormSend => "Ajouter",
         BrainWords::FormSending => "Ajout",
         BrainWords::FormCancel => "Annuler",
@@ -238,7 +239,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::WithheldHead => "Retenus",
         BrainWords::Cited => "Cité",
         BrainWords::Ignored => "Donné mais pas utilisé",
-        BrainWords::WasWrong => "C'était faux",
+        BrainWords::WasWrong => "Contester…",
         BrainWords::CmdOpenRecall => "Ouvrir ce rappel",
         BrainWords::ReviewTitle => {
             "Ce qui attend une décision : faits contestés, faits à revoir et propositions."
@@ -248,7 +249,7 @@ pub(super) const fn text(key: BrainWords) -> &'static str {
         BrainWords::ReviewDue => "À réexaminer",
         BrainWords::NothingDue => "Aucun fait n'est à réexaminer.",
         BrainWords::Reconfirm => "Reconfirmer",
-        BrainWords::Retire => "Archiver",
+        BrainWords::Remove | BrainWords::Retire => "Archiver",
         BrainWords::NoProposals => "Aucune proposition en attente.",
         BrainWords::AcceptConfig => {
             "Accepter enregistre votre décision ; appliquez-la en mettant à jour la configuration du Brain."

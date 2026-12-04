@@ -77,9 +77,8 @@ pub(super) fn mark_matches(app: &mut LiveApp) {
 }
 
 fn requery(app: &mut LiveApp, subject: SubjectKey) {
-    app.brain.reads.graph = Load::Loading;
     let query = graph_query(&app.brain, Some(subject));
-    app.push(Effect::Brain(BrainEffect::Graph(Box::new(query))));
+    super::brain_views::ask_graph(app, query);
 }
 
 fn open_subject(app: &mut LiveApp, id: &str) {

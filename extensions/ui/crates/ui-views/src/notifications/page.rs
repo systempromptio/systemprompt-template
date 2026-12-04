@@ -7,9 +7,9 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::notifications::{NotificationsPort, NotificationsState};
 
+use super::Dispatch;
 use super::inbox::inbox_in;
 use super::opening::opening_in;
-use super::Dispatch;
 use crate::frame::work::Place;
 
 // Why: `send` is how a press reaches the section: its own `dispatch`

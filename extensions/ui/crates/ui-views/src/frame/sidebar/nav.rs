@@ -96,7 +96,9 @@ pub(super) fn caption_line(t: &Tokens, key: &str, words: &str, size: SizeClass) 
 // own divider; at a short window the list scrolls above it and never
 // draws onto the first destination.
 pub(super) fn rule(t: &Tokens) -> El {
-    row().key("foot-rule").w_full().px(t.layout.space.sm).child(
-        hairline_rule(t, "foot-rule-line"),
-    )
+    row()
+        .key("foot-rule")
+        .w_full()
+        .px(t.layout.space.sm)
+        .child(hairline_rule(t, "foot-rule-line"))
 }

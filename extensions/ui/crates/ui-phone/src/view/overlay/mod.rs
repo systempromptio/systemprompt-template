@@ -118,6 +118,7 @@ impl Overlay {
             ActionKind::Primary
         };
         Dialog::new(ask.key, ask.title)
+            .size_class(c.size)
             .open(true)
             .description(ask.body)
             .on_close(cancel.clone())

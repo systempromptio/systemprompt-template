@@ -63,6 +63,10 @@ pub(super) fn ellipsis(text: &str, budget: usize) -> String {
     out
 }
 
+fn grown([x, y, w, h]: [f32; 4], by: f32) -> [f32; 4] {
+    [x - by, y - by, by.mul_add(2.0, w), by.mul_add(2.0, h)]
+}
+
 const fn overlaps(a: [f32; 4], b: [f32; 4]) -> bool {
     a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
 }
@@ -110,7 +114,7 @@ fn clamp(v: f32, size: f32, span: f32) -> f32 {
     }
 }
 
-const STEPS: [f32; 3] = [0.0, 1.0, 2.0];
+const STEPS: [f32; 3] = [0.0, 0.5, 1.0];
 
 fn candidates(ask: &Ask, label: [f32; 2], m: &Metrics, bounds: [f32; 2]) -> Vec<[f32; 4]> {
     let [wide, tall] = label;
@@ -169,7 +173,8 @@ pub(super) fn place(
             m.line,
         ];
         let options = candidates(&ask, size, m, bounds);
-        let clear_of_labels = |r: &[f32; 4]| placed.iter().all(|s| !overlaps(*r, s.rect));
+        let clear_of_labels =
+            |r: &[f32; 4]| placed.iter().all(|s| !overlaps(grown(*r, m.gap), s.rect));
         let clear_of_discs = |r: &[f32; 4]| discs.iter().all(|d| d.id == ask.id || !covers(*r, d));
         let clear_of_edges = |r: &[f32; 4]| {
             ask.rank == Rank::Edge
@@ -201,8 +206,13 @@ pub(super) fn place(
                 )
             })
             .or_else(|| {
-                (ask.rank <= Rank::Bridge)
+                (ask.rank <= Rank::Bridge && ask.rank != Rank::Link)
                     .then(|| least_crossed(options.iter().filter(|r| clear_of_labels(r)).collect()))
+                    .flatten()
+            })
+            .or_else(|| {
+                (ask.rank <= Rank::Hub && ask.rank != Rank::Link)
+                    .then(|| options.first().map(|r| (*r, true)))
                     .flatten()
             });
         if let Some((rect, plate)) = chosen {

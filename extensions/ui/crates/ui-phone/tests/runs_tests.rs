@@ -56,7 +56,7 @@ fn rows_show_their_state_and_open_the_run() {
     let shown = words(&rt);
     assert!(shown.contains("2 min ago"));
     assert!(
-        shown.contains("Running · builder") && !shown.contains("builder · Remote"),
+        shown.contains("Builder · Running") && !shown.contains("Running · Remote"),
         "a Remote run's row names its state and agent, not its mode: {shown}"
     );
     assert!(

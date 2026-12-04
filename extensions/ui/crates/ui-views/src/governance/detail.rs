@@ -11,7 +11,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::rows::{decision_row, rule_row};
@@ -30,6 +30,8 @@ pub const GOVERNANCE_KEY: &str = "governance-detail";
 const SKELETON_RULES: usize = 3;
 const SKELETON_DECISIONS: usize = 4;
 
+// Why: the detail's rows are flat with the medium inset, so the heading
+// takes the same inset and stands over its rows' chips.
 fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
     col()
         .key(key.to_owned())
@@ -37,7 +39,12 @@ fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
         .label(title.to_owned())
         .w_full()
         .gap(t.layout.space.xxs)
-        .child(SectionHeader::new(format!("{key}-title"), title).build(t))
+        .child(
+            row()
+                .w_full()
+                .pl(t.layout.space.md)
+                .child(SectionHeader::new(format!("{key}-title"), title).build(t)),
+        )
         .child(body)
 }
 
@@ -50,8 +57,7 @@ pub(super) fn rules<S: 'static>(
     let l = model.line.locale;
     let body = if model.applied.is_empty() {
         // Why: the line stands at the rows' inset, under its heading's words.
-        muted_line(t, "rules-empty", strings::word(l, W::NoRules), size)
-            .px(t.layout.space.md)
+        muted_line(t, "rules-empty", strings::word(l, W::NoRules), size).px(t.layout.space.md)
     } else {
         col().w_full().children(
             model

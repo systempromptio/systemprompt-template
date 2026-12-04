@@ -28,11 +28,15 @@ const fn sync(connection: &Connection) -> (W, Status) {
 
 fn settings(c: &Ctx<'_>, s: &PhoneState) -> El {
     let destination = Destination::Preferences;
-    let button = IconButtonProps::new(destination.key(), glyph(destination), label(destination))
-        .kind(IconButtonKind::Ghost)
-        .size(super::control(c.size))
-        .pressed(*s.routes.root() == Screen::Preferences)
-        .view(c.t, move |s: &mut PhoneState| s.go(destination));
+    let button = IconButtonProps::new(
+        destination.key(),
+        glyph(destination),
+        label(destination, s.locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(super::control(c.size))
+    .pressed(*s.routes.root() == Screen::Preferences)
+    .view(c.t, move |s: &mut PhoneState| s.go(destination));
     super::touch(button, c)
 }
 

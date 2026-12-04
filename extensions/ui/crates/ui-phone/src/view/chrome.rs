@@ -14,6 +14,8 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
 use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_components::{glyphs, motion};
+use systemprompt_ui_sections::conversation::naming::heading;
+use systemprompt_ui_sections::conversation::transcript::Transcript;
 use systemprompt_ui_sections::conversation::{Capability, ConversationIntent};
 use systemprompt_ui_sections::notifications::NotificationIntent;
 use systemprompt_ui_views::conversation::ConversationWords;
@@ -57,26 +59,27 @@ fn remote_pushed(s: &PhoneState, screen: &Screen) -> bool {
 }
 
 fn title(screen: &Screen, s: &PhoneState) -> String {
+    let say = |words: W| words.text(s.locale).to_owned();
     match screen {
-        Screen::SignIn => "Sign in".to_owned(),
-        Screen::Home => s.instance.clone().unwrap_or_else(|| "Home".to_owned()),
-        Screen::Approvals => "Approvals".to_owned(),
+        Screen::SignIn => say(W::SignIn),
+        Screen::Home => s.instance.clone().unwrap_or_else(|| say(W::Home)),
+        Screen::Approvals => say(W::Approvals),
         Screen::Approval(_) => W::Request.text(s.locale).to_owned(),
-        Screen::Runs => "Runs".to_owned(),
-        Screen::StartRun => "Start a run".to_owned(),
+        Screen::Runs => say(W::Runs),
+        Screen::StartRun => say(W::StartRun),
         Screen::Schedules
         | Screen::NewSchedule
         | Screen::Schedule(_)
         | Screen::ScheduleCredentials => super::scheduled::title(s, screen),
-        Screen::Run(_) => s
-            .run
-            .header
-            .as_ref()
-            .map_or_else(|| "Run".to_owned(), |header| header.title.clone()),
-        Screen::Chat => s.conversation.open.as_ref().map_or_else(
-            || W::NewChat.text(s.locale).to_owned(),
-            |open| open.heading().to_owned(),
+        Screen::Run(_) => s.run.header.as_ref().map_or_else(
+            || say(W::Run),
+            |header| heading(&header.title, &header.agent).title,
         ),
+        Screen::Chat => s
+            .conversation
+            .open
+            .as_ref()
+            .map_or_else(|| W::NewChat.text(s.locale).to_owned(), Transcript::heading),
         Screen::Inbox => W::Inbox.text(s.locale).to_owned(),
         Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
         Screen::Governance => super::governance::TITLE.to_owned(),
@@ -86,14 +89,14 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
-        Screen::Preferences => "Settings".to_owned(),
+        Screen::Preferences => say(W::Settings),
         Screen::Setting(section) => section.title_in(s.locale).to_owned(),
         Screen::Remote => super::remote::remote_title(&s.remote),
     }
 }
 
 fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
-    let back = IconButtonProps::new(BACK_KEY, &glyphs::CHEVRON_LEFT, "Back")
+    let back = IconButtonProps::new(BACK_KEY, &glyphs::CHEVRON_LEFT, W::Back.text(s.locale))
         .kind(IconButtonKind::Ghost)
         .size(super::control(c.size));
     let button = if remote_pushed(s, screen) {
@@ -104,10 +107,12 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
         })
     } else if c.size.is_compact() {
         let waiting = s.waiting_approvals() + s.unread_notices();
+        let open = W::OpenNavigation.text(s.locale);
         let label = if waiting > 0 {
-            format!("Open navigation, {waiting} waiting")
+            let count = waiting.to_string();
+            W::LabelWaiting.say(s.locale, &[("label", open), ("count", &count)])
         } else {
-            "Open navigation".to_owned()
+            open.to_owned()
         };
         IconButtonProps::new(TOGGLE_KEY, &kit_shell::SIDEBAR, label)
             .kind(IconButtonKind::Ghost)

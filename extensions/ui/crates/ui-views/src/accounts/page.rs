@@ -15,8 +15,8 @@ use systemprompt_ui_components::drag_list::{DragItem, DragList, DragState};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::page::{Empty, Page, loading, section_card};
-use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::skeleton::RowKind;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 

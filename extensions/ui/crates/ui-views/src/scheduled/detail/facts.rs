@@ -9,6 +9,7 @@ use systemprompt_ui_components::switch::SwitchProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
+use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use crate::scheduled::list::{last_words, next_words};
 use crate::scheduled::model::{RoutineState, ScheduledDetail};
@@ -98,7 +99,7 @@ pub(crate) fn facts(t: &Tokens, model: &ScheduledDetail, (size, l): Cx) -> El {
         .children(fact(
             t,
             "agent",
-            (word(l, W::Agent), model.agent.clone()),
+            (word(l, W::Agent), agent_display(&model.agent)),
             size,
         ))
         .children(fact(

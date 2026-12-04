@@ -13,11 +13,14 @@ mod words;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonKind;
+use systemprompt_ui_components::empty_state::Withheld;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
+use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::tabs::track::SegmentTrack;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, col};
+use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::brain::{BrainIntent, BrainLoad, BrainState, BrainTab};
 
 pub use fact::{FACT_CARD_KEY, fact_cards};
@@ -65,7 +68,7 @@ fn notice(t: &Tokens, state: &BrainState, size: SizeClass) -> Option<El> {
     )
 }
 
-fn tabs<S: 'static>(t: &Tokens, state: &BrainState, size: SizeClass, host: Section<S>) -> El {
+fn tabs<S: 'static>(t: &Tokens, state: &BrainState, host: Section<S>) -> El {
     let l = state.locale;
     let waiting = state.open_proposals();
     let review = if waiting == 0 {
@@ -73,29 +76,22 @@ fn tabs<S: 'static>(t: &Tokens, state: &BrainState, size: SizeClass, host: Secti
     } else {
         W::ReviewCount.say(l, &[("count", &waiting.to_string())])
     };
-    let tab = |key: &str, words: &str, tab: BrainTab| {
-        let kind = if state.tab == tab {
-            ButtonKind::Secondary
-        } else {
-            ButtonKind::Ghost
-        };
-        action(
-            t,
-            (key, words, kind),
-            (false, false, size),
-            host,
-            BrainIntent::Tab(tab),
+    SegmentTrack::new(TABS_KEY, W::Tabs.text(l))
+        .tabs()
+        .segment(
+            "brain-tab-facts",
+            W::Facts.text(l),
+            state.tab == BrainTab::Facts,
         )
-        .grow(1.0)
-    };
-    row()
-        .key(TABS_KEY)
-        .role("tablist")
-        .label(W::Tabs.text(l))
-        .w_full()
-        .gap(t.layout.space.xs)
-        .child(tab("brain-tab-facts", W::Facts.text(l), BrainTab::Facts))
-        .child(tab("brain-tab-review", &review, BrainTab::Review))
+        .segment("brain-tab-review", review, state.tab == BrainTab::Review)
+        .view(t, move |s: &mut S, at, _| {
+            let tab = if at == 0 {
+                BrainTab::Facts
+            } else {
+                BrainTab::Review
+            };
+            (host.send)(s, BrainIntent::Tab(tab));
+        })
 }
 
 fn action<S: 'static>(
@@ -127,16 +123,13 @@ pub fn brain_cards<S: 'static>(
 ) -> Vec<El> {
     let l = state.locale;
     if let BrainLoad::Refused { reason } = state.load() {
-        return vec![
-            Callout::new(
-                "brain-refused",
-                CalloutTone::Info,
-                W::NotHere.text(l).to_owned(),
-                reason,
-            )
-            .size_class(size)
-            .build(t),
-        ];
+        let said = Withheld::new(
+            "brain-refused",
+            &kit_glyphs::SPARKLE,
+            W::NotHere.text(l),
+            reason,
+        );
+        return vec![said.build(t)];
     }
     let at = (now, size, l);
     let (label, body) = match state.tab {
@@ -144,7 +137,7 @@ pub fn brain_cards<S: 'static>(
         BrainTab::Review => (W::Review, review::proposals(t, state, at, host)),
     };
     let mut out: Vec<El> = notice(t, state, size).into_iter().collect();
-    out.push(tabs(t, state, size, host));
+    out.push(tabs(t, state, host));
     out.push(
         col()
             .key(FACT_CARDS_KEY)

@@ -13,6 +13,7 @@ use systemprompt_ui_components::typography::meta;
 use systemprompt_ui_sections::conversation::model::{
     Day, SessionKind, SessionRow, SessionStanding,
 };
+use systemprompt_ui_sections::conversation::naming::Heading;
 use systemprompt_ui_sections::conversation::{
     Capability, ConversationIntent as I, ConversationPort, ConversationState,
 };
@@ -73,7 +74,7 @@ fn mark(t: &Tokens, locale: Locale, standing: SessionStanding, pulse: bool) -> O
 }
 
 fn spoken(locale: Locale, row: &SessionRow) -> String {
-    let (title, agent) = row.heading();
+    let Heading { title, agent } = row.heading();
     let kind = match row.kind {
         SessionKind::Chat => W::ChatKind,
         SessionKind::Run => W::RunKind,
@@ -82,8 +83,8 @@ fn spoken(locale: Locale, row: &SessionRow) -> String {
     let updated = W::Updated.say(locale, &[("when", when.as_str())]);
     let state = standing_words(row.standing).map(|w| w.text(locale));
     [
-        Some(title),
-        agent,
+        Some(title.as_str()),
+        agent.as_deref(),
         state,
         Some(kind.text(locale)),
         Some(updated.as_str()),
@@ -101,18 +102,18 @@ pub fn session_row<P: ConversationPort + 'static>(
     look: RowLook<'_>,
     send: Dispatch<P>,
 ) -> El {
-    let (title, agent) = row.heading();
+    let Heading { title, agent } = row.heading();
     let state = standing_words(row.standing).map(|w| w.text(locale));
-    // Why: under the title, what the session is doing, whose it is and
-    // when it last moved, each only where there is something to say.
     let when = ago_short(locale, row.updated);
-    let subtitle = [state, agent, Some(when.as_str())]
+    // Why: whose it is, what it is doing and when it last moved, each only
+    // where there is something to say.
+    let subtitle = [agent.as_deref(), state, Some(when.as_str())]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
         .join(" · ");
     let open = row.id.clone();
-    let mut item = GroupedRow::new(format!("{}-{}", look.prefix, row.id), title)
+    let mut item = GroupedRow::new(format!("{}-{}", look.prefix, row.id), title.clone())
         .leading(Avatar::new(row.id.as_str(), title).build(t))
         .selected(look.selected)
         .label(spoken(locale, row))

@@ -106,6 +106,7 @@ pub struct GroupedRow {
     chevron: bool,
     selected: bool,
     dense: bool,
+    title_lines: usize,
     title_ink: Option<Color>,
     label: Option<String>,
     press: Option<Attach>,
@@ -124,6 +125,7 @@ impl GroupedRow {
             chevron: false,
             selected: false,
             dense: false,
+            title_lines: 1,
             title_ink: None,
             label: None,
             press: None,
@@ -164,6 +166,14 @@ impl GroupedRow {
     #[must_use]
     pub const fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+
+    // Why: a statement that is the row's whole content wraps to this many
+    // lines before it is cut, where a name is cut on its one line.
+    #[must_use]
+    pub const fn title_lines(mut self, lines: usize) -> Self {
+        self.title_lines = lines;
         self
     }
 
@@ -208,9 +218,7 @@ impl GroupedRow {
         self
     }
 
-    pub fn build(self, t: &Tokens) -> El {
-        let p = &t.phone;
-        let s = &t.layout.space;
+    fn title_text(&self, t: &Tokens) -> El {
         let title = text(self.title.clone())
             .key("title")
             .font(if self.dense {
@@ -218,8 +226,18 @@ impl GroupedRow {
             } else {
                 t.kit.ty.body
             })
-            .color(self.title_ink.unwrap_or(p.text))
-            .truncate();
+            .color(self.title_ink.unwrap_or(t.phone.text));
+        if self.title_lines > 1 {
+            title.max_lines(self.title_lines)
+        } else {
+            title.truncate()
+        }
+    }
+
+    pub fn build(self, t: &Tokens) -> El {
+        let p = &t.phone;
+        let s = &t.layout.space;
+        let title = self.title_text(t);
         let mut copy = col()
             .key("copy")
             .grow(1.0)

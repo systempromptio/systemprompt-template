@@ -5,13 +5,13 @@
 use chrono::{DateTime, Datelike, Utc};
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale, Month, date};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
+use systemprompt_ui_components::tabs::track::SegmentTrack;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, el, icon, row};
+use systemprompt_ui_components::theme::rune::{El, Icon, el, icon};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_sections::drive::model::{Access, DocKind, EntryKind};
 use systemprompt_ui_sections::drive::{DriveIntent, DriveProblem};
@@ -170,8 +170,8 @@ pub(super) fn failure<P: 'static>(
 }
 
 // Why: one of a few, picked. Wider it is the kit's segmented control; at
-// Compact that control draws under a touch target, so the same choice is a
-// full-width row of selectable chips of touch height.
+// Compact that control draws under a touch target, so the same choice is
+// the shared segmented track of touch height.
 pub(super) fn choice<P: 'static>(
     t: &Tokens,
     (key, label): (&str, &str),
@@ -185,23 +185,12 @@ pub(super) fn choice<P: 'static>(
             .selected(selected)
             .view(t, pick);
     }
-    let hit = size.hit_target(t);
-    row()
-        .key(key.to_owned())
-        .role("radiogroup")
-        .label(label.to_owned())
-        .w_full()
-        .gap(t.layout.space.xs)
-        .flex_wrap()
-        .children(options.into_iter().enumerate().map(|(at, words)| {
-            let pick = pick.clone();
-            Chip::new(format!("{key}-{at}"), words)
-                .size(ChipSize::Md)
-                .selected(selected == Some(at))
-                .size_class(size)
-                .on_press(move |port: &mut P| pick(port, at))
-                .build(t)
-                .min_h(hit)
-                .grow(1.0)
-        }))
+    options
+        .into_iter()
+        .enumerate()
+        .fold(
+            SegmentTrack::new(key.to_owned(), label.to_owned()),
+            |track, (at, words)| track.segment(format!("{key}-{at}"), words, selected == Some(at)),
+        )
+        .view(t, move |port: &mut P, at, _| pick(port, at))
 }

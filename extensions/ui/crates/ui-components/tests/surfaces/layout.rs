@@ -36,6 +36,17 @@ fn a_section_header_is_a_heading_with_its_action_after_it() {
 }
 
 #[test]
+fn a_section_header_sits_on_the_content_leading_edge() {
+    let rt = runtime((), view);
+    let title = element(&rt, "title").rect[0];
+    let body = element(&rt, "rule").rect[0];
+    assert!(
+        (title - body).abs() < 0.5,
+        "heading at {title}, body at {body}"
+    );
+}
+
+#[test]
 fn dividers_are_separators_and_a_labelled_one_is_named() {
     // Why: Rune leaves a static separator out of the accessibility tree, so
     // the element list carries the proof.

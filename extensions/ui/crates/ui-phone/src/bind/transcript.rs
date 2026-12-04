@@ -15,14 +15,14 @@ use systemprompt_ui_sections::conversation::{self, ConversationAnswer, Conversat
 use systemprompt_ui_sections::row::RowRef;
 
 use super::chat::row_ref;
-use super::queue::stream_connection;
-use systemprompt_ui_components::locale::{Catalogue, Locale};
 use super::faults::FaultWords as F;
+use super::queue::stream_connection;
 use super::words::{fault_words, phase};
 use crate::clock::{absolute, elapsed};
 use crate::model::ListPhase;
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 // Why: how much of a tool call's arguments its row shows.
 const DETAIL_CHARS: usize = 400;
@@ -123,11 +123,7 @@ fn run_error(code: Option<&str>) -> F {
 // Why: core's session stream ends at the session's end without saying how it
 // ended; a RUN_ERROR in the log says why, and a log that ends on my line was
 // never answered (a session swept after its server stopped records no event).
-fn ended(
-    locale: Locale,
-    snapshot: &ConversationSnapshot,
-    last_is_mine: bool,
-) -> Option<String> {
+fn ended(locale: Locale, snapshot: &ConversationSnapshot, last_is_mine: bool) -> Option<String> {
     let error = snapshot
         .events
         .iter()
@@ -191,10 +187,12 @@ pub fn conversation(s: &PhoneState, snapshot: &ConversationSnapshot) -> Transcri
         .send_fault
         .as_ref()
         .and_then(|fault| send_fault(s.locale, fault));
-    let fault = fault.or_else(|| snapshot
+    let fault = fault.or_else(|| {
+        snapshot
             .control_fault
             .as_ref()
-            .map(|fault| fault_words(s.locale, fault)));
+            .map(|fault| fault_words(s.locale, fault))
+    });
     Transcript {
         conversation,
         title: title.unwrap_or_default(),

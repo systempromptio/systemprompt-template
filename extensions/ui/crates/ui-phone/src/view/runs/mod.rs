@@ -13,7 +13,9 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::grouped::{self, GroupedRow, glyphs};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, InlineNotice};
-use systemprompt_ui_components::theme::rune::{El, Haptic, TextStyle, col, row, text};
+use systemprompt_ui_components::tabs::track::SegmentTrack;
+use systemprompt_ui_components::theme::rune::{El, col};
+use systemprompt_ui_sections::conversation::naming::{Heading, agent_display, heading};
 
 use super::Ctx;
 use super::states::{Empty, carded, scroll_page};
@@ -50,24 +52,30 @@ const USUAL_MODE: &str = "Remote";
 
 fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
     let id = run.id.clone();
+    let Heading { title, agent } = heading(&run.title, &run.agent);
+    let by = agent_display(&run.agent);
     let mut words = format!(
         "{}, {}, {} by {}, updated {}",
-        run.title,
+        title,
         run.state,
         run.mode,
-        run.agent,
+        by,
         absolute(run.updated_at)
     );
     if run.pending > 0 {
         words.push_str(&format!(", {} waiting for approval", run.pending));
     }
-    let mut entry = GroupedRow::new(format!("run-{}", run.id), run.title.clone())
-        .subtitle(if run.mode == USUAL_MODE {
-            format!("{} · {}", run.state, run.agent)
-        } else {
-            format!("{} · {} · {}", run.state, run.agent, run.mode)
-        })
-        .leading(Avatar::new(run.agent.clone(), run.agent.clone()).build(c.t))
+    // Why: whose run it is (where its title is not already the agent),
+    // where it stands, and its mode when that is not the usual one.
+    let mode = Some(run.mode.as_str()).filter(|mode| *mode != USUAL_MODE);
+    let subtitle = [agent.as_deref(), Some(run.state.as_str()), mode]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+    let mut entry = GroupedRow::new(format!("run-{}", run.id), title)
+        .subtitle(subtitle)
+        .leading(Avatar::new(run.agent.clone(), by).build(c.t))
         .meta(relative(c.now, run.updated_at))
         .label(words);
     if let Some(mark) = tone_mark(c, "state", run.tone, &run.state) {
@@ -79,59 +87,21 @@ fn run_row(c: &Ctx<'_>, run: &RunRow) -> El {
         .build(c.t)
 }
 
-fn segment(c: &Ctx<'_>, scope: RunScope, chosen: bool) -> El {
-    let t = c.t;
-    let p = &t.phone;
-    let font = if chosen {
-        TextStyle {
-            weight: t.headings.title.weight,
-            ..t.kit.ty.ui
-        }
-    } else {
-        t.kit.ty.ui
-    };
-    let mut el = row()
-        .key(format!("filter-{}", scope.label().to_lowercase()))
-        .role("radio")
-        .label(scope.label())
-        .checked(chosen)
-        .grow(1.0)
-        .min_h(c.size.hit_target(t))
-        .center()
-        .radius(t.layout.control_radius)
-        .focusable(true)
-        // Why: the track is already the pressed tone, so a press shows as
-        // the raised tone the chosen segment takes.
-        .press_fill(p.raised)
-        .child(text(scope.label()).font(font).color(p.text).a11y_hidden());
-    if chosen {
-        el = el.fill(p.raised).border(t.layout.hairline, p.hairline);
-    }
-    systemprompt_ui_components::motion::pressable(t, systemprompt_ui_components::focus::ring(t, el))
-        .on_press_tx(move |s: &mut PhoneState, tx| {
-            if !chosen {
-                tx.haptic(Haptic::Selection);
-            }
-            s.filter_runs(scope);
-        })
-}
-
 fn scopes(c: &Ctx<'_>, s: &PhoneState) -> El {
-    let sp = &c.t.layout.space;
-    row()
-        .key("run-filter")
-        .role("radiogroup")
-        .label("Show runs")
-        .w_full()
-        .padding(sp.xxs)
-        .gap(sp.xxs)
-        .radius(c.t.layout.control_radius)
-        .fill(c.t.phone.pressed)
-        .children(
-            RunScope::ALL
-                .into_iter()
-                .map(|scope| segment(c, scope, s.runs.scope == scope)),
+    RunScope::ALL
+        .into_iter()
+        .fold(
+            SegmentTrack::new("run-filter", "Show runs"),
+            |track, scope| {
+                let key = format!("filter-{}", scope.label().to_lowercase());
+                track.segment(key, scope.label(), s.runs.scope == scope)
+            },
         )
+        .view(c.t, |s: &mut PhoneState, at, _| {
+            if let Some(scope) = RunScope::ALL.get(at) {
+                s.filter_runs(*scope);
+            }
+        })
 }
 
 fn starting(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {

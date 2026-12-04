@@ -9,7 +9,8 @@
 
 use std::rc::Rc;
 
-use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::action_sheet::ActionRow;
+use systemprompt_ui_components::layout::hairline_rule;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{
     Drag, El, Phase, TextStyle, Transition, Tx, col, el, text,
@@ -64,8 +65,17 @@ impl Sheet {
         self
     }
 
-    // Why: one command of a menu: a touch-height row. The caller's handler
-    // closes the sheet by changing the state that opened it.
+    // Why: one command of a menu, drawn as the shared action row; a
+    // destructive one after others stands under a rule. The command's own
+    // handler closes the sheet by changing the state that opened it.
+    #[must_use]
+    pub fn command(mut self, c: &Ctx<'_>, command: ActionRow) -> Self {
+        if command.is_danger() && !self.children.is_empty() {
+            self.children.push(hairline_rule(c.t, command.rule_key()));
+        }
+        self.child(command.build(c.t))
+    }
+
     #[must_use]
     pub fn action(
         self,
@@ -74,29 +84,7 @@ impl Sheet {
         label: impl Into<String>,
         press: impl Fn(&mut PhoneState) + 'static,
     ) -> Self {
-        let row = ListRow::new(key, label)
-            .size_class(c.size)
-            .flush()
-            .on_press(press)
-            .build(c.t);
-        self.child(row)
-    }
-
-    // Why: a command the menu lists but cannot carry out now: drawn in
-    // its place, not pressable.
-    #[must_use]
-    pub fn unavailable(
-        self,
-        c: &Ctx<'_>,
-        key: impl Into<String>,
-        label: impl Into<String>,
-    ) -> Self {
-        let row = ListRow::new(key, label)
-            .size_class(c.size)
-            .flush()
-            .disabled(true)
-            .build(c.t);
-        self.child(row)
+        self.command(c, ActionRow::new(key, label).on_press(press))
     }
 
     fn grabber(&self, c: &Ctx<'_>, travel: f32) -> El {

@@ -2,6 +2,7 @@
 //! whether a reply is on its way.
 
 use super::model::Line;
+use super::naming;
 use super::problem::ConversationProblem;
 use crate::approvals::model::WaitingApproval;
 use crate::row::RowRef;
@@ -61,9 +62,18 @@ impl Transcript {
 
     // Why: the bar's words for this conversation: its title, else its agent.
     #[must_use]
-    pub fn heading(&self) -> &str {
-        let title = self.title.trim();
-        if title.is_empty() { &self.agent } else { title }
+    pub fn heading(&self) -> String {
+        naming::heading(&self.title, &self.agent).title
+    }
+
+    // Why: the first thing the person asked here, which titles a
+    // conversation the instance has not.
+    #[must_use]
+    pub fn first_prompt(&self) -> Option<&str> {
+        self.lines.iter().find_map(|line| match line {
+            Line::Mine { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
     }
 
     #[must_use]

@@ -72,10 +72,10 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::Cancel => "Cancelar",
         MoreWords::ResolveRefused => "La disputa no se resolvió",
         MoreWords::DisputeSaid => "{{kind}}: {{reason}}",
-        MoreWords::Replay => "Probar con eventos pasados",
-        MoreWords::ReplayTitle => "Lo que habría hecho esta propuesta",
+        MoreWords::Replay => "Reproducir los últimos 30 días",
+        MoreWords::ReplayTitle => "Lo que hicieron las reglas actuales en los últimos 30 días",
         MoreWords::ReplaySaid => {
-            "Eventos reproducidos en los últimos 30 días: {{events}}. Nuevos: {{create}}, revisados: {{revise}}, en disputa: {{dispute}}, sin cambios: {{unchanged}}."
+            "Eventos releídos con las reglas actuales en los últimos 30 días: {{events}}. Crearían {{create}}, revisarían {{revise}} y disputarían {{dispute}} hechos; {{unchanged}} quedan igual. No se cambió nada."
         },
         MoreWords::ReplayFailed => "No se pudieron reproducir: {{skipped}}.",
         MoreWords::Close => "Cerrar",
@@ -114,7 +114,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdUphold => "Brain: aceptar la disputa y retirar el hecho",
         MoreWords::CmdDismiss => "Brain: desestimar la disputa, el hecho se mantiene",
         MoreWords::CmdCancelResolve => "Brain: dejar de resolver",
-        MoreWords::CmdReplay => "Brain: probar esta propuesta con eventos pasados",
+        MoreWords::CmdReplay => "Brain: reproducir los últimos 30 días con las reglas actuales",
         MoreWords::CmdCloseReplay => "Brain: cerrar la reproducción",
         MoreWords::CmdAskErase => "Brain: borrar este hecho",
         MoreWords::CmdErase => "Brain: borrar este hecho para siempre",

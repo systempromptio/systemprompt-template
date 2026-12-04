@@ -1,22 +1,21 @@
-//! The sheets a row and the toolbar open: a row's actions, what New adds,
-//! the order, a name asked, and the folder a move or a copy goes to.
+//! The sheets that ask for something: a name, and the folder a move or a
+//! copy goes to. The command sheets are in the sibling `commands`.
 
 use systemprompt_ui_components::button::ButtonKind;
-use systemprompt_ui_components::glyphs::{CHEVRON_LEFT, FOLDER_PLUS};
-use systemprompt_ui_components::list_row::ListRow;
+use systemprompt_ui_components::glyphs::CHEVRON_LEFT;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::skeleton::{RowKind, skeleton_list};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, TextEdit, icon, row};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::drive::model::{Access, DocKind, Entry, SortKey};
 use systemprompt_ui_sections::drive::{
     DriveIntent, DrivePort, DriveState, MovePicker, NameAsk, NameForm,
 };
 
 use super::Cx;
+use super::commands::command;
 use super::kit::{act, failure, held, press, props};
 use super::words::DriveWords as W;
 
@@ -25,150 +24,6 @@ const PICKER_ROWS: usize = 3;
 
 fn naming<P: DrivePort>(port: &mut P) -> &mut TextEdit {
     &mut port.drive().naming
-}
-
-// Why: one command of a sheet: a touch-height row that sends its intent.
-pub(super) fn command<P: DrivePort + 'static>(
-    t: &Tokens,
-    (key, label): (&str, &str),
-    glyph: Option<&'static Icon>,
-    (size, send): Cx<P>,
-    intent: DriveIntent,
-) -> El {
-    let mut item = ListRow::new(key.to_owned(), label.to_owned())
-        .size_class(size)
-        .flush()
-        .on_press(press(send, intent));
-    if let Some(glyph) = glyph {
-        item = item.leading(icon(glyph, t.icons.md).color(t.kit.c.icon_muted));
-    }
-    item.build(t)
-}
-
-// Why: a row offers only what the person's access to it allows.
-pub(super) fn menu<P: DrivePort + 'static>(
-    t: &Tokens,
-    state: &DriveState,
-    entry: &Entry,
-    cx: Cx<P>,
-) -> Vec<El> {
-    let l = state.locale;
-    let id = entry.id.clone();
-    let mut items = vec![(
-        "drive-menu-open",
-        W::Open,
-        None,
-        DriveIntent::Open(id.clone()),
-    )];
-    if entry.access >= Access::Edit {
-        items.push((
-            "drive-menu-rename",
-            W::Rename,
-            None,
-            DriveIntent::AskRename(id.clone()),
-        ));
-        items.push((
-            "drive-menu-move",
-            W::Move,
-            None,
-            DriveIntent::AskMove(id.clone()),
-        ));
-    }
-    if !entry.is_folder() {
-        items.push((
-            "drive-menu-copy",
-            W::Copy,
-            Some(&glyphs::COPY),
-            DriveIntent::AskCopy(id.clone()),
-        ));
-    }
-    if !entry.is_folder() && entry.access >= Access::Share {
-        items.push((
-            "drive-menu-share",
-            W::Share,
-            None,
-            DriveIntent::AskShare(id.clone()),
-        ));
-    }
-    items.push((
-        "drive-menu-select",
-        W::Select,
-        Some(&glyphs::CHECK),
-        DriveIntent::Select(id.clone()),
-    ));
-    if entry.access >= Access::Edit {
-        items.push((
-            "drive-menu-trash",
-            W::Trash,
-            None,
-            DriveIntent::AskTrash(id),
-        ));
-    }
-    items
-        .into_iter()
-        .map(|(key, words, glyph, intent)| command(t, (key, words.text(l)), glyph, cx, intent))
-        .collect()
-}
-
-pub(super) fn create<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) -> Vec<El> {
-    let l = state.locale;
-    vec![
-        command(
-            t,
-            ("drive-new-folder", W::NewFolder.text(l)),
-            Some(&FOLDER_PLUS),
-            cx,
-            DriveIntent::AskNewFolder,
-        ),
-        command(
-            t,
-            ("drive-new-document", W::NewDocument.text(l)),
-            Some(&glyphs::FILE_TEXT),
-            cx,
-            DriveIntent::AskNewDocument(DocKind::Markdown),
-        ),
-        command(
-            t,
-            ("drive-new-sheet", W::NewSheet.text(l)),
-            Some(&glyphs::FILE_TEXT),
-            cx,
-            DriveIntent::AskNewDocument(DocKind::Sheet),
-        ),
-        command(
-            t,
-            ("drive-new-deck", W::NewDeck.text(l)),
-            Some(&glyphs::FILE_TEXT),
-            cx,
-            DriveIntent::AskNewDocument(DocKind::Slides),
-        ),
-        command(
-            t,
-            ("drive-upload", W::Upload.text(l)),
-            Some(&glyphs::PLUS),
-            cx,
-            DriveIntent::Upload,
-        ),
-    ]
-}
-
-pub(super) fn sort<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) -> Vec<El> {
-    let l = state.locale;
-    let arrow = if state.order.descending {
-        &glyphs::CHEVRON_DOWN
-    } else {
-        &glyphs::CHEVRON_UP
-    };
-    [
-        ("drive-sort-name", W::SortName, SortKey::Name),
-        ("drive-sort-modified", W::SortModified, SortKey::Modified),
-        ("drive-sort-kind", W::SortKind, SortKey::Kind),
-    ]
-    .into_iter()
-    .map(|(key, words, by)| {
-        let held = (state.order.key == by).then_some(arrow);
-        command(t, (key, words.text(l)), held, cx, DriveIntent::SortBy(by))
-    })
-    .collect()
 }
 
 pub(super) fn name<P: DrivePort + 'static>(

@@ -72,7 +72,7 @@ fn search<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, (size, send): 
         field
     };
     let field = field.view_with(t, &state.search, search_field::<P>, |input| {
-            input.on_submit(move |port: &mut P, _| send(port, DriveIntent::Search))
+        input.on_submit(move |port: &mut P, _| send(port, DriveIntent::Search))
     });
     let mut line = row()
         .key("drive-search-row")

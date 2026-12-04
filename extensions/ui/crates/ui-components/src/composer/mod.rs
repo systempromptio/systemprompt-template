@@ -170,34 +170,37 @@ impl Composer {
         let p = &t.phone;
         let s = &t.layout.space;
         let mut controls = row().key("composer-controls").w_full().center_y();
-        let field = if let Some(reason) = &self.unavailable {
-            text(reason.clone())
-                .key(self.key.clone())
-                .role("status")
-                .label(format!("{}: {reason}", self.label))
-                .font(t.kit.ty.body)
-                .color(p.text_tertiary)
-                .wrap()
-                .w_full()
-        } else {
-            if let Some(agent) = &self.agent {
-                controls =
-                    controls.child(chip::agent_chip(t, agent, self.flight.as_ref(), on_agent));
-            }
-            controls = controls.children(self.controls.iter().cloned());
-            auto_grow(
-                text_input(edit, t.kit.ty.body)
+        let field = self.unavailable.as_ref().map_or_else(
+            || {
+                if let Some(agent) = &self.agent {
+                    controls =
+                        controls.child(chip::agent_chip(t, agent, self.flight.as_ref(), on_agent));
+                }
+                controls = controls.children(self.controls.iter().cloned());
+                auto_grow(
+                    text_input(edit, t.kit.ty.body)
+                        .key(self.key.clone())
+                        .label(self.label.clone())
+                        .placeholder(self.placeholder.clone(), p.text_tertiary)
+                        .caret(p.focus_ring, t.colors.selection)
+                        .color(p.text)
+                        .on_edit(on_edit)
+                        .w_full(),
+                    1,
+                    MAX_LINES,
+                )
+            },
+            |reason| {
+                text(reason.clone())
                     .key(self.key.clone())
-                    .label(self.label.clone())
-                    .placeholder(self.placeholder.clone(), p.text_tertiary)
-                    .caret(p.focus_ring, t.colors.selection)
-                    .color(p.text)
-                    .on_edit(on_edit)
-                    .w_full(),
-                1,
-                MAX_LINES,
-            )
-        };
+                    .role("status")
+                    .label(format!("{}: {reason}", self.label))
+                    .font(t.kit.ty.body)
+                    .color(p.text_tertiary)
+                    .wrap()
+                    .w_full()
+            },
+        );
         let end = match (&self.trailing, &self.unavailable) {
             (Some(end), None) => end.clone(),
             _ => self.send(t, on_send, on_stop),

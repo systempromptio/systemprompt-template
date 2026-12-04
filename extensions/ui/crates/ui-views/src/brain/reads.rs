@@ -5,7 +5,9 @@ use systemprompt_screens::brain::{BrainFailure, Load};
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
-use systemprompt_ui_components::page::{failed as page_failed, loading as page_loading, refused};
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
+use systemprompt_ui_components::page::strings::PageWords;
+use systemprompt_ui_components::page::{failed as page_failed, loading as page_loading};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::{RowKind, Skeleton};
 use systemprompt_ui_components::theme::Tokens;
@@ -34,13 +36,17 @@ pub(super) fn read_state<T, S: 'static>(
             (RowKind::Subtitled, rows),
             locale,
         )),
-        Load::Failed(BrainFailure::Forbidden) => Some(refused(
-            t,
-            (&format!("{key}-refused"), M::ReadRefused.text(locale)),
-            size,
-            None,
-            locale,
-        )),
+        Load::Failed(BrainFailure::Forbidden) => Some(
+            Callout::new(
+                format!("{key}-refused"),
+                CalloutTone::Warning,
+                PageWords::Refused.text(locale),
+                M::ReadRefused.text(locale),
+            )
+            .next_step(PageWords::RefusedNext.text(locale))
+            .size_class(size)
+            .build(t),
+        ),
         Load::Failed(failure) => {
             let retry = act(
                 t,

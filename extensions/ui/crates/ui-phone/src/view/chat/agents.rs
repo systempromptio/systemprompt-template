@@ -31,7 +31,7 @@ fn chips(c: &Ctx<'_>, s: &PhoneState) -> El {
     let agents = s.conversation.agents.iter().map(|agent| {
         let name = agent.name.clone();
         touch(
-            Chip::new(format!("history-{name}"), name.clone())
+            Chip::new(format!("history-{name}"), agent.label())
                 .selected(chosen == Some(name.as_str()))
                 .size_class(c.size)
                 .on_press(move |s: &mut PhoneState| s.filter_history(Some(name.clone())))
@@ -103,8 +103,8 @@ pub(super) fn page(c: &Ctx<'_>, s: &PhoneState) -> El {
         .iter()
         .map(|agent| {
             let name = agent.name.clone();
-            let mut item = GroupedRow::new(format!("agent-{name}"), name.clone())
-                .leading(Avatar::new(name.clone(), name.clone()).build(c.t))
+            let mut item = GroupedRow::new(format!("agent-{name}"), agent.label())
+                .leading(Avatar::new(name.clone(), agent.label()).build(c.t))
                 .chevron()
                 .on_press(move |s: &mut PhoneState| send(s, I::StartWith(name.clone())));
             if !agent.description.trim().is_empty() {

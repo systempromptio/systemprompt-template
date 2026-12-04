@@ -2,6 +2,7 @@
 //! and settled as each answer arrives.
 
 use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
+use systemprompt_harness::members::brain::GraphQuery;
 use systemprompt_models::brain::views::RecallPage;
 use systemprompt_ui_views::brain::{BrainTab, RecallAudience};
 
@@ -31,14 +32,29 @@ pub(super) fn read_recalls(app: &mut LiveApp, after: Option<String>) {
     if after.is_none() {
         app.brain.reads.recalls = Load::Loading;
         app.brain.reads.recalls_next = None;
+        app.brain.reads.recalls_asked += 1;
     }
-    app.push(Effect::Brain(BrainEffect::Recalls { mine, after }));
+    let generation = app.brain.reads.recalls_asked;
+    app.push(Effect::Brain(BrainEffect::Recalls {
+        generation,
+        mine,
+        after,
+    }));
 }
 
 pub(super) fn read_graph(app: &mut LiveApp) {
-    app.brain.reads.graph = Load::Loading;
     let query = graph_query(&app.brain, None);
-    app.push(Effect::Brain(BrainEffect::Graph(Box::new(query))));
+    ask_graph(app, query);
+}
+
+pub(super) fn ask_graph(app: &mut LiveApp, query: GraphQuery) {
+    app.brain.reads.graph = Load::Loading;
+    app.brain.reads.graph_asked += 1;
+    let generation = app.brain.reads.graph_asked;
+    app.push(Effect::Brain(BrainEffect::Graph {
+        generation,
+        query: Box::new(query),
+    }));
 }
 
 pub(super) fn read_tab(app: &mut LiveApp) {
@@ -80,15 +96,25 @@ pub(super) fn heard(app: &mut LiveApp, event: BrainEvent) {
                     Load::settle(result.map(|r| r.facts.into_iter().map(|h| h.fact).collect()));
             }
         },
-        BrainEvent::Recalls { appending, result } => recalled(app, appending, result),
+        BrainEvent::Recalls {
+            generation,
+            appending,
+            result,
+        } => {
+            if generation == app.brain.reads.recalls_asked {
+                recalled(app, appending, result);
+            }
+        },
         BrainEvent::Recall { id, result } => {
             if let Some((_, load)) = app.brain.reads.recall.as_mut().filter(|(at, _)| *at == id) {
                 *load = Load::settle(*result);
             }
         },
-        BrainEvent::Graph(result) => {
-            app.brain.reads.graph = Load::settle(*result);
-            mark_matches(app);
+        BrainEvent::Graph { generation, result } => {
+            if generation == app.brain.reads.graph_asked {
+                app.brain.reads.graph = Load::settle(*result);
+                mark_matches(app);
+            }
         },
         BrainEvent::Subject { subject, result } => {
             if let Some(open) = app

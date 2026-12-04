@@ -4,6 +4,7 @@
 
 use systemprompt_ui_components::locale::Elapsed;
 
+use super::naming::{self, Heading};
 use crate::row::RowRef;
 
 /// What a session's row opens: a conversation's transcript or a run's page.
@@ -49,15 +50,8 @@ pub struct SessionRow {
 impl SessionRow {
     // Why: a title that is empty or is the agent's name shows the agent once.
     #[must_use]
-    pub fn heading(&self) -> (&str, Option<&str>) {
-        let title = self.title.trim();
-        if title.is_empty() || title == self.agent {
-            (self.agent.as_str(), None)
-        } else if self.agent.is_empty() {
-            (title, None)
-        } else {
-            (title, Some(self.agent.as_str()))
-        }
+    pub fn heading(&self) -> Heading {
+        naming::heading(&self.title, &self.agent)
     }
 }
 
@@ -130,6 +124,15 @@ impl Line {
 pub struct AgentChoice {
     pub name: String,
     pub description: String,
+}
+
+impl AgentChoice {
+    // Why: the instance supplies no display name yet, so the identifier is
+    // read out as one.
+    #[must_use]
+    pub fn label(&self) -> String {
+        naming::agent_display(&self.name)
+    }
 }
 
 /// What a mention names.
