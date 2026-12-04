@@ -25,7 +25,6 @@ mod holds;
 mod key;
 mod lapse;
 mod steps;
-mod strings;
 mod words;
 
 pub(super) const SIGNIN_KEY: &str = "signin";
@@ -147,7 +146,10 @@ pub(super) fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
         body.push(
             InlineNotice::new("notice", words.clone())
                 .size_class(c.size)
-                .action("Dismiss", |s: &mut PhoneState| s.notice = None)
+                .action(
+                    words::PhoneSignInWords::Dismiss.text(c.locale),
+                    |s: &mut PhoneState| s.notice = None,
+                )
                 .build(c.t),
         );
     }
@@ -180,7 +182,7 @@ pub(super) fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
         return col()
             .key(SIGNIN_KEY)
             .role("main")
-            .label("Sign in")
+            .label(ShellWords::SignIn.text(c.locale))
             .w_full()
             .h_full()
             .px(sp.md)
@@ -202,7 +204,7 @@ pub(super) fn sign_in(c: &Ctx<'_>, s: &PhoneState) -> El {
     col()
         .key(SIGNIN_KEY)
         .role("main")
-        .label("Sign in")
+        .label(ShellWords::SignIn.text(c.locale))
         .w_full()
         .h_full()
         .items_center()

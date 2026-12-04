@@ -37,9 +37,7 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::PushRegistering => "Registering this phone for notifications",
         NoticeWords::PushRevoke => "Stop",
         NoticeWords::PushRevoked => "Notifications are stopped on this phone.",
-        NoticeWords::PushFailed => {
-            "This phone could not be registered for notifications. {{cause}}"
-        },
+        NoticeWords::PushFailed => "This phone could not register for notifications. {{cause}}",
         NoticeWords::PushRefused => "The notification token this phone gave was refused.",
         NoticeWords::PushRegistered => {
             "Registered for notifications through {{provider}} {{when}}."

@@ -23,10 +23,11 @@ mod signin;
 mod stack;
 mod states;
 mod tokens;
-mod words;
+pub(crate) mod words;
 
 use chrono::{DateTime, Utc};
 use systemprompt_ui_components::button::ButtonSize;
+use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, ScrollPos, Spring, col};
@@ -71,6 +72,7 @@ pub struct Ctx<'a> {
     pub t: &'a Tokens,
     pub size: SizeClass,
     pub now: DateTime<Utc>,
+    pub locale: Locale,
     pub reduced: bool,
     pub insets: Insets,
     // Why: The spring a docked bottom follows the keyboard on (none under
@@ -149,6 +151,7 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
         t,
         size: SizeClass::from_width(s.viewport.0),
         now: s.now,
+        locale: s.locale,
         reduced,
         insets: Insets {
             top,

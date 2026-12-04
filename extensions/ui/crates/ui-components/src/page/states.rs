@@ -62,10 +62,12 @@ impl Empty {
         let s = &t.layout.space;
         let key = self.key;
         let glyph = self.glyph.map(|g| {
-            icon(g, t.icons.lg)
-                .key(format!("{key}-glyph"))
-                .color(t.kit.c.icon_muted)
-                .a11y_hidden()
+            row().key(format!("{key}-glyph-row")).px(s.md).child(
+                icon(g, t.icons.lg)
+                    .key(format!("{key}-glyph"))
+                    .color(t.kit.c.icon_muted)
+                    .a11y_hidden(),
+            )
         });
         col()
             .key(key.clone())

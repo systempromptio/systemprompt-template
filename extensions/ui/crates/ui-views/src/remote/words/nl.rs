@@ -52,6 +52,7 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
         },
         RemoteWords::PairQr => "Koppelcode",
         RemoteWords::PairCode => "Code om te typen: {{code}}",
+        RemoteWords::PairCodeTitle => "Code om te typen",
         RemoteWords::PairExpires => "Werkt nog {{time}}",
         RemoteWords::PairExpired => "Deze code is verlopen. Maak een nieuwe.",
         RemoteWords::PairRefresh => "Nieuwe code",

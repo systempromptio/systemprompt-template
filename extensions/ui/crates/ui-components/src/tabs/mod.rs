@@ -1,16 +1,19 @@
-//! Tabs on rune-kit's segmented control in its tab-list form: one tab per
-//! panel, the selected one pointing at the panel it shows.
+//! Tabs: one tab per panel on the shared strip, the selected one pointing at
+//! the panel it shows.
 //!
 //! The same control in its radio-group form is [`segmented`], for a choice that
 //! is not navigation.
 
 mod fit;
 pub mod segmented;
+mod strip;
 pub mod track;
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
-use systemprompt_ui_theme::rune_kit::{SegmentedControl, State};
+use systemprompt_ui_theme::rune_kit::State;
+
+use strip::Strip;
 
 /// What a tab list shows. The caller owns the selected index and sets it in
 /// the select handler.
@@ -23,6 +26,7 @@ pub struct TabsProps {
     panel: Option<String>,
     shown: Vec<(usize, State)>,
     compact: bool,
+    keys: Vec<String>,
 }
 
 impl TabsProps {
@@ -35,6 +39,7 @@ impl TabsProps {
             panel: None,
             shown: Vec::new(),
             compact: false,
+            keys: Vec::new(),
         }
     }
 
@@ -57,6 +62,14 @@ impl TabsProps {
         self
     }
 
+    // Why: the caller's own key for each tab in order, in place of
+    // `segment{i}`, so two strips on one page do not share keys.
+    #[must_use]
+    pub fn tab_keys(mut self, keys: Vec<String>) -> Self {
+        self.keys = keys;
+        self
+    }
+
     pub fn disabled_tab(self, index: usize) -> Self {
         self.tab_shown(index, State::Disabled)
     }
@@ -71,21 +84,17 @@ impl TabsProps {
         tokens: &Tokens,
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
-        let mut control = SegmentedControl::new(&self.tabs, Some(self.selected))
-            .label(self.label.clone())
-            .as_tabs()
-            .fit();
-        if let Some(panel) = &self.panel {
-            control = control.controls(self.selected, panel.clone());
+        Strip {
+            key: &self.key,
+            label: &self.label,
+            labels: &self.tabs,
+            keys: &self.keys,
+            selected: Some(self.selected),
+            shown: &self.shown,
+            tabs: true,
+            controls: self.panel.as_deref(),
+            compact: self.compact,
         }
-        for (index, shown) in &self.shown {
-            control = control.segment_state(*index, *shown);
-        }
-        let kit = fit::kit(tokens, self.compact);
-        let strip = control
-            .on_pick(move |s: &mut S, index, _| on_select(s, index))
-            .build(&kit)
-            .key(self.key.clone());
-        fit::inside_pane(strip)
+        .build(tokens, on_select)
     }
 }

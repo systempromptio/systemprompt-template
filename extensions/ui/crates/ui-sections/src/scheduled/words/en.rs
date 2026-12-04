@@ -5,7 +5,7 @@ use super::ScheduledSay;
 #[must_use]
 pub(super) const fn text(key: ScheduledSay) -> &'static str {
     match key {
-        ScheduledSay::NotChanged => "The scheduled task was not changed",
+        ScheduledSay::NotChanged => "The change was not saved",
         ScheduledSay::NotRun => "The task did not start",
         ScheduledSay::CredentialNotChanged => "The credential was not changed",
         ScheduledSay::Unreachable => {

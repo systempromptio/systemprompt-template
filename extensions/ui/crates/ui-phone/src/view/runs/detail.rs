@@ -7,6 +7,7 @@ use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone as Status;
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow, glyphs};
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, text};
@@ -14,6 +15,7 @@ use systemprompt_ui_sections::conversation::naming::agent_display;
 
 use super::super::Ctx;
 use super::super::states::{Empty, carded, empty_line, scroll_page};
+use super::words::PhoneRunsWords as W;
 use crate::clock::{absolute, relative};
 use crate::model::EventLine;
 use crate::route::Screen;
@@ -23,7 +25,14 @@ fn event_row(c: &Ctx<'_>, event: &EventLine, prefix: &str) -> El {
     let t = c.t;
     let p = &t.phone;
     let sp = &t.layout.space;
-    let words = format!("{}: {} at {}", event.kind, event.text, absolute(event.at));
+    let words = W::EventLabel.say(
+        c.locale,
+        &[
+            ("kind", &event.kind),
+            ("text", &event.text),
+            ("when", &absolute(event.at)),
+        ],
+    );
     col()
         .key(format!("{prefix}-{}", event.seq))
         .w_full()
@@ -54,7 +63,7 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             Callout::new(
                 "run-refused",
                 CalloutTone::Danger,
-                "The instance refused that",
+                W::Refused.text(c.locale),
                 why.clone(),
             )
             .size_class(c.size)
@@ -63,7 +72,7 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     }
     if model.finished {
         out.push(
-            text("This run has finished.")
+            text(W::HasFinished.text(c.locale))
                 .key("run-finished")
                 .font(c.t.kit.ty.ui)
                 .color(c.t.phone.text_tertiary)
@@ -72,13 +81,13 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
         return out;
     }
     out.push(
-        TextFieldProps::new("steer", "Steer the run")
-            .placeholder("Tell the agent what to do next")
+        TextFieldProps::new("steer", W::Steer.text(c.locale))
+            .placeholder(W::SteerHint.text(c.locale))
             .soft()
             .view(c.t, &s.steer, |s: &mut PhoneState| &mut s.steer),
     );
     out.push(super::super::touch(
-        ButtonProps::new("steer-send", "Send")
+        ButtonProps::new("steer-send", W::Send.text(c.locale))
             .size(super::super::control(c.size))
             .kind(ButtonKind::Primary)
             .view(c.t, PhoneState::steer_run),
@@ -87,17 +96,17 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     out.push(grouped::section_label(
         c.t,
         "cancel-heading",
-        "Stop the run",
+        W::StopHeading.text(c.locale),
     ));
     if s.confirm_cancel {
         out.push(
             Callout::new(
                 "cancel-confirm",
                 CalloutTone::Warning,
-                "Cancel this run?",
-                "The agent stops where it is.",
+                W::CancelAsk.text(c.locale),
+                W::CancelBody.text(c.locale),
             )
-            .next_step("Press Cancel run again to stop it, or Back to keep it running.")
+            .next_step(W::CancelNext.text(c.locale))
             .size_class(c.size)
             .build(c.t),
         );
@@ -110,13 +119,14 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
 // own heading, so the destructive action is quiet and apart from Send.
 fn cancel(c: &Ctx<'_>, cancelling: bool) -> El {
     let t = c.t;
-    let mut entry = GroupedRow::new("cancel-run", "Cancel run")
+    let name = if cancelling {
+        W::Cancelling
+    } else {
+        W::CancelRun
+    };
+    let mut entry = GroupedRow::new("cancel-run", W::CancelRun.text(c.locale))
         .title_ink(Status::Danger.colors(t).fg)
-        .label(if cancelling {
-            "Cancelling the run"
-        } else {
-            "Cancel run"
-        });
+        .label(name.text(c.locale));
     if !cancelling {
         entry = entry.on_press(PhoneState::cancel_run);
     }
@@ -129,17 +139,20 @@ fn header(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
     let header = s.run.header.as_ref()?;
     let t = c.t;
     let by = agent_display(&header.agent);
-    let words = format!(
-        "{} by {}, {}. Started {}.",
-        header.mode,
-        by,
-        header.state,
-        absolute(header.created_at)
+    let words = W::HeaderLabel.say(
+        c.locale,
+        &[
+            ("mode", &header.mode),
+            ("agent", &by),
+            ("state", &header.state),
+            ("when", &absolute(header.created_at)),
+        ],
     );
+    let whose = W::ModeBy.say(c.locale, &[("mode", &header.mode), ("agent", &by)]);
     Some(
         GroupedCard::new("run-header", grouped::inset(t, None))
             .rows([GroupedRow::new("run-facts", header.state.clone())
-                .subtitle(format!("{} by {}", header.mode, by))
+                .subtitle(whose)
                 .leading(Avatar::new(header.agent.clone(), by).build(t))
                 .meta(relative(c.now, header.created_at))
                 .label(words)
@@ -156,9 +169,9 @@ fn outputs(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
     let body = if model.outputs.is_empty() {
         let empty = Empty {
             glyph: &glyphs::PLAY,
-            what: "outputs",
-            title: "No outputs yet.",
-            next: "What the run returns appears here.",
+            what: W::WhatOutputs.text(c.locale),
+            title: W::NoOutputs.text(c.locale),
+            next: W::OutputsAppear.text(c.locale),
             leading: None,
         };
         col()
@@ -176,7 +189,7 @@ fn outputs(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .build(c.t)
     };
     vec![
-        grouped::section_label(c.t, "outputs-heading", "Outputs"),
+        grouped::section_label(c.t, "outputs-heading", W::Outputs.text(c.locale)),
         body,
     ]
 }
@@ -193,12 +206,16 @@ pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
         .collect();
     let empty = Empty {
         glyph: &glyphs::PLAY,
-        what: "the run",
-        title: "Nothing has happened yet.",
-        next: "Events appear here as the run streams them.",
+        what: W::WhatRun.text(c.locale),
+        title: W::NothingYet.text(c.locale),
+        next: W::EventsAppear.text(c.locale),
         leading: None,
     };
-    children.push(grouped::section_label(c.t, "log-heading", "Log"));
+    children.push(grouped::section_label(
+        c.t,
+        "log-heading",
+        W::Log.text(c.locale),
+    ));
     children.push(
         col()
             .key("log")
@@ -214,5 +231,5 @@ pub(crate) fn detail(c: &Ctx<'_>, s: &PhoneState) -> El {
     );
     children.extend(outputs(c, s));
     children.extend(controls(c, s));
-    scroll_page(c, s, "run-detail", "Run", children)
+    scroll_page(c, s, "run-detail", W::Run.text(c.locale), children)
 }

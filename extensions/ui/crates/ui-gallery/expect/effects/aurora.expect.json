@@ -1,0 +1,20 @@
+{
+  "story": "effects/aurora",
+  "purpose": "The aurora wash drifting over the empty session page (S2).",
+  "nodes": [
+    {
+      "key": "empty-session",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

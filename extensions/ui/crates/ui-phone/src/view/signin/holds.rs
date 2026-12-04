@@ -5,12 +5,13 @@
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::indicators::Spinner;
-use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::theme::rune::{El, col, icon, row};
 use systemprompt_ui_components::typography::{figure, meta};
 
-use super::{Step, back, button, strings, words};
+use super::words::PhoneSignInWords as W;
+use super::{Step, back, button, words};
 use crate::model::{SignInProblem, SignInStage};
 use crate::state::{Intent, PhoneState};
 use crate::view::Ctx;
@@ -18,7 +19,7 @@ use crate::view::Ctx;
 fn sign_out(c: &Ctx<'_>) -> El {
     button(
         c,
-        ("signin-out", "Sign out"),
+        ("signin-out", W::SignOut.text(c.locale)),
         ButtonKind::Ghost,
         |s: &mut PhoneState| {
             s.send(Intent::SignOut);
@@ -29,7 +30,7 @@ fn sign_out(c: &Ctx<'_>) -> El {
 // Why: one version as a fact: what it is, then the number in the figure
 // face so the two versions line up and read as values.
 fn fact(c: &Ctx<'_>, key: &str, which: &str, value: String) -> El {
-    let line = format!("{which}: {value}");
+    let line = W::NamedValue.say(c.locale, &[("name", which), ("value", &value)]);
     col()
         .key(key.to_owned())
         .label(line)
@@ -60,29 +61,34 @@ fn update(
         .child(fact(
             c,
             "update-running",
-            strings::THIS_APP,
+            W::ThisApp.text(c.locale),
             running.to_owned(),
         ))
         .child(fact(
             c,
             "update-floor",
-            strings::ACCEPTS,
-            strings::floor(floor),
+            W::Accepts.text(c.locale),
+            W::OrLater.say(c.locale, &[("floor", floor)]),
         ));
-    let mut body = vec![mark, words(c, strings::update_body(instance)), facts];
+    let needs = if instance.is_empty() {
+        W::UpdateBodyUnnamed.text(c.locale).to_owned()
+    } else {
+        W::UpdateBody.say(c.locale, &[("instance", instance)])
+    };
+    let mut body = vec![mark, words(c, needs), facts];
     let mut actions = Vec::new();
     // Why: with no update on offer the next step is the administrator's,
     // and checking again is the one thing the phone itself can do.
     let again_kind = location.map_or_else(
         || {
-            body.push(words(c, strings::ASK_FOR_UPDATE.to_owned()).key("update-ask"));
+            body.push(words(c, W::AskForUpdate.text(c.locale).to_owned()).key("update-ask"));
             ButtonKind::Primary
         },
         |location| {
             let location = location.clone();
             actions.push(button(
                 c,
-                ("update", strings::GET_UPDATE),
+                ("update", W::GetUpdate.text(c.locale)),
                 ButtonKind::Primary,
                 move |s: &mut PhoneState| s.platform().open_url(&location),
             ));
@@ -91,13 +97,13 @@ fn update(
     );
     actions.push(button(
         c,
-        ("check-again", strings::CHECK_AGAIN),
+        ("check-again", W::CheckAgain.text(c.locale)),
         again_kind,
         PhoneState::submit_address,
     ));
-    actions.push(back(c, strings::OTHER));
+    actions.push(back(c, W::OtherInstance.text(c.locale)));
     Step {
-        heading: strings::UPDATE_TITLE.to_owned(),
+        heading: W::UpdateTitle.text(c.locale).to_owned(),
         body,
         actions,
     }
@@ -107,16 +113,14 @@ fn problem(c: &Ctx<'_>, locale: Locale, problem: &SignInProblem) -> Step {
     match problem {
         SignInProblem::Denied { instance } => super::lapse::denied(c, locale, instance),
         SignInProblem::CleartextRefused { address } => Step {
-            heading: "This address is not secure".to_owned(),
+            heading: W::NotSecureTitle.text(c.locale).to_owned(),
             body: vec![words(
                 c,
-                format!(
-                    "{address} uses plain HTTP, which this app does not allow. Use the instance's https address."
-                ),
+                W::NotSecureBody.say(c.locale, &[("address", address)]),
             )],
             actions: vec![button(
                 c,
-                ("signin-back", "Use another address"),
+                ("signin-back", W::OtherAddress.text(c.locale)),
                 ButtonKind::Primary,
                 |s: &mut PhoneState| s.signin = SignInStage::default(),
             )],
@@ -124,42 +128,37 @@ fn problem(c: &Ctx<'_>, locale: Locale, problem: &SignInProblem) -> Step {
         SignInProblem::CertificateRefused { address } => {
             let again = address.clone();
             Step {
-                heading: "The instance's certificate was refused".to_owned(),
+                heading: W::CertificateTitle.text(c.locale).to_owned(),
                 body: vec![words(
                     c,
-                    format!(
-                        "This phone does not trust the certificate {address} presents. Ask your administrator, then try again."
-                    ),
+                    W::CertificateBody.say(c.locale, &[("address", address)]),
                 )],
                 actions: vec![
                     button(
                         c,
-                        ("retry", "Try again"),
+                        ("retry", W::TryAgain.text(c.locale)),
                         ButtonKind::Primary,
                         move |s: &mut PhoneState| {
                             s.send(Intent::SubmitAddress(again.clone()));
                         },
                     ),
-                    back(c, "Use another instance"),
+                    back(c, W::OtherInstance.text(c.locale)),
                 ],
             }
         },
         SignInProblem::Incompatible { missing } => {
             let copy = if missing.is_empty() {
-                "This app is too old for the instance. Update the app, then sign in.".to_owned()
+                W::TooOld.text(c.locale).to_owned()
             } else {
-                format!(
-                    "This app does not have what the instance needs on the phone: {}. Update the app, then sign in.",
-                    missing.join(", ")
-                )
+                W::Missing.say(c.locale, &[("missing", &missing.join(", "))])
             };
             let leave = if missing.is_empty() {
-                back(c, "Use another instance")
+                back(c, W::OtherInstance.text(c.locale))
             } else {
                 sign_out(c)
             };
             Step {
-                heading: "This app cannot sign in here".to_owned(),
+                heading: W::CannotSignInHere.text(c.locale).to_owned(),
                 body: vec![words(c, copy)],
                 actions: vec![leave],
             }
@@ -190,12 +189,12 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             super::lapse::lapsed(c, s.locale, instance, address)
         },
         SignInStage::SyncFailed { cause } => Step {
-            heading: "Your workspace did not load".to_owned(),
+            heading: W::WorkspaceNotLoaded.text(c.locale).to_owned(),
             body: vec![
                 Callout::new(
                     "sync-failed",
                     CalloutTone::Danger,
-                    "The first sync failed",
+                    W::FirstSyncFailed.text(c.locale),
                     cause.clone(),
                 )
                 .size_class(c.size)
@@ -204,7 +203,7 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             actions: vec![
                 button(
                     c,
-                    ("retry", "Try again"),
+                    ("retry", W::TryAgain.text(c.locale)),
                     ButtonKind::Primary,
                     |s: &mut PhoneState| {
                         s.send(Intent::SyncNow);
@@ -214,29 +213,26 @@ pub(super) fn step(c: &Ctx<'_>, s: &PhoneState) -> Step {
             ],
         },
         SignInStage::Unavailable { cause } => Step {
-            heading: "Sign-in is not available".to_owned(),
+            heading: W::NotAvailable.text(c.locale).to_owned(),
             body: vec![
                 Callout::new(
                     "problem",
                     CalloutTone::Danger,
-                    "This phone cannot sign in",
+                    W::PhoneCannot.text(c.locale),
                     cause.clone(),
                 )
-                .next_step("Ask your administrator, or use a supported device.")
+                .next_step(W::AskOrSupported.text(c.locale))
                 .size_class(c.size)
                 .build(c.t),
             ],
             actions: Vec::new(),
         },
         _ => Step {
-            heading: "Getting your workspace".to_owned(),
+            heading: W::GettingWorkspace.text(c.locale).to_owned(),
             body: vec![
-                words(
-                    c,
-                    "Reading what this instance lets you do on the phone.".to_owned(),
-                ),
+                words(c, W::ReadingAllowed.text(c.locale).to_owned()),
                 Spinner::new()
-                    .label("Syncing")
+                    .label(W::Syncing.text(c.locale))
                     .reduced_motion(c.reduced)
                     .build(c.t),
             ],

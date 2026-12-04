@@ -14,6 +14,9 @@ use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes,
 };
 
+// Why: the back link's chevron sits on the title's edge, within a point.
+const EDGE_SLACK: f32 = 1.0;
+
 fn app(load: ScheduledLoad, size: SizeClass) -> ScheduledApp {
     let mut app = ScheduledApp::new(BRAND, false, size);
     app.showing_detail = true;
@@ -114,7 +117,7 @@ fn the_back_link_leads_and_empty_sections_say_what_fills_them() {
     let back = find(&rt, "scheduled-back").rect;
     let name = find(&rt, "scheduled-detail-name").rect;
     assert!(
-        (back[0] - name[0]).abs() < 24.0,
+        (back[0] - name[0]).abs() <= EDGE_SLACK,
         "back at {} by the title at {}",
         back[0],
         name[0]

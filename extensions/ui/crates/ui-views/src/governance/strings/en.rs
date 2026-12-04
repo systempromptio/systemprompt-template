@@ -113,8 +113,9 @@ pub(super) const fn text(key: GovernanceWords) -> &'static str {
         GovernanceWords::CmdShowSession => "Show this session's decisions",
         GovernanceWords::RulesDefault => "The instance default applies",
         GovernanceWords::NoDecisionsLine => {
-            "No decisions yet. Every tool call the agent makes is checked and listed here."
+            "Every tool call the agent makes is checked and listed here."
         },
+        GovernanceWords::DecisionsEmpty => "No decisions yet",
         GovernanceWords::SetBy => "Set by",
         GovernanceWords::Reason => "Why",
     }

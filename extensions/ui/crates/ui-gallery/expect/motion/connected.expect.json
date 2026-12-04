@@ -1,0 +1,20 @@
+{
+  "story": "motion/connected",
+  "purpose": "A session title wrapped for its connected flight, keyed by the session.",
+  "nodes": [
+    {
+      "key": "session:row:s1",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -12,17 +12,6 @@ pub enum ThemeWord {
 }
 
 impl ThemeWord {
-    pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
-
-    #[must_use]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::System => "System",
-            Self::Light => "Light",
-            Self::Dark => "Dark",
-        }
-    }
-
     #[must_use]
     pub const fn dark(self) -> Option<bool> {
         match self {

@@ -4,6 +4,8 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
+use crate::route::Destination;
+
 mod en;
 mod es;
 mod fr;
@@ -47,6 +49,51 @@ systemprompt_ui_components::catalogue_keys! {
         Back,
         OpenNavigation,
         LabelWaiting,
+        Brain,
+        Fact,
+        Decision,
+        Agents,
+        Navigation,
+        Dismiss,
+        TryAgain,
+        Refresh,
+        YouAreOffline,
+        CouldNotLoad,
+        LoadingWhat,
+        ShownFrom,
+        ReconnectingTry,
+        OfflineWaits,
+        MarkAllRead,
+        HelloName,
+        All,
+        ShowConversationsWith,
+        PastConversations,
+        WhatPastConversations,
+        NoConversations,
+        StartOneAbove,
+        ShowMore,
+        WhatAgents,
+        NoAgentAvailable,
+        AgentsAppear,
+        Dictate,
+        StopDictation,
+    }
+}
+
+impl ShellWords {
+    // Why: a destination's name, the same in the drawer, on home and in the bar.
+    #[must_use]
+    pub(crate) const fn of(destination: Destination) -> Self {
+        match destination {
+            Destination::Approvals => Self::Approvals,
+            Destination::Inbox => Self::Inbox,
+            Destination::Runs => Self::Runs,
+            Destination::Schedules => Self::Schedules,
+            Destination::Governance => Self::Governance,
+            Destination::Brain => Self::Brain,
+            Destination::Documents => Self::Documents,
+            Destination::Preferences => Self::Settings,
+        }
     }
 }
 

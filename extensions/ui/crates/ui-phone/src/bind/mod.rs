@@ -32,7 +32,7 @@ pub use preferences::preferences;
 pub use queue::{run, run_row, runs};
 pub use talk::sign_in_stage;
 pub use transcript::conversation;
-pub use words::{Failure, error_words, fault_words, phase, sign_in_fault_words};
+pub use words::{Failure, fault_words, phase, sign_in_fault_words};
 
 use crate::live::Update;
 use crate::model::SignInStage;

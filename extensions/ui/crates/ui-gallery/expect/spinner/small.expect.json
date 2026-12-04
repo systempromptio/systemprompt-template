@@ -1,0 +1,32 @@
+{
+  "story": "spinner/small",
+  "purpose": "The small arc spinner, the side it takes beside a caption, while its run is in flight.",
+  "nodes": [
+    {
+      "key": "spinner",
+      "role": "progress-indicator",
+      "label": "Loading",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": true
+      }
+    },
+    {
+      "key": "arc",
+      "role": "image"
+    },
+    {
+      "key": "stop",
+      "role": "button",
+      "label": "Stop"
+    }
+  ],
+  "focus": [
+    "stop"
+  ]
+}

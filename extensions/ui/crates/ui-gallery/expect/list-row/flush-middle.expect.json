@@ -1,0 +1,23 @@
+{
+  "story": "list-row/flush-middle",
+  "purpose": "A flush row with no side insets whose address subtitle loses its middle, not its end.",
+  "nodes": [
+    {
+      "key": "host",
+      "role": "list-box-option",
+      "label": "Acme production",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "host"
+  ]
+}

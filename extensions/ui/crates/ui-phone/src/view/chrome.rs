@@ -82,10 +82,10 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
             .map_or_else(|| W::NewChat.text(s.locale).to_owned(), Transcript::heading),
         Screen::Inbox => W::Inbox.text(s.locale).to_owned(),
         Screen::Notice(_) => W::Notification.text(s.locale).to_owned(),
-        Screen::Governance => super::governance::TITLE.to_owned(),
-        Screen::Decision(_) => super::governance::DECISION_TITLE.to_owned(),
-        Screen::Brain => super::brain::TITLE.to_owned(),
-        Screen::Fact(_) => super::brain::FACT_TITLE.to_owned(),
+        Screen::Governance => say(W::Governance),
+        Screen::Decision(_) => say(W::Decision),
+        Screen::Brain => say(W::Brain),
+        Screen::Fact(_) => say(W::Fact),
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Knowledge => super::knowledge::knowledge_title(s).to_owned(),
         Screen::KnowledgeDocument(_) => super::knowledge::reader_title(s),
@@ -156,12 +156,16 @@ fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
     if *screen != Screen::Inbox || s.unread_notices() == 0 {
         return None;
     }
-    let button = IconButtonProps::new(MARK_ALL_READ_KEY, &kit_glyphs::CHECK, "Mark all as read")
-        .kind(IconButtonKind::Ghost)
-        .size(super::control(c.size))
-        .view(c.t, |s: &mut PhoneState| {
-            s.notice_intent(NotificationIntent::MarkAllRead);
-        });
+    let button = IconButtonProps::new(
+        MARK_ALL_READ_KEY,
+        &kit_glyphs::CHECK,
+        W::MarkAllRead.text(c.locale),
+    )
+    .kind(IconButtonKind::Ghost)
+    .size(super::control(c.size))
+    .view(c.t, |s: &mut PhoneState| {
+        s.notice_intent(NotificationIntent::MarkAllRead);
+    });
     Some(super::touch(button, c))
 }
 
@@ -257,14 +261,18 @@ pub(super) fn strip(c: &Ctx<'_>, connection: &Connection) -> Option<El> {
     let (message, tone) = match connection {
         Connection::Online => return None,
         Connection::Reconnecting { attempt } => {
-            (format!("Reconnecting (try {attempt})"), k.warning)
+            let attempt = attempt.to_string();
+            (
+                W::ReconnectingTry.say(c.locale, &[("attempt", &attempt)]),
+                k.warning,
+            )
         },
-        Connection::Offline => (
-            "Offline. Actions wait until the instance is back.".to_owned(),
-            k.danger,
-        ),
+        Connection::Offline => (W::OfflineWaits.text(c.locale).to_owned(), k.danger),
         Connection::Stale { since, why } => (
-            format!("Shown from {}. {why}", relative(c.now, *since)),
+            W::ShownFrom.say(
+                c.locale,
+                &[("when", &relative(c.now, *since)), ("why", why)],
+            ),
             k.warning,
         ),
     };

@@ -84,6 +84,8 @@ pub(super) fn account<S: 'static>(
         .w_full()
         .children(divided(t, "account-facts", rows));
     let touch = |button: El| button.min_h(touch_height(t, size));
+    // Why: Sign out stands apart at the trailing edge and quiet, so the
+    // destructive action never carries a primary's weight beside Switch.
     let actions = row()
         .key("account-actions")
         .w_full()
@@ -97,9 +99,10 @@ pub(super) fn account<S: 'static>(
                     send(st, SettingsIntent::SwitchInstance);
                 }),
         ))
+        .child(row().grow(1.0).a11y_hidden())
         .child(touch(
             ButtonProps::new("sign-out", Words::SignOut.text(l))
-                .kind(ButtonKind::Danger)
+                .kind(ButtonKind::DangerQuiet)
                 .view(t, move |st: &mut S| send(st, SettingsIntent::SignOut)),
         ));
     col()

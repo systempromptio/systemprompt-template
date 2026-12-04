@@ -4,7 +4,7 @@
   "nodes": [
     {
       "key": "runs-refused",
-      "role": "status",
+      "role": "alert",
       "label": "Not permitted",
       "states": {
         "disabled": false,

@@ -45,6 +45,12 @@ fn every_server_reads_its_name_source_and_state() {
             "a failure says its cause on one line"
         );
         assert!(!has(&rt, "server-docs-cause"));
+        let name = find(&rt, "server-local-name").rect;
+        let cause = find(&rt, "server-local-cause").rect;
+        assert!(
+            (cause[0] - name[0]).abs() < 0.5 && cause[1] >= name[1] + name[3],
+            "the cause hangs under the name, on its leading edge"
+        );
         assert_eq!(
             find(&rt, "server-search-state").label.as_deref(),
             Some("Connecting")

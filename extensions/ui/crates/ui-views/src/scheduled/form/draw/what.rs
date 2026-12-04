@@ -6,7 +6,7 @@ use systemprompt_ui_components::select::{SelectEvents, SelectProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::{AreaDraft, TextAreaProps, TextFieldProps};
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, col, row};
+use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography;
 
 use super::{problem_line, problem_text, say};
@@ -164,7 +164,13 @@ fn prompt<S: RoutineFormHost>(
         .key("routine-prompt-field")
         .w_full()
         .gap(t.layout.space.xs)
-        .child(typography::meta(t, size, say(l, W::Prompt)).key("routine-prompt-label"))
+        .child(
+            text(say(l, W::Prompt))
+                .key("routine-prompt-label")
+                .font(t.kit.ty.ui_medium)
+                .color(t.kit.c.text_base)
+                .a11y_hidden(),
+        )
         .child(
             TextAreaProps::new("routine-prompt", say(l, W::Prompt))
                 .placeholder(say(l, W::PromptPlaceholder))

@@ -1,0 +1,20 @@
+{
+  "story": "material/sidebar",
+  "purpose": "The sidebar's chrome sits on the window's material, drawing nothing of its own.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

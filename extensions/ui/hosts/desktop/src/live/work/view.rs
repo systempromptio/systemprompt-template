@@ -1,4 +1,6 @@
-//! The working pane as the shell draws it: the body for the subject shown (a destination's list, a document's preview
+//! The working pane as the shell draws it.
+//!
+//! The body for the subject shown (a destination's list, a document's preview
 //! under its proposed changes, an artifact, a change's diff, the session's
 //! details, a fact, a decision or a notice), built from what the window holds
 //! by the views the destinations already draw (a decision and a notice as their

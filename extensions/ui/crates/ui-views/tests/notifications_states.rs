@@ -231,3 +231,36 @@ fn the_inbox_by_keyboard_opens_a_notice() {
         .intents
         .contains(&NotificationIntent::Open(RowRef("n2".to_owned())))));
 }
+
+#[test]
+fn the_hairlines_run_the_whole_row_from_the_dot() {
+    let rt = run(
+        InboxApp::new(BRAND, false, SizeClass::Regular),
+        view,
+        REGULAR,
+        false,
+    );
+    let row = find(&rt, "notice-n1").rect;
+    let rules: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| {
+            e.key
+                .as_deref()
+                .is_some_and(|k| k.starts_with("inbox-day-") && k.ends_with("-rule-1"))
+        })
+        .collect();
+    assert!(!rules.is_empty(), "a hairline divides the rows");
+    for rule in rules {
+        assert!(
+            rule.rect[0] <= row[0] + 0.5,
+            "the hairline starts at the row's leading edge, not the titles'"
+        );
+    }
+    let heading = find(&rt, "inbox-day-Yesterday-title").rect;
+    let dot = find(&rt, "notice-n1-unread").rect;
+    assert!(
+        heading[0] <= dot[0] + 0.5,
+        "the day's name stands over the dots, at the list's edge"
+    );
+}

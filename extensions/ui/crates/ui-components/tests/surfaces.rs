@@ -14,6 +14,7 @@ mod surfaces {
     pub(crate) mod glass;
     pub(crate) mod grammar;
     pub(crate) mod indicators;
+    pub(crate) mod kit_fixes;
     pub(crate) mod layout;
     pub(crate) mod list_row;
     pub(crate) mod menu;

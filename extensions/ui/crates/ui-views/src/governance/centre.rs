@@ -2,9 +2,9 @@
 //! page's title and one line on what it holds, a toolbar with the search
 //! field, a segmented switch for every, allowed or denied decision and a
 //! separate toggle for this session's, then two section cards under one
-//! heading style: the rules in force and the decisions as a table. Where the
-//! page is wide the two stand side by side, one to two; elsewhere the rules
-//! stand over the decisions so the table has the page's width. A row opens
+//! heading style: the rules in force and the decisions as a table. The rules
+//! stand over the decisions at every width, so the table always has the
+//! page's width and never squeezes beside a pane. A row opens
 //! its decision in the working pane. While the page loads, fails or is
 //! refused, and at Compact, it is the detail.
 
@@ -12,12 +12,13 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::locale::Locale;
-use systemprompt_ui_components::page::{Empty, Page, Place, Toolbar};
+use systemprompt_ui_components::page::{Page, Place, Toolbar};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
+use systemprompt_ui_components::typography;
 
 use super::detail::detail;
 use super::model::DecisionFilter;
@@ -33,10 +34,6 @@ pub use super::table::DECISIONS_TABLE_KEY;
 
 pub const DECISION_SEARCH_KEY: &str = "governance-search";
 
-// Why: the rules column reads a rule per line and the decisions want the
-// room; side by side the two share the page's width one to two.
-const RULES_SHARE: f32 = 1.0;
-const DECISIONS_SHARE: f32 = 2.0;
 // Why: the search field keeps room for a few words of a query; below it
 // the toolbar wraps the switch onto the next line rather than squeezing
 // the field to a stub.
@@ -142,7 +139,7 @@ fn find<S: 'static>(
 
 // Why: no rules of the session's own is a state to design, not a stray
 // line: it says the instance default holds and leads to where rules are
-// written.
+// written, on the card's own padding rather than as a card within a card.
 fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Dispatch<S>) -> El {
     let (size, l) = cx;
     let card = Card::new("governance-rules-card").title(strings::word(l, W::Rules), None);
@@ -150,18 +147,33 @@ fn rules_card<S: 'static>(t: &Tokens, model: &GovernanceDetail, cx: Cx, send: Di
         let open = ButtonProps::new("governance-open-rules", strings::word(l, W::CmdRules))
             .kind(ButtonKind::Secondary)
             .view(t, move |state: &mut S| {
-                send(state, GovernanceIntent::OpenRules)
+                send(state, GovernanceIntent::OpenRules);
             })
             .min_h(touch_height(t, size));
+        let s = &t.layout.space;
+        let title = strings::word(l, W::RulesDefault);
         return card
             .child(
-                Empty::new(
-                    "rules-empty",
-                    strings::word(l, W::RulesDefault),
-                    strings::word(l, W::NoRules),
-                )
-                .action(open)
-                .build(t, size),
+                col()
+                    .key("rules-empty")
+                    .role("status")
+                    .label(title)
+                    .w_full()
+                    .min_w(s.none)
+                    .gap(s.xs)
+                    .items_start()
+                    .child(
+                        typography::item_title(t, size, title)
+                            .key("rules-empty-title")
+                            .wrap(),
+                    )
+                    .child(
+                        typography::meta(t, size, strings::word(l, W::NoRules))
+                            .key("rules-empty-line")
+                            .wrap()
+                            .w_full(),
+                    )
+                    .child(row().key("rules-empty-action").pt(s.xs).child(open)),
             )
             .build(t);
     }
@@ -208,36 +220,21 @@ pub fn governance_centre<S: 'static>(
         .title(strings::word(l, W::Decisions), None)
         .child(table(t, model, cx, host.send))
         .build(t);
-    let columns = if size.is_wide() {
-        row()
-            .key("governance-columns")
-            .w_full()
-            .gap(s.lg)
-            .items_start()
-            .child(
-                col()
-                    .key("governance-leading")
-                    .grow(RULES_SHARE)
-                    .shrink()
-                    .min_w(s.none)
-                    .child(rules),
-            )
-            .child(
-                col()
-                    .key("governance-trailing")
-                    .grow(DECISIONS_SHARE)
-                    .shrink()
-                    .min_w(s.none)
-                    .child(decisions),
-            )
-    } else {
-        col()
-            .key("governance-columns")
-            .w_full()
-            .gap(s.lg)
-            .child(col().key("governance-leading").w_full().child(rules))
-            .child(col().key("governance-trailing").w_full().child(decisions))
-    };
+    // Why: side by side the rules card squeezed the table to a few letters
+    // a column once the working pane opened; stacked, both keep the width.
+    let columns = col()
+        .key("governance-columns")
+        .w_full()
+        .min_w(s.none)
+        .gap(s.lg)
+        .child(col().key("governance-leading").w_full().min_w(s.none).child(rules))
+        .child(
+            col()
+                .key("governance-trailing")
+                .w_full()
+                .min_w(s.none)
+                .child(decisions),
+        );
     Page::new(GOVERNANCE_KEY, strings::word(l, W::Line))
         .description(strings::word(l, W::Summary))
         .toolbar(find(t, model, edit, host, cx))

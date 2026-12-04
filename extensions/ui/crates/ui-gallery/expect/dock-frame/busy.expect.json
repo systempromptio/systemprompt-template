@@ -1,0 +1,54 @@
+{
+  "story": "dock-frame/busy",
+  "purpose": "An answer in flight: the primary is busy and the rest wait.",
+  "nodes": [
+    {
+      "key": "dock-frame",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "frame-request-title",
+      "role": "heading",
+      "label": "Permission required"
+    },
+    {
+      "key": "frame-request-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "deny",
+      "role": "button",
+      "label": "Deny",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "always",
+      "role": "button",
+      "label": "Always allow",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "once",
+      "role": "button",
+      "label": "Allow once",
+      "states": {
+        "disabled": true,
+        "busy": true
+      }
+    }
+  ],
+  "focus": []
+}

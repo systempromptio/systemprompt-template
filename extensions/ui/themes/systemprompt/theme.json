@@ -828,9 +828,8 @@
           "alpha": 0.14
         },
         "selected": {
-          "ramp": "warm",
-          "step": 50,
-          "alpha": 0.12
+          "role": "accent.base",
+          "alpha": 0.22
         },
         "disabled": {
           "role": "text.disabled",

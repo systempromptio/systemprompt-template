@@ -30,7 +30,13 @@ const HOST: ApprovalsHost<PhoneState> = ApprovalsHost {
 
 pub(super) fn queue(c: &Ctx<'_>, s: &PhoneState) -> El {
     let cards = queue_cards(c.t, &s.approvals.list(), c.size, HOST.send);
-    scroll_page(c, s, "approvals-list", "Approvals", cards)
+    scroll_page(
+        c,
+        s,
+        "approvals-list",
+        ShellWords::Approvals.text(c.locale),
+        cards,
+    )
 }
 
 pub(super) fn request(c: &Ctx<'_>, s: &PhoneState, id: &CallId) -> El {

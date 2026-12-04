@@ -9,6 +9,7 @@
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerState};
 use systemprompt_ui_components::layout::hairline;
+use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::theme::rune::{
@@ -16,6 +17,7 @@ use systemprompt_ui_components::theme::rune::{
 };
 
 use super::chrome::{TOGGLE_KEY, connection, header, strip};
+use super::words::ShellWords as W;
 use super::{Ctx, chat, nav, preferences, signin, stack};
 use crate::platform::HapticKind;
 use crate::route::Screen;
@@ -66,7 +68,9 @@ fn body(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
             col().px(sp.md).child(
                 InlineNotice::new("notice", words.clone())
                     .size_class(c.size)
-                    .action("Dismiss", |s: &mut PhoneState| s.notice = None)
+                    .action(W::Dismiss.text(c.locale), |s: &mut PhoneState| {
+                        s.notice = None
+                    })
                     .build(c.t),
             ),
         );
@@ -129,7 +133,7 @@ fn compact(c: &Ctx<'_>, s: &PhoneState, screen: &Screen, main: El) -> El {
     // Why: what the screens opened stands over the stack and under the
     // drawer, whose scrim and panel are pushed after it.
     let mut layer = c.overlay.drain(c, s);
-    let mut drawer = Drawer::new(DRAWER_KEY, "Navigation")
+    let mut drawer = Drawer::new(DRAWER_KEY, W::Navigation.text(c.locale))
         .bind(drawer_of)
         .opener(TOGGLE_KEY)
         .width(width)

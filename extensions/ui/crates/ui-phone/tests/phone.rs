@@ -6,6 +6,8 @@
 
 mod approvals_tests;
 mod bind_tests;
+mod brain_flows;
+mod brain_tests;
 mod chat_flows;
 mod chat_tests;
 mod clock_tests;
@@ -16,8 +18,6 @@ mod drive_flows;
 mod drive_tests;
 mod flows;
 mod follow_tests;
-mod brain_flows;
-mod brain_tests;
 mod governance_flows;
 mod governance_tests;
 mod home_tests;
@@ -42,3 +42,4 @@ mod signin_tests;
 mod support;
 mod title_tests;
 mod transcript_tests;
+mod words_tests;

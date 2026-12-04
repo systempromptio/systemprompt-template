@@ -128,26 +128,41 @@ pub(super) fn decision_row<S: 'static>(
     let when = strings::ago_in(locale, d.ago);
     let outcome = strings::decided(locale, d.rule.action);
     let denial = strings::denial(locale, &d.rule, d.source);
+    let denied = d.rule.action == Action::Deny;
+    // Why: the denial's sentence is read, not pressed, so it wraps whole as
+    // a third line in the title's column, starting at the title's edge.
+    let words = two_lines(
+        t,
+        size,
+        &key,
+        format!("{} {}", d.tool, d.subject),
+        when.clone(),
+    )
+    .children(denied.then(|| {
+        typography::meta(t, size, denial.clone())
+            .key(format!("{key}-why"))
+            .wrap()
+            .w_full()
+    }));
     let head = row()
         .key(format!("{key}-head"))
         .w_full()
         .min_h(touch_height(t, size))
         .gap(s.sm)
-        .center_y()
-        .child(action_chip(
-            t,
-            format!("{key}-action"),
-            d.rule.action,
-            outcome,
-            size,
-        ))
-        .child(two_lines(
-            t,
-            size,
-            &key,
-            format!("{} {}", d.tool, d.subject),
-            when.clone(),
-        ));
+        .items_start()
+        .child(
+            row()
+                .min_h(touch_height(t, size))
+                .center_y()
+                .child(action_chip(
+                    t,
+                    format!("{key}-action"),
+                    d.rule.action,
+                    outcome,
+                    size,
+                )),
+        )
+        .child(words);
     let id = d.id.clone();
     let el = col()
         .key(key.clone())
@@ -161,25 +176,15 @@ pub(super) fn decision_row<S: 'static>(
         .px(s.md)
         .gap(s.xxs)
         .child(head.a11y_hidden());
-    if d.rule.action != Action::Deny {
+    if !denied {
         return el;
     }
-    // Why: the denial's sentence is read, not pressed, so it stands as its
-    // own line under the row and wraps whole; the row stays one target.
-    let el = el.description(denial.clone());
+    let el = el.description(denial);
     col()
         .key(format!("{key}-group"))
         .w_full()
         .gap(s.xxs)
         .child(el)
-        .child(
-            typography::meta(t, size, denial)
-                .key(format!("{key}-why"))
-                .wrap()
-                .w_full()
-                .px(s.md)
-                .a11y_hidden(),
-        )
         .children(offer_ask.then(|| {
             row()
                 .px(s.md)

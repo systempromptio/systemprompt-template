@@ -1,12 +1,29 @@
 //! Spinners, progress bars, status dots and skeletons.
 
+use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::{ProgressBar, Spinner, StatusDot};
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_components::theme::rune::{El, row};
 
-use crate::story::{Story, page};
+use crate::story::{Story, ignore, page};
+
+pub(super) fn in_flight(t: &Tokens, indicator: El) -> El {
+    page(
+        t,
+        row()
+            .key("run")
+            .gap(t.layout.space.md)
+            .center_y()
+            .child(indicator)
+            .child(
+                ButtonProps::new("stop", "Stop")
+                    .kind(ButtonKind::Secondary)
+                    .view(t, ignore),
+            ),
+    )
+}
 
 fn dot(t: &Tokens, tone: Tone) -> El {
     page(t, StatusDot::new("status", tone, "Connected").build(t))
@@ -17,8 +34,8 @@ pub(super) const STORIES: &[Story] = &[
         "spinner/default",
         "Spinner",
         "spinner",
-        "A labelled spinner that readers hear as busy.",
-        |t, _| page(
+        "A labelled spinner that readers hear as busy, beside the Stop of the run it waits on.",
+        |t, _| in_flight(
             t,
             Spinner::new()
                 .label("Loading sessions")
@@ -30,8 +47,8 @@ pub(super) const STORIES: &[Story] = &[
         "spinner/accent",
         "Spinner, accent",
         "spinner",
-        "The accent spinner.",
-        |t, _| page(
+        "The accent spinner, beside the Stop of the run it waits on.",
+        |t, _| in_flight(
             t,
             Spinner::new()
                 .label("Loading sessions")
@@ -57,8 +74,8 @@ pub(super) const STORIES: &[Story] = &[
         "progress-bar/indeterminate",
         "Progress bar, indeterminate",
         "pending",
-        "A progress bar with no known fraction.",
-        |t, _| page(t, ProgressBar::new("pending").label("Waiting").build(t))
+        "A progress bar with no known fraction, moving while its run is in flight.",
+        |t, _| in_flight(t, ProgressBar::new("pending").label("Waiting").build(t))
     ),
     story!(
         "status-dot/neutral",
@@ -106,8 +123,8 @@ pub(super) const STORIES: &[Story] = &[
         "status-dot/pulse",
         "Status dot, pulse",
         "syncing",
-        "A pulsing status dot for work in progress.",
-        |t, _| page(
+        "A pulsing status dot while its run is in flight.",
+        |t, _| in_flight(
             t,
             StatusDot::new("syncing", Tone::Info, "Syncing")
                 .pulse(true)

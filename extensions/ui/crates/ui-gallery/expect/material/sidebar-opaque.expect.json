@@ -1,0 +1,20 @@
+{
+  "story": "material/sidebar-opaque",
+  "purpose": "The sidebar's chrome on the flat fill where no material is drawn.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

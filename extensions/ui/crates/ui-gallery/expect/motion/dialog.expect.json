@@ -1,0 +1,20 @@
+{
+  "story": "motion/dialog",
+  "purpose": "A dialog at rest after its fade and growth from 0.98 on `slow`.",
+  "nodes": [
+    {
+      "key": "surface",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

@@ -1,11 +1,13 @@
-//! A labelled push button on rune-kit's `Button`: four kinds, three sizes, and
+//! A labelled push button on rune-kit's `Button`: five kinds, three sizes, and
 //! a busy state that keeps the label, draws a spinner beside it and drops the
 //! press until the work ends.
 //!
 //! Every kind has a visible shape on every container and none draws an outline
 //! (native bar N5): secondary is a fill that stands off the window ground and a
 //! card, ghost is text that fills on hover and rings on keyboard focus, danger
-//! is white on a danger fill. Every kind draws the one control radius.
+//! is white on a danger fill, and quiet danger is danger-coloured text that
+//! takes the ghost ladder tinted by the danger tone (Sign out, Remove).
+//! Every kind draws the one control radius.
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextStyle, Transition, el, icon, row, text};
@@ -18,8 +20,8 @@ use crate::size_class::SizeClass;
 mod fill;
 mod glyph;
 
-pub use fill::{control_fill, danger_fill, secondary_fill};
-use fill::{disabled_ink, forced, ink};
+pub use fill::{control_fill, danger_fill, danger_ink, disabled_ink, secondary_fill};
+use fill::{forced, ink};
 pub(crate) use fill::{kit_button, skin};
 pub use glyph::Glyph;
 
@@ -31,6 +33,7 @@ pub enum ButtonKind {
     Secondary,
     Ghost,
     Danger,
+    DangerQuiet,
 }
 
 /// The height class of a button or an icon button.
@@ -257,6 +260,7 @@ fn label_ink(t: &Tokens, kind: ButtonKind) -> Color {
     match kind {
         ButtonKind::Primary => Tone::Accent.colors(t).on_solid,
         ButtonKind::Danger => t.kit.c.white,
+        ButtonKind::DangerQuiet => danger_ink(t),
         ButtonKind::Secondary | ButtonKind::Ghost => t.kit.c.text_base,
     }
 }

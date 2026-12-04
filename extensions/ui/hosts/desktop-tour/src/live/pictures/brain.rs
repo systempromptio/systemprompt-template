@@ -11,10 +11,10 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::states::decode;
 use super::super::{Observed, SceneError, settled, signed_in};
 
-const WHEN: &str = "2026-11-20T09:30:00Z";
+pub(super) const WHEN: &str = "2026-11-20T09:30:00Z";
 const OWNER: &str = "2f6e8d4a-91b3-4c5e-8f07-6a1d3b9e2c45";
 
-const FACTS: [(&str, &str, &str); 12] = [
+pub(super) const FACTS: [(&str, &str, &str); 12] = [
     ("decision", "launch", "The launch moved to Thursday"),
     ("owner", "billing", "Sam owns the billing service"),
     ("preference", "copy", "Product copy never says platform"),
@@ -60,11 +60,11 @@ const PROPOSALS: [&str; 4] = [
     "Pin the copy rule",
 ];
 
-fn fact_id(n: usize) -> String {
+pub(super) fn fact_id(n: usize) -> String {
     format!("m_00000000-0000-4000-9000-{n:012x}")
 }
 
-fn fact(n: usize, (kind, subject, statement): (&str, &str, &str)) -> Value {
+pub(super) fn fact(n: usize, (kind, subject, statement): (&str, &str, &str)) -> Value {
     json!({
         "id": fact_id(n),
         "kind": kind,
@@ -94,7 +94,7 @@ fn fact(n: usize, (kind, subject, statement): (&str, &str, &str)) -> Value {
     })
 }
 
-fn switched_on(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn switched_on(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = signed_in(o)?;
     if !brain::admitted(&app) {
         return Err(SceneError::NotAdmitted(brain::ID));
@@ -110,7 +110,7 @@ fn switched_on(o: &Observed) -> Result<LiveApp, SceneError> {
 
 // Why: the listing answers only the read it began, so the facts are given
 // under the generation of the read the page's opening asked for.
-fn listed(o: &Observed) -> Result<LiveApp, SceneError> {
+pub(super) fn listed(o: &Observed) -> Result<LiveApp, SceneError> {
     let mut app = switched_on(o)?;
     brain::read(&mut app);
     let generation = app

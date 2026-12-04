@@ -19,6 +19,7 @@ mod registry_flow;
 mod registry_frame;
 mod registry_pages;
 mod registry_pages_more;
+mod registry_pages_extra;
 mod registry_talk;
 mod registry_work;
 pub mod run;
@@ -45,12 +46,13 @@ pub fn states() -> impl Iterator<Item = &'static TourState> {
         .chain(registry_flow::STATES)
 }
 
-// Why: the page states are pictures for the styling review; the tree gate
-// walks `states` only until their expectations are written.
+// Why: the page states, each page the window draws from fixture data, for
+// the styling review; the tree gate walks them with `states` (`all`).
 pub fn pages() -> impl Iterator<Item = &'static TourState> {
     registry_pages::STATES
         .iter()
         .chain(registry_pages_more::STATES)
+        .chain(registry_pages_extra::STATES)
 }
 
 pub fn all() -> impl Iterator<Item = &'static TourState> {

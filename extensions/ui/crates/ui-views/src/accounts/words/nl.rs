@@ -86,6 +86,8 @@ pub(super) const fn text(key: AccountsWords) -> &'static str {
         AccountsWords::RenameTaken => "Een andere instantie heeft die naam al.",
         AccountsWords::Renew => "Nu vernieuwen",
         AccountsWords::RowMenu => "Meer voor {{label}}",
+        AccountsWords::MoveUp => "Omhoog",
+        AccountsWords::MoveDown => "Omlaag",
         AccountsWords::RowMeta => "{{host}} · {{status}}",
         AccountsWords::Save => "Opslaan",
         AccountsWords::SignInAgain => "Opnieuw inloggen",

@@ -30,6 +30,7 @@ fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
         t,
         size: SizeClass::from_width(s.viewport.0),
         now: s.now,
+        locale: s.locale,
         reduced,
         insets: Insets {
             bottom: HOME_INDICATOR,

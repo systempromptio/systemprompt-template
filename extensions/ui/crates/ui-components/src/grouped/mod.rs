@@ -9,6 +9,7 @@
 
 mod card;
 pub mod glyphs;
+mod title;
 mod toggle;
 
 pub use card::GroupedCard;
@@ -216,22 +217,6 @@ impl GroupedRow {
     pub fn on_press_tx<S: 'static>(mut self, f: impl Fn(&mut S, &mut Tx) + 'static) -> Self {
         self.press = Some(Box::new(move |e: El| e.on_press_tx(f)));
         self
-    }
-
-    fn title_text(&self, t: &Tokens) -> El {
-        let title = text(self.title.clone())
-            .key("title")
-            .font(if self.dense {
-                t.kit.ty.ui
-            } else {
-                t.kit.ty.body
-            })
-            .color(self.title_ink.unwrap_or(t.phone.text));
-        if self.title_lines > 1 {
-            title.max_lines(self.title_lines)
-        } else {
-            title.truncate()
-        }
     }
 
     pub fn build(self, t: &Tokens) -> El {

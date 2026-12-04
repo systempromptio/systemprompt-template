@@ -22,8 +22,8 @@ use crate::governance::{ago_in, two_line_height};
 
 // Why: where a row's title starts, measured from the row's leading edge:
 // the row's inset, the dot, the gap to the glyph, the glyph and the gap to
-// the copy. The day headings, the reference chips and Show older start
-// there too, so every line of the list shares one leading edge.
+// the copy. The reference chips and Show older start there too, so they
+// stand under the titles they belong to.
 pub(super) const fn title_inset(t: &Tokens) -> f32 {
     let s = &t.layout.space;
     s.sm + s.xs + s.xs + t.icons.sm + s.sm
@@ -139,6 +139,7 @@ pub(super) fn notice_row<S: 'static>(
         .w_full()
         .min_h(two_line_height(t, size))
         .px(s.sm)
+        .py(s.xs)
         .gap(s.sm)
         .center_y()
         .radius(t.layout.control_radius)
@@ -167,20 +168,22 @@ pub(super) fn notice_row<S: 'static>(
     }
 }
 
+// Why: a day's name starts at the rows' own inset, over the unread dots,
+// so the list reads as one block from the page title's edge.
 pub(super) fn day_heading(t: &Tokens, size: SizeClass, key: String, words: &str) -> El {
     typography::caption(t, size, words.to_owned())
         .key(key)
         .role("heading")
         .level(2)
         .label(words.to_owned())
-        .pl(title_inset(t))
+        .pl(t.layout.space.sm)
         .pt(t.layout.space.sm)
         .pb(t.layout.space.xxs)
         .truncate()
 }
 
-// Why: the hairline starts at the titles' edge, so the dividers read as
-// part of the list and not as rules across the glyph column.
+// Why: the hairline runs the row's whole width, dot and glyph included,
+// so the leading column reads as part of the list and not outside it.
 pub(super) fn divided(t: &Tokens, group: &str, rows: Vec<El>) -> Vec<El> {
     let mut out = Vec::with_capacity(rows.len() * 2);
     for (i, r) in rows.into_iter().enumerate() {
@@ -189,7 +192,6 @@ pub(super) fn divided(t: &Tokens, group: &str, rows: Vec<El>) -> Vec<El> {
                 row()
                     .key(format!("{group}-rule-{i}"))
                     .w_full()
-                    .pl(title_inset(t))
                     .child(edge_rule(t, format!("{group}-rule-{i}-line"))),
             );
         }

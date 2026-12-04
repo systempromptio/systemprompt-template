@@ -10,6 +10,7 @@ mod when;
 mod zone;
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::page::{Measure, Page, Place, gutter};
@@ -203,7 +204,7 @@ pub fn routine_form<S: RoutineFormHost>(
         form.load,
         FormLoad::Refused { .. } | FormLoad::Failed { .. }
     ) {
-        return framed(t, form, size, (title, fields, None));
+        return framed::<S>(t, form, size, (title, fields, None));
     }
     footer::discard::<S>(t, form, layer);
     let found = shown(form);
@@ -215,13 +216,14 @@ pub fn routine_form<S: RoutineFormHost>(
         .child(attach::credentials::<S>(t, form, (size, &found)))
         .child(attach::active::<S>(t, form, size));
     let footer = footer::footer::<S>(t, form, size, &found);
-    framed(t, form, size, (title, fields, Some(footer)))
+    framed::<S>(t, form, size, (title, fields, Some(footer)))
 }
 
 // Why: on its own page the form's fields scroll under the title and the
-// footer is held below them. Under a host's bar, which titles the page and
+// footer is held below them; the fields fade at the scroll's edges and end
+// a step above the footer's hairline, so a line is never cut by it. Under a host's bar, which titles the page and
 // scrolls it, the form flows: fields, then footer.
-fn framed(
+fn framed<S: RoutineFormHost>(
     t: &Tokens,
     form: &RoutineForm,
     size: SizeClass,
@@ -248,9 +250,18 @@ fn framed(
         .grow(1.0)
         .min_h(t.layout.space.none)
         .scroll(ScrollSpec::default())
+        .scroll_edge_fade(t.layout.space.md)
+        .pb(t.layout.space.md)
         .child(fields);
+    let back = ButtonProps::new("routine-back", say(form.locale, W::Back))
+        .kind(ButtonKind::Ghost)
+        .glyph(&glyphs::CHEVRON_LEFT)
+        .view(t, |s: &mut S| dispatch(s, I::Cancel))
+        .min_h(touch_height(t, size))
+        .px(t.layout.space.none);
     Page::new(ROUTINE_PAGE_KEY, title.to_owned())
         .description(say(form.locale, W::Description))
+        .back(back)
         .measure(Measure::Form)
         .size_class(size)
         .locale(form.locale)

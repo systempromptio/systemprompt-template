@@ -102,7 +102,7 @@ fn header<S: 'static>(t: &Tokens, model: &ScheduledDetail, cx: Cx, send: Dispatc
                 ))
                 .child(button(
                     t,
-                    ("delete", W::Delete, ButtonKind::Ghost),
+                    ("delete", W::Delete, ButtonKind::Danger),
                     ScheduledIntent::AskDelete(id()),
                     at,
                     send,
@@ -156,13 +156,15 @@ pub fn scheduled_detail<S: 'static>(
     let title = one(l, W::DeleteTitle, ("name", &model.routine.name));
     delete_dialog(t, (title, model.confirm, l), size, send, layer);
     // Why: a host's bar holds the way back; the page offers its own
-    // only where none does.
+    // only where none does, its chevron on the title's leading edge rather
+    // than set in by a button's side padding.
     let back = (model.chrome == PageChrome::InPage).then(|| {
         let back = ButtonProps::new("scheduled-back", word(l, W::Back))
             .kind(ButtonKind::Ghost)
             .glyph(&glyphs::CHEVRON_LEFT)
             .view(t, move |st: &mut S| send(st, ScheduledIntent::Back))
-            .min_h(touch_height(t, size));
+            .min_h(touch_height(t, size))
+            .px(s.none);
         row().key("scheduled-back-row").w_full().child(back)
     });
     let edge = gutter(t, Place::Centre, size);

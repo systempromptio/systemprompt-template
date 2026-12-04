@@ -1,0 +1,20 @@
+{
+  "story": "effects/drop-target",
+  "purpose": "The composer's edge glows while files are dragged over the window (S4).",
+  "nodes": [
+    {
+      "key": "composer-field",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

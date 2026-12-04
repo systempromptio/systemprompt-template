@@ -44,11 +44,11 @@ impl RunScope {
     pub const ALL: [Self; 3] = [Self::All, Self::Active, Self::Finished];
 
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub const fn key(self) -> &'static str {
         match self {
-            Self::All => "All",
-            Self::Active => "Active",
-            Self::Finished => "Finished",
+            Self::All => "all",
+            Self::Active => "active",
+            Self::Finished => "finished",
         }
     }
 }

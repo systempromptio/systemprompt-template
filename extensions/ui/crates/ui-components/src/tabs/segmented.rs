@@ -4,9 +4,9 @@
 
 use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
-use systemprompt_ui_theme::rune_kit::{SegmentedControl, State};
+use systemprompt_ui_theme::rune_kit::State;
 
-use super::fit;
+use super::strip::Strip;
 
 /// What a segmented control shows. The caller owns the selected index.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,17 +57,17 @@ impl SegmentedProps {
         tokens: &Tokens,
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
-        let mut control = SegmentedControl::new(&self.options, self.selected)
-            .label(self.label.clone())
-            .fit();
-        for (index, shown) in &self.shown {
-            control = control.segment_state(*index, *shown);
+        Strip {
+            key: &self.key,
+            label: &self.label,
+            labels: &self.options,
+            keys: &[],
+            selected: self.selected,
+            shown: &self.shown,
+            tabs: false,
+            controls: None,
+            compact: self.compact,
         }
-        let kit = fit::kit(tokens, self.compact);
-        let strip = control
-            .on_pick(move |s: &mut S, index, _| on_select(s, index))
-            .build(&kit)
-            .key(self.key.clone());
-        fit::inside_pane(strip)
+        .build(tokens, on_select)
     }
 }

@@ -30,17 +30,7 @@ const TILE_SHARE: f32 = 0.5;
 
 #[must_use]
 pub(super) fn label(destination: Destination, locale: Locale) -> &'static str {
-    let words = match destination {
-        Destination::Approvals => W::Approvals,
-        Destination::Inbox => W::Inbox,
-        Destination::Runs => W::Runs,
-        Destination::Schedules => W::Schedules,
-        Destination::Governance => W::Governance,
-        Destination::Brain => return super::brain::TITLE,
-        Destination::Documents => W::Documents,
-        Destination::Preferences => W::Settings,
-    };
-    words.text(locale)
+    W::of(destination).text(locale)
 }
 
 #[must_use]

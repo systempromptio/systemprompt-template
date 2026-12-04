@@ -1,8 +1,9 @@
-//! Governance as grouped Compact content, for a host whose chrome owns the
-//! title and the scroll: the filter in force, a refused press, then the
-//! decisions on one card per day, each row with the tool, what it acted on,
-//! its age and the outcome as a toned mark. One decision is its own page
-//! ([`decision_cards`]).
+//! Governance as grouped Compact content.
+//!
+//! For a host whose chrome owns the title and the scroll: the filter in
+//! force, a refused press, then the decisions on one card per day, each
+//! row with the tool, what it acted on, its age and the outcome as a toned
+//! mark. One decision is its own page ([`decision_cards`]).
 
 mod decision;
 mod look;
