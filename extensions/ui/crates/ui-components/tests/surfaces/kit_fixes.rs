@@ -52,7 +52,11 @@ fn a_quiet_destructive_button_is_bare_danger_ink_and_a_named_button() {
         let rt = runtime_in(dark, (), buttons);
         let out = element(&rt, "out");
         assert_eq!(out.role, "button");
-        assert!(out.fill.a <= f32::EPSILON, "no fill at rest: {:?}", out.fill);
+        assert!(
+            out.fill.a <= f32::EPSILON,
+            "no fill at rest: {:?}",
+            out.fill
+        );
         assert_eq!(texted(&rt, "Sign out").text_color, Some(danger_ink(t)));
         assert!(ratio(danger_ink(t), t.kit.c.page) >= contrast::TEXT);
     }
@@ -65,7 +69,10 @@ fn a_disabled_label_reaches_the_non_text_ratio_on_the_control_fill() {
         let ink = disabled_ink(t);
         let measured = ratio(ink, control_fill(t));
         assert!(measured >= contrast::NON_TEXT, "dark {dark}: {measured}");
-        assert!(ratio(t.kit.c.text_base, control_fill(t)) > measured, "still reads as off");
+        assert!(
+            ratio(t.kit.c.text_base, control_fill(t)) > measured,
+            "still reads as off"
+        );
         let rt = runtime_in(dark, (), buttons);
         assert_eq!(texted(&rt, "Save").text_color, Some(ink));
     }
@@ -115,7 +122,10 @@ fn a_field_error_is_danger_ink_after_the_small_alert_glyph() {
         assert!(glyph.rect[0] < words.rect[0], "the glyph leads the words");
         let tree = rt.accessibility_json();
         let group = crate::node(&tree, "email");
-        assert_eq!(crate::field(group, "description"), Some("Enter an email address"));
+        assert_eq!(
+            crate::field(group, "description"),
+            Some("Enter an email address")
+        );
     }
 }
 
@@ -154,7 +164,10 @@ fn an_off_dot_is_a_mid_grey_and_a_connecting_dot_reads_on_a_card() {
         assert_eq!(off, t.colors.text_disabled);
         assert_ne!(off, t.kit.c.icon_muted, "not the muted ink");
         let card = t.kit.c.layer_01;
-        assert!(ratio(off, card) < ratio(t.kit.c.text_base, card), "off sits under the base ink");
+        assert!(
+            ratio(off, card) < ratio(t.kit.c.text_base, card),
+            "off sits under the base ink"
+        );
         let connecting = element(&rt, "connecting").fill;
         assert_eq!(connecting, dot_ink(t, Tone::Info));
         assert!(ratio(connecting, card) >= contrast::TEXT, "dark {dark}");
@@ -190,7 +203,11 @@ fn rows(_: &(), cx: &mut Cx<()>) -> El {
     let t = scheme_tokens(cx);
     col()
         .w_full()
-        .child(ListRow::new("plain", "Plain").on_press(|(): &mut ()| {}).build(t))
+        .child(
+            ListRow::new("plain", "Plain")
+                .on_press(|(): &mut ()| {})
+                .build(t),
+        )
         .child(
             ListRow::new("chosen", "Chosen")
                 .selected(true)
@@ -204,7 +221,10 @@ fn a_selected_row_tints_the_same_box_a_plain_row_hovers() {
     let rt = runtime_in(false, (), rows);
     let (plain, chosen) = (element(&rt, "plain").rect, element(&rt, "chosen").rect);
     assert!((plain[0] - chosen[0]).abs() < 0.5 && (plain[2] - chosen[2]).abs() < 0.5);
-    assert_eq!(element(&rt, "chosen").fill, tokens(false).colors.interaction_selected);
+    assert_eq!(
+        element(&rt, "chosen").fill,
+        tokens(false).colors.interaction_selected
+    );
 }
 
 // Why: a translucent tint as painted on the window, as the kit composes a
@@ -223,6 +243,9 @@ fn the_dark_selection_is_an_accent_tint_apart_from_the_control_fill() {
     let t = tokens(true);
     let selected = painted(t, t.colors.interaction_selected);
     assert_ne!(selected, control_fill(t));
-    assert!(chroma(selected) > chroma(control_fill(t)), "a tint, not a grey");
+    assert!(
+        chroma(selected) > chroma(control_fill(t)),
+        "a tint, not a grey"
+    );
     assert!(ratio(t.kit.c.text_base, selected) >= contrast::TEXT);
 }
