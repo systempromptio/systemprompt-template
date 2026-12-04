@@ -82,7 +82,7 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::NextFailed => "Try again in a moment.",
         KnowledgeWords::Retry => "Try again",
         KnowledgeWords::Spaces => "Spaces",
-        KnowledgeWords::TreeEmpty => "No spaces to show yet.",
+        KnowledgeWords::TreeEmpty => "No spaces to show yet",
         KnowledgeWords::TreeEmptyLine => {
             "Spaces shared with you show here, each with its documents."
         },
@@ -160,7 +160,7 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::CmdRetrySearch => "Search again",
         KnowledgeWords::PageTitle => "Knowledge",
         KnowledgeWords::PageDescription => {
-            "Your team's documents in spaces: search and ask them, read and edit them, and choose who sees each one."
+            "Your team's documents in spaces: search, ask, read and edit them, and choose who sees each."
         },
     }
 }

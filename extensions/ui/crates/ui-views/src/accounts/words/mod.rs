@@ -69,6 +69,8 @@ systemprompt_ui_components::catalogue_keys! {
         Renew,
         Retry,
         RowMenu,
+        MoveUp,
+        MoveDown,
         RowMeta,
         Save,
         SignIn,

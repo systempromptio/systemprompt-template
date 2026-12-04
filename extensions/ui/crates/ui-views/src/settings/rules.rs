@@ -1,6 +1,7 @@
 //! The permission rules section: every rule as a readable row (its allow,
 //! ask or deny chip, what it covers and where it is set), a Remove on the
-//! rules this app writes, and the editor under the list.
+//! rules this app writes (a quiet ghost button, so the repeated action
+//! never outweighs the rule), and the editor under the list.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -46,7 +47,7 @@ fn trailing<S: 'static>(
     }
     let id = r.id.clone();
     ButtonProps::new(format!("{key}-remove"), Words::Remove.text(l))
-        .kind(ButtonKind::Secondary)
+        .kind(ButtonKind::Ghost)
         .disabled(saving)
         .view(t, move |s: &mut S| {
             send(s, SettingsIntent::RemoveRule(id.clone()));

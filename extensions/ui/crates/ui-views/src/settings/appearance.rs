@@ -36,6 +36,7 @@ pub(super) fn control(
     col()
         .key(format!("{key}-control"))
         .w_full()
+        .py(t.layout.space.sm)
         .gap(t.layout.space.xs)
         .child(control)
         .children(in_flight(t, (model, l), key, &state, size))

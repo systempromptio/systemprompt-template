@@ -213,6 +213,9 @@ fn list<S: 'static>(
     // Why: the kit's scroll area with the edge fade set on the viewport
     // itself, before the scroll bar wraps it, so rows fade into the foot's
     // hairline rather than being cut there. ScrollArea has no fade option yet.
+    // The fade is the medium step, with no padding under the last row, so a
+    // short window shows every whole row it has room for and only the row
+    // under the edge fades, never a blank band the height of a row.
     let s = &t.layout.space;
     // Why: the bar lies over the list's own end edge, inside the sidebar,
     // rather than in a gutter beside it, which the sidebar's edge would clip.
@@ -233,7 +236,7 @@ fn list<S: 'static>(
         .shrink()
         .min_h(s.none)
         .scroll(ScrollSpec::default())
-        .scroll_edge_fade(s.lg)
+        .scroll_edge_fade(s.md)
         .children(outdated)
         .children(
             sections
@@ -244,5 +247,4 @@ fn list<S: 'static>(
         .scroll_bar_styled(style)
         .role("listbox")
         .focus_group()
-        .pb(s.sm)
 }

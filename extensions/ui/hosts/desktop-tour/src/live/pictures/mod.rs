@@ -16,7 +16,10 @@ mod signin;
 #[cfg(test)]
 mod tests;
 
-use systemprompt_ui_desktop::live::{LiveApp, Start};
+use systemprompt_harness::client::screen::brain::Availability;
+use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
+use systemprompt_ui_desktop::live::destinations::brain::{BrainEvent, admitted};
+use systemprompt_ui_desktop::live::{Event, LiveApp, Start};
 
 use super::{Observed, SceneError, settled};
 
@@ -35,7 +38,22 @@ pub struct Picture {
 fn seed(build: fn(&Observed) -> Result<LiveApp, SceneError>) -> LiveApp {
     observed()
         .and_then(|o| build(&o))
+        .map(brain_on)
         .unwrap_or_else(|_unreached| settled(LiveApp::new(Start::default())))
+}
+
+// Why: the reading admits the Brain but no service reports its feed, so
+// every page drew the Brain row as not connected; the pictures show an
+// instance whose Brain is switched on, as the Brain pages already do.
+fn brain_on(mut app: LiveApp) -> LiveApp {
+    if admitted(&app) && app.brain.availability(true) != Availability::Ready {
+        let feed = BrainFeed {
+            status: BrainStatus::Enabled,
+            ..BrainFeed::default()
+        };
+        app.on(Event::Brain(BrainEvent::Feed(feed)));
+    }
+    settled(app)
 }
 
 macro_rules! pictures {

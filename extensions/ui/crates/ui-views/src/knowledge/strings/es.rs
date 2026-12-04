@@ -82,7 +82,7 @@ pub(super) const fn text(key: KnowledgeWords) -> &'static str {
         KnowledgeWords::NextFailed => "Inténtalo de nuevo en un momento.",
         KnowledgeWords::Retry => "Reintentar",
         KnowledgeWords::Spaces => "Espacios",
-        KnowledgeWords::TreeEmpty => "Todavía no hay espacios.",
+        KnowledgeWords::TreeEmpty => "Todavía no hay espacios",
         KnowledgeWords::TreeEmptyLine => {
             "Aquí aparecen los espacios compartidos contigo, cada uno con sus documentos."
         },

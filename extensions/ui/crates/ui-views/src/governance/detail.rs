@@ -8,7 +8,6 @@
 
 use systemprompt_screens::config::Rule;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
-use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
@@ -31,8 +30,9 @@ const SKELETON_RULES: usize = 3;
 const SKELETON_DECISIONS: usize = 4;
 
 // Why: the detail's rows are flat with the medium inset, so the heading
-// takes the same inset and stands over its rows' chips.
-fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
+// takes the same inset and stands over its rows' chips, in the section
+// title step the centre's cards use so the pane reads with one hierarchy.
+fn section(t: &Tokens, (key, size): (&str, SizeClass), title: &str, body: El) -> El {
     col()
         .key(key.to_owned())
         .role("list")
@@ -43,7 +43,14 @@ fn section(t: &Tokens, key: &str, title: &str, body: El) -> El {
             row()
                 .w_full()
                 .pl(t.layout.space.md)
-                .child(SectionHeader::new(format!("{key}-title"), title).build(t)),
+                .child(
+                    typography::section_title(t, size, title.to_owned())
+                        .key(format!("{key}-title"))
+                        .role("heading")
+                        .level(2)
+                        .label(title.to_owned())
+                        .truncate(),
+                ),
         )
         .child(body)
 }
@@ -66,7 +73,7 @@ pub(super) fn rules<S: 'static>(
                 .map(|a| rule_row(t, a, (size, l), send)),
         )
     };
-    section(t, "governance-rules", strings::word(l, W::Rules), body)
+    section(t, ("governance-rules", size), strings::word(l, W::Rules), body)
 }
 
 fn decisions<S: 'static>(
@@ -85,7 +92,7 @@ fn decisions<S: 'static>(
         for d in &model.decisions {
             if let Some(group) = d.group.as_deref().filter(|g| last != Some(*g)) {
                 rows.push(
-                    typography::meta(t, size, group.to_owned())
+                    typography::caption(t, size, group.to_owned())
                         .key(format!("decisions-group-{}", rows.len()))
                         .w_full()
                         .px(t.layout.space.md)
@@ -99,7 +106,7 @@ fn decisions<S: 'static>(
     };
     section(
         t,
-        "governance-decisions",
+        ("governance-decisions", size),
         strings::word(l, W::Decisions),
         body,
     )
@@ -133,7 +140,7 @@ const fn surface(t: &Tokens) -> systemprompt_ui_components::theme::rune::Color {
 fn loading(t: &Tokens, (title, name): (W, &str), n: usize, (size, l): (SizeClass, Locale)) -> El {
     section(
         t,
-        &format!("governance-{name}"),
+        (&format!("governance-{name}"), size),
         strings::word(l, title),
         skeleton_rows_in(
             t,

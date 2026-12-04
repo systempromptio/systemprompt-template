@@ -37,6 +37,32 @@ fn server_row(
     let key = format!("server-{}", r.id.as_str());
     let words = strings::server_state(l, &r.state);
     let live = matches!(r.state, ServerState::Connecting) && !model.reduced_motion;
+    let cause = match &r.state {
+        ServerState::Failed { cause } => Some(
+            typography::meta(t, size, cause.clone())
+                .key(format!("{key}-cause"))
+                .color(t.kit.c.danger.fg)
+                .w_full()
+                .wrap()
+                .a11y_hidden(),
+        ),
+        _ => None,
+    };
+    // Why: the name holds one line so every row keeps one height, and a
+    // failure's cause hangs under the name, on its leading edge.
+    let text = col()
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none)
+        .gap(s.xxs)
+        .child(
+            typography::body(t, size, r.name.clone())
+                .key(format!("{key}-name"))
+                .w_full()
+                .min_w(s.none)
+                .truncate(),
+        )
+        .children(cause);
     let stroke = row()
         .key(format!("{key}-line"))
         .w_full()
@@ -49,30 +75,12 @@ fn server_row(
                 .pulse(live)
                 .build(t),
         )
-        .child(
-            typography::body(t, size, r.name.clone())
-                .key(format!("{key}-name"))
-                .grow(1.0)
-                .shrink()
-                .min_w(s.none)
-                .wrap(),
-        )
+        .child(text)
         .child(
             typography::meta(t, size, strings::source_word(l, r.source))
                 .key(format!("{key}-source")),
         )
         .child(typography::meta(t, size, words.clone()).key(format!("{key}-words")));
-    let cause = match &r.state {
-        ServerState::Failed { cause } => Some(
-            typography::meta(t, size, cause.clone())
-                .key(format!("{key}-cause"))
-                .color(t.kit.c.danger.fg)
-                .w_full()
-                .wrap()
-                .a11y_hidden(),
-        ),
-        _ => None,
-    };
     let said = match &r.state {
         ServerState::Failed { cause } => {
             Words::ServerFailed.say(l, &[("state", &words), ("cause", cause)])
@@ -85,8 +93,8 @@ fn server_row(
         .label(strings::listed(l, &r.name, r.source, &said))
         .w_full()
         .px(s.sm)
+        .py(s.xxs)
         .child(stroke)
-        .children(cause)
 }
 
 pub(super) fn servers(t: &Tokens, (model, l): (&SettingsModel<'_>, Locale), size: SizeClass) -> El {

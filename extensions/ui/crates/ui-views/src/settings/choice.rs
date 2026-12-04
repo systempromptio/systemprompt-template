@@ -166,6 +166,8 @@ fn group<S: 'static, I: Clone + 'static>(
     let options = if inline {
         row()
             .key(format!("{key}-options"))
+            .w_full()
+            .flex_wrap()
             .gap(s.xs)
             .center_y()
             .children(items)

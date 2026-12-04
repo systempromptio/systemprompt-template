@@ -21,11 +21,14 @@ pub(super) fn toolbar<S: 'static>(
     send: TreeSend<S>,
 ) -> El {
     let l = tree.locale;
-    let (word, kind) = if tree.trash.open {
-        (W::HideTrash, ButtonKind::Secondary)
+    let word = if tree.trash.open {
+        W::HideTrash
     } else {
-        (W::ShowTrash, ButtonKind::Ghost)
+        W::ShowTrash
     };
+    // Why: a bare ghost label read as stray text; the quiet secondary shape
+    // says it is a control, open or closed, and expanded says which.
+    let kind = ButtonKind::Secondary;
     row()
         .key("doc-tree-toolbar")
         .role("toolbar")

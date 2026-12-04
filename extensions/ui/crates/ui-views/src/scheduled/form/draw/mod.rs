@@ -219,7 +219,8 @@ pub fn routine_form<S: RoutineFormHost>(
 }
 
 // Why: on its own page the form's fields scroll under the title and the
-// footer is held below them. Under a host's bar, which titles the page and
+// footer is held below them; the fields fade at the scroll's edges and end
+// a step above the footer's hairline, so a line is never cut by it. Under a host's bar, which titles the page and
 // scrolls it, the form flows: fields, then footer.
 fn framed(
     t: &Tokens,
@@ -248,6 +249,8 @@ fn framed(
         .grow(1.0)
         .min_h(t.layout.space.none)
         .scroll(ScrollSpec::default())
+        .scroll_edge_fade(t.layout.space.md)
+        .pb(t.layout.space.md)
         .child(fields);
     Page::new(ROUTINE_PAGE_KEY, title.to_owned())
         .description(say(form.locale, W::Description))
