@@ -11,7 +11,7 @@ use std::hash::Hash;
 use std::rc::Rc;
 
 use super::keys::{on_key, on_paste};
-use super::margin::{Margin, beside, mark_version};
+use super::margin::{Margin, MarginRef, beside, mark_version};
 use super::model::{BlockKey, BlockKind};
 use super::peers::{PeerMark, flags, highlights, in_block};
 use super::pointer::{press, selected};
@@ -123,8 +123,7 @@ fn field<S: 'static>(
 fn cells<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
-    i: usize,
-    active: Option<usize>,
+    (i, active): (usize, Option<usize>),
     lens: EditorLens<S>,
     marks: &[(usize, &PeerMark)],
 ) -> El {
@@ -158,7 +157,7 @@ fn body<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
     (i, number): (usize, Option<usize>),
-    (lens, margin): (EditorLens<S>, &Margin<S>),
+    (lens, margin): (EditorLens<S>, MarginRef<'_, S>),
     marks: &[(usize, &PeerMark)],
 ) -> El {
     let b = &s.doc.blocks()[i];
@@ -171,7 +170,7 @@ fn body<S: 'static>(
         }
         stack
     } else {
-        cells(t, s, i, field_cell, lens, marks)
+        cells(t, s, (i, field_cell), lens, marks)
     };
     let mut line = row().w_full().gap(t.layout.space.sm).pl(indent(t, &b.kind));
     if let Some(mark) = marker(t, s, i, number, lens) {
@@ -202,7 +201,7 @@ fn version<'a>(
     s: &'a BlockEditor,
     i: usize,
     number: Option<usize>,
-    (marks, margin): (Vec<(usize, &'a PeerMark)>, &'a Margin<impl Sized + 'static>),
+    (marks, margin): (Vec<(usize, &'a PeerMark)>, MarginRef<'a, impl Sized + 'static>),
 ) -> impl Hash + 'a {
     let b = &s.doc.blocks()[i];
     let sel: Vec<_> = (0..b.cells.len())
@@ -226,7 +225,7 @@ fn block_row<S: 'static>(
     t: &'static Tokens,
     s: &BlockEditor,
     i: usize,
-    (lens, margin): (EditorLens<S>, &Margin<S>),
+    (lens, margin): (EditorLens<S>, MarginRef<'_, S>),
     peers: &[PeerMark],
 ) -> El {
     let number = number(s, i);
@@ -263,7 +262,7 @@ pub(crate) fn rows<S: 'static>(
                 let s = (lens.read)(st);
                 Cow::Owned(row_key(&s.id, s.doc.blocks()[i].key))
             },
-            move |st: &S, i| block_row(t, (lens.read)(st), i, (lens, &margin), &peers),
+            move |st: &S, i| block_row(t, (lens.read)(st), i, (lens, margin.as_deref()), &peers),
         )
         .virtual_rows_version((s.doc.shape, s.read_only, std::ptr::from_ref(t).addr()))
         .selection_group(true)

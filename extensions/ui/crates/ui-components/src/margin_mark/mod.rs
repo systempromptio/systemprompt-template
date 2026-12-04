@@ -1,7 +1,9 @@
-//! A comment mark in a page's right margin: the comment glyph and how many
-//! threads sit on the block beside it, marked current while one of them is
-//! selected, a press that opens them. Every block of a page that takes marks
-//! has the margin column, so a flyout can open beside any block's margin.
+//! A comment mark in a page's right margin.
+//!
+//! It draws the comment glyph and how many threads sit on the block beside
+//! it, is marked current while one of them is selected, and a press opens
+//! them. Every block of a page that takes marks has the margin column, so a
+//! flyout can open beside any block's margin.
 
 use std::rc::Rc;
 

@@ -15,11 +15,12 @@ use crate::theme::{Embedded, Tokens, UiTheme};
 
 pub(crate) type Margin<S> = Option<Rc<[(BlockKey, MarginMark<S>)]>>;
 
+pub(crate) type MarginRef<'a, S> = Option<&'a [(BlockKey, MarginMark<S>)]>;
+
 type MarkVersion = Option<(usize, Option<(String, String, usize, bool)>)>;
 
-fn mark_at<S>(margin: &Margin<S>, key: BlockKey) -> Option<&MarginMark<S>> {
-    margin
-        .as_ref()?
+fn mark_at<S>(margin: MarginRef<'_, S>, key: BlockKey) -> Option<&MarginMark<S>> {
+    margin?
         .iter()
         .find(|(at, _)| *at == key)
         .map(|(_, mark)| mark)
@@ -28,10 +29,10 @@ fn mark_at<S>(margin: &Margin<S>, key: BlockKey) -> Option<&MarginMark<S>> {
 // Why: with a margin a block's drawing depends on its place (the margin is
 // named by it) and on its mark.
 pub(crate) fn mark_version<S: 'static>(
-    margin: &Margin<S>,
+    margin: MarginRef<'_, S>,
     (i, key): (usize, BlockKey),
 ) -> MarkVersion {
-    margin.as_ref()?;
+    margin?;
     let mark = mark_at(margin, key).map(|m| {
         let (key, label, count, current) = m.version();
         (key.to_owned(), label.to_owned(), count, current)
@@ -41,7 +42,7 @@ pub(crate) fn mark_version<S: 'static>(
 
 pub(crate) fn beside<S: 'static>(
     t: &Tokens,
-    margin: &Margin<S>,
+    margin: MarginRef<'_, S>,
     (i, key): (usize, BlockKey),
     block: El,
 ) -> El {

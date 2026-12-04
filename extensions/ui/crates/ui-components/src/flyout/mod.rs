@@ -1,7 +1,8 @@
-//! A flyout set beside a part already drawn (a mark in a page's margin, a
-//! toggle in a bar), found by its key: titled, holding what the caller
-//! gives it, closed by Escape or a press outside. Rune-kit flips and clamps
-//! it to stay inside the window.
+//! A flyout set beside a part already drawn, found by its key.
+//!
+//! The part is a mark in a page's margin or a toggle in a bar. The flyout is
+//! titled, holds what the caller gives it and closes on Escape or a press
+//! outside. Rune-kit flips and clamps it to stay inside the window.
 
 use std::rc::Rc;
 
