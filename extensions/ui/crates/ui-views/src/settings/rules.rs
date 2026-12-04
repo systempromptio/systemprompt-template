@@ -47,7 +47,7 @@ fn trailing<S: 'static>(
     }
     let id = r.id.clone();
     ButtonProps::new(format!("{key}-remove"), Words::Remove.text(l))
-        .kind(ButtonKind::Ghost)
+        .kind(ButtonKind::DangerQuiet)
         .disabled(saving)
         .view(t, move |s: &mut S| {
             send(s, SettingsIntent::RemoveRule(id.clone()));

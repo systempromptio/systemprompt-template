@@ -11,6 +11,8 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::El;
 use systemprompt_ui_theme::rune_kit::{Placement, Select, SelectAppearance, State};
 
+use crate::text_field;
+
 /// What a select shows. The caller owns the current value and whether the
 /// listbox is open.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +26,32 @@ pub struct SelectProps {
     disabled: bool,
     invalid: bool,
     shown: State,
+}
+
+// Why: The trigger takes the text field's shell: its height, its opaque
+// fill, its control radius and its one quiet edge (the danger colour while
+// invalid, the disabled edge while disabled), so a form's fields and
+// pickers line up and read as one family. rune-kit's field trigger is a
+// shadowed box of its own height with no edge at rest.
+fn shell(t: &Tokens, props: &SelectProps, trigger: El) -> El {
+    let c = &t.kit.c;
+    let line = if props.disabled {
+        c.border_disabled
+    } else if props.invalid {
+        c.danger.fg
+    } else {
+        text_field::edge(t)
+    };
+    let ground = if props.open || props.shown == State::Hover {
+        text_field::hover_fill(t)
+    } else {
+        text_field::fill(t)
+    };
+    trigger
+        .h(text_field::height(t))
+        .fill(ground)
+        .radius(t.layout.control_radius)
+        .border(t.layout.edge, line)
 }
 
 /// Opens (`true`) or closes (`false`) the listbox in the caller's state.
@@ -120,7 +148,7 @@ impl SelectProps {
             select = select.current(Some(current.as_str()));
         }
         let from = layer.len();
-        let trigger = select.build(&tokens.kit, layer).invalid(self.invalid);
+        let trigger = shell(tokens, self, select.build(&tokens.kit, layer)).invalid(self.invalid);
         let trigger = if self.open || self.disabled || self.invalid || self.shown == State::Focus {
             trigger
         } else {

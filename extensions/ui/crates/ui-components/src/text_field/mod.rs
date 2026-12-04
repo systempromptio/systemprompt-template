@@ -12,6 +12,9 @@
 //! field; the caller owns the `TextEdit` and lends it each frame.
 
 mod area;
+mod aside;
+
+pub use aside::height;
 
 pub use area::{AreaDraft, TextAreaProps};
 
@@ -19,7 +22,7 @@ use systemprompt_ui_theme::Tokens;
 use systemprompt_ui_theme::rune::{Color, El, Icon, TextEdit, col, row};
 
 use crate::button::Glyph;
-use systemprompt_ui_theme::rune_kit::{Field, State, TextInput};
+use systemprompt_ui_theme::rune_kit::{State, TextInput};
 
 /// What a text field shows besides its text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,11 +185,8 @@ impl TextFieldProps {
             return shell(tokens, self.key.clone(), input, look);
         }
         let control = shell(tokens, format!("{}-shell", self.key), input, look);
-        let mut field = Field::new().label(self.label.clone()).control(control);
-        if let Some(text) = aside {
-            field = field.suffix(text.clone());
-        }
-        field.build(kit).key(self.key.clone())
+        let help = (self.hint.as_ref(), self.error.as_ref());
+        aside::field(tokens, &self.label, control, help).key(self.key.clone())
     }
 }
 
@@ -273,7 +273,7 @@ pub const fn fill(t: &Tokens) -> Color {
 }
 
 // Why: the hovered field's fill, one visible step over its resting fill.
-fn hover_fill(t: &Tokens) -> Color {
+pub(crate) fn hover_fill(t: &Tokens) -> Color {
     t.kit.on(t.kit.c.hover, fill(t))
 }
 

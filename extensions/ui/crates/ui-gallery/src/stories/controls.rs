@@ -98,6 +98,16 @@ pub(super) const STORIES: &[Story] = &[
         )
     ),
     story!(
+        "button/danger-quiet",
+        "Button, quiet danger",
+        "sign-out",
+        "The quiet destructive kind: danger-coloured words on no fill, a named, enabled button.",
+        |t, _| button(
+            t,
+            &ButtonProps::new("sign-out", "Sign out").kind(ButtonKind::DangerQuiet)
+        )
+    ),
+    story!(
         "button/small",
         "Button, small",
         "save",
