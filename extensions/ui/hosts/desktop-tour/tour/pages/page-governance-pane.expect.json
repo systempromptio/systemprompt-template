@@ -152,24 +152,6 @@
       "label": "Home"
     },
     {
-      "key": "open-sessions",
-      "role": "list-box",
-      "label": "Open sessions"
-    },
-    {
-      "key": "open-ses_00000000000000000000000001",
-      "role": "list-box-option",
-      "label": "Launch plan",
-      "states": {
-        "selected": true
-      }
-    },
-    {
-      "key": "open-close-ses_00000000000000000000000001",
-      "role": "button",
-      "label": "Close session"
-    },
-    {
       "key": "search",
       "role": "search",
       "label": "Search"
@@ -208,6 +190,28 @@
       "key": "project-order-move-0",
       "role": "button",
       "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
+      "key": "open-sessions",
+      "role": "list-box",
+      "label": "Open sessions"
+    },
+    {
+      "key": "open-ses_00000000000000000000000001",
+      "role": "list-box-option",
+      "label": "Launch plan",
+      "states": {
+        "selected": true
+      }
+    },
+    {
+      "key": "open-close-ses_00000000000000000000000001",
+      "role": "button",
+      "label": "Close session"
     },
     {
       "key": "session-list-scroll-area",
@@ -467,9 +471,9 @@
     "toggle-pane",
     "new-session",
     "home",
-    "open-ses_00000000000000000000000001",
     "instance-pill",
     "input",
-    "projects-add"
+    "projects-add",
+    "project-order-item-prj_00000000000000000000000001"
   ]
 }

@@ -1,6 +1,6 @@
 {
   "story": "page-brain-review",
-  "purpose": "Two open disputes and two proposals waiting",
+  "purpose": "Two resolvable disputes and, read as an admin, two proposals waiting",
   "nodes": [
     {
       "key": "main",
@@ -125,6 +125,10 @@
       "label": "Move launch-programme, 12 sessions"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -211,7 +215,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain, 2"
+      "label": "Brain, 5"
     },
     {
       "key": "destination-governance",
@@ -293,27 +297,27 @@
       "label": "Brain sections"
     },
     {
-      "key": "segment0",
+      "key": "brain-section-overview",
       "role": "tab",
       "label": "Overview"
     },
     {
-      "key": "segment1",
+      "key": "brain-section-facts",
       "role": "tab",
       "label": "Facts"
     },
     {
-      "key": "segment2",
+      "key": "brain-section-graph",
       "role": "tab",
       "label": "Graph"
     },
     {
-      "key": "segment3",
+      "key": "brain-section-activity",
       "role": "tab",
       "label": "Activity"
     },
     {
-      "key": "segment4",
+      "key": "brain-section-review",
       "role": "tab",
       "label": "Review",
       "states": {
@@ -338,12 +342,22 @@
     {
       "key": "dispute-4d2a8c6e-5f1b-4a3c-8d97-000000000000",
       "role": "list-box-option",
-      "label": "The pricing page leads with the self-hosted plan"
+      "label": "Acme pays 48,000 a year on the enterprise tier"
+    },
+    {
+      "key": "resolve-open-4d2a8c6e-5f1b-4a3c-8d97-000000000000",
+      "role": "button",
+      "label": "Resolve"
     },
     {
       "key": "dispute-4d2a8c6e-5f1b-4a3c-8d97-000000000001",
       "role": "list-box-option",
-      "label": "Release notes go out on the first Monday"
+      "label": "Northwind asked for net 60 payment terms"
+    },
+    {
+      "key": "resolve-open-4d2a8c6e-5f1b-4a3c-8d97-000000000001",
+      "role": "button",
+      "label": "Resolve"
     },
     {
       "key": "brain-review-due",
@@ -356,9 +370,88 @@
       "label": "Review due"
     },
     {
-      "key": "due-none",
-      "role": "status",
-      "label": "No fact is due for review."
+      "key": "fact-m_00000000-0000-4000-9000-000000000005",
+      "role": "list-box-option",
+      "label": "Northwind asked for net 60 payment terms"
+    },
+    {
+      "key": "reconfirm",
+      "role": "button",
+      "label": "Re-confirm"
+    },
+    {
+      "key": "retire",
+      "role": "button",
+      "label": "Retire"
+    },
+    {
+      "key": "brain-review-proposals",
+      "role": "region",
+      "label": "Memory proposals"
+    },
+    {
+      "key": "proposals-head/title",
+      "role": "heading",
+      "label": "Memory proposals"
+    },
+    {
+      "key": "brain-queue",
+      "role": "list",
+      "label": "Memory proposals"
+    },
+    {
+      "key": "queue-result",
+      "role": "status"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000000",
+      "role": "list-item",
+      "label": "Fact changes: Merge Price point into Decision"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000000/proposal-row",
+      "role": "list-box-option",
+      "label": "Merge Price point into Decision"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000000/proposal-row/accept",
+      "role": "button",
+      "label": "Accept"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000000/proposal-row/reject",
+      "role": "button",
+      "label": "Reject"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000000/proposal-row/replay",
+      "role": "button",
+      "label": "Replay the last 30 days"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000001",
+      "role": "list-item",
+      "label": "Configuration change: Review preferences every 90 days"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000001/proposal-row",
+      "role": "list-box-option",
+      "label": "Review preferences every 90 days"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000001/proposal-row/accept",
+      "role": "button",
+      "label": "Accept"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000001/proposal-row/reject",
+      "role": "button",
+      "label": "Reject"
+    },
+    {
+      "key": "proposal-0b6f2d4e-1a3c-4e5f-8a7b-000000000001/proposal-row/replay",
+      "role": "button",
+      "label": "Replay the last 30 days"
     }
   ],
   "focus": [

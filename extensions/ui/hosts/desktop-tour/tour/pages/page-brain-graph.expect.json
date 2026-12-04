@@ -125,6 +125,10 @@
       "label": "Move launch-programme, 12 sessions"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -211,7 +215,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain"
+      "label": "Brain, 1"
     },
     {
       "key": "destination-governance",
@@ -293,17 +297,17 @@
       "label": "Brain sections"
     },
     {
-      "key": "brain-tabs/segment0",
+      "key": "brain-section-overview",
       "role": "tab",
       "label": "Overview"
     },
     {
-      "key": "brain-tabs/segment1",
+      "key": "brain-section-facts",
       "role": "tab",
       "label": "Facts"
     },
     {
-      "key": "segment2",
+      "key": "brain-section-graph",
       "role": "tab",
       "label": "Graph",
       "states": {
@@ -311,12 +315,12 @@
       }
     },
     {
-      "key": "segment3",
+      "key": "brain-section-activity",
       "role": "tab",
       "label": "Activity"
     },
     {
-      "key": "segment4",
+      "key": "brain-section-review",
       "role": "tab",
       "label": "Review"
     },
@@ -373,6 +377,21 @@
       "key": "graph-layout/segment1",
       "role": "radio-button",
       "label": "Radial"
+    },
+    {
+      "key": "graph-kind-decision",
+      "role": "button",
+      "label": "Decision"
+    },
+    {
+      "key": "graph-kind-preference",
+      "role": "button",
+      "label": "Preference"
+    },
+    {
+      "key": "graph-kind-price_point",
+      "role": "button",
+      "label": "Price point"
     },
     {
       "key": "brain-graph-node-client:acme",
@@ -467,7 +486,7 @@
     {
       "key": "brain-graph-legend-2",
       "role": "list-item",
-      "label": "price_point, colour"
+      "label": "Price point, colour"
     }
   ],
   "focus": [

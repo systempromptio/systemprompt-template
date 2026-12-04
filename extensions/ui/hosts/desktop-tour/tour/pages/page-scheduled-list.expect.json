@@ -112,6 +112,10 @@
       "label": "Move launch-programme, 12 sessions"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -376,7 +380,7 @@
     {
       "key": "routine-rtn_page_06",
       "role": "row",
-      "label": "Check the nightly export, Active, Next run: in 19 h, Last run: Never run, This computer"
+      "label": "Check the nightly export, Active, Next run: in 14 h, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_06-select",
@@ -406,7 +410,7 @@
     {
       "key": "routine-rtn_page_08",
       "role": "row",
-      "label": "Inbox zero, Active, Next run: in 10 h, Last run: Never run, This computer"
+      "label": "Inbox zero, Active, Next run: in 5 h, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_08-select",
@@ -421,7 +425,7 @@
     {
       "key": "routine-rtn_page_00",
       "role": "row",
-      "label": "Morning digest, Active, Next run: in 1 h, Last run: Never run, This computer"
+      "label": "Morning digest, Active, Next run: in 2 days, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_00-select",
@@ -496,7 +500,7 @@
     {
       "key": "routine-rtn_page_11",
       "role": "row",
-      "label": "Retro prep, Active, Next run: in 8 h, Last run: Never run, This computer"
+      "label": "Retro prep, Active, Next run: in 3 h, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_11-select",
@@ -511,7 +515,7 @@
     {
       "key": "routine-rtn_page_03",
       "role": "row",
-      "label": "Summarise every customer interview from the Rotterdam and Utrecht visits into one brief, Active, Next run: in 27 min, Last run: Never run, This computer"
+      "label": "Summarise every customer interview from the Rotterdam and Utrecht visits into one brief, Active, Next run: in 19 h, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_03-select",
@@ -541,7 +545,7 @@
     {
       "key": "routine-rtn_page_01",
       "role": "row",
-      "label": "Weekly governance report, Active, Next run: in 3 days, Last run: Never run, This computer"
+      "label": "Weekly governance report, Active, Next run: in 2 days, Last run: Never run, This computer"
     },
     {
       "key": "routine-rtn_page_01-select",

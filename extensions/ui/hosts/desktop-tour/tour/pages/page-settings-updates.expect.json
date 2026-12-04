@@ -112,6 +112,10 @@
       "label": "Move launch-programme, 12 sessions"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -342,14 +346,6 @@
       "label": "Show release notes after an update",
       "states": {
         "checked": true
-      }
-    },
-    {
-      "key": "update-action",
-      "role": "button",
-      "label": "Updates unavailable",
-      "states": {
-        "disabled": true
       }
     },
     {

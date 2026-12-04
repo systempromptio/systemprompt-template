@@ -52,6 +52,32 @@
       "label": "Chat"
     },
     {
+      "key": "work-back",
+      "role": "button",
+      "label": "Back",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-forward",
+      "role": "button",
+      "label": "Forward",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "work-ask",
+      "role": "button",
+      "label": "Ask about this"
+    },
+    {
+      "key": "work-close",
+      "role": "button",
+      "label": "Close the working pane"
+    },
+    {
       "key": "open-palette",
       "role": "button",
       "label": "Command palette"
@@ -64,7 +90,10 @@
     {
       "key": "toggle-pane",
       "role": "button",
-      "label": "Show the working pane"
+      "label": "Hide the working pane",
+      "states": {
+        "expanded": true
+      }
     },
     {
       "key": "sidebar",
@@ -123,6 +152,10 @@
       "key": "project-order-move-0",
       "role": "button",
       "label": "Move launch-programme, 12 sessions"
+    },
+    {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
     },
     {
       "key": "session-list-scroll-area",
@@ -211,7 +244,7 @@
     {
       "key": "destination-brain",
       "role": "link",
-      "label": "Brain"
+      "label": "Brain, 1"
     },
     {
       "key": "destination-governance",
@@ -293,12 +326,12 @@
       "label": "Brain sections"
     },
     {
-      "key": "brain-tabs/segment0",
+      "key": "brain-section-overview",
       "role": "tab",
       "label": "Overview"
     },
     {
-      "key": "brain-tabs/segment1",
+      "key": "brain-section-facts",
       "role": "tab",
       "label": "Facts",
       "states": {
@@ -306,17 +339,17 @@
       }
     },
     {
-      "key": "segment2",
+      "key": "brain-section-graph",
       "role": "tab",
       "label": "Graph"
     },
     {
-      "key": "segment3",
+      "key": "brain-section-activity",
       "role": "tab",
       "label": "Activity"
     },
     {
-      "key": "segment4",
+      "key": "brain-section-review",
       "role": "tab",
       "label": "Review"
     },
@@ -345,7 +378,7 @@
       "label": "View"
     },
     {
-      "key": "brain-layout/segment0",
+      "key": "segment0",
       "role": "radio-button",
       "label": "List",
       "states": {
@@ -353,7 +386,7 @@
       }
     },
     {
-      "key": "brain-layout/segment1",
+      "key": "segment1",
       "role": "radio-button",
       "label": "Cards"
     },
@@ -365,20 +398,35 @@
     {
       "key": "filter-all",
       "role": "button",
-      "label": "All, 12",
+      "label": "All, 6",
       "states": {
         "checked": true
       }
     },
     {
+      "key": "filter-candidate",
+      "role": "button",
+      "label": "Suggested, 1"
+    },
+    {
       "key": "filter-proposed",
       "role": "button",
-      "label": "Proposed, 2"
+      "label": "Proposed, 1"
     },
     {
       "key": "filter-confirmed",
       "role": "button",
-      "label": "Confirmed, 10"
+      "label": "Confirmed, 2"
+    },
+    {
+      "key": "filter-disputed",
+      "role": "button",
+      "label": "Disputed, 1"
+    },
+    {
+      "key": "filter-stale",
+      "role": "button",
+      "label": "Out of date, 1"
     },
     {
       "key": "kind-filter-decision",
@@ -389,6 +437,11 @@
       "key": "kind-filter-preference",
       "role": "button",
       "label": "Preference"
+    },
+    {
+      "key": "kind-filter-price_point",
+      "role": "button",
+      "label": "Price point"
     },
     {
       "key": "brain-facts",
@@ -403,65 +456,20 @@
     {
       "key": "fact-m_00000000-0000-4000-9000-000000000000",
       "role": "list-item",
-      "label": "The launch moved to Thursday"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-000000000003",
-      "role": "list-item",
-      "label": "The nightly export to the data warehouse runs at 01:00 UTC and must finish before the European operations team starts at 07:00",
+      "label": "Acme renews on the enterprise tier each March, with the price fixed for the first year",
       "states": {
         "selected": true
       }
     },
     {
-      "key": "fact-m_00000000-0000-4000-9000-000000000007",
-      "role": "list-item",
-      "label": "The pricing page leads with the self-hosted plan"
-    },
-    {
-      "key": "kind-fact/title",
-      "role": "heading",
-      "label": "Fact"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-000000000004",
-      "role": "list-item",
-      "label": "Release notes go out on the first Monday"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-000000000006",
-      "role": "list-item",
-      "label": "Q3"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-000000000009",
-      "role": "list-item",
-      "label": "Customer interviews in Rotterdam are on the 14th"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-00000000000b",
-      "role": "list-item",
-      "label": "Retros happen every second Friday"
-    },
-    {
-      "key": "kind-owner/title",
-      "role": "heading",
-      "label": "Owner"
-    },
-    {
       "key": "fact-m_00000000-0000-4000-9000-000000000001",
       "role": "list-item",
-      "label": "Sam owns the billing service"
+      "label": "Zenith moved its billing contact to the finance inbox in October"
     },
     {
       "key": "fact-m_00000000-0000-4000-9000-000000000005",
       "role": "list-item",
-      "label": "Ada reviews every change to the permission rules"
-    },
-    {
-      "key": "fact-m_00000000-0000-4000-9000-00000000000a",
-      "role": "list-item",
-      "label": "Priya owns the onboarding checklist"
+      "label": "Northwind asked for net 60 payment terms"
     },
     {
       "key": "kind-preference/title",
@@ -471,12 +479,97 @@
     {
       "key": "fact-m_00000000-0000-4000-9000-000000000002",
       "role": "list-item",
-      "label": "Product copy never says platform"
+      "label": "Invoices go to the finance inbox, never to the account owner"
     },
     {
-      "key": "fact-m_00000000-0000-4000-9000-000000000008",
+      "key": "fact-m_00000000-0000-4000-9000-000000000003",
       "role": "list-item",
-      "label": "Flaky tests are quarantined, never deleted"
+      "label": "Release notes are written in plain English with no marketing phrasing"
+    },
+    {
+      "key": "kind-price_point/title",
+      "role": "heading",
+      "label": "Price point"
+    },
+    {
+      "key": "fact-m_00000000-0000-4000-9000-000000000004",
+      "role": "list-item",
+      "label": "Acme pays 48,000 a year on the enterprise tier"
+    },
+    {
+      "key": "divider-pane",
+      "role": "splitter",
+      "label": "Resize the working pane"
+    },
+    {
+      "key": "work-pane",
+      "role": "complementary",
+      "label": "Working pane"
+    },
+    {
+      "key": "brain-fact",
+      "role": "document",
+      "label": "Decision · acme"
+    },
+    {
+      "key": "brain-fact-heading",
+      "role": "heading",
+      "label": "Decision · acme"
+    },
+    {
+      "key": "fact-close",
+      "role": "button",
+      "label": "Close the fact"
+    },
+    {
+      "key": "fact-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "acts-head/title",
+      "role": "heading",
+      "label": "Edit fields"
+    },
+    {
+      "key": "edit-field-summary-input/value/input",
+      "role": "text-input",
+      "label": "Summary"
+    },
+    {
+      "key": "edit-field-decided_on-input/value/input",
+      "role": "text-input",
+      "label": "Decided on (optional)"
+    },
+    {
+      "key": "edit-save",
+      "role": "button",
+      "label": "Save fields",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "edit-cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "why-head/title",
+      "role": "heading",
+      "label": "Why it is recalled"
+    },
+    {
+      "key": "why-lines",
+      "role": "status",
+      "label": "Reading why it is recalled",
+      "states": {
+        "busy": true
+      }
+    },
+    {
+      "key": "fact-timeline",
+      "role": "list",
+      "label": "Timeline"
     }
   ],
   "focus": [
@@ -484,6 +577,8 @@
     "app-menu",
     "project-switcher",
     "layer-section.native",
+    "work-ask",
+    "work-close",
     "open-palette",
     "sync",
     "toggle-pane",
@@ -493,8 +588,6 @@
     "input",
     "projects-add",
     "project-order-item-prj_00000000000000000000000001",
-    "project-order-move-0",
-    "session-ses_00000000000000000000000001",
-    "destination-brain"
+    "project-order-move-0"
   ]
 }

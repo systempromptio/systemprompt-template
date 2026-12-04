@@ -187,6 +187,10 @@
       "label": "Move launch-programme, 12 sessions"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-list-scroll-area",
       "role": "list-box"
     },
@@ -387,31 +391,40 @@
       "role": "region"
     },
     {
+      "key": "brain-tabs-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "brain-tabs",
+      "role": "tab-list",
+      "label": "Brain sections"
+    },
+    {
       "key": "brain-section-overview",
-      "role": "button",
+      "role": "tab",
       "label": "Overview"
     },
     {
       "key": "brain-section-facts",
-      "role": "button",
+      "role": "tab",
       "label": "Facts",
       "states": {
-        "checked": true
+        "selected": true
       }
     },
     {
       "key": "brain-section-graph",
-      "role": "button",
+      "role": "tab",
       "label": "Graph"
     },
     {
       "key": "brain-section-activity",
-      "role": "button",
+      "role": "tab",
       "label": "Activity"
     },
     {
       "key": "brain-section-review",
-      "role": "button",
+      "role": "tab",
       "label": "Review"
     },
     {

@@ -102,6 +102,10 @@
       "label": "No projects yet"
     },
     {
+      "key": "sidebar-middle",
+      "role": "scroll-view"
+    },
+    {
       "key": "session-slot/sessions-empty",
       "role": "status",
       "label": "No sessions yet"
@@ -220,11 +224,6 @@
       "key": "home-sessions-card/sessions-empty",
       "role": "status",
       "label": "No sessions yet"
-    },
-    {
-      "key": "home-empty-new-session",
-      "role": "button",
-      "label": "New session"
     }
   ],
   "focus": [
