@@ -72,7 +72,7 @@ impl Strip<'_> {
     fn segment<S: 'static>(
         &self,
         t: &Tokens,
-        (m, n): (SegmentedMetrics, usize),
+        (metrics, count): (SegmentedMetrics, usize),
         (i, words): (usize, &String),
         on_select: impl Fn(&mut S, usize) + Clone + 'static,
     ) -> El {
@@ -100,11 +100,11 @@ impl Strip<'_> {
             .focusable(!off)
             .focus_selected(on)
             .disabled(off)
-            .position_in_set(i + 1, n)
-            .h(m.height - m.inset - m.inset)
-            .px(m.padding_x)
+            .position_in_set(i + 1, count)
+            .h(metrics.height - metrics.inset - metrics.inset)
+            .px(metrics.padding_x)
             .center()
-            .radius((m.radius - m.inset).max(t.layout.space.none))
+            .radius((metrics.radius - metrics.inset).max(t.layout.space.none))
             .child(text(words.clone()).key("label").font(font).color(ink).a11y_hidden());
         if on && let Some(panel) = self.controls {
             seg = seg.controls(panel.to_owned());
