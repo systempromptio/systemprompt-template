@@ -148,7 +148,7 @@ fn a_hub_name_moves_off_an_edge_that_crosses_its_first_spot() {
 #[test]
 fn a_framed_layout_fills_its_box_with_a_margin() {
     let m = star(3, &[4, 4, 4]);
-    let placed = super::framing::framed(clustered(&m, BOX), BOX, (20.0, 10.0));
+    let placed = framed(clustered(&m, BOX), BOX, (20.0, 10.0));
     let xs: Vec<f32> = placed.points.values().map(|p| p[0]).collect();
     let ys: Vec<f32> = placed.points.values().map(|p| p[1]).collect();
     let (min_x, max_x) = (

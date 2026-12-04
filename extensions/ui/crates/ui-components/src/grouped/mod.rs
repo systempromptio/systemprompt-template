@@ -218,9 +218,7 @@ impl GroupedRow {
         self
     }
 
-    pub fn build(self, t: &Tokens) -> El {
-        let p = &t.phone;
-        let s = &t.layout.space;
+    fn title_text(&self, t: &Tokens) -> El {
         let title = text(self.title.clone())
             .key("title")
             .font(if self.dense {
@@ -228,12 +226,18 @@ impl GroupedRow {
             } else {
                 t.kit.ty.body
             })
-            .color(self.title_ink.unwrap_or(p.text));
-        let title = if self.title_lines > 1 {
+            .color(self.title_ink.unwrap_or(t.phone.text));
+        if self.title_lines > 1 {
             title.max_lines(self.title_lines)
         } else {
             title.truncate()
-        };
+        }
+    }
+
+    pub fn build(self, t: &Tokens) -> El {
+        let p = &t.phone;
+        let s = &t.layout.space;
+        let title = self.title_text(t);
         let mut copy = col()
             .key("copy")
             .grow(1.0)

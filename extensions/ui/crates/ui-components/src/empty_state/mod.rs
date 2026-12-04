@@ -1,4 +1,6 @@
-//! What an empty list or view shows. Plain, it is one muted line where the
+//! What an empty list or view shows.
+//!
+//! Plain, it is one muted line where the
 //! content would start, for a pane or a dense list. Headed, it is the block
 //! of a list that is a whole page at Compact: a glyph, a title and one line,
 //! centred. Neither carries an action; one that fills the list belongs to the

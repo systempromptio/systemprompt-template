@@ -1,5 +1,6 @@
-//! One command of an action sheet, the Compact presentation of a menu: a
-//! leading glyph, the command's words and a touch-height row. A command that
+//! One command of an action sheet, the Compact presentation of a menu.
+//!
+//! A leading glyph, the command's words and a touch-height row. A command that
 //! destroys something is in the danger ink and stands apart under a rule; one
 //! the sheet lists but cannot carry out now is drawn muted and takes no press.
 

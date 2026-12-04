@@ -11,7 +11,7 @@ pub struct KnownReferences {
 
 impl KnownReferences {
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.groups.is_empty() && self.people.is_empty()
     }
 }
