@@ -11,8 +11,8 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit, col, row}
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
-    BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread, DocThreads,
-    ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts,
+    BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread,
+    DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts,
     drive_workspace_centre, drive_workspace_side_shared,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
@@ -188,7 +188,13 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
             });
         },
         WorkspaceIntent::OpenThread(id) => {
-            let at = app.doc.threads.list().iter().find(|th| th.id == id).and_then(|th| th.paragraph());
+            let at = app
+                .doc
+                .threads
+                .list()
+                .iter()
+                .find(|th| th.id == id)
+                .and_then(|th| th.paragraph());
             app.doc.popup = at.map(|paragraph| CommentPopup {
                 paragraph,
                 thread: Some(id),

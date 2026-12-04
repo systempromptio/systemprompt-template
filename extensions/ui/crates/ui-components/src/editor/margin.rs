@@ -27,7 +27,10 @@ fn mark_at<S>(margin: &Margin<S>, key: BlockKey) -> Option<&MarginMark<S>> {
 
 // Why: with a margin a block's drawing depends on its place (the margin is
 // named by it) and on its mark.
-pub(crate) fn mark_version<S: 'static>(margin: &Margin<S>, (i, key): (usize, BlockKey)) -> MarkVersion {
+pub(crate) fn mark_version<S: 'static>(
+    margin: &Margin<S>,
+    (i, key): (usize, BlockKey),
+) -> MarkVersion {
     margin.as_ref()?;
     let mark = mark_at(margin, key).map(|m| {
         let (key, label, count, current) = m.version();

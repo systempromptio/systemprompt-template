@@ -21,6 +21,9 @@ pub struct Person {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Grant {
     pub id: RowRef,
+    // Why: the person the grant is to, by their user id, which a host keys
+    // their row and their level by; none when the grant is not to a person.
+    pub user: Option<RowRef>,
     pub name: String,
     pub level: Access,
     // Why: the folder a grant comes down from; such a grant is revoked there.

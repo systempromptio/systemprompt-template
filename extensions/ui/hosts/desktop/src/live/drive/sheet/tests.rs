@@ -66,7 +66,7 @@ fn an_edited_cell_is_written_and_its_push_leaves_after_the_flush() {
     assert!(out.contains(&SheetOut::Collab(CollabEffect::Wake(10 + FLUSH_MS))));
     assert_eq!(desk.state().pages()[0].input(0, 0), "42");
     let update = flushed(&mut desk, 10);
-    let mut other = LiveReplica::open(&snapshot, 12).unwrap();
+    let other = LiveReplica::open(&snapshot, 12).unwrap();
     other.apply_update(&update).unwrap();
     assert_eq!(other.read_sheets()[0].cells[&(0, 0)].input, "42");
 }

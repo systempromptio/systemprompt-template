@@ -154,7 +154,8 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
     let allows = |at: Access| level.is_some_and(|held| held >= at);
     let body = body(app, id);
     let held = reader(app, id);
-    let (outline, reading) = workspace_live::outline(app, id).unwrap_or_else(|| (outline(&body), ui.reading));
+    let (outline, reading) =
+        workspace_live::outline(app, id).unwrap_or_else(|| (outline(&body), ui.reading));
     let live = live_marks(app, id);
     // Why: while the editor is the body a thread is anchored to the block
     // its node names, so its mark sits beside that block.

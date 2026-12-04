@@ -38,21 +38,30 @@ use super::signed_in;
 const SESSION: &str = "4b5c6d7e-8f90-4a1b-9c2d-3e4f5a6b7c8d";
 
 /// The instance's side of one edit session, in process.
-struct Server {
-    doc: LiveReplica,
+pub(super) struct Server {
+    pub(super) doc: LiveReplica,
     seq: i64,
     peers: u64,
-    session: DocumentEditSessionId,
+    pub(super) session: DocumentEditSessionId,
 }
 
 impl Server {
     fn new() -> Self {
+        Self::holding(&[(LiveBlockKind::Paragraph, "hello")])
+    }
+
+    // Why: a session whose document already holds these blocks, in order.
+    pub(super) fn holding(blocks: &[(LiveBlockKind, &str)]) -> Self {
         let mut doc = LiveReplica::open(&[], 99).unwrap_or_else(|e| panic!("open: {e}"));
-        let id = doc
-            .insert_block(None, &LiveBlockKind::Paragraph)
-            .unwrap_or_else(|e| panic!("block: {e}"));
-        doc.insert_text(&id, 0, "hello")
-            .unwrap_or_else(|e| panic!("text: {e}"));
+        let mut last: Option<DocumentNodeId> = None;
+        for (kind, words) in blocks {
+            let id = doc
+                .insert_block(last.as_ref(), kind)
+                .unwrap_or_else(|e| panic!("block: {e}"));
+            doc.insert_text(&id, 0, words)
+                .unwrap_or_else(|e| panic!("text: {e}"));
+            last = Some(id);
+        }
         let _sent = doc.take_update();
         Self {
             doc,
@@ -62,7 +71,7 @@ impl Server {
         }
     }
 
-    fn join(&mut self, level: AccessLevel) -> Box<CollabJoined> {
+    pub(super) fn join(&mut self, level: AccessLevel) -> Box<CollabJoined> {
         self.peers += 1;
         Box::new(CollabJoined {
             protocol: 1,
@@ -105,11 +114,11 @@ impl Server {
     }
 }
 
-fn doc_id() -> DocumentId {
+pub(super) fn doc_id() -> DocumentId {
     DocumentId::new(DOC)
 }
 
-fn edits(app: &mut LiveApp) -> Vec<EditEffect> {
+pub(super) fn edits(app: &mut LiveApp) -> Vec<EditEffect> {
     app.take_effects()
         .into_iter()
         .filter_map(|e| match e {
@@ -119,7 +128,7 @@ fn edits(app: &mut LiveApp) -> Vec<EditEffect> {
         .collect()
 }
 
-fn hear(app: &mut LiveApp, event: EditEvent) {
+pub(super) fn hear(app: &mut LiveApp, event: EditEvent) {
     on_event(app, event);
     flush(app);
 }
@@ -133,7 +142,11 @@ fn update_of(effect: &EditEffect) -> Option<Vec<u8>> {
 
 // Why: answers what the window asked until it asks nothing more: joins,
 // pushes (each relayed to the other windows), and every timer at once.
-fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut LiveApp]) -> Vec<Vec<u8>> {
+pub(super) fn pump(
+    app: &mut LiveApp,
+    server: &mut Server,
+    others: &mut [&mut LiveApp],
+) -> Vec<Vec<u8>> {
     let mut pushed = Vec::new();
     for _ in 0..64 {
         let asked = edits(app);
@@ -194,7 +207,7 @@ fn pump(app: &mut LiveApp, server: &mut Server, others: &mut [&mut LiveApp]) -> 
     pushed
 }
 
-fn opened(server: &mut Server) -> LiveApp {
+pub(super) fn opened(server: &mut Server) -> LiveApp {
     let mut app = browsing("markdown", "text/markdown");
     open_document(&mut app, DOC);
     flush(&mut app);
@@ -206,7 +219,7 @@ fn texts(editor: &BlockEditor) -> Vec<String> {
     editor.doc().blocks().iter().map(EditBlock::plain).collect()
 }
 
-fn command(app: &mut LiveApp, run: &EditCommand) {
+pub(super) fn command(app: &mut LiveApp, run: &EditCommand) {
     app.drive.ui.edit.editor.command(run);
     flush(app);
 }

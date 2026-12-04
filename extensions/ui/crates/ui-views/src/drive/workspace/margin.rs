@@ -47,9 +47,14 @@ pub fn margin_marks<S: 'static>(
                 .is_some_and(|id| here.iter().any(|th| &th.id == id));
             let first = here.first()?.id.clone();
             let label = count(W::MarksHere, doc.locale, here.len());
-            let mark = MarginMark::new(mark_key(p), label, here.len(), move |state: &mut S, _: &mut Tx| {
-                send(state, WorkspaceIntent::OpenThread(first.clone()));
-            })
+            let mark = MarginMark::new(
+                mark_key(p),
+                label,
+                here.len(),
+                move |state: &mut S, _: &mut Tx| {
+                    send(state, WorkspaceIntent::OpenThread(first.clone()));
+                },
+            )
             .current(current);
             Some((p, mark))
         })

@@ -35,7 +35,11 @@ pub struct Flyout<S> {
 crate::opaque_debug!(Flyout<S>; S);
 
 impl<S: 'static> Flyout<S> {
-    pub fn new(key: impl Into<String>, anchor: impl Into<String>, label: impl Into<String>) -> Self {
+    pub fn new(
+        key: impl Into<String>,
+        anchor: impl Into<String>,
+        label: impl Into<String>,
+    ) -> Self {
         Self {
             key: key.into(),
             anchor: anchor.into(),

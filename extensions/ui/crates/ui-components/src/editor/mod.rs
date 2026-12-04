@@ -22,6 +22,7 @@ mod strings;
 mod view;
 
 pub use commands::EditCommand;
+pub use margin::{editor_view, editor_view_margin, editor_view_peers, editor_view_with};
 pub use model::{
     BlockKey, BlockKind, CaretMove, ClipFragment, DocPos, EditBlock, EditDoc, EditMark, EditOp,
     Inline, MarkKind, MarkSpan, fragment_html,
@@ -29,7 +30,6 @@ pub use model::{
 pub use peers::PeerMark;
 pub use source::{DocumentSource, SourceChange};
 pub use state::BlockEditor;
-pub use margin::{editor_view, editor_view_margin, editor_view_peers, editor_view_with};
 pub use view::EditorLens;
 
 #[cfg(test)]
@@ -40,6 +40,8 @@ mod tests_budget;
 mod tests_input;
 #[cfg(test)]
 mod tests_keys;
+#[cfg(test)]
+mod tests_margin;
 #[cfg(test)]
 mod tests_model;
 #[cfg(test)]

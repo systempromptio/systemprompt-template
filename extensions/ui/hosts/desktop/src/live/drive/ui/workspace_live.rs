@@ -21,7 +21,7 @@ pub(crate) fn joined(app: &LiveApp, id: &DocumentId) -> bool {
         .is_some_and(|l| &l.id == id && l.source.is_some())
 }
 
-fn editor(app: &LiveApp, id: &DocumentId) -> Option<&BlockEditor> {
+fn editor<'a>(app: &'a LiveApp, id: &DocumentId) -> Option<&'a BlockEditor> {
     joined(app, id).then_some(&app.drive.ui.edit.editor)
 }
 

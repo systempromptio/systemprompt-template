@@ -9,9 +9,9 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::flyout::{Flyout, Placement};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::margin_mark::margin_key;
+use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, Tx, col, row};
-use systemprompt_ui_components::text_field::TextFieldProps;
 
 use super::comments::thread;
 use super::model::WorkspaceDocument;
@@ -60,7 +60,12 @@ fn note<S: 'static>(
 ) -> El {
     let locale = doc.locale;
     if !doc.can_comment {
-        return muted(t, "comment-popup-note", W::ReadOnly.text(locale), parts.size);
+        return muted(
+            t,
+            "comment-popup-note",
+            W::ReadOnly.text(locale),
+            parts.size,
+        );
     }
     let (access, send) = (host.popup, host.send);
     let error = match &doc.comment {
@@ -93,7 +98,9 @@ fn note<S: 'static>(
         .size(ButtonSize::Small)
         .disabled(empty)
         .busy(busy)
-        .view(t, move |state: &mut S| send(state, WorkspaceIntent::SendComment));
+        .view(t, move |state: &mut S| {
+            send(state, WorkspaceIntent::SendComment)
+        });
     col()
         .w_full()
         .gap(t.layout.space.xs)

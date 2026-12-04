@@ -45,6 +45,7 @@ mod drive_share_tabs;
 mod drive_states;
 mod drive_workspace_bar;
 mod drive_workspace_host;
+mod drive_workspace_outline;
 mod drive_workspace_pane;
 mod drive_workspace_states;
 mod editor_collab_awareness;

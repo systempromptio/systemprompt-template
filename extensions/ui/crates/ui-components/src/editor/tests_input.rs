@@ -7,9 +7,10 @@
 //! cell's marks, undo keys, tables, paste, multi-clicks and read-only.
 
 use super::fixture::{fifty_pages, paragraphs};
+use super::margin::editor_view;
 use super::model::{DocPos, EditDoc, EditOp};
 use super::state::BlockEditor;
-use super::view::{EditorLens, editor_view};
+use super::view::EditorLens;
 use crate::locale::Locale;
 use crate::theme::rune::clipboard::{MemoryClipboard, memory};
 use crate::theme::rune::{Cx, El, Env, Ime, Key, KeyEvent, Mods, Runtime};

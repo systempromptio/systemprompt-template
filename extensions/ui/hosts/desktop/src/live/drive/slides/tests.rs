@@ -117,7 +117,7 @@ fn an_added_slide_is_written_and_its_push_reaches_another_replica() {
     assert_eq!(window.desk().deck().slides.len(), 2);
     assert_eq!(window.desk().state().current(), 1);
     let update = window.push_after_flush();
-    let mut other = LiveReplica::open(&snapshot, 12).unwrap();
+    let other = LiveReplica::open(&snapshot, 12).unwrap();
     other.apply_update(&update).unwrap();
     assert_eq!(other.read_deck().len(), 2);
 }

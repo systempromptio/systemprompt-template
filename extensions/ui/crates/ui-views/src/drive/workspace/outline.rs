@@ -52,7 +52,12 @@ pub(super) fn place(t: &Tokens, doc: &WorkspaceDocument, (width, drawer): (f32, 
     }
 }
 
-fn items<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, (send, over): (Send<S>, bool)) -> El {
+fn items<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    size: SizeClass,
+    (send, over): (Send<S>, bool),
+) -> El {
     let s = &t.layout.space;
     let top = doc.outline.iter().map(|h| h.level).min().unwrap_or(1);
     let items = doc.outline.iter().enumerate().map(|(n, h)| {
@@ -102,7 +107,12 @@ fn items<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, (send
         .children(items)
 }
 
-pub(super) fn rail<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, send: Send<S>) -> El {
+pub(super) fn rail<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    size: SizeClass,
+    send: Send<S>,
+) -> El {
     let s = &t.layout.space;
     col()
         .key(OUTLINE_KEY)

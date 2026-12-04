@@ -44,7 +44,11 @@ fn outline_and_marks(app: &LiveApp, keys: &mut Vec<String>) {
     };
     let doc = document(app, &open.id, &open.name);
     keys.extend((0..doc.outline.len()).map(|n| format!("outline-item-{n}")));
-    keys.extend(margin_threads(&doc).into_iter().map(|(n, _)| format!("comment-mark-{n}")));
+    keys.extend(
+        margin_threads(&doc)
+            .into_iter()
+            .map(|(n, _)| format!("comment-mark-{n}")),
+    );
 }
 
 fn share(app: &LiveApp, keys: &mut Vec<String>) {

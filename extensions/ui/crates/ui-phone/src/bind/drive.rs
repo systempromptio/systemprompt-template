@@ -218,6 +218,7 @@ pub fn revisions(all: &[DriveRevision], people: &[DrivePerson]) -> Vec<Revision>
 fn grant(grant: &DriveGrant) -> Grant {
     Grant {
         id: at(&grant.grant_id),
+        user: (grant.subject_kind == "user").then(|| at(&grant.subject_value)),
         name: grant
             .display_name
             .clone()

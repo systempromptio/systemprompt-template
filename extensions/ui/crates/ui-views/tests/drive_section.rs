@@ -378,6 +378,7 @@ fn comments_revisions_and_sharing_are_sheets_over_the_document() {
                 owner: "Ada".to_owned(),
                 grants: vec![Grant {
                     id: at("g1"),
+                    user: Some(at("u-grace")),
                     name: "Grace".to_owned(),
                     level: Access::Edit,
                     inherited_from: None,

@@ -16,7 +16,7 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::{Effect, LiveApp, work};
 
-pub(crate) use super::browser_rows::page;
+pub(crate) use super::browser_page::page;
 
 pub(super) fn go(app: &mut LiveApp, intents: impl IntoIterator<Item = DriveIntent>) {
     for intent in intents {

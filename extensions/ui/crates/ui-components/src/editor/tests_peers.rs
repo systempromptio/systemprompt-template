@@ -5,11 +5,11 @@
 //! block of the document; a person in the block the caret is in still shows.
 
 use super::fixture::paragraphs;
+use super::margin::editor_view_peers;
 use super::model::BlockKey;
 use super::peers::PeerMark;
 use super::state::BlockEditor;
 use super::tests_input::{LENS, VIEWPORT, settle};
-use super::view::editor_view_peers;
 use crate::locale::Locale;
 use crate::theme::rune::{Cx, El, Env, Runtime};
 use crate::theme::{Embedded, UiTheme};

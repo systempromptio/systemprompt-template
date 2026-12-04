@@ -20,10 +20,10 @@ use super::still::{atom, indent, marker, ordinal, piece};
 use super::strings::EditorWords;
 use crate::locale::Catalogue;
 use crate::size_class::SizeClass;
+use crate::theme::Tokens;
 use crate::theme::rune::{
     El, GrowthSpec, ScrollSpec, SelectionChange, Tx, col, memo, row, text_input,
 };
-use crate::theme::Tokens;
 use crate::typography::TextRole;
 
 /// How a view reaches its editor in the caller's state.
@@ -235,9 +235,11 @@ fn block_row<S: 'static>(
         return body(t, s, (i, number), (lens, margin), &marks);
     }
     let key = row_key(&s.id, s.doc.blocks()[i].key);
-    memo(key, version(t, s, i, number, (marks.clone(), margin)), || {
-        body(t, s, (i, number), (lens, margin), &marks)
-    })
+    memo(
+        key,
+        version(t, s, i, number, (marks.clone(), margin)),
+        || body(t, s, (i, number), (lens, margin), &marks),
+    )
 }
 
 // Why: the document's rows in their one scroll; the entry points the

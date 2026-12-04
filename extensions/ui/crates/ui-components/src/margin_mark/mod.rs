@@ -108,10 +108,7 @@ pub fn margin_width(t: &Tokens) -> f32 {
 /// The margin column beside block `n`, holding its mark when it has one.
 #[must_use]
 pub fn margin<S: 'static>(t: &Tokens, n: usize, mark: Option<&MarginMark<S>>) -> El {
-    let column = col()
-        .key(margin_key(n))
-        .w(margin_width(t))
-        .items_center();
+    let column = col().key(margin_key(n)).w(margin_width(t)).items_center();
     match mark {
         Some(mark) => column.child(mark.view(t)),
         None => column,

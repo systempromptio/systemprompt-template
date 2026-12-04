@@ -304,6 +304,7 @@ pub(crate) fn drive_share() -> PhoneState {
                 owner: "Ada Lovelace".to_owned(),
                 grants: vec![Grant {
                     id: at("g1"),
+                    user: Some(at("u-grace")),
                     name: "Grace Hopper".to_owned(),
                     level: Access::Edit,
                     inherited_from: None,

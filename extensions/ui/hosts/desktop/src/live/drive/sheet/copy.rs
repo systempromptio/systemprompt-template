@@ -99,7 +99,7 @@ impl LiveCopy {
                     },
                     CollabEffect::Reset { carry } => {
                         let peer = self.replica.as_ref().map_or(0, LiveReplica::peer);
-                        let mut fresh = LiveReplica::open(&self.snapshot, peer)?;
+                        let fresh = LiveReplica::open(&self.snapshot, peer)?;
                         for update in carry {
                             fresh.apply_update(&update)?;
                             pending.push_back(CollabEvent::Local(update));

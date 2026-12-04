@@ -12,6 +12,7 @@ mod browser;
 mod browser_intents;
 mod browser_nav;
 mod browser_notice;
+mod browser_page;
 mod browser_rows;
 mod centre;
 mod desk_live;
@@ -49,8 +50,8 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::BrowserFilters;
 use systemprompt_ui_views::drive::share::{OwnerTransfer, Revoking};
 use systemprompt_ui_views::drive::workspace::DocPanes;
-use systemprompt_ui_views::transcript::RowRef;
 use systemprompt_ui_views::frame::work::tabs::DocTabs;
+use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
 

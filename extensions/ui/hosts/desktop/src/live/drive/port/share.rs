@@ -74,6 +74,7 @@ fn sharing(app: &LiveApp, read: ShareRead) -> Sharing {
             .into_iter()
             .map(|g| Grant {
                 id: RowRef(g.grant_id),
+                user: (g.subject_kind == "user").then(|| RowRef(g.subject_value.clone())),
                 name: g.display_name.unwrap_or(g.subject_value),
                 level: access(Some(&g.level)),
                 inherited_from: g.inherited_from.map(|f| f.name),

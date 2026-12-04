@@ -8,8 +8,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, col, row};
 
 use super::model::{DocPanes, WorkspaceDocument};
-use super::words::WorkspaceWords as W;
 use super::outline::{self, Rail};
+use super::words::WorkspaceWords as W;
 use super::{
     DocEditing, Send, WORKSPACE_KEY, WorkspaceHost, WorkspaceIntent, WorkspaceParts, bar, drawer,
     mode, pane_bar, popup, viewer,
@@ -51,7 +51,12 @@ fn mode_bar<S: 'static>(
 
 // Why: the outline rail at the left of the live editor, as beside the
 // read body.
-fn beside_editor<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass, (editor, send): (El, Send<S>)) -> El {
+fn beside_editor<S: 'static>(
+    t: &Tokens,
+    doc: &WorkspaceDocument,
+    size: SizeClass,
+    (editor, send): (El, Send<S>),
+) -> El {
     let s = &t.layout.space;
     row()
         .key("workspace-main")
