@@ -191,34 +191,25 @@ pub(crate) fn shape(t: &Tokens, el: El) -> El {
 fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
     let k = &t.kit;
     let s = &t.layout.space;
-    let mut copy = col().grow(1.0).shrink().gap(s.xxs).child(
-        text(d.title.clone())
-            .key("title")
-            // Why: a dialog's title is the page title role, which sits above
-            // every class's floor, so the size class leaves it unchanged.
-            .font(TextRole::PageTitle.style(t, SizeClass::Regular))
-            .color(k.c.text_base)
-            .wrap()
-            .w_full()
-            .a11y_hidden(),
-    );
-    if let Some(description) = &d.description {
-        copy = copy.child(
-            text(description.clone())
-                .key("description")
-                .font(TextRole::Body.style(t, SizeClass::Regular))
-                .color(k.c.text_muted)
-                .wrap()
-                .w_full()
-                .a11y_hidden(),
-        );
-    }
+    let title = text(d.title.clone())
+        .key("title")
+        // Why: a dialog's title is the page title role, which sits above
+        // every class's floor, so the size class leaves it unchanged.
+        .font(TextRole::PageTitle.style(t, SizeClass::Regular))
+        .color(k.c.text_base)
+        .wrap()
+        .grow(1.0)
+        .shrink()
+        .min_w(s.none)
+        .a11y_hidden();
+    // Why: the header bar holds the title and the close button only; the
+    // description is copy under it at the full width, not part of the bar.
     let mut head = row()
         .key("header")
         .w_full()
         .gap(s.sm)
         .items_start()
-        .child(copy);
+        .child(title);
     if let Some(press) = press {
         let label = d
             .close_label
@@ -239,7 +230,19 @@ fn header(t: &Tokens, d: &Dialog, press: Option<Attach<El>>) -> El {
             press(close)
         });
     }
-    head
+    let block = col().key("head").w_full().gap(s.xxs).child(head);
+    match &d.description {
+        Some(description) => block.child(
+            text(description.clone())
+                .key("description")
+                .font(TextRole::Body.style(t, SizeClass::Regular))
+                .color(k.c.text_muted)
+                .wrap()
+                .w_full()
+                .a11y_hidden(),
+        ),
+        None => block,
+    }
 }
 
 // Why: A destructive dialog opens on its first non-destructive action (the
