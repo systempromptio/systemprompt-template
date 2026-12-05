@@ -13,7 +13,7 @@ publish = false
 semver = "1"
 # Foundation
 systemprompt-web-shared = { workspace = true }
-systemprompt = { workspace = true, features = ["api", "security", "config", "loader", "ai", "analytics", "events", "mcp-servers", "marketplace"] }
+systemprompt = { workspace = true, features = ["api", "security", "config", "loader", "analytics", "events"] }
 
 # Database
 sqlx = { workspace = true }
