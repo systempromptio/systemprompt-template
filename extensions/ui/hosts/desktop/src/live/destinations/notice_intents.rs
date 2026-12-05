@@ -6,6 +6,8 @@
 //! answered handed back to the section, and each effect carried out on the
 //! extension's handle.
 
+use std::sync::Arc;
+
 use chrono::{Local, Utc};
 use systemprompt_device_members::notifications::{Notification, NotificationsHandle};
 use systemprompt_harness::client::screen::brain::FactDetail;
@@ -108,7 +110,7 @@ pub fn intent(app: &mut LiveApp, intent: NotificationIntent) {
 }
 
 fn said(cause: &LiveError) -> NoticesProblem {
-    NoticesProblem::Said(cause.to_string())
+    NoticesProblem::Failed(Arc::new(cause.clone()))
 }
 
 impl LiveApp {

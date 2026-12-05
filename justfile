@@ -782,9 +782,16 @@ build-all:
 # WEB ASSETS & PUBLISHING
 # ══════════════════════════════════════════════════════════════════════════════
 
-# Copy web assets to dist (CSS, JS, images)
+# Copy web assets to dist (CSS, JS, images); only a flavour that links the
+# generator (flavour.yaml site: true) has the job
 web-assets:
-    {{CLI}} infra jobs run copy_extension_assets
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "$(python3 scripts/flavour.py get {{FLAVOUR}} site)" = true ]; then
+        {{CLI}} infra jobs run copy_extension_assets
+    else
+        echo "web-assets: flavour {{FLAVOUR}} links no generator; no extension assets to copy"
+    fi
 
 # Publish: compile templates, bundle CSS/JS, copy assets, prerender content
 publish:
@@ -797,10 +804,15 @@ publish:
     bash scripts/ui/cargo.sh themegen
     {{CLI}} infra jobs run publish_pipeline
 
-# Build web assets only (templates + CSS + JS + copy to dist)
+# Build web assets only (console CSS, then templates + CSS + JS + copy to dist
+# for a flavour that links the generator)
 web-build:
+    #!/usr/bin/env bash
+    set -euo pipefail
     {{CLI}} infra jobs run bundle_admin_css
-    {{CLI}} infra jobs run copy_extension_assets
+    if [ "$(python3 scripts/flavour.py get {{FLAVOUR}} site)" = true ]; then
+        {{CLI}} infra jobs run copy_extension_assets
+    fi
 
 # ══════════════════════════════════════════════════════════════════════════════
 # DOCKER

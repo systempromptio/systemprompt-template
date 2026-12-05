@@ -239,6 +239,9 @@ mod heard {
                 ..
             }]
         ));
-        assert!(answers(&snapshot(FeaturePhase::Loading), Utc::now()).is_empty());
+        assert_eq!(
+            answers(&snapshot(FeaturePhase::Loading), Utc::now()).len(),
+            0
+        );
     }
 }

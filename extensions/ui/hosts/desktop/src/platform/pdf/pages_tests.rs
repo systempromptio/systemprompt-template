@@ -133,7 +133,7 @@ fn the_cache_is_keyed_by_revision_and_survives_a_switch_back() {
     };
     assert_eq!(pages.rendered(stale).len(), 0);
     assert!(pages.open(source("r1")));
-    assert!(pages.fetched(&source("r1"), vec![1]).is_empty());
+    assert_eq!(pages.fetched(&source("r1"), vec![1]).len(), 0);
     assert!(matches!(
         pages.shown(),
         PdfShown::Rendering { page: 1, .. } | PdfShown::Page { .. }
@@ -156,7 +156,7 @@ fn a_failed_page_or_fetch_says_so_and_a_zoom_renders_again() {
     zoomed.open(source("r1"));
     let jobs = zoomed.fetched(&source("r1"), vec![1]);
     settle(&mut zoomed, jobs);
-    assert!(zoomed.set_scale(1.0, 1.0).is_empty());
+    assert_eq!(zoomed.set_scale(1.0, 1.0).len(), 0);
     assert_eq!(pages_of(&zoomed.set_scale(2.0, 1.0)), vec![1, 2]);
 }
 
