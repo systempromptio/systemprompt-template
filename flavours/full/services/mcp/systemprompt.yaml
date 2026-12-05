@@ -1,0 +1,48 @@
+# `tool_policy` is required on every managed server: `allow` (no per-call
+# prompt in Claude Code / Claude Desktop), `prompt` or `deny`. A server without
+# it is withheld from the bridge manifest and fails boot validation.
+# See docs/CONFIGURED-CONNECTORS.md.
+mcp_servers:
+  systemprompt:
+    type: internal
+    port: 5010
+    enabled: true
+    tool_policy: allow
+    display_in_web: true
+    removable: false
+    description: systemprompt.io MCP Server - team messages for every signed-in member; the CLI for administrators
+    # Open to the `user` scope because the messages toolset is for every
+    # signed-in member: each of its tools acts only as the verified caller, on
+    # conversations they belong to. The admin CLI toolset narrows itself back
+    # to `admin` below.
+    oauth:
+      required: true
+      scopes:
+      - user
+      audience: mcp
+      client_id: null
+    # The full flavour's copy of services/mcp/systemprompt.yaml: core refuses a
+    # toolset no linked member contributes, and extensions/messaging is linked
+    # in flavour-full only, so the messages toolset is declared here alone.
+    # Who may call a tool: its toolset's `access`, else oauth.scopes.
+    toolsets:
+    # extensions/messaging: the team's conversations, as the signed-in user
+    - id: messages
+    # extensions/mcp/systemprompt: keep artifacts in the Drive and propose bindings and actions; the person's session declares them
+    - id: artifacts
+    # extensions/mcp/systemprompt: the CLI passthrough
+    - id: systemprompt
+      access:
+        scopes:
+        - admin
+    tools:
+      artifact_keep:
+        tool_policy: allow
+      artifact_bind:
+        tool_policy: allow
+      artifact_propose_actions:
+        tool_policy: allow
+      messages_post:
+        tool_policy: prompt
+      messages_start:
+        tool_policy: prompt

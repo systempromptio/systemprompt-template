@@ -23,7 +23,7 @@ directory:
 |---|---|
 | `flavours/<name>/flavour.yaml` | `name`, `description`, `artefact` (`image` when omitted), `cargo_feature`, `extra_features`, `binaries`, the shared `services` subtrees, `requires_ai_key`, `site`, `runtime` (`slim` or `full`) and the `smoke` expectations |
 | `flavours/<name>/profile.overlay.yaml` | profile keys set on top of what `admin setup` writes |
-| `flavours/<name>/services/` | overrides copied over the shared subtrees; every subset flavour overrides `scheduler/config.yaml` (only the jobs it compiles: core refuses to boot on a configured job no member contributes) and `config/config.yaml` (only the includes of the subtrees it ships) |
+| `flavours/<name>/services/` | overrides copied over the shared subtrees; every subset flavour overrides `scheduler/config.yaml` (only the jobs it compiles: core refuses to boot on a configured job no member contributes) and `config/config.yaml` (only the includes of the subtrees it ships); the full flavour overrides `mcp/systemprompt.yaml` and `plugins/systemprompt/config.yaml` to add the messages toolset and the `team_messages` skill of extensions/messaging, which only it links (core refuses a toolset no member contributes) |
 | `flavours/<name>/README.md` | how to run it |
 
 `scripts/flavour.py` is the only reader of these files (`list`, `table`,

@@ -120,14 +120,15 @@ entities:
   # ─── MCP servers ──────────────────────────────────────────────────────────
   # One server carries every toolset. Which of its tools a caller sees is
   # declared per toolset in services/mcp/systemprompt.yaml (`access`): the
-  # messages toolset (extensions/messaging) for every signed-in member, the
-  # systemprompt CLI toolset for the admin scope only.
+  # artifacts toolset, and in the full flavour the messages toolset
+  # (extensions/messaging), for every signed-in member; the systemprompt CLI
+  # toolset for the admin scope only.
   - entity: mcp_server/systemprompt
     default: open
     why: >-
-      The platform MCP server shipped with enterprise-demo: team messages for
-      every member, acting only as the signed-in caller on conversations they
-      belong to. Its admin CLI toolset is gated a second time by per-toolset
+      The platform MCP server shipped with enterprise-demo: Drive artifacts and,
+      in the full flavour, team messages for every member, each tool acting
+      only as the signed-in caller. Its admin CLI toolset is gated a second time by per-toolset
       access in services/mcp/systemprompt.yaml.
     allow:
       role: [user, admin]
