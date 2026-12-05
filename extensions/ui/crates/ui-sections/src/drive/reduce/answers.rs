@@ -154,11 +154,11 @@ fn picked_folders(s: &mut DriveState, parent: Option<&RowRef>, folders: Vec<Crum
     }
 }
 
-fn held_access(s: &mut DriveState, id: &RowRef, sharing: Box<Sharing>) {
+fn held_access(s: &mut DriveState, id: &RowRef, sharing: Sharing) {
     if let DriveSheet::Share(share) = &mut s.sheet
         && share.document == *id
     {
-        share.held = Some(*sharing);
+        share.held = Some(sharing);
         share.failed = None;
     }
 }
@@ -222,7 +222,7 @@ pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
                 reader::reread(port);
             }
         },
-        DriveAnswer::Access { id, sharing } => held_access(s, &id, sharing),
+        DriveAnswer::Access { id, sharing } => held_access(s, &id, *sharing),
         DriveAnswer::People { query, found } => {
             if let DriveSheet::Share(share) = &mut s.sheet
                 && share.query == query

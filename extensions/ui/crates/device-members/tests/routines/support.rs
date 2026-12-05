@@ -134,7 +134,7 @@ impl Rig {
         provide(&extension, &ctx);
         let handle = extension.handle().clone();
         let engine = ScriptedEngine::new();
-        let attached: Arc<dyn RunEngine> = Arc::clone(&engine);
+        let attached: Arc<dyn RunEngine> = Arc::<ScriptedEngine>::clone(&engine);
         handle.attach_engine(attached);
         let runner = RoutinesRunner::new(handle.clone(), root.path().join("home"));
         Self {
