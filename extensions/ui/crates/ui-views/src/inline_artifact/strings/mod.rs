@@ -17,6 +17,11 @@ systemprompt_ui_components::catalogue_keys! {
         No,
         Done,
         NotDone,
+        CellHint,
+        NewItem,
+        Actions,
+        ItemField,
+        MarkdownField,
     }
 }
 

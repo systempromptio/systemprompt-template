@@ -1,7 +1,9 @@
 //! An inline artifact's head: its title, a line with its kind, its version
-//! and Copied once a copy landed, and its controls: expand or collapse, open
-//! in the work pane and copy. Copy is offered for a table and shown disabled
-//! for every other kind; no control is hidden.
+//! (a button that opens the versions held), Saving or Saved while an edit is
+//! written, and Copied once a copy landed, and its controls: expand or
+//! collapse, open in the work pane, copy and edit. Copy is offered for a
+//! table and Edit for a text, table or list; each is shown disabled for every
+//! other kind; no control is hidden.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -12,6 +14,7 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{Artifact, ArtifactIntent, ArtifactSay, BodyKind};
 
 use super::convert::kind_word;
+use super::edit_text;
 use super::host::InlineHost;
 use super::keys::part_key;
 
@@ -28,7 +31,6 @@ pub(super) fn head<S: 'static>(
         .wrap()
         .shrink()
         .min_w(s.none);
-    let version = ArtifactSay::Version.say(locale, &[("n", &art.version.to_string())]);
     let mut facts = row()
         .key(part_key(base, "facts"))
         .gap(s.sm)
@@ -36,12 +38,23 @@ pub(super) fn head<S: 'static>(
         .child(
             typography::meta(t, size, kind_word(art.kind).text(locale)).key(part_key(base, "kind")),
         )
-        .child(
-            typography::meta(t, size, version.clone())
-                .key(part_key(base, "version"))
-                .role("text")
-                .label(version),
+        .child(version_button(t, (locale, size), (art, base), host));
+    let saving = if art.look.edit.writing.is_some() {
+        Some(("saving", ArtifactSay::Saving))
+    } else if art.look.edit.saved {
+        Some(("saved", ArtifactSay::Saved))
+    } else {
+        None
+    };
+    if let Some((part, word)) = saving {
+        let said = word.text(locale);
+        facts = facts.child(
+            typography::meta(t, size, said)
+                .key(part_key(base, part))
+                .role("status")
+                .label(said),
         );
+    }
     if art.look.copied {
         let said = ArtifactSay::Copied.text(locale);
         facts = facts.child(
@@ -66,6 +79,33 @@ pub(super) fn head<S: 'static>(
         row().gap(s.sm).center_y().child(lead).child(controls)
     };
     head.key(part_key(base, "head")).w_full()
+}
+
+// Why: the version fact is the button that opens the versions this run
+// holds; it keeps the fact's `-version` key.
+fn version_button<S: 'static>(
+    t: &Tokens,
+    (locale, size): (Locale, SizeClass),
+    (art, base): (&Artifact, &str),
+    host: InlineHost<S>,
+) -> El {
+    let held = art.look.shelf.len().to_string();
+    let n = art.version.to_string();
+    let words = ArtifactSay::Versions.say(locale, &[("n", &n), ("held", &held)]);
+    let id = art.id.clone();
+    let open = art.look.versions_open;
+    ButtonProps::new(part_key(base, "version"), words)
+        .kind(ButtonKind::Ghost)
+        .size(ButtonSize::Small)
+        .view(t, move |state: &mut S| {
+            let intent = if open {
+                ArtifactIntent::CloseVersions(id.clone())
+            } else {
+                ArtifactIntent::OpenVersions(id.clone())
+            };
+            host.go(state, intent);
+        })
+        .min_h(crate::look::hit(t, size))
 }
 
 fn controls<S: 'static>(
@@ -113,4 +153,5 @@ fn controls<S: 'static>(
             ArtifactIntent::Copy(id.clone()),
             latest && table,
         ))
+        .child(edit_text::edit_button(t, (locale, size), (art, base, latest), host))
 }

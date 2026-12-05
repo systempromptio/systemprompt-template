@@ -25,7 +25,7 @@ use super::super::work::{WorkEffect, work};
 use super::super::{Effect, LiveApp};
 use super::convert;
 
-struct Port<'a>(&'a mut LiveApp);
+pub(super) struct Port<'a>(pub(super) &'a mut LiveApp);
 
 fn refuse(app: &mut LiveApp, asked: Asked, problem: ArtifactProblem) {
     answer(&mut Port(app), ArtifactAnswer::Refused { asked, problem });
@@ -119,6 +119,13 @@ impl ArtifactPort for Port<'_> {
                 version,
                 values,
             } => submit(self.0, id, version, &values),
+            request @ ArtifactRequest::Write { .. } => super::write::request(self.0, request),
+            ArtifactRequest::Tell {
+                id,
+                title,
+                version,
+                notes,
+            } => super::tell::tell(self.0, id, &title, version, &notes),
             // Why: the transcript has no way yet to scroll to a row by key,
             // so the press says it is withheld rather than doing nothing.
             ArtifactRequest::Reveal(_) => {

@@ -31,6 +31,7 @@ macro_rules! story {
     };
 }
 
+mod artifact_kit;
 mod artifacts;
 mod choices;
 mod controls;
@@ -47,6 +48,7 @@ mod fluent_motion;
 mod grammar;
 mod graph;
 mod inline_artifacts;
+mod inline_artifacts_edit;
 mod inline_artifacts_data;
 pub(crate) mod kit;
 mod kit_rows;
@@ -80,8 +82,10 @@ pub fn all() -> &'static [Story] {
             marks::STORIES,
             fluent_motion::STORIES,
             fluent_effects::STORIES,
+            artifact_kit::STORIES,
             artifacts::STORIES,
             inline_artifacts::STORIES,
+            inline_artifacts_edit::STORIES,
             graph::STORIES,
             dynwork_fields::STORIES,
             dynwork_panes::STORIES,

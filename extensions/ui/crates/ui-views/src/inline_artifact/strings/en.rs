@@ -12,5 +12,10 @@ pub(super) const fn text(key: InlineWords) -> &'static str {
         InlineWords::No => "No",
         InlineWords::Done => "done",
         InlineWords::NotDone => "not done",
+        InlineWords::CellHint => "Press to edit",
+        InlineWords::NewItem => "New item",
+        InlineWords::Actions => "Actions",
+        InlineWords::ItemField => "Item",
+        InlineWords::MarkdownField => "Markdown",
     }
 }

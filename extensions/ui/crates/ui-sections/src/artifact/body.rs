@@ -3,6 +3,8 @@
 
 use std::fmt;
 
+use super::kinds::{Block, Picture, Tile};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BodyKind {
     Text,
@@ -10,6 +12,9 @@ pub enum BodyKind {
     List,
     Chart,
     Form,
+    Metrics,
+    Dashboard,
+    Image,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -34,6 +39,13 @@ pub enum Body {
         fields: Vec<Field>,
         submit_label: Option<String>,
     },
+    Metrics {
+        tiles: Vec<Tile>,
+    },
+    Dashboard {
+        blocks: Vec<Block>,
+    },
+    Image(Picture),
 }
 
 impl Body {
@@ -45,6 +57,9 @@ impl Body {
             Self::List { .. } => BodyKind::List,
             Self::Chart { .. } => BodyKind::Chart,
             Self::Form { .. } => BodyKind::Form,
+            Self::Metrics { .. } => BodyKind::Metrics,
+            Self::Dashboard { .. } => BodyKind::Dashboard,
+            Self::Image(_) => BodyKind::Image,
         }
     }
 }

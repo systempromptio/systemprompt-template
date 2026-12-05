@@ -13,13 +13,13 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Column, SortDir, Value, shown_rows,
+    Artifact, ArtifactIntent, ArtifactSay, Column, EditTarget, SortDir, Value, shown_rows,
 };
 
 use super::host::{ArtifactEdits, InlineHost};
 use super::keys::{part_key, sort_key};
 use super::strings::{self, InlineWords as W};
-use super::{convert, look_key};
+use super::{edit_table, look_key, row_sheet};
 
 // Why: every column takes an equal share of the card's width.
 const SHARE: f32 = 1.0;
@@ -75,7 +75,7 @@ pub(super) fn table<S: 'static>(
                 .child(clear),
         );
     }
-    let view_columns = columns
+    let mut view_columns: Vec<ViewColumn> = columns
         .iter()
         .map(|c| {
             let sorted = look
@@ -91,17 +91,20 @@ pub(super) fn table<S: 'static>(
             if c.numeric { column.numeric() } else { column }
         })
         .collect();
-    let view_rows = shown
+    view_columns.push(edit_table::actions_column(locale, SHARE));
+    let grid = edit_table::Grid {
+        art,
+        base,
+        edits,
+        columns,
+    };
+    let view_rows: Vec<ViewRow> = shown
         .iter()
-        .map(|r| {
-            let cells: Vec<String> = r.cells.iter().map(|v| convert::cell(locale, v)).collect();
-            let label = cells.first().cloned().unwrap_or_default();
-            ViewRow::new(r.index.to_string(), label)
-                .cells(cells.into_iter().map(Into::into).collect())
-        })
+        .enumerate()
+        .map(|(n, r)| edit_table::view_row(t, (locale, size), &grid, (r, shown.get(n + 1)), host))
         .collect();
     let id = art.id.clone();
-    out.child(
+    out = out.child(
         TableView::new(part_key(base, "table"), art.title.clone())
             .columns(view_columns)
             .rows(view_rows)
@@ -116,7 +119,20 @@ pub(super) fn table<S: 'static>(
                 host.go(state, intent);
             })
             .build(t),
-    )
+    );
+    if let Some(EditTarget::Row { row: index }) = art.look.edit.open {
+        if let Some(cells) = rows.get(index) {
+            out = out.child(row_sheet::sheet(
+                t,
+                (locale, size),
+                (art, base, edits),
+                (columns, cells),
+                index,
+                host,
+            ));
+        }
+    }
+    out.child(row_sheet::add_row(t, (locale, size), (art, base), host))
 }
 
 fn filter<S: 'static>(

@@ -6,8 +6,11 @@
 //! what the working pane holds; [`convert`] turns core's records into the
 //! section's bodies and a form's values back into core's cells.
 
-mod convert;
+pub(crate) mod back;
+pub(crate) mod convert;
 pub(crate) mod port;
+pub(crate) mod tell;
+pub(crate) mod write;
 
 pub(crate) use port::{
     dispatch_artifact, mirror_forget, mirror_held, mirror_hold, mirror_reset, mirror_sent,

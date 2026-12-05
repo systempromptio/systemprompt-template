@@ -26,6 +26,16 @@ fn the_count_shows_and_its_list_rows_are_keyed() {
 }
 
 #[test]
+fn the_version_is_a_button_and_edit_is_offered_at_every_size() {
+    for size in SIZES {
+        let rt = run(app(size, Some(table())), block_view);
+        let version = systemprompt_ui_tour::probe::find(&rt, &part_key("art_1", "version"));
+        assert_eq!(version.role, "button", "{size:?}");
+        assert!(present(&rt, &part_key("art_1", "edit")), "{size:?}");
+    }
+}
+
+#[test]
 fn open_and_copy_are_offered_at_every_size() {
     for size in SIZES {
         let rt = run(app(size, Some(table())), block_view);

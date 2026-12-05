@@ -17,14 +17,14 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactProblem, ArtifactSay, Body, BodyKind, Load, Look,
+    Artifact, ArtifactIntent, ArtifactProblem, ArtifactSay, BodyKind, Load, Look,
 };
 use systemprompt_ui_sections::row::RowRef;
 
 use super::host::{ArtifactEdits, InlineHost, Lens, Route};
 use super::keys::{block_key, part_key, version_base};
 use super::strings::InlineWords as W;
-use super::{convert, form, head, table};
+use super::{body, edit_problem, head, versions};
 use crate::transcript::{Dispatch, TranscriptState};
 
 // Why: the collapsed cap in steps of the theme's largest space, taller as
@@ -150,6 +150,14 @@ fn draw<S: 'static>(
         .w_full()
         .gap(s.sm)
         .child(head::head(t, (locale, size), (art, &base, latest), host));
+    if latest && art.look.versions_open {
+        inner = inner.child(versions::versions(t, (locale, size), (art, &base), host));
+    }
+    if latest {
+        if let Some(said) = edit_problem::notice(t, (locale, size), (art, &base), host) {
+            inner = inner.child(said);
+        }
+    }
     if latest {
         inner = inner.child(content(
             t,
@@ -182,24 +190,8 @@ fn content<S: 'static>(
             |p| notice(t, (locale, size), base, p, host),
         );
     };
-    let at = (locale, size);
-    let drawn = match body {
-        Body::Table { columns, rows } => {
-            table::table(t, at, (art, base, edits), (columns, rows), host)
-        },
-        Body::Form {
-            fields,
-            submit_label,
-        } => form::form(
-            t,
-            at,
-            (art, base, edits),
-            (fields, submit_label.as_deref()),
-            host,
-        ),
-        other => convert::body::<S>(t, locale, (part_key(base, "body"), &art.title), other),
-    };
-    if art.look.expanded {
+    let drawn = body::body(t, (locale, size), (art, base, edits), body, host);
+    if art.look.expanded || art.look.edit.open.is_some() {
         return drawn;
     }
     let s = &t.layout.space;

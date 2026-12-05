@@ -39,6 +39,7 @@
 [workspace]
 members = [
     "crates/messaging-wire",
+    "crates/artifact-wire",
     "crates/ui-theme",
     "crates/ui-components",
     "crates/ui-sections",
@@ -187,6 +188,9 @@ systemprompt-routines = { version = "0.88.0", git = "https://github.com/systempr
 # The messaging extension's client contract: a member of this workspace so a
 # desktop-only checkout resolves it; the server takes it by path.
 systemprompt-messaging-wire = { path = "crates/messaging-wire" }
+# The kept-artifact document format, shared by the desktop, the phone and the
+# MCP toolset.
+systemprompt-artifact-wire = { path = "crates/artifact-wire" }
 systemprompt-traits = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c068ec5b43378fd9288d29fd33bb627830db2d87" }
 # The plain screen models every view reads: the one core crate the views are
 # moving onto (blocker B1), so they build for a phone.

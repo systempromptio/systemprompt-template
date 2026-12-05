@@ -6,7 +6,9 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 use super::body::{Body, BodyKind, Value};
+use super::edit::{EditNote, EditTarget};
 use super::problem::ArtifactProblem;
+use super::versions::Shelf;
 use crate::row::RowRef;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -39,6 +41,32 @@ pub struct Look {
     pub draft: Vec<(String, Value)>,
     pub submit: Submit,
     pub copied: bool,
+    pub edit: Editing,
+    pub shelf: Shelf,
+    pub versions_open: bool,
+    pub preview: Option<u32>,
+}
+
+// Why: one write in flight; before is put back if it is refused, landed
+// holds what earlier writes of a chain already saved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Writing {
+    pub base_version: u32,
+    pub before: Body,
+    pub sent: Body,
+    pub notes: Vec<EditNote>,
+    pub landed: Vec<EditNote>,
+    pub landed_version: Option<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Editing {
+    pub open: Option<EditTarget>,
+    pub writing: Option<Writing>,
+    pub queued: Vec<EditNote>,
+    pub refused: Option<ArtifactProblem>,
+    pub stale_at: Option<u32>,
+    pub saved: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -90,7 +118,8 @@ impl ArtifactState {
         let kind = body.kind();
         let Some(held) = self.items.get_mut(&id) else {
             self.order.push(id.clone());
-            let look = Look::default();
+            let mut look = Look::default();
+            look.shelf.keep(version, title.clone(), body.clone());
             self.items.insert(
                 id.clone(),
                 Artifact {
@@ -104,6 +133,10 @@ impl ArtifactState {
             );
             return;
         };
+        held.look.shelf.keep(version, title.clone(), body.clone());
+        if held.look.edit.writing.is_some() {
+            return;
+        }
         if form_keys(held.body.as_ref()) != form_keys(Some(&body)) {
             held.look.draft.clear();
             held.look.submit = Submit::Idle;
@@ -186,6 +219,17 @@ fn hash_look(look: &Look, hasher: &mut DefaultHasher) {
     look.filter.hash(hasher);
     look.submit.hash(hasher);
     look.copied.hash(hasher);
+    look.edit.open.hash(hasher);
+    look.edit.writing.is_some().hash(hasher);
+    look.edit.queued.len().hash(hasher);
+    look.edit.refused.hash(hasher);
+    look.edit.stale_at.hash(hasher);
+    look.edit.saved.hash(hasher);
+    look.versions_open.hash(hasher);
+    look.preview.hash(hasher);
+    for version in look.shelf.versions() {
+        version.hash(hasher);
+    }
     for (key, value) in &look.draft {
         key.hash(hasher);
         hash_value(value, hasher);

@@ -54,9 +54,12 @@ pub(super) fn body<S: 'static>(
             .y_label(y_label.clone())
             .empty(empty)
             .build(t),
-        Body::Text { .. } | Body::Table { .. } | Body::Form { .. } => {
-            EmptyState::new(key, empty).build(t)
-        },
+        Body::Text { .. }
+        | Body::Table { .. }
+        | Body::Form { .. }
+        | Body::Metrics { .. }
+        | Body::Dashboard { .. }
+        | Body::Image(_) => EmptyState::new(key, empty).build(t),
     }
 }
 
@@ -91,6 +94,9 @@ pub(super) const fn kind_word(kind: BodyKind) -> ArtifactSay {
         BodyKind::List => ArtifactSay::KindList,
         BodyKind::Chart => ArtifactSay::KindChart,
         BodyKind::Form => ArtifactSay::KindForm,
+        BodyKind::Metrics => ArtifactSay::KindMetrics,
+        BodyKind::Dashboard => ArtifactSay::KindDashboard,
+        BodyKind::Image => ArtifactSay::KindImage,
     }
 }
 

@@ -139,6 +139,8 @@ mod update_machine;
 mod update_marker;
 mod whats_new;
 mod window;
+mod inline_artifacts;
+mod artifact_edits;
 mod work_artifact_keys;
 mod work_artifacts;
 mod work_pane;

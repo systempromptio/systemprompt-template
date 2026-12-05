@@ -4,6 +4,7 @@
 use super::body::Body;
 use super::intent::ArtifactIntent;
 use super::port::{ArtifactAnswer, ArtifactPort, ArtifactRequest, Asked};
+use super::reduce_edit;
 use super::shown::{next_sort, shown_rows, table_text};
 use super::state::{Load, Submit};
 use crate::row::RowRef;
@@ -40,6 +41,13 @@ fn concerns(intent: &ArtifactIntent) -> Option<&RowRef> {
         | ArtifactIntent::SortBy { id, .. }
         | ArtifactIntent::Filter { id, .. }
         | ArtifactIntent::SetField { id, .. } => Some(id),
+        ArtifactIntent::BeginEdit { id, .. }
+        | ArtifactIntent::CancelEdit(id)
+        | ArtifactIntent::Edit { id, .. }
+        | ArtifactIntent::OpenVersions(id)
+        | ArtifactIntent::CloseVersions(id)
+        | ArtifactIntent::PreviewVersion { id, .. }
+        | ArtifactIntent::DismissEditProblem(id) => Some(id),
         ArtifactIntent::ToggleList | ArtifactIntent::CloseList | ArtifactIntent::Retry => None,
     }
 }
@@ -101,6 +109,13 @@ fn step<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) -> Option<Artifac
             }
             Some(ArtifactRequest::Reveal(id))
         },
+        edit @ (ArtifactIntent::BeginEdit { .. }
+        | ArtifactIntent::CancelEdit(_)
+        | ArtifactIntent::Edit { .. }
+        | ArtifactIntent::OpenVersions(_)
+        | ArtifactIntent::CloseVersions(_)
+        | ArtifactIntent::PreviewVersion { .. }
+        | ArtifactIntent::DismissEditProblem(_)) => reduce_edit::step(state, edit),
         ArtifactIntent::Retry => {
             let conversation = state.conversation.clone()?;
             state.load = Load::Loading;
@@ -174,6 +189,21 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
                 art.look.draft.clear();
             }
         },
+        edit @ (ArtifactAnswer::Written { .. }
+        | ArtifactAnswer::WriteRefused { .. }
+        | ArtifactAnswer::Told(_)) => {
+            if let Some(request) = reduce_edit::answer(state, edit) {
+                port.request(request);
+            }
+        },
+        ArtifactAnswer::Refused {
+            asked: asked @ (Asked::Write(_) | Asked::Tell(_)),
+            problem,
+        } => {
+            if let Some(request) = reduce_edit::refused(state, asked, problem) {
+                port.request(request);
+            }
+        },
         ArtifactAnswer::Refused { asked, problem } => {
             match asked {
                 Asked::Submit(id) => {
@@ -182,7 +212,7 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
                     }
                 },
                 Asked::Read => state.load = Load::Failed(problem),
-                Asked::Open | Asked::Copy => {},
+                Asked::Open | Asked::Copy | Asked::Write(_) | Asked::Tell(_) => {},
             }
             state.problem = Some(problem);
         },

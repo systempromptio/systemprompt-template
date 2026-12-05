@@ -262,6 +262,12 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
             }
         },
         WorkEvent::PersonHeld(held) => super::review::person_held(app, held),
+        WorkEvent::ArtifactWritten { artifact, result } => {
+            super::super::artifact::write::written(app, &artifact, result);
+        },
+        WorkEvent::Told { artifact, result } => {
+            super::super::artifact::tell::told(app, &artifact, result.is_ok());
+        },
         WorkEvent::FormSent { artifact, result } => {
             if let Some(drafted) = app.work.drafts.get_mut(&artifact) {
                 drafted.draft.set_submitting(false);

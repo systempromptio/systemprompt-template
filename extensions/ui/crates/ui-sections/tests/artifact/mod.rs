@@ -2,12 +2,17 @@
 // hands its host is kept in order, and nothing is carried out.
 
 mod answers;
+mod edits;
 mod intents;
+mod kinds;
 mod shown;
+mod tell;
+mod versions;
 mod words;
+mod writes;
 
 use systemprompt_ui_sections::artifact::{
-    ArtifactPort, ArtifactRequest, ArtifactState, Body, Column, Field, FieldControl, Value,
+    ArtifactPort, ArtifactRequest, ArtifactState, Body, Column, Field, FieldControl, Item, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -73,6 +78,27 @@ pub(crate) fn form(keys: &[&str]) -> Body {
     Body::Form {
         fields: keys.iter().map(field).collect(),
         submit_label: None,
+    }
+}
+
+pub(crate) fn list(done: bool) -> Body {
+    let item = |title: &str, ticked| Item {
+        title: title.into(),
+        detail: None,
+        done: done.then_some(ticked),
+    };
+    Body::List {
+        items: vec![
+            item("Draft", true),
+            item("Review", false),
+            item("Ship", false),
+        ],
+    }
+}
+
+pub(crate) fn text(markdown: &str) -> Body {
+    Body::Text {
+        markdown: markdown.into(),
     }
 }
 

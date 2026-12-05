@@ -1,6 +1,7 @@
 //! What a person can ask of an inline artifact.
 
 use super::body::Value;
+use super::edit::{EditOp, EditTarget};
 use crate::row::RowRef;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,4 +29,20 @@ pub enum ArtifactIntent {
     // Why: close the list, open that artifact and bring its row into view.
     ShowFromList(RowRef),
     Retry,
+    BeginEdit {
+        id: RowRef,
+        target: EditTarget,
+    },
+    CancelEdit(RowRef),
+    Edit {
+        id: RowRef,
+        op: EditOp,
+    },
+    OpenVersions(RowRef),
+    CloseVersions(RowRef),
+    PreviewVersion {
+        id: RowRef,
+        version: Option<u32>,
+    },
+    DismissEditProblem(RowRef),
 }

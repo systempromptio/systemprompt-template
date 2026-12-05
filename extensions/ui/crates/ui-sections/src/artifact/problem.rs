@@ -12,6 +12,12 @@ pub enum ArtifactProblem {
     Stale,
     #[error("not sent")]
     NotSent,
+    #[error("unwritable")]
+    Unwritable,
+    #[error("invalid")]
+    Invalid,
+    #[error("untold")]
+    Untold,
 }
 
 impl ArtifactProblem {
@@ -22,6 +28,9 @@ impl ArtifactProblem {
             Self::Unreadable => ArtifactSay::Unreadable,
             Self::Stale => ArtifactSay::Stale,
             Self::NotSent => ArtifactSay::NotSent,
+            Self::Unwritable => ArtifactSay::Unwritable,
+            Self::Invalid => ArtifactSay::Invalid,
+            Self::Untold => ArtifactSay::Untold,
         }
     }
 }
