@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 
 use parking_lot::Mutex;
-use systemprompt_identifiers::engine::SessionId;
-use systemprompt_models::brain::FactRef;
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt::models::brain::FactRef;
 
 #[derive(Debug, Default)]
 pub(crate) struct MemoryLedger {

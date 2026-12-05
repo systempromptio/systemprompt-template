@@ -1,14 +1,14 @@
 //! The brain's own types reduced to the brain screen's models.
 
-use systemprompt_device::client::ClientError;
-use systemprompt_harness::client::screen::brain::{
+use systemprompt::device::client::ClientError;
+use systemprompt::harness::extension::{EnabledExtensions, ExtensionId};
+use systemprompt::harness_client::screen::brain::{
     Availability, BrainFailure, FactFilter, PAGE_SIZE,
 };
-use systemprompt_harness::extension::{EnabledExtensions, ExtensionId};
-use systemprompt_harness::members::brain::{
+use systemprompt::models::brain::FactStatus;
+use systemprompt_device_members::brain::{
     BRAIN_EXTENSION, BrainError, BrainStatus, FactQuery, availability,
 };
-use systemprompt_models::brain::FactStatus;
 
 fn enabled(ids: &[ExtensionId]) -> EnabledExtensions {
     ids.iter().cloned().collect()

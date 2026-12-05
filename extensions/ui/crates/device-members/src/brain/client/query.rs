@@ -1,11 +1,11 @@
 //! The filter of a fact listing,
-//! `systemprompt_models::brain::client::FactQuery`, written onto a route's URL
+//! `systemprompt::models::brain::client::FactQuery`, written onto a route's URL
 //! as the instance's query parameters.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-pub use systemprompt_models::brain::client::FactQuery;
+pub use systemprompt::models::brain::client::FactQuery;
 use url::Url;
 
 pub(crate) fn encode(query: &FactQuery, url: &mut Url) {

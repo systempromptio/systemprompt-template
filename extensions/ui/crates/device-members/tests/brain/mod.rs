@@ -1,4 +1,4 @@
-//! Tests for `systemprompt_harness::members::brain`, through its public API.
+//! Tests for `systemprompt_device_members::brain`, through its public API.
 
 mod client_tests;
 mod engine_tests;

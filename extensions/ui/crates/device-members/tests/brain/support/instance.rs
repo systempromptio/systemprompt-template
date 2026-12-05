@@ -2,9 +2,9 @@ use std::fmt::Write as _;
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
-use systemprompt_device::client::SpClient;
-use systemprompt_harness::members::brain::BrainClient;
-use systemprompt_traits::OwnedTask;
+use systemprompt::device::client::SpClient;
+use systemprompt::traits::OwnedTask;
+use systemprompt_device_members::brain::BrainClient;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 

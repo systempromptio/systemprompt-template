@@ -6,14 +6,14 @@
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use systemprompt_identifiers::{BrainFactId, FactKindId, TopicId};
-use systemprompt_models::brain::{EnteredFact, EnteredStatus, FactScope, FactStatus, SubjectKey};
+use systemprompt::identifiers::{BrainFactId, FactKindId, TopicId};
+use systemprompt::models::brain::{EnteredFact, EnteredStatus, FactScope, FactStatus, SubjectKey};
 
 use super::render::{fact_detail, page_text, why_text};
 use super::tools::BrainOperation;
-use crate::members::brain::client::FactQuery;
-use crate::members::brain::error::BrainError;
-use crate::members::brain::service::BrainService;
+use crate::brain::client::FactQuery;
+use crate::brain::error::BrainError;
+use crate::brain::service::BrainService;
 
 const MAX_LOOKUP: u32 = 50;
 

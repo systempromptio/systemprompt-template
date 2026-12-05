@@ -10,10 +10,10 @@
 
 use chrono::Utc;
 
-use crate::members::notifications::client::FeedQuery;
-use crate::members::notifications::error::NotificationsError;
-use crate::members::notifications::handle::{NotificationsHandle, Target};
-use crate::members::notifications::inbox::{FeedStatus, INBOX_CAPACITY, Inbox};
+use crate::notifications::client::FeedQuery;
+use crate::notifications::error::NotificationsError;
+use crate::notifications::handle::{NotificationsHandle, Target};
+use crate::notifications::inbox::{FeedStatus, INBOX_CAPACITY, Inbox};
 
 pub(crate) const FEED_PAGE: u32 = 50;
 

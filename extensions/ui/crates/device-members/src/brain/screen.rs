@@ -4,12 +4,12 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::extension::EnabledExtensions;
+use systemprompt::engine::run::extension::EnabledExtensions;
 
-use crate::client::screen::brain::{Availability, BrainFailure, failure_of_client};
-use crate::members::brain::error::BrainError;
-use crate::members::brain::extension::BRAIN_EXTENSION;
-use crate::members::brain::service::BrainStatus;
+use crate::brain::error::BrainError;
+use crate::brain::extension::BRAIN_EXTENSION;
+use crate::brain::service::BrainStatus;
+use systemprompt::harness_client::screen::brain::{Availability, BrainFailure, failure_of_client};
 
 #[must_use]
 pub fn availability(enabled: Option<&EnabledExtensions>, status: BrainStatus) -> Availability {

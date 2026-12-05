@@ -2,16 +2,16 @@
 //! the facts each response says were injected.
 
 use std::path::PathBuf;
-use systemprompt_identifiers::ModelId;
-use systemprompt_identifiers::engine::IdClock;
+use systemprompt::identifiers::ModelId;
+use systemprompt::identifiers::engine::IdClock;
 
 use serde_json::json;
-use systemprompt_engine::run::extension::ResponseHead;
-use systemprompt_engine::run::{ModelCall, Purpose, SessionEvent};
-use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainSettings};
-use systemprompt_identifiers::engine::SessionId;
+use systemprompt::engine::run::extension::ResponseHead;
+use systemprompt::engine::run::{ModelCall, Purpose, SessionEvent};
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt_device_members::brain::{BRAIN_EXTENSION, BrainSettings};
 
-use crate::members::brain::support::{FACT, FACT2, FakeResponse, Rig, listing};
+use crate::brain::support::{FACT, FACT2, FakeResponse, Rig, listing};
 
 fn call(session: &SessionId) -> ModelCall {
     ModelCall {

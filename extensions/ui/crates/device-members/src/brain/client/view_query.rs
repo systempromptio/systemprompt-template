@@ -5,9 +5,9 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_identifiers::{FactKindId, TopicId};
-use systemprompt_models::brain::views::DisputeState;
-use systemprompt_models::brain::{FactStatus, SubjectKey};
+use systemprompt::identifiers::{FactKindId, TopicId};
+use systemprompt::models::brain::views::DisputeState;
+use systemprompt::models::brain::{FactStatus, SubjectKey};
 use url::Url;
 
 use super::query::strip_empty_query;

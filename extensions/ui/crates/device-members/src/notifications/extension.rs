@@ -7,17 +7,17 @@
 
 use std::sync::Arc;
 
-use crate::contract::{
+use systemprompt::device::client::HttpClient;
+use systemprompt::harness::contract::{
     BackgroundServicesSlot, DeviceContributions, ManifestAppliersSlot, SpExtension,
 };
-use crate::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
-use systemprompt_device::client::HttpClient;
 
-use crate::members::notifications::client::NotificationsClient;
-use crate::members::notifications::handle::NotificationsHandle;
-use crate::members::notifications::service::{NotificationsService, PollCadence};
+use crate::notifications::client::NotificationsClient;
+use crate::notifications::handle::NotificationsHandle;
+use crate::notifications::service::{NotificationsService, PollCadence};
 
 /// The reader's notifications as an instance-side extension.
 ///

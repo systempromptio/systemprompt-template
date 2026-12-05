@@ -1,11 +1,11 @@
 use std::time::Duration;
 
-use systemprompt_device::client::ClientError;
-use systemprompt_harness::members::notifications::{FeedQuery, NotificationId, NotificationsError};
-use systemprompt_models::ApiPaths;
-use systemprompt_models::notifications::{MarkRead, MarkSeen};
+use systemprompt::device::client::ClientError;
+use systemprompt::models::ApiPaths;
+use systemprompt::models::notifications::{MarkRead, MarkSeen};
+use systemprompt_device_members::notifications::{FeedQuery, NotificationId, NotificationsError};
 
-use crate::members::notifications::support::{
+use crate::notifications::support::{
     BEARER, FakeInstance, FakeResponse, client, fake_feed, feed_of, id_of,
 };
 
@@ -103,6 +103,6 @@ async fn a_server_failure_is_unreachable() {
         .unwrap_err();
     assert_eq!(
         error.kind(),
-        systemprompt_device::view::SyncErrorKind::Unreachable
+        systemprompt::device::view::SyncErrorKind::Unreachable
     );
 }

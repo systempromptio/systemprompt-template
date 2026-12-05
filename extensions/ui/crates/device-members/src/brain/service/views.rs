@@ -5,15 +5,15 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_identifiers::BrainRecallId;
-use systemprompt_models::brain::views::{
+use systemprompt::identifiers::BrainRecallId;
+use systemprompt::models::brain::views::{
     BrainGraph, BrainOverview, DisputePage, KindView, RecallDetail, RecallPage, SearchResults,
     TopicView,
 };
 
 use super::{BrainService, Change};
-use crate::members::brain::client::{DisputeQuery, GraphQuery, RecallsQuery, SearchQuery};
-use crate::members::brain::error::BrainError;
+use crate::brain::client::{DisputeQuery, GraphQuery, RecallsQuery, SearchQuery};
+use crate::brain::error::BrainError;
 
 impl BrainService {
     pub async fn overview(&self) -> Result<BrainOverview, BrainError> {

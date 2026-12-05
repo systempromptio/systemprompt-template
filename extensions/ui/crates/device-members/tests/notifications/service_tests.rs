@@ -1,16 +1,16 @@
 use std::time::Duration;
 
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_harness::extension::BackgroundService;
-use systemprompt_harness::members::notifications::{
+use systemprompt::device::protocol::ids::AccountId;
+use systemprompt::device::view::SyncErrorKind;
+use systemprompt::harness::extension::BackgroundService;
+use systemprompt::models::ApiPaths;
+use systemprompt::traits::{CancellationToken, OwnedTask};
+use systemprompt_device_members::notifications::{
     FeedStatus, NotificationId, NotificationsError, NotificationsHandle, NotificationsService,
     PollCadence,
 };
-use systemprompt_models::ApiPaths;
-use systemprompt_traits::{CancellationToken, OwnedTask};
 
-use crate::members::notifications::support::{
+use crate::notifications::support::{
     FakeInstance, client, fake_feed, feed_of, id_of, notification, until,
 };
 

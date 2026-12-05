@@ -5,16 +5,16 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use reqwest::Method;
-use systemprompt_device::protocol::paths;
-use systemprompt_identifiers::BrainFactId;
-use systemprompt_models::brain::client::FactWhy;
-use systemprompt_models::brain::views::{FactView, FactViewPage};
-use systemprompt_models::brain::{BrainProposal, FactRevision, SubjectKey};
+use systemprompt::device::protocol::paths;
+use systemprompt::identifiers::BrainFactId;
+use systemprompt::models::brain::client::FactWhy;
+use systemprompt::models::brain::views::{FactView, FactViewPage};
+use systemprompt::models::brain::{BrainProposal, FactRevision, SubjectKey};
 
 use super::query::{encode, strip_empty_query};
 use super::{BrainClient, FactQuery};
-use crate::members::brain::error::BrainError;
-use crate::members::brain::http::Call;
+use crate::brain::error::BrainError;
+use crate::brain::http::Call;
 
 const FACTS: &str = "GET /api/v1/brain/facts";
 const FACT: &str = "GET /api/v1/brain/facts/{id}";

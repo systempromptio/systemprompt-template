@@ -2,10 +2,10 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use serde_json::{Value, json};
-use systemprompt_device::client::{CredentialError, CredentialSource, Freshness, HttpClient};
-use systemprompt_device::protocol::Jwt;
-use systemprompt_harness::members::notifications::Notification;
-use systemprompt_models::ApiPaths;
+use systemprompt::device::client::{CredentialError, CredentialSource, Freshness, HttpClient};
+use systemprompt::device::protocol::Jwt;
+use systemprompt::models::ApiPaths;
+use systemprompt_device_members::notifications::Notification;
 
 mod context;
 mod server;
@@ -18,7 +18,7 @@ const USER: &str = "1ecce4e3-bc87-441d-b374-ea29bab88da8";
 pub(crate) fn http() -> HttpClient {
     HttpClient::new(
         "sp-slack-tests/0.0.0",
-        systemprompt_identifiers::HostId::new("harness"),
+        systemprompt::identifiers::HostId::new("harness"),
     )
     .unwrap()
 }

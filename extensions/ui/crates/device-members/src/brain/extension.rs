@@ -1,5 +1,5 @@
 //! [`BrainExtension`]: the brain's instance-side half, named in the
-//! registration list of [`crate::extension`].
+//! registration list of [`systemprompt::harness::extension`].
 //!
 //! `contribute` provides the [`BrainService`], where the shell half finds it;
 //! the engine half, the applier and the probe are built over that one service.
@@ -12,17 +12,17 @@
 
 use std::sync::Arc;
 
-use crate::contract::{
+use systemprompt::harness::contract::{
     BackgroundServicesSlot, DeviceContributions, EngineExtensionsSlot, ManifestAppliersSlot,
     SpExtension,
 };
-use crate::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
 
-use crate::members::brain::client::BrainClient;
-use crate::members::brain::engine::BrainEngine;
-use crate::members::brain::service::{BrainProbe, BrainService};
+use crate::brain::client::BrainClient;
+use crate::brain::engine::BrainEngine;
+use crate::brain::service::{BrainProbe, BrainService};
 
 pub const BRAIN_EXTENSION: ExtensionId = extension_id!("brain");
 

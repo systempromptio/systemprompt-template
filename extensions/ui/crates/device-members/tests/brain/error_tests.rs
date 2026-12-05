@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use systemprompt_identifiers::BrainFactId;
+use systemprompt::identifiers::BrainFactId;
 
 use serde_json::json;
-use systemprompt_device::client::ClientError;
-use systemprompt_harness::members::brain::{BrainError, FactQuery};
+use systemprompt::device::client::ClientError;
+use systemprompt_device_members::brain::{BrainError, FactQuery};
 
-use crate::members::brain::support::{CountingJwt, FACT, FakeInstance, FakeResponse, error_json};
+use crate::brain::support::{CountingJwt, FACT, FakeInstance, FakeResponse, error_json};
 
 fn fact() -> BrainFactId {
     BrainFactId::try_new(FACT).unwrap()

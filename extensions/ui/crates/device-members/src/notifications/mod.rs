@@ -27,8 +27,8 @@ pub use extension::NotificationsExtension;
 pub use handle::NotificationsHandle;
 pub use inbox::{FeedStatus, INBOX_CAPACITY, Inbox, UnreadCount};
 pub use service::{NotificationsService, PollCadence};
-pub use systemprompt_identifiers::NotificationId;
-pub use systemprompt_models::api::KeysetCursor;
-pub use systemprompt_models::notifications::{
+pub use systemprompt::identifiers::NotificationId;
+pub use systemprompt::models::api::KeysetCursor;
+pub use systemprompt::models::notifications::{
     Attention, Notification, NotificationKind, SubjectRef,
 };

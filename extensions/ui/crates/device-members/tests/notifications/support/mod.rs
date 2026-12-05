@@ -4,14 +4,14 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
-use systemprompt_device::client::{
+use systemprompt::device::client::{
     CredentialError, CredentialSource, Freshness, HttpClient, SpClient,
 };
-use systemprompt_device::protocol::Jwt;
-use systemprompt_harness::members::notifications::{
+use systemprompt::device::protocol::Jwt;
+use systemprompt::models::ApiPaths;
+use systemprompt_device_members::notifications::{
     Inbox, KeysetCursor, NotificationsClient, NotificationsHandle,
 };
-use systemprompt_models::ApiPaths;
 
 mod context;
 mod server;
@@ -25,7 +25,7 @@ pub(crate) const BEARER: &str = "Bearer header.claims.signature";
 pub(crate) fn http() -> HttpClient {
     HttpClient::new(
         "sp-notifications-tests/0.0.0",
-        systemprompt_identifiers::HostId::new("harness"),
+        systemprompt::identifiers::HostId::new("harness"),
     )
     .unwrap()
 }

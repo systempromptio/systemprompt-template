@@ -9,13 +9,13 @@
 
 use std::time::Duration;
 
-use crate::extension::{BackgroundService, CancellationToken};
 use async_trait::async_trait;
+use systemprompt::harness::extension::{BackgroundService, CancellationToken};
 
-use crate::members::notifications::error::NotificationsError;
-use crate::members::notifications::feed::catch_up;
-use crate::members::notifications::handle::{NotificationsHandle, Target};
-use crate::members::notifications::inbox::FeedStatus;
+use crate::notifications::error::NotificationsError;
+use crate::notifications::feed::catch_up;
+use crate::notifications::handle::{NotificationsHandle, Target};
+use crate::notifications::inbox::FeedStatus;
 
 const MAX_DOUBLINGS: u32 = 16;
 

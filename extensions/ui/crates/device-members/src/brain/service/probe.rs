@@ -7,12 +7,12 @@
 
 use std::time::Duration;
 
-use crate::extension::{BackgroundService, CancellationToken};
 use async_trait::async_trait;
+use systemprompt::harness::extension::{BackgroundService, CancellationToken};
 
 use super::{BrainService, BrainStatus};
-use crate::members::brain::client::{BrainClient, FactQuery};
-use crate::members::brain::error::BrainError;
+use crate::brain::client::{BrainClient, FactQuery};
+use crate::brain::error::BrainError;
 
 const FIRST_RETRY: Duration = Duration::from_secs(15);
 const LAST_RETRY: Duration = Duration::from_secs(300);

@@ -8,17 +8,17 @@
 
 use reqwest::Method;
 use serde_json::{Map, Value};
-use systemprompt_device::protocol::paths;
-use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, EventOutboxId};
-use systemprompt_models::brain::client::{
+use systemprompt::device::protocol::paths;
+use systemprompt::identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, EventOutboxId};
+use systemprompt::models::brain::client::{
     DisputeCreated, DisputeRequest, EnterAccepted, FieldsRequest, ReplayRequest, ResolveRequest,
     RetractRequest,
 };
-use systemprompt_models::brain::{EnteredFact, FactRevision, ProposalReplayReport};
+use systemprompt::models::brain::{EnteredFact, FactRevision, ProposalReplayReport};
 
 use super::BrainClient;
-use crate::members::brain::error::BrainError;
-use crate::members::brain::http::Call;
+use crate::brain::error::BrainError;
+use crate::brain::http::Call;
 
 const ENTER: &str = "POST /api/v1/brain/facts";
 const CONFIRM: &str = "POST /api/v1/brain/facts/{id}/confirm";

@@ -2,7 +2,7 @@
 //!
 //! On top of the client's own mapping (`401`, `429`, `5xx`, an undecodable
 //! body, an answer over its size limit, all carried as
-//! [`ClientError`](systemprompt_device::client::ClientError)): a `404` with
+//! [`ClientError`](systemprompt::device::client::ClientError)): a `404` with
 //! `error_key` `brain_disabled`, or with none (the routes are not mounted), is
 //! [`BrainError::Disabled`]; any other `404` is [`BrainError::NotFound`]; `403`
 //! is [`BrainError::Forbidden`]; `409` `fact_tombstoned` is
@@ -17,8 +17,8 @@ use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use reqwest::header::{HeaderMap, RETRY_AFTER};
-use systemprompt_device::client::{ClientError, TransportFailure};
-use systemprompt_models::bridge::envelope::ErrorEnvelope;
+use systemprompt::device::client::{ClientError, TransportFailure};
+use systemprompt::models::bridge::envelope::ErrorEnvelope;
 
 const ERROR_KEY_MAX: usize = 64;
 const SESSION_MISMATCH_KEY: &str = "session_mismatch";

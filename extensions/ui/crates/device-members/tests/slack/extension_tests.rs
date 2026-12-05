@@ -1,18 +1,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use systemprompt_harness::contract::SpExtension;
-use systemprompt_harness::extension::{ManifestAppliers, SpContext};
-use systemprompt_harness::members::notifications::{
+use systemprompt::harness::contract::SpExtension;
+use systemprompt::harness::extension::{ManifestAppliers, SpContext};
+use systemprompt::traits::{CancellationToken, OwnedTask};
+use systemprompt_device_members::notifications::{
     FeedStatus, NotificationId, NotificationsExtension, NotificationsHandle,
 };
-use systemprompt_harness::members::slack::{SlackExtension, SlackHandle, SlackStatus};
-use systemprompt_traits::{CancellationToken, OwnedTask};
+use systemprompt_device_members::slack::{SlackExtension, SlackHandle, SlackStatus};
 
-use crate::members::assembly::{assemble, member};
-use crate::members::slack::support::{
-    FakeInstance, applied, context, enabled, fake_feed, feed_of, id_of,
-};
+use crate::assembly::{assemble, member};
+use crate::slack::support::{FakeInstance, applied, context, enabled, fake_feed, feed_of, id_of};
 
 struct Rig {
     _root: tempfile::TempDir,

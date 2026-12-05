@@ -7,15 +7,15 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use crate::extension::ExtensionSettings;
 use async_trait::async_trait;
-use systemprompt_engine::run::extension::{CallAugmenter, GovernorObserver, ResponseHead};
-use systemprompt_engine::run::{ModelCall, SessionEvent};
-use systemprompt_identifiers::headers;
-use systemprompt_models::brain::client::{MEMORY_OFF, parse_memory_ids};
+use systemprompt::engine::run::extension::{CallAugmenter, GovernorObserver, ResponseHead};
+use systemprompt::engine::run::{ModelCall, SessionEvent};
+use systemprompt::harness::extension::ExtensionSettings;
+use systemprompt::identifiers::headers;
+use systemprompt::models::brain::client::{MEMORY_OFF, parse_memory_ids};
 
-use crate::members::brain::service::BrainService;
-use crate::members::brain::settings::BrainSettings;
+use crate::brain::service::BrainService;
+use crate::brain::settings::BrainSettings;
 
 pub(super) struct RecallSwitch {
     settings: ExtensionSettings,

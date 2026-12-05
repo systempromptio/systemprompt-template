@@ -14,21 +14,21 @@ use std::sync::Arc;
 use reqwest::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use systemprompt_device::client::{
+use systemprompt::device::client::{
     ClientError, CredentialSource, HttpClient, SpClient, TransportFailure, with_jwt,
 };
-use systemprompt_device::protocol::origin::resolve_instance_path;
-use systemprompt_models::ApiPaths;
-use systemprompt_models::api::KeysetCursor;
-use systemprompt_models::notifications::feed::{
+use systemprompt::device::protocol::origin::resolve_instance_path;
+use systemprompt::models::ApiPaths;
+use systemprompt::models::api::KeysetCursor;
+use systemprompt::models::notifications::feed::{
     FEED_PAGE_MAX, FEED_QUERY_LIMIT, FEED_QUERY_SINCE, FEED_QUERY_UNREAD, SeenAnswer,
 };
-use systemprompt_models::notifications::{
+use systemprompt::models::notifications::{
     MarkRead, MarkSeen, NotificationPage, NotificationReadPayload,
 };
 
-use crate::members::notifications::error::NotificationsError;
-use crate::members::notifications::http::{Answer, Call, send_once};
+use crate::notifications::error::NotificationsError;
+use crate::notifications::http::{Answer, Call, send_once};
 
 const FEED_BODY: usize = 4 * 1024 * 1024;
 

@@ -2,10 +2,10 @@
 //! enabled, and fails closed until it is.
 
 use serde_json::json;
-use systemprompt_harness::members::brain::{BrainError, BrainService, BrainStatus, FactQuery};
-use systemprompt_identifiers::BrainFactId;
+use systemprompt::identifiers::BrainFactId;
+use systemprompt_device_members::brain::{BrainError, BrainService, BrainStatus, FactQuery};
 
-use crate::members::brain::support::{
+use crate::brain::support::{
     FACT, FakeResponse, Rig, error_json, fact_json, http, listing, revision_json,
 };
 
@@ -84,10 +84,7 @@ async fn clearing_the_instance_detaches_the_brain() {
 async fn a_failed_probe_leaves_the_brain_unconfirmed() {
     let rig =
         Rig::start(|_| FakeResponse::json(403, &json!({ "error_key": "account_inactive" }))).await;
-    crate::members::brain::support::eventually("the probe asks", || {
-        !rig.fake.requests().is_empty()
-    })
-    .await;
+    crate::brain::support::eventually("the probe asks", || !rig.fake.requests().is_empty()).await;
     assert_eq!(rig.service.status(), BrainStatus::Checking);
     assert!(matches!(
         rig.service.fact(&fact()).await,

@@ -1,11 +1,11 @@
-//! The request layer under [`crate::members::brain::BrainClient`]: one bounded
+//! The request layer under [`crate::brain::BrainClient`]: one bounded
 //! JSON exchange with a bearer.
 //!
 //! The URL is always resolved on the account's own origin
-//! (`systemprompt_device::protocol::origin`), redirects are never followed (the
-//! shared [`systemprompt_device::client::HttpClient`] refuses them), every
-//! answer is read up to its route's limit and refused past it, and a transport
-//! error is reported without its URL.
+//! (`systemprompt::device::protocol::origin`), redirects are never followed
+//! (the shared [`systemprompt::device::client::HttpClient`] refuses them),
+//! every answer is read up to its route's limit and refused past it, and a
+//! transport error is reported without its URL.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
@@ -15,14 +15,14 @@ use std::time::Duration;
 use bytes::Bytes;
 use reqwest::Method;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderMap};
-use systemprompt_device::client::{ClientError, HttpClient, TransportFailure};
-use systemprompt_device::protocol::Jwt;
-use systemprompt_device::protocol::origin::resolve_instance_path;
-use systemprompt_identifiers::headers;
-use systemprompt_models::bridge::envelope::ErrorEnvelope;
+use systemprompt::device::client::{ClientError, HttpClient, TransportFailure};
+use systemprompt::device::protocol::Jwt;
+use systemprompt::device::protocol::origin::resolve_instance_path;
+use systemprompt::identifiers::headers;
+use systemprompt::models::bridge::envelope::ErrorEnvelope;
 use url::Url;
 
-use crate::members::brain::error::{plain_key, protocol, refusal};
+use crate::brain::error::{plain_key, protocol, refusal};
 
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 

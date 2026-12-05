@@ -1,11 +1,12 @@
-//! The members of the device composition that ship with it.
+//! The product members of the device composition: Drive, Brain,
+//! notifications, Slack, work, routines and remote.
 //!
 //! Drive, Brain, notifications and Slack are each the instance-side half of
 //! one extension; work binds each chat session to the subject open in the
 //! working pane and offers the engine's todo, artifact and question tools.
-//! [`core_members`] names them and the governance extension as core's own,
-//! and [`SpExtensions::registered`] builds the composition from that list; a
-//! composer appends its own registrations to it.
+//! [`members`] names them in registration order; a host appends them to
+//! core's own members (`systemprompt::harness::members::core_members`)
+//! before it builds the composition.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
@@ -20,21 +21,19 @@ pub mod work;
 
 mod task_set;
 
-use crate::contract::{SpExtensionRegistration, SpExtensions};
-use crate::extension::ExtensionError;
-use crate::governance::GovernanceExtension;
-use crate::members::brain::{BRAIN_EXTENSION, BrainExtension};
-use crate::members::drive::DriveExtension;
-use crate::members::notifications::NotificationsExtension;
-use crate::members::remote::RemoteDeskExtension;
-use crate::members::routines::RoutinesExtension;
-use crate::members::slack::SlackExtension;
-use crate::members::work::WorkExtension;
+use systemprompt::harness::contract::SpExtensionRegistration;
+
+use crate::brain::{BRAIN_EXTENSION, BrainExtension};
+use crate::drive::DriveExtension;
+use crate::notifications::NotificationsExtension;
+use crate::remote::RemoteDeskExtension;
+use crate::routines::RoutinesExtension;
+use crate::slack::SlackExtension;
+use crate::work::WorkExtension;
 
 #[must_use]
-pub fn core_members() -> Vec<SpExtensionRegistration> {
+pub fn members() -> Vec<SpExtensionRegistration> {
     vec![
-        SpExtensionRegistration::core::<GovernanceExtension>(GovernanceExtension::ID),
         SpExtensionRegistration::core::<DriveExtension>(DriveExtension::ID),
         SpExtensionRegistration::core::<BrainExtension>(BRAIN_EXTENSION),
         SpExtensionRegistration::core::<NotificationsExtension>(NotificationsExtension::ID),
@@ -43,10 +42,4 @@ pub fn core_members() -> Vec<SpExtensionRegistration> {
         SpExtensionRegistration::core::<RoutinesExtension>(RoutinesExtension::ID),
         SpExtensionRegistration::core::<RemoteDeskExtension>(RemoteDeskExtension::ID),
     ]
-}
-
-impl SpExtensions {
-    pub fn registered() -> Result<Self, ExtensionError> {
-        Self::from_registrations(&core_members())
-    }
 }

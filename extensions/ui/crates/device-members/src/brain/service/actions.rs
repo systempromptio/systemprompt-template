@@ -7,16 +7,16 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use serde_json::{Map, Value};
-use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, EventOutboxId};
-use systemprompt_models::brain::client::{FactWhy, ReplayRequest, ResolveRequest};
-use systemprompt_models::brain::views::{FactView, FactViewPage};
-use systemprompt_models::brain::{
+use systemprompt::identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, EventOutboxId};
+use systemprompt::models::brain::client::{FactWhy, ReplayRequest, ResolveRequest};
+use systemprompt::models::brain::views::{FactView, FactViewPage};
+use systemprompt::models::brain::{
     BrainProposal, EnteredFact, FactRevision, ProposalReplayReport, SubjectKey,
 };
 
 use super::{BrainService, Change};
-use crate::members::brain::client::FactQuery;
-use crate::members::brain::error::BrainError;
+use crate::brain::client::FactQuery;
+use crate::brain::error::BrainError;
 
 impl BrainService {
     pub async fn facts(&self, query: &FactQuery) -> Result<FactViewPage, BrainError> {

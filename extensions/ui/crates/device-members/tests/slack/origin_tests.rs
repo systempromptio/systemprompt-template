@@ -1,6 +1,6 @@
-use systemprompt_harness::members::slack::is_slack_originated;
+use systemprompt_device_members::slack::is_slack_originated;
 
-use crate::members::slack::support::notification;
+use crate::slack::support::notification;
 
 #[test]
 fn a_slack_kind_is_slack_originated() {

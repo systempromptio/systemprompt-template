@@ -5,8 +5,8 @@
 
 use std::time::Duration;
 
-use systemprompt_device::client::ClientError;
-use systemprompt_device::view::SyncErrorKind;
+use systemprompt::device::client::ClientError;
+use systemprompt::device::view::SyncErrorKind;
 
 /// A failure of the notifications feed or of one of the reader's actions.
 ///

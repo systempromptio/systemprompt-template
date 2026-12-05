@@ -5,17 +5,17 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use reqwest::Method;
-use systemprompt_device::protocol::paths;
-use systemprompt_identifiers::BrainRecallId;
-use systemprompt_models::brain::views::{
+use systemprompt::device::protocol::paths;
+use systemprompt::identifiers::BrainRecallId;
+use systemprompt::models::brain::views::{
     BrainGraph, BrainOverview, DisputePage, KindView, RecallDetail, RecallPage, SearchResults,
     TopicView,
 };
 
 use super::BrainClient;
 use super::view_query::{DisputeQuery, GraphQuery, RecallsQuery, SearchQuery};
-use crate::members::brain::error::BrainError;
-use crate::members::brain::http::Call;
+use crate::brain::error::BrainError;
+use crate::brain::http::Call;
 
 const OVERVIEW: &str = "GET /api/v1/brain/overview";
 const KINDS: &str = "GET /api/v1/brain/kinds";

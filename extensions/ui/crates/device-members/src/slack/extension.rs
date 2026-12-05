@@ -7,13 +7,13 @@
 use std::fmt;
 use std::sync::Arc;
 
-use crate::contract::{DeviceContributions, ManifestAppliersSlot, SpExtension};
-use crate::extension::{
+use crate::notifications::{NotificationsExtension, NotificationsHandle};
+use systemprompt::harness::contract::{DeviceContributions, ManifestAppliersSlot, SpExtension};
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
-use crate::members::notifications::{NotificationsExtension, NotificationsHandle};
 
-use crate::members::slack::handle::{Shared, SlackHandle};
+use crate::slack::handle::{Shared, SlackHandle};
 
 /// Slack as an instance-side extension, depending on `notifications`.
 ///

@@ -1,0 +1,53 @@
+[package]
+name = "systemprompt-device-members"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The product members of the device composition: Drive, Brain, notifications, Slack, work, routines and remote."
+# Why: the tests build as one binary (tests/main.rs); auto-discovery would
+# also build each module file alone.
+autotests = false
+
+[lib]
+name = "systemprompt_device_members"
+
+[dependencies]
+# Why: core is named only through its facade; these features are the device
+# crates and the harness client the members are written against.
+systemprompt = { workspace = true, default-features = false, features = [
+    "core",
+    "device",
+    "device-engine",
+    "device-drive",
+    "device-harness",
+    "device-routines",
+    "device-remote",
+    "device-screens",
+    "harness-client",
+] }
+async-trait = "0.1"
+bytes = "1.12"
+chrono = { workspace = true }
+parking_lot = "0.13"
+reqwest = { version = "0.13", default-features = false }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["macros"] }
+tracing = { workspace = true }
+url = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3.27"
+tokio = { workspace = true, features = ["macros", "net", "io-util", "rt-multi-thread", "time"] }
+uuid = { workspace = true }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

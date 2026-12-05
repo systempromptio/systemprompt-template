@@ -4,11 +4,11 @@
 
 use std::sync::Arc;
 
-use systemprompt_engine::store::Store;
-use systemprompt_harness::contract::{
+use systemprompt::engine::store::Store;
+use systemprompt::harness::contract::{
     BackgroundServices, Dependencies, EngineExtensions, SpExtension, SpExtensions,
 };
-use systemprompt_harness::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, EnabledExtensions, EngineExtension, ExtensionError, ExtensionId,
     ManifestAppliers, SpContext,
 };

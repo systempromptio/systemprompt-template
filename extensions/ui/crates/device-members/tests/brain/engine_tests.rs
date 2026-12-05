@@ -2,12 +2,12 @@
 //! enabled, and each answers text the model reads.
 
 use std::sync::Arc;
-use systemprompt_identifiers::engine::IdClock;
+use systemprompt::identifiers::engine::IdClock;
 
 use serde_json::json;
-use systemprompt_harness::members::brain::BrainStatus;
+use systemprompt_device_members::brain::BrainStatus;
 
-use crate::members::brain::support::{
+use crate::brain::support::{
     FACT, FakeResponse, Gate, OUTBOX, Rig, fact_json, listing, tool_context,
 };
 
@@ -36,9 +36,9 @@ async fn the_tools_are_the_four_agent_actions_and_none_a_person_decides() {
     for forbidden in ["confirm", "approve", "retract", "pin", "erase", "resolve"] {
         assert!(names.iter().all(|name| !name.contains(forbidden)));
     }
-    let session = systemprompt_identifiers::engine::SessionId::mint(&IdClock::new());
-    let model = systemprompt_identifiers::ModelId::new("model");
-    let step = systemprompt_engine::run::extension::PromptContext {
+    let session = systemprompt::identifiers::engine::SessionId::mint(&IdClock::new());
+    let model = systemprompt::identifiers::ModelId::new("model");
+    let step = systemprompt::engine::run::extension::PromptContext {
         session_id: &session,
         agent: "build",
         model_id: &model,

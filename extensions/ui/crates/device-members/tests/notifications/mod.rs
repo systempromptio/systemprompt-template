@@ -1,4 +1,4 @@
-//! Tests for `systemprompt_harness::members::notifications`, through its public
+//! Tests for `systemprompt_device_members::notifications`, through its public
 //! API.
 
 mod client_tests;

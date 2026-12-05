@@ -7,10 +7,10 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use systemprompt_device::view::SyncErrorKind;
-use systemprompt_identifiers::NotificationId;
-use systemprompt_models::api::KeysetCursor;
-use systemprompt_models::notifications::{Notification, NotificationPage};
+use systemprompt::device::view::SyncErrorKind;
+use systemprompt::identifiers::NotificationId;
+use systemprompt::models::api::KeysetCursor;
+use systemprompt::models::notifications::{Notification, NotificationPage};
 
 pub const INBOX_CAPACITY: usize = 200;
 

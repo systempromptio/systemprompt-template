@@ -4,7 +4,7 @@
 //! - [`client`]: [`BrainClient`], one account's brain routes (facts, their
 //!   timelines and why-views, subjects, entering and governing facts, disputes,
 //!   proposals), called with the account's JWT through
-//!   [`systemprompt_device::client::with_jwt`].
+//!   [`systemprompt::device::client::with_jwt`].
 //! - [`error`]: [`BrainError`], how the instance's answers map to failures; a
 //!   brain the instance did not enable is [`BrainError::Disabled`].
 //! - [`service`]: [`BrainService`], the brain of the applied instance as the
@@ -33,7 +33,6 @@ pub mod error;
 pub mod extension;
 mod http;
 mod memory;
-#[cfg(feature = "client-screens")]
 mod screen;
 /// The shared brain of the applied instance.
 pub mod service;
@@ -44,7 +43,6 @@ pub use client::{BrainClient, DisputeQuery, FactQuery, GraphQuery, RecallsQuery,
 pub use engine::BrainEngine;
 pub use error::BrainError;
 pub use extension::{BRAIN_EXTENSION, BrainExtension};
-#[cfg(feature = "client-screens")]
 pub use screen::availability;
 pub use service::{BrainFeed, BrainProbe, BrainService, BrainStatus};
 pub use settings::BrainSettings;

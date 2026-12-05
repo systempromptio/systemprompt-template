@@ -13,14 +13,14 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use systemprompt_engine::run::extension::ExtensionTool;
-use systemprompt_engine::tools::{Tool, ToolContext, ToolError, ToolOutput};
-use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt::engine::run::extension::ExtensionTool;
+use systemprompt::engine::tools::{Tool, ToolContext, ToolError, ToolOutput};
+use systemprompt::models::session::permission::PermissionRequest;
 
 use super::operations::{Dispute, Lookup, Propose, Why};
 use super::render::failure_text;
-use crate::members::brain::error::BrainError;
-use crate::members::brain::service::BrainService;
+use crate::brain::error::BrainError;
+use crate::brain::service::BrainService;
 
 pub(super) const PERMISSION: &str = "brain";
 const INPUT_REFUSED: &str = "The input does not fit this tool; take fact ids from brain_lookup and write subjects as kind:id.";
@@ -84,7 +84,7 @@ impl<O: BrainOperation> Tool for BrainTool<O> {
     // JSON: the model's tool input arrives as JSON and is checked against the
     // schema here.
     async fn run(&self, mut input: Value, ctx: &ToolContext) -> Result<ToolOutput, ToolError> {
-        systemprompt_engine::tools::validate(&O::schema(), &mut input)?;
+        systemprompt::engine::tools::validate(&O::schema(), &mut input)?;
         let input: O::Input = serde_json::from_value(input)
             .map_err(|error| ToolError::caused(INPUT_REFUSED, error))?;
         let target = O::target(&input);

@@ -7,11 +7,11 @@
 use std::fmt;
 use std::sync::{Arc, OnceLock};
 
-use crate::members::notifications::{FeedStatus, Inbox, Notification, NotificationsHandle};
+use crate::notifications::{FeedStatus, Inbox, Notification, NotificationsHandle};
 use tokio::sync::watch;
 
-use crate::members::slack::origin::is_slack_originated;
-use crate::members::slack::status::SlackStatus;
+use crate::slack::origin::is_slack_originated;
+use crate::slack::status::SlackStatus;
 
 /// Slack as the reader's notifications show it, provided by the slack
 /// member.

@@ -5,27 +5,27 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use systemprompt_identifiers::engine::IdClock;
+use systemprompt::identifiers::engine::IdClock;
 
 use async_trait::async_trait;
 use serde_json::{Map, Value, json};
-use systemprompt_device::accounts::{
+use systemprompt::device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
 };
-use systemprompt_device::client::{
+use systemprompt::device::client::{
     CredentialError, CredentialSource, Freshness, HttpClient, SpClient,
 };
-use systemprompt_device::protocol::Jwt;
-use systemprompt_device::protocol::ids::{AccountId, InstallId, InstanceKey};
-use systemprompt_engine::config::{Layout, Paths};
-use systemprompt_engine::tools::{PermissionGate, ToolContext, ToolError};
-use systemprompt_harness::extension::{
+use systemprompt::device::protocol::Jwt;
+use systemprompt::device::protocol::ids::{AccountId, InstallId, InstanceKey};
+use systemprompt::engine::config::{Layout, Paths};
+use systemprompt::engine::tools::{PermissionGate, ToolContext, ToolError};
+use systemprompt::harness::extension::{
     AppliedInstance, CancellationToken, EnabledExtensions, Enablement, ExtensionId, HostInfo,
     SettingsAccess, SpContext, SpPaths,
 };
-use systemprompt_harness::projection::{Applied, Counts, Gateway};
-use systemprompt_identifiers::HostId;
-use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt::harness::projection::{Applied, Counts, Gateway};
+use systemprompt::identifiers::HostId;
+use systemprompt::models::session::permission::PermissionRequest;
 use tokio::sync::watch;
 use url::Url;
 
@@ -47,7 +47,7 @@ pub(crate) const AT: &str = "2026-10-30T10:00:00Z";
 pub(crate) fn http() -> HttpClient {
     HttpClient::new(
         "sp-brain-tests/0.0.0",
-        systemprompt_identifiers::HostId::new("harness"),
+        systemprompt::identifiers::HostId::new("harness"),
     )
     .unwrap()
 }
@@ -156,7 +156,7 @@ pub(crate) fn context(root: &Path) -> SpContext {
     let http = http();
     let accounts = Accounts::open(AccountsConfig {
         http: http.clone(),
-        sealer: Arc::new(systemprompt_device::secure::MemorySealer::for_tests()),
+        sealer: Arc::new(systemprompt::device::secure::MemorySealer::for_tests()),
         store: Arc::new(FileAccountStore::new(root.join("accounts.json"))),
         product: "Brain Tests".to_owned(),
         install_id: InstallId::new("install-1"),
@@ -213,7 +213,7 @@ pub(crate) fn applied(url: &str) -> AppliedInstance {
         credentials: Arc::new(CountingJwt::default()),
         organisation: None,
         extensions: Some(EnabledExtensions::from_iter([
-            systemprompt_harness::members::brain::BRAIN_EXTENSION,
+            systemprompt_device_members::brain::BRAIN_EXTENSION,
         ])),
     }
 }
@@ -233,19 +233,19 @@ impl PermissionGate for Gate {
 
 pub(crate) fn tool_context(gate: Arc<Gate>) -> ToolContext {
     ToolContext {
-        session_id: systemprompt_identifiers::engine::SessionId::mint(&IdClock::new()),
-        message_id: systemprompt_identifiers::engine::MessageId::mint(&IdClock::new()),
-        call_id: systemprompt_identifiers::engine::CallId::try_new("call-1").unwrap(),
+        session_id: systemprompt::identifiers::engine::SessionId::mint(&IdClock::new()),
+        message_id: systemprompt::identifiers::engine::MessageId::mint(&IdClock::new()),
+        call_id: systemprompt::identifiers::engine::CallId::try_new("call-1").unwrap(),
         agent: "build".to_owned(),
         cwd: PathBuf::from("."),
         worktree: PathBuf::from("."),
         data_dir: PathBuf::from("."),
         cancel: CancellationToken::new(),
         gate,
-        environment: systemprompt_engine::environment::SharedEnvironment::default(),
+        environment: systemprompt::engine::environment::SharedEnvironment::default(),
         observer: None,
         progress: None,
-        files: systemprompt_engine::tools::FileLocks::default(),
+        files: systemprompt::engine::tools::FileLocks::default(),
     }
 }
 

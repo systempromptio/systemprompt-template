@@ -2,14 +2,14 @@
 //! the instance answers.
 
 use serde_json::{Map, json};
-use systemprompt_harness::members::brain::FactQuery;
-use systemprompt_identifiers::{BrainFactId, BrainProposalId, FactKindId};
-use systemprompt_models::brain::client::{DisputeOutcome, ReplayRequest, ResolveRequest};
-use systemprompt_models::brain::{
+use systemprompt::identifiers::{BrainFactId, BrainProposalId, FactKindId};
+use systemprompt::models::brain::client::{DisputeOutcome, ReplayRequest, ResolveRequest};
+use systemprompt::models::brain::{
     EnteredFact, EnteredStatus, FactScope, FactStatus, SubjectKey, WithheldReason,
 };
+use systemprompt_device_members::brain::FactQuery;
 
-use crate::members::brain::support::{
+use crate::brain::support::{
     AT, DISPUTE, FACT, FakeInstance, FakeResponse, OUTBOX, PROPOSAL, fact_json, revision_json,
 };
 

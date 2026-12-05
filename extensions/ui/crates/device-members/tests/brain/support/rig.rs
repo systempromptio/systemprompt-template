@@ -4,15 +4,15 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_engine::run::EngineExtension;
-use systemprompt_harness::extension::{CancellationToken, ManifestAppliers, SpContext};
-use systemprompt_harness::members::brain::{
+use systemprompt::engine::run::EngineExtension;
+use systemprompt::harness::extension::{CancellationToken, ManifestAppliers, SpContext};
+use systemprompt::traits::OwnedTask;
+use systemprompt_device_members::brain::{
     BRAIN_EXTENSION, BrainExtension, BrainService, BrainStatus,
 };
-use systemprompt_traits::OwnedTask;
 use tempfile::TempDir;
 
-use crate::members::assembly::{assemble, member};
+use crate::assembly::{assemble, member};
 
 use super::{FakeInstance, FakeRequest, FakeResponse, applied, context, eventually};
 

@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use systemprompt_harness::contract::SpExtension;
-use systemprompt_harness::members::notifications::{
+use systemprompt::harness::contract::SpExtension;
+use systemprompt_device_members::notifications::{
     FeedStatus, NotificationsExtension, NotificationsHandle,
 };
 
-use crate::members::assembly::{assemble, member};
-use crate::members::notifications::support::{applied, context, enabled};
+use crate::assembly::{assemble, member};
+use crate::notifications::support::{applied, context, enabled};
 
 const INSTANCE: &str = "https://sp.example.com";
 

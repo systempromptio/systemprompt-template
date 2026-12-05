@@ -2,18 +2,18 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value};
-use systemprompt_device::accounts::{
+use systemprompt::device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
 };
-use systemprompt_device::client::SpClient;
-use systemprompt_device::protocol::ids::{AccountId, InstallId, InstanceKey};
-use systemprompt_engine::config::{Layout, Paths};
-use systemprompt_harness::extension::{
+use systemprompt::device::client::SpClient;
+use systemprompt::device::protocol::ids::{AccountId, InstallId, InstanceKey};
+use systemprompt::engine::config::{Layout, Paths};
+use systemprompt::harness::extension::{
     AppliedInstance, EnabledExtensions, Enablement, ExtensionId, HostInfo, SettingsAccess,
     SpContext, SpPaths,
 };
-use systemprompt_harness::projection::{Applied, Counts, Gateway};
-use systemprompt_identifiers::HostId;
+use systemprompt::harness::projection::{Applied, Counts, Gateway};
+use systemprompt::identifiers::HostId;
 use tokio::sync::watch;
 use url::Url;
 
@@ -54,7 +54,7 @@ impl SettingsAccess for MemorySettings {
 pub(crate) fn context(root: &Path) -> SpContext {
     let accounts = Accounts::open(AccountsConfig {
         http: http(),
-        sealer: Arc::new(systemprompt_device::secure::MemorySealer::for_tests()),
+        sealer: Arc::new(systemprompt::device::secure::MemorySealer::for_tests()),
         store: Arc::new(FileAccountStore::new(root.join("accounts.json"))),
         product: "Harness Tests".to_owned(),
         install_id: InstallId::new("install-1"),

@@ -4,12 +4,12 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_identifiers::TopicId;
-use systemprompt_models::brain::client::FactWhy;
-use systemprompt_models::brain::views::FactViewPage;
-use systemprompt_models::brain::{BrainFact, FactScope};
+use systemprompt::identifiers::TopicId;
+use systemprompt::models::brain::client::FactWhy;
+use systemprompt::models::brain::views::FactViewPage;
+use systemprompt::models::brain::{BrainFact, FactScope};
 
-use crate::members::brain::error::BrainError;
+use crate::brain::error::BrainError;
 
 pub(super) fn fact_line(fact: &BrainFact) -> String {
     let mut line = format!(
