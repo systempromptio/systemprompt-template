@@ -1,10 +1,13 @@
-//! Running the runs list's intents: the filter and a start. A start whose
+//! Running the runs list's intents: the filter and a start. Each start the
+//! person asks for carries its own message id, which keys the opening prompt
+//! on the instance, so a repeated send of the same start opens one session.
+//! A start whose
 //! repository address carries a credential is refused here, before it is
 //! sent, and said on the start form rather than as a notice.
 
 use std::sync::Arc;
 
-use systemprompt_identifiers::AgentName;
+use systemprompt_identifiers::{AgentName, MessageId};
 use systemprompt_mobile::{
     MobileError, RepositoryCheckout, RunFilter, RunList, StartRemoteSessionRequest, WorkspaceSource,
 };
@@ -33,6 +36,7 @@ fn filter(scope: RunScope) -> RunFilter {
             SessionState::Running,
             SessionState::AwaitingApproval,
             SessionState::Idle,
+            SessionState::Released,
         ],
         RunScope::Finished => vec![
             SessionState::Completed,
@@ -71,9 +75,11 @@ pub(super) async fn act(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
                 })
             });
             let request = StartRemoteSessionRequest {
+                message_id: MessageId::generate(),
                 agent: agent(who)?,
                 prompt,
                 workspace,
+                context: Vec::new(),
             };
             start(inner, request).await
         },

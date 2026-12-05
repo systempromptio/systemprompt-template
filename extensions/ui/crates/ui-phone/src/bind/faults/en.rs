@@ -74,6 +74,16 @@ pub(super) const fn text(key: FaultWords) -> &'static str {
         FaultWords::AgentTimedOut => "The agent did not answer in time.",
         FaultWords::WroteTooMuch => "The agent wrote more than the session allows.",
         FaultWords::SessionError => "The session stopped with an error.",
+        FaultWords::RemoteUserAtLimit => {
+            "You already have as many remote sessions as you may; end one to start another."
+        },
+        FaultWords::RemoteNodeAtLimit => {
+            "The instance is running as many remote sessions as it can; try again shortly."
+        },
+        FaultWords::RemoteNotRunning => "This session is no longer running.",
+        FaultWords::RemoteOtherNode => {
+            "This session is kept on another server of the instance; try again shortly."
+        },
         FaultWords::NoReply => "The session ended without a reply.",
         FaultWords::RunsNotOnPhone => "Runs cannot be started from the phone.",
         FaultWords::RemoteNotEnabled => "Remote runs are not enabled on this instance.",

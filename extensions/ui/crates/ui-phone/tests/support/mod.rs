@@ -105,6 +105,7 @@ pub(crate) fn approval(id: &str, minutes: i64) -> WaitingApproval {
         rule: None,
         asked: Elapsed::Minutes(minutes.unsigned_abs()),
         lapses_in_ms: TimeDelta::minutes(LAPSE_MINUTES - minutes).num_milliseconds(),
+        lasting_offered: true,
     }
 }
 

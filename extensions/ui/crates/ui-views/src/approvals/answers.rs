@@ -128,7 +128,7 @@ pub(super) fn answers<S: 'static>(
             call(send, ApprovalsIntent::Allow(call_id.clone())),
         ),
     ];
-    if waiting.request.widening.is_none() {
+    if waiting.request.widening.is_none() && waiting.request.lasting_offered {
         out.push(
             action(
                 "allow-lasting",

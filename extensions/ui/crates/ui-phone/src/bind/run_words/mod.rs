@@ -18,6 +18,7 @@ systemprompt_ui_components::catalogue_keys! {
         Completed,
         Failed,
         Cancelled,
+        Released,
         ModeLocal,
         ModeSandboxed,
         ModeRemote,

@@ -69,13 +69,14 @@ fn allow<P: ApprovalsPort>(port: &mut P, call: RowRef) {
     decide(port, call, Verdict::Once, None);
 }
 
-// Why: a lasting allow is never offered for a call that widens the sandbox.
+// Why: a lasting allow is never offered for a call that widens the sandbox,
+// nor for one the host does not offer it for.
 fn allow_lasting<P: ApprovalsPort>(port: &mut P, call: RowRef) {
-    let widens = port
+    let offered = port
         .approvals()
         .waiting(&call)
-        .is_some_and(|w| w.widening.is_some());
-    if !widens {
+        .is_some_and(|w| w.widening.is_none() && w.lasting_offered);
+    if offered {
         decide(port, call, Verdict::Lasting, None);
     }
 }

@@ -15,8 +15,9 @@ import uniffi.systemprompt_mobile.MobileException
 /**
  * The shared library's transport policy, through discovery (risk 18): the
  * system certificate verifier is initialised and accepts a publicly trusted
- * host, rejects a self-signed one, and plain HTTP is refused except for the
- * development hosts the debug build lists in its CleartextPolicy.
+ * host, rejects a self-signed one, and plain HTTP is refused except to
+ * loopback and the development hosts the debug build lists in its
+ * CleartextPolicy.
  */
 @RunWith(AndroidJUnit4::class)
 class TlsPolicyTest {

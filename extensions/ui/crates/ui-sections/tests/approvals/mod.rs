@@ -75,6 +75,7 @@ pub(crate) fn waiting(id: &str) -> WaitingApproval {
         lapses_in_ms: 120_000,
         widening: None,
         rule: None,
+        lasting_offered: true,
     }
 }
 

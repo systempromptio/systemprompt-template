@@ -3,7 +3,7 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
-use systemprompt_ui_sections::approvals::model::RequestFace;
+use systemprompt_ui_sections::approvals::model::{RequestFace, WaitingApproval};
 use systemprompt_ui_sections::approvals::{
     ApprovalFeel, ApprovalsIntent as I, ApprovalsProblem, ApprovalsRequest as R, Verdict, enter,
 };
@@ -61,6 +61,19 @@ fn a_lasting_allow_is_sent_as_such_and_never_for_a_widening_call() {
     let asked = fake.press(I::AllowLasting(at("a")));
     assert_eq!(decide(&asked), (Verdict::Lasting, None));
     assert_eq!(fake.press(I::AllowLasting(at("w"))), []);
+}
+
+#[test]
+fn a_lasting_allow_the_host_does_not_offer_is_never_sent() {
+    let once_only = WaitingApproval {
+        lasting_offered: false,
+        ..waiting("d")
+    };
+    let mut fake = Fake::read(vec![once_only]);
+    assert_eq!(fake.press(I::AllowLasting(at("d"))), []);
+    assert_eq!(fake.state.sending(&at("d")), None);
+    let asked = fake.press(I::Allow(at("d")));
+    assert_eq!(decide(&asked), (Verdict::Once, None));
 }
 
 #[test]

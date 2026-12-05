@@ -12,7 +12,7 @@ use systemprompt_mobile::{
     PreferencesSnapshot, SessionSnapshot, SupportFacts, SyncState, SyncStop, VersionFloors,
 };
 use systemprompt_models::sessions::{
-    ApprovalOutcome, ApprovalView, ExecutionMode, SessionProvenance,
+    ApprovalOutcome, ApprovalSession, ApprovalView, ExecutionMode, SessionProvenance,
 };
 use systemprompt_ui_phone::bind::{apply, preferences, queue};
 use systemprompt_ui_phone::components::locale::Locale;
@@ -28,10 +28,14 @@ use crate::support::{
 fn view(call: &CallId, rule: Option<&str>) -> ApprovalView {
     ApprovalView {
         call_id: call.clone(),
-        context_id: ContextId::generate(),
-        agent: AgentName::try_new("builder").expect("an agent name"),
-        mode: ExecutionMode::Remote,
-        provenance: SessionProvenance::Instance,
+        session: Some(ApprovalSession {
+            context_id: ContextId::generate(),
+            agent: AgentName::try_new("builder").expect("an agent name"),
+            mode: ExecutionMode::Remote,
+            provenance: SessionProvenance::Instance,
+        }),
+        target: None,
+        session_allow: true,
         tool: "edit".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         input_hash: "sha256:0f1e".to_owned(),

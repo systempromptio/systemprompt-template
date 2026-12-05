@@ -12,6 +12,7 @@ pub(super) const fn text(key: RunWords) -> &'static str {
         RunWords::Completed => "Voltooid",
         RunWords::Failed => "Mislukt",
         RunWords::Cancelled => "Geannuleerd",
+        RunWords::Released => "Gepauzeerd tot je volgende bericht",
         RunWords::ModeLocal => "Lokaal",
         RunWords::ModeSandboxed => "Afgeschermd",
         RunWords::ModeRemote => "Op afstand",

@@ -47,11 +47,16 @@ fn waiting(view: &ApprovalView, now: DateTime<Utc>) -> WaitingApproval {
         call: RowRef(view.call_id.to_string()),
         tool: view.tool.clone(),
         summary: view.summary.clone(),
-        agent: view.agent.to_string(),
+        agent: view
+            .session
+            .as_ref()
+            .map(|session| session.agent.to_string())
+            .unwrap_or_default(),
         asked: elapsed(now, view.requested_at),
         lapses_in_ms: (view.expires_at - now).num_milliseconds(),
         widening: view.widening.as_ref().map(widening),
         rule: view.rule.clone(),
+        lasting_offered: view.session_allow,
     }
 }
 

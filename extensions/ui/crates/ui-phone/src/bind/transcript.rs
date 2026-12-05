@@ -104,6 +104,11 @@ fn send_fault(locale: Locale, fault: &ChatSendFault) -> Option<String> {
         ChatSendFault::AttachmentsUploading => F::AttachmentUploading,
         ChatSendFault::AttachmentsRefused => F::AttachmentRefused,
         ChatSendFault::AttachmentsAfterStart => F::AttachmentsFirstOnly,
+        ChatSendFault::RemoteUserAtLimit => F::RemoteUserAtLimit,
+        ChatSendFault::RemoteNodeAtLimit => F::RemoteNodeAtLimit,
+        ChatSendFault::RemoteNotRunning => F::RemoteNotRunning,
+        ChatSendFault::RemoteOtherNode => F::RemoteOtherNode,
+        ChatSendFault::RunFailed { .. } => F::SessionError,
         ChatSendFault::Refused { fault } => return Some(fault_words(locale, fault)),
     };
     Some(key.text(locale).to_owned())
@@ -140,8 +145,9 @@ fn ended(locale: Locale, snapshot: &ConversationSnapshot, last_is_mine: bool) ->
 }
 
 // Why: a call the approvals queue already lists is that row (it knows what
-// the allow widens); one it has not read yet is built from what the
-// conversation holds.
+// the allow widens and whether a lasting allow is offered); one it has not
+// read yet is built from what the conversation holds, with no lasting allow
+// until the queue says one is offered.
 fn held(s: &PhoneState, call: &HeldCall, agent: &str) -> WaitingApproval {
     let id = RowRef(call.call_id.to_string());
     if let Some(listed) = s.approvals.waiting(&id) {
@@ -156,6 +162,7 @@ fn held(s: &PhoneState, call: &HeldCall, agent: &str) -> WaitingApproval {
         lapses_in_ms: (call.expires_at - s.now).num_milliseconds(),
         widening: None,
         rule: None,
+        lasting_offered: false,
     }
 }
 

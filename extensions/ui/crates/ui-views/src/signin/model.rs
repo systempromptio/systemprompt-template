@@ -214,8 +214,8 @@ fn fault(view: &SignInView, fault: &SignInFaultKind) -> SignInStage {
         SignInFaultKind::CodeExpired | SignInFaultKind::OutOfStep => SignInProblem::CodeExpired,
         SignInFaultKind::Incompatible => SignInProblem::Incompatible,
         SignInFaultKind::RateLimited { .. } => SignInProblem::RateLimited,
-        SignInFaultKind::HarnessHostWithheld => SignInProblem::NoHarnessHost,
-        SignInFaultKind::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
+        SignInFaultKind::HostWithheld => SignInProblem::NoHarnessHost,
+        SignInFaultKind::HostNotEnabledForUser => SignInProblem::NotEnabled,
         SignInFaultKind::Vault => SignInProblem::Insecure,
         SignInFaultKind::Passkey | SignInFaultKind::NothingKept => SignInProblem::Unexpected,
     };
@@ -259,5 +259,6 @@ pub fn stage_from(view: &SignInView, online: bool) -> SignInStage {
             code: None,
         },
         SignInStepKind::SignedIn => SignInStage::Success { instance },
+        SignInStepKind::Failed { fault: failed, .. } => fault(view, failed),
     }
 }

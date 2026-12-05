@@ -90,6 +90,16 @@ pub(super) const fn text(key: FaultWords) -> &'static str {
         FaultWords::AgentTimedOut => "De agent antwoordde niet op tijd.",
         FaultWords::WroteTooMuch => "De agent schreef meer dan de sessie toestaat.",
         FaultWords::SessionError => "De sessie stopte met een fout.",
+        FaultWords::RemoteUserAtLimit => {
+            "Je hebt al zoveel externe sessies als toegestaan; beëindig er een om een nieuwe te starten."
+        },
+        FaultWords::RemoteNodeAtLimit => {
+            "De instantie draait zoveel externe sessies als ze kan; probeer het zo opnieuw."
+        },
+        FaultWords::RemoteNotRunning => "Deze sessie draait niet meer.",
+        FaultWords::RemoteOtherNode => {
+            "Deze sessie staat op een andere server van de instantie; probeer het zo opnieuw."
+        },
         FaultWords::NoReply => "De sessie eindigde zonder antwoord.",
         FaultWords::RunsNotOnPhone => "Runs kunnen niet vanaf de telefoon worden gestart.",
         FaultWords::RemoteNotEnabled => "Runs op afstand zijn op deze instantie niet ingeschakeld.",

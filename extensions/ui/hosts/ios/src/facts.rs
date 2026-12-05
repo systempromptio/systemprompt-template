@@ -3,7 +3,7 @@
 
 use std::ffi::c_char;
 
-use systemprompt_mobile::{AppFacts, CleartextPolicy, MobilePlatform};
+use systemprompt_mobile::{AppBuild, AppFacts, CleartextPolicy, MobilePlatform};
 
 use crate::abi::text_in;
 
@@ -51,7 +51,8 @@ impl Device {
             platform: MobilePlatform::Ios,
             os_version: self.os_version.clone(),
             cleartext: CleartextPolicy {
-                allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
+                build: AppBuild::Release,
+                debug_hosts: Vec::new(),
             },
         }
     }

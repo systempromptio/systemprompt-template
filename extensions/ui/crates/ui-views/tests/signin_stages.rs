@@ -2,7 +2,9 @@
 // draws: each step and each fault to its stage.
 
 use systemprompt_screens::phase::Phase;
-use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
+use systemprompt_screens::sign_in::{
+    SignInFaultKind, SignInPath, SignInStage as FailedAt, SignInStepKind, SignInView,
+};
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage, stage_from};
 
 const fn state(step: SignInStepKind, phase: Phase<SignInFaultKind>) -> SignInView {
@@ -65,11 +67,11 @@ fn core_steps_and_faults_reduce_to_stages() {
         SignInStage::Problem(SignInProblem::Unreachable { .. })
     ));
     assert_eq!(
-        fault(SignInFaultKind::HarnessHostWithheld),
+        fault(SignInFaultKind::HostWithheld),
         SignInStage::Problem(SignInProblem::NoHarnessHost)
     );
     assert_eq!(
-        fault(SignInFaultKind::HarnessNotEnabledForUser),
+        fault(SignInFaultKind::HostNotEnabledForUser),
         SignInStage::Problem(SignInProblem::NotEnabled)
     );
     assert_eq!(
@@ -78,5 +80,22 @@ fn core_steps_and_faults_reduce_to_stages() {
             checking: false,
             problem: Some(AddressProblem::NotAnInstance)
         }
+    );
+}
+
+#[test]
+fn a_failed_step_reads_as_its_fault() {
+    let failed = state(
+        SignInStepKind::Failed {
+            at: FailedAt::Exchanging {
+                path: Some(SignInPath::PairingCode),
+            },
+            fault: SignInFaultKind::CodeRejected,
+        },
+        Phase::Error(SignInFaultKind::CodeRejected),
+    );
+    assert_eq!(
+        stage_from(&failed, true),
+        SignInStage::Problem(SignInProblem::Refused)
     );
 }

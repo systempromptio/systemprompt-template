@@ -49,6 +49,7 @@ fn waiting(held: &PendingApproval) -> WaitingApproval {
         lapses_in_ms: held.facts.lapses_in_ms.unwrap_or(i64::MAX),
         widening: None,
         rule: held.facts.rule.clone(),
+        lasting_offered: true,
     }
 }
 

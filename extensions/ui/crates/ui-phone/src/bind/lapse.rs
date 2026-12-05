@@ -1,7 +1,8 @@
 //! A sign-in the instance ended, and one it refused, as stages of their own.
 
 use systemprompt_mobile::{
-    SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStep, SignOutReason,
+    SignInFault, SignInPath, SignInPhase, SignInSnapshot, SignInStage as FailedAt, SignInStep,
+    SignOutReason,
 };
 
 use crate::model::{SignInProblem, SignInStage};
@@ -50,6 +51,12 @@ pub(super) fn denied(snapshot: &SignInSnapshot) -> Option<SignInStage> {
         SignInStep::Pairing
             | SignInStep::Exchanging {
                 path: Some(SignInPath::PairingCode)
+            }
+            | SignInStep::Failed {
+                at: FailedAt::Exchanging {
+                    path: Some(SignInPath::PairingCode)
+                },
+                ..
             }
     ) {
         return None;

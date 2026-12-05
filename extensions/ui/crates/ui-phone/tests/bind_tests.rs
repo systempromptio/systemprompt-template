@@ -14,7 +14,7 @@ use systemprompt_mobile::{
 };
 use systemprompt_models::agui::AgUiEventType;
 use systemprompt_models::sessions::{
-    ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
+    ApprovalSession, ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
 };
 use systemprompt_ui_phone::bind::{phase, push_standing, queue, run, sign_in_stage};
 use systemprompt_ui_phone::model::{Connection, ListPhase, SignInProblem, SignInStage};
@@ -27,10 +27,14 @@ use crate::support::now;
 fn view(call: &CallId) -> ApprovalView {
     ApprovalView {
         call_id: call.clone(),
-        context_id: ContextId::generate(),
-        agent: AgentName::try_new("builder").expect("an agent name"),
-        mode: ExecutionMode::Remote,
-        provenance: SessionProvenance::Instance,
+        session: Some(ApprovalSession {
+            context_id: ContextId::generate(),
+            agent: AgentName::try_new("builder").expect("an agent name"),
+            mode: ExecutionMode::Remote,
+            provenance: SessionProvenance::Instance,
+        }),
+        target: None,
+        session_allow: true,
         input_hash: String::new(),
         rule: None,
         tool: "edit".to_owned(),

@@ -34,6 +34,7 @@ const fn state_words(state: &SessionState) -> (R, Tone) {
         SessionState::Completed => (R::Completed, Tone::Good),
         SessionState::Failed => (R::Failed, Tone::Bad),
         SessionState::Cancelled => (R::Cancelled, Tone::Neutral),
+        SessionState::Released => (R::Released, Tone::Neutral),
     }
 }
 

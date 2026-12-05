@@ -10,10 +10,13 @@ use std::time::Duration;
 
 use chrono::{TimeDelta, Utc};
 use systemprompt_identifiers::{AgentName, CallId, ContextId, TaskId};
-use systemprompt_mobile::{App, AppFacts, CleartextPolicy, MobilePlatform, SignInOptions};
+use systemprompt_mobile::{
+    App, AppBuild, AppFacts, CleartextPolicy, MobilePlatform, SignInOptions,
+};
 use systemprompt_models::agui::AgUiEventBuilder;
 use systemprompt_models::sessions::{
-    ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary, TurnIndex,
+    ApprovalSession, ApprovalView, ExecutionMode, SessionProvenance, SessionState, SessionSummary,
+    TurnIndex,
 };
 use systemprompt_scripted_instance::{ApprovalScript, ScriptedInstance, SessionScript};
 use systemprompt_ui_phone::components::theme::rune::{Env, Runtime, TextEdit};
@@ -32,10 +35,14 @@ fn approval() -> ApprovalView {
     let now = Utc::now();
     ApprovalView {
         call_id: CallId::generate(),
-        context_id: ContextId::generate(),
-        agent: agent(),
-        mode: ExecutionMode::Remote,
-        provenance: SessionProvenance::Instance,
+        session: Some(ApprovalSession {
+            context_id: ContextId::generate(),
+            agent: agent(),
+            mode: ExecutionMode::Remote,
+            provenance: SessionProvenance::Instance,
+        }),
+        target: None,
+        session_allow: true,
         input_hash: String::new(),
         rule: None,
         tool: "edit".to_owned(),
@@ -109,7 +116,8 @@ pub(crate) fn phone_on(
             platform: MobilePlatform::Ios,
             os_version: "26.3".to_owned(),
             cleartext: CleartextPolicy {
-                allowed_hosts: vec!["127.0.0.1".to_owned()],
+                build: AppBuild::Release,
+                debug_hosts: Vec::new(),
             },
         },
         &data,

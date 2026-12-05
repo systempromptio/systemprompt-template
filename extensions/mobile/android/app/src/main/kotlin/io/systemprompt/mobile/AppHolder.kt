@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import uniffi.systemprompt_mobile.App
+import uniffi.systemprompt_mobile.AppBuild
 import uniffi.systemprompt_mobile.AppFacts
 import uniffi.systemprompt_mobile.CleartextPolicy
 import uniffi.systemprompt_mobile.ManagedConfig
@@ -45,7 +46,10 @@ class AppHolder(private val context: Context) {
                 appVersion = appVersion,
                 platform = MobilePlatform.ANDROID,
                 osVersion = Build.VERSION.RELEASE,
-                cleartext = CleartextPolicy(cleartextHosts())
+                cleartext = CleartextPolicy(
+                    build = if (BuildConfig.DEBUG) AppBuild.DEBUG else AppBuild.RELEASE,
+                    debugHosts = cleartextHosts()
+                )
             )
         )
     }

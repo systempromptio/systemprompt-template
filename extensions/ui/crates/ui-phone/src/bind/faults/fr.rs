@@ -90,6 +90,16 @@ pub(super) const fn text(key: FaultWords) -> &'static str {
         FaultWords::AgentTimedOut => "L'agent n'a pas répondu à temps.",
         FaultWords::WroteTooMuch => "L'agent a écrit plus que la session ne le permet.",
         FaultWords::SessionError => "La session s'est arrêtée sur une erreur.",
+        FaultWords::RemoteUserAtLimit => {
+            "Vous avez déjà autant de sessions distantes que permis ; terminez-en une pour en démarrer une autre."
+        },
+        FaultWords::RemoteNodeAtLimit => {
+            "L'instance exécute autant de sessions distantes qu'elle peut ; réessayez dans un instant."
+        },
+        FaultWords::RemoteNotRunning => "Cette session ne s'exécute plus.",
+        FaultWords::RemoteOtherNode => {
+            "Cette session est conservée sur un autre serveur de l'instance ; réessayez dans un instant."
+        },
         FaultWords::NoReply => "La session s'est terminée sans réponse.",
         FaultWords::RunsNotOnPhone => {
             "Les exécutions ne peuvent pas être lancées depuis le téléphone."

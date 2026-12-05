@@ -78,13 +78,14 @@ android {
         }
     }
 
-    // The hosts the shared library may reach over plain HTTP (its
-    // CleartextPolicy): the development instance in the debug build (the
-    // emulator's view of this machine, and the device's own loopback over adb
-    // reverse); none in the release build.
+    // The hosts beyond loopback the shared library may reach over plain HTTP
+    // (its CleartextPolicy): the emulator's view of this machine in the debug
+    // build; none in the release build, which the library refuses to open
+    // with any. Loopback (the device's own, over adb reverse) is always
+    // reachable.
     buildTypes {
         getByName("debug") {
-            buildConfigField("String", "CLEARTEXT_HOSTS", "\"10.0.2.2,127.0.0.1,localhost\"")
+            buildConfigField("String", "CLEARTEXT_HOSTS", "\"10.0.2.2\"")
             // Why: the emulator is shared between several working copies; a
             // debug build may install beside the others under its own id
             // (-Pmobile.applicationIdSuffix=.lane). Release builds never do.

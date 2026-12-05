@@ -46,6 +46,9 @@ pub struct WaitingApproval {
     pub widening: Option<Widening>,
     // Why: the rule that held the call, when the host knows it.
     pub rule: Option<String>,
+    // Why: the instance offers no lasting allow for some held calls (a
+    // remote role's Drive write is allowed once only).
+    pub lasting_offered: bool,
 }
 
 /// How a recent request ended.

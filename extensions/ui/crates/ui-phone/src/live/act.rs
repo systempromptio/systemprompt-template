@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use systemprompt_harness::client::preferences::ThemeChoice;
 use systemprompt_identifiers::{AgentName, NotificationId};
-use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignInPath};
+use systemprompt_mobile::{KeyTrust, MobileError, MobilePlatform, SignIn, SignInPath, SignInStep};
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_models::sessions::ApprovalDecision;
 use systemprompt_ui_sections::approvals::Verdict;
@@ -47,6 +47,16 @@ pub(super) fn id<T, E>(parsed: Result<T, E>) -> Result<T, MobileError> {
     parsed.map_err(|_unparsable| MobileError::NotFound)
 }
 
+// Why: a failed sign-in step takes no new code or path until it is retried;
+// a retry returns to where a fresh one is chosen.
+async fn recovered(sign_in: &SignIn) -> Result<(), MobileError> {
+    if matches!(sign_in.state().step, SignInStep::Failed { .. }) {
+        sign_in.retry().await
+    } else {
+        Ok(())
+    }
+}
+
 async fn sign_in(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
         Intent::SubmitAddress(address) => {
@@ -60,19 +70,19 @@ async fn sign_in(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
             }
         },
         Intent::ChooseBrowser => {
-            surface(inner, |s| s.sign_in.as_ref())?
-                .choose_path(SignInPath::Browser)
-                .await
+            let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
+            recovered(&sign_in).await?;
+            sign_in.choose_path(SignInPath::Browser).await
         },
         Intent::ChoosePairing => {
-            surface(inner, |s| s.sign_in.as_ref())?
-                .choose_path(SignInPath::PairingCode)
-                .await
+            let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
+            recovered(&sign_in).await?;
+            sign_in.choose_path(SignInPath::PairingCode).await
         },
         Intent::PairingCode(code) => {
-            surface(inner, |s| s.sign_in.as_ref())?
-                .pairing_code(code)
-                .await
+            let sign_in = surface(inner, |s| s.sign_in.as_ref())?;
+            recovered(&sign_in).await?;
+            sign_in.pairing_code(code).await
         },
         Intent::BrowserReturned(redirect) => {
             surface(inner, |s| s.sign_in.as_ref())?

@@ -2,7 +2,7 @@
 
 use systemprompt_mobile::{
     Feature, HomeSnapshot, KeyTrust, SessionSnapshot, SignInFault, SignInPath, SignInPhase,
-    SignInSnapshot, SignInStep, SyncFault, SyncState, SyncStop,
+    SignInSnapshot, SignInStage as FailedAt, SignInStep, SyncFault, SyncState, SyncStop,
 };
 
 use super::faults::FaultWords as F;
@@ -58,6 +58,41 @@ fn refusal(locale: Locale, snapshot: &SignInSnapshot) -> Option<SignInStage> {
             problem: Some(sign_in_fault_words(locale, fault)),
         }),
         _ => None,
+    }
+}
+
+// Why: a failed discovery is the address step with its fault said, and a
+// failed pairing code the code step with its fault; a failed browser or
+// passkey authorization stays on the browser step, from which Back offers
+// the paths again.
+fn failed(
+    locale: Locale,
+    (at, fault): (&FailedAt, &SignInFault),
+    locked: Option<String>,
+    instance: String,
+) -> SignInStage {
+    let problem = Some(sign_in_fault_words(locale, fault));
+    match at {
+        FailedAt::Discovering { address } => match locked {
+            Some(_) => SignInStage::Managed {
+                address: address.clone(),
+                checking: false,
+                problem,
+            },
+            None => SignInStage::Address {
+                checking: false,
+                problem,
+            },
+        },
+        FailedAt::Exchanging {
+            path: Some(SignInPath::PairingCode),
+        } => SignInStage::Pairing {
+            checking: false,
+            problem,
+        },
+        FailedAt::Authorizing { .. } | FailedAt::Exchanging { .. } => {
+            SignInStage::Browser { instance }
+        },
     }
 }
 
@@ -135,6 +170,7 @@ pub fn sign_in_stage(locale: Locale, snapshot: &SignInSnapshot) -> SignInStage {
         // restored at launch.
         SignInStep::Exchanging { path: None } => SignInStage::Restoring { instance },
         SignInStep::SignedIn => SignInStage::Syncing,
+        SignInStep::Failed { at, fault } => failed(locale, (at, fault), locked, instance),
     }
 }
 

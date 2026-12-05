@@ -42,7 +42,7 @@ const fn state(state: ScheduleState) -> RoutineState {
             reason: SchedulePauseReason::ByOwner,
         } => RoutineState::Paused,
         ScheduleState::Paused {
-            reason: SchedulePauseReason::RepeatedFailure,
+            reason: SchedulePauseReason::RepeatedFailure | SchedulePauseReason::AgentNotPermitted,
         } => RoutineState::Error,
     }
 }
