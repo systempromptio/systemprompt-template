@@ -53,12 +53,8 @@ impl PhoneColors {
 
 // Why: rune-kit's palette is the shared roles as every host draws them, the
 // system accent already followed (`accent::follow`), so the phone's fill,
-// ring and unread mark move with the desktop's. The role each slot holds is
-// set in `kit::palette`: page is surface.app, bg_deep surface.sunken,
-// layer_01 surface.raised, layer_02 surface.hover (the desktop's own user
-// message), layer_04 surface.selected, border_base border.divider,
-// border_muted border.subtle, text_weak text.muted, border_active
-// accent.base, bg_accent accent.fill, surface_disabled interaction.disabled.
+// ring and unread mark move with the desktop's; `kit::palette` sets the role
+// each slot holds.
 pub(crate) fn phone_colors(r: &Reader<'_>, c: &Palette) -> PhoneColors {
     PhoneColors {
         canvas: c.page,

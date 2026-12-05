@@ -19,8 +19,6 @@ use crate::toolbar::Tool;
 // a few letters and the ellipsis, so the document stays recognisable.
 const NAME_EMS: f32 = 6.0;
 
-/// The element keys of the bar's own parts, so a caller keeps the anchors
-/// its scripted walks and tests address.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct PartKeys {
     back: String,

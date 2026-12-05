@@ -27,10 +27,6 @@ impl SwitchProps {
         control.min_w(target).min_h(target).justify_end()
     }
 
-    /// The switch as a row of `size`: its words, label over description,
-    /// grow to fill the row and the switch sits at the trailing edge. The
-    /// switch keeps the props' key, so it is still what a press and focus
-    /// reach; the row is keyed `<key>-row`.
     pub fn row<S: 'static>(
         &self,
         tokens: &Tokens,

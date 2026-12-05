@@ -60,8 +60,6 @@ impl SwitchProps {
         self.build(tokens, on_toggle, false)
     }
 
-    // `bare` draws the control alone: its name and description stay for
-    // assistive tech, and the caller lays the words out beside it.
     fn build<S: 'static>(
         &self,
         tokens: &Tokens,

@@ -17,13 +17,11 @@ const MARGIN_EMS: f32 = 4.5;
 
 type Press<S> = Rc<dyn Fn(&mut S, &mut Tx)>;
 
-/// The margin column beside block `n`, the part a flyout opens beside.
 #[must_use]
 pub fn margin_key(n: usize) -> String {
     format!("comment-margin-{n}")
 }
 
-/// The mark beside block `n`.
 #[must_use]
 pub fn mark_key(n: usize) -> String {
     format!("comment-mark-{n}")
@@ -112,13 +110,11 @@ impl<S: 'static> MarginMark<S> {
     }
 }
 
-/// The margin's width.
 #[must_use]
 pub fn margin_width(t: &Tokens) -> f32 {
     t.kit.ty.ui.size * MARGIN_EMS
 }
 
-/// The margin column beside block `n`, holding its mark when it has one.
 #[must_use]
 pub fn margin<S: 'static>(t: &Tokens, n: usize, mark: Option<&MarginMark<S>>) -> El {
     let column = col().key(margin_key(n)).w(margin_width(t)).items_center();
