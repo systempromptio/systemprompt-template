@@ -29,8 +29,11 @@ pub fn segment(value: &str) -> String {
 }
 
 #[must_use]
-pub fn at(path: &str, id: &ConversationId) -> String {
-    format!("{BASE}{}", path.replace("{id}", &segment(id.as_str())))
+pub fn at(path: &str, conversation: &ConversationId) -> String {
+    format!(
+        "{BASE}{}",
+        path.replace("{id}", &segment(conversation.as_str()))
+    )
 }
 
 async fn list(client: &MembersClient) -> Result<(Vec<ConversationView>, u64), MembersError> {
@@ -51,12 +54,12 @@ async fn list(client: &MembersClient) -> Result<(Vec<ConversationView>, u64), Me
 
 async fn history(
     client: &MembersClient,
-    id: &ConversationId,
+    conversation: &ConversationId,
     before: Option<i64>,
 ) -> Result<Vec<MessageView>, MembersError> {
     let mut call = Call::get(
         "GET /api/messaging/conversations/{id}/messages",
-        at(MESSAGES, id),
+        at(MESSAGES, conversation),
     )
     .with(LIMIT, PAGE);
     if let Some(before) = before {
@@ -173,14 +176,14 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             MessagesEvent::Earlier { id, result }
         },
         MessagesEffect::Send {
-            id,
+            id: conversation,
             body,
             attachments,
             card,
         } => {
             let call = Call::post(
                 "POST /api/messaging/conversations/{id}/messages",
-                at(MESSAGES, &id),
+                at(MESSAGES, &conversation),
             );
             let post = PostMessage {
                 body,
@@ -188,7 +191,10 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
                 card,
             };
             let result = client.json(call, Some(&post)).await;
-            MessagesEvent::Sent { id, result }
+            MessagesEvent::Sent {
+                id: conversation,
+                result,
+            }
         },
         MessagesEffect::MarkRead { id, seq } => mark_read(client, &id, seq).await,
         MessagesEffect::Create(create) => {

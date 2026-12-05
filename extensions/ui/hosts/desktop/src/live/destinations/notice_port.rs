@@ -79,7 +79,7 @@ impl NotificationsPort for LiveApp {
             NotificationsRequest::Mark(scope) => mark(self, scope),
             NotificationsRequest::Open(row) => open(self, row),
             NotificationsRequest::Reference(reference) => {
-                super::super::members::messages::open_reference(self, reference);
+                super::super::members::messages::open_reference(self, &reference);
             },
             NotificationsRequest::Close => {
                 work::leave_detail(self, |s| matches!(s, WorkSubject::Notice { .. }));

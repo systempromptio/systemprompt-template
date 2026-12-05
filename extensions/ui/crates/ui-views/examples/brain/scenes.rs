@@ -3,7 +3,7 @@
 use systemprompt_screens::brain::{Availability, BrainFailure, Load};
 use systemprompt_ui_views::brain::{
     BrainLayout, BrainPage, BrainTab, FactActs, FactForm, FactOpen, FieldInput, FieldsForm, Place,
-    ProposalQueue, Replay, ReplaySummary, Resolving, SubjectOpen,
+    ProposalQueue, Replay, ReplaySummary, Resolving, SubjectGraph, SubjectOpen,
 };
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::graph::FocusDepth;
@@ -125,7 +125,7 @@ pub(crate) const SCENES: &[Scene] = &[
         s.brain.admin = false;
     }),
     ("fact-edit", |s| {
-        fact(s, |a| a.editing = Some(data::editing()))
+        fact(s, |a| a.editing = Some(data::editing()));
     }),
     ("fact-erase", |s| fact(s, |a| a.erasing = true)),
     ("graph", |s| graph(s, false)),
@@ -199,7 +199,7 @@ pub(crate) const SCENES: &[Scene] = &[
     }),
     ("empty", |s| {
         on(s, BrainTab::Graph);
-        s.brain.subjects.graph = data::ready(Default::default());
+        s.brain.subjects.graph = data::ready(SubjectGraph::default());
     }),
     ("refused", |s| {
         on(s, BrainTab::Overview);

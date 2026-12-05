@@ -160,7 +160,7 @@ pub fn on_event(app: &mut LiveApp, heard: RemoteEvent) {
             if view.pairing != app.remote.view.pairing {
                 app.remote.copied = false;
             }
-            app.remote.view = view;
+            app.remote.view = *view;
             app.remote.heard = true;
             app.remote.now_ms = now_ms();
             follow_key(app);

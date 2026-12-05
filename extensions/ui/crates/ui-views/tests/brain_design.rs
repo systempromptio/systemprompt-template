@@ -145,13 +145,11 @@ fn the_page_fits_the_working_pane() {
         let rt = run(BrainApp::new(BRAND, false, size), view, window, false);
         let page = find(&rt, BRAIN_KEY).rect;
         assert!(page[2] <= PANE.0 + 0.5, "{size:?}: page {page:?}");
-        for key in [FACTS_KEY] {
-            let r = find(&rt, key).rect;
-            assert!(
-                r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5,
-                "{size:?}: {key} {r:?}"
-            );
-        }
+        let r = find(&rt, FACTS_KEY).rect;
+        assert!(
+            r[0] >= -0.5 && r[0] + r[2] <= PANE.0 + 0.5,
+            "{size:?}: {FACTS_KEY} {r:?}"
+        );
     }
 }
 

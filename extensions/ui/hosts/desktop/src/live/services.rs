@@ -116,7 +116,7 @@ fn shared<T: Clone + Send + Sync + 'static>(
 ) -> Result<T, StartError> {
     resolved
         .get::<T>()
-        .map(T::clone)
+        .cloned()
         .map_err(|_missing| StartError::Unshared(name))
 }
 

@@ -37,14 +37,14 @@ fn turning_on_is_kept_and_signed_out_is_not_offered() {
     let rt = runtime();
     let (handle, dir) = attached();
     let mut app = signed_in();
-    remote::on_event(&mut app, RemoteEvent::View(handle.view()));
+    remote::on_event(&mut app, RemoteEvent::View(Box::new(handle.view())));
     assert_eq!(page_model(&app).relay, RelayState::Off);
     remote::intent(&mut app, RemoteIntent::Toggle);
     remote::intent(&mut app, RemoteIntent::ConfirmEnable);
     let done = rt.block_on(answer(&handle, RemoteEffect::SetEnabled(true)));
     assert_eq!(done, RemoteEvent::Done(Ok(())));
     remote::on_event(&mut app, done);
-    remote::on_event(&mut app, RemoteEvent::View(handle.view()));
+    remote::on_event(&mut app, RemoteEvent::View(Box::new(handle.view())));
     let model = page_model(&app);
     assert!(model.enabled);
     assert!(!model.busy);

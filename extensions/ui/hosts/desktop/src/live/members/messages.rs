@@ -1,10 +1,12 @@
-//! The Messages destination: the team's conversations from the messaging
-//! member in four rail sections (groups, direct messages, agent
-//! conversations, agent-only conversations) with the organisation's people
-//! and agents beside them, the open thread (marked read up to its newest
-//! message once shown) and its composer, the new-group form and the list of
-//! public groups to join. The messaging stream keeps the unread count and
-//! the open thread current while the window follows a signed-in instance.
+//! The Messages destination.
+//!
+//! The team's conversations from the messaging member in four rail sections
+//! (groups, direct messages, agent conversations, agent-only conversations)
+//! with the organisation's people and agents beside them, the open thread
+//! (marked read up to its newest message once shown) and its composer, the
+//! new-group form and the list of public groups to join. The messaging stream
+//! keeps the unread count and the open thread current while the window follows
+//! a signed-in instance.
 
 use systemprompt_messaging_wire::{
     ConversationId, ConversationKind, ConversationView, CreateConversation, MemberKind, MemberRef,
@@ -240,7 +242,7 @@ pub fn intent(app: &mut LiveApp, intent: MessagesIntent) {
                 .attachments
                 .retain(|(id, _)| id.as_str() != row.0);
         },
-        MessagesIntent::OpenReference(reference) => open_reference(app, reference),
+        MessagesIntent::OpenReference(reference) => open_reference(app, &reference),
         MessagesIntent::StartDm(row) => {
             if let Some(member) = member_of(&row) {
                 start_dm(app, member);

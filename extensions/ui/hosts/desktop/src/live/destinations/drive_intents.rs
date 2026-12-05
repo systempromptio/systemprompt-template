@@ -230,7 +230,7 @@ pub fn intent(app: &mut LiveApp, intent: DriveIntent) {
         | DriveIntent::SendReply
         | DriveIntent::ResolveThread(_) => {},
         DriveIntent::OpenReference(reference) => {
-            members::messages::open_reference(app, reference);
+            members::messages::open_reference(app, &reference);
         },
     }
     app.rebuild_drive();

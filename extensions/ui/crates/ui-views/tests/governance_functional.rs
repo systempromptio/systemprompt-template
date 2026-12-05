@@ -116,8 +116,9 @@ fn governance_nothing_is_wider_than_its_card_or_the_window() {
             .iter()
             .filter(|e| e.path.starts_with(&card.path) && e.path != card.path)
         {
+            let right = e.rect[0] + e.rect[2];
             assert!(
-                e.rect[0] >= card.rect[0] - SLACK && e.rect[0] + e.rect[2] <= edge + SLACK,
+                e.rect[0] >= card.rect[0] - SLACK && right <= edge + SLACK,
                 "{:?} leaves {:?}: {:?} in {:?}",
                 e.key,
                 card.key,

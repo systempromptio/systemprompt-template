@@ -49,7 +49,7 @@ impl Eq for RemoteFault {}
 /// What the handle answered.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RemoteEvent {
-    View(RemoteDeskView),
+    View(Box<RemoteDeskView>),
     Paired(Result<(), PairFailure>),
     // Why: a switch, rename or revoke ended; `Err` names why it did not.
     Done(Result<(), RemoteFault>),

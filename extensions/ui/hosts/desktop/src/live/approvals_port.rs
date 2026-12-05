@@ -1,7 +1,8 @@
-//! The desktop as Approvals' host: the requests the open session waits on,
-//! as the docks hold them, are the section's queue, and an answer the
-//! section sends is given through the docks, so the request shows the same
-//! answer in flight wherever it is drawn.
+//! The desktop as Approvals' host.
+//!
+//! The requests the open session waits on, as the docks hold them, are the
+//! section's queue, and an answer the section sends is given through the docks,
+//! so the request shows the same answer in flight wherever it is drawn.
 //!
 //! This window keeps no list of past decisions (the transcript records
 //! each), so the queue's recent decisions are empty.

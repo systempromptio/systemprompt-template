@@ -1,7 +1,8 @@
-//! Who a member is as this window names them: a person by display name,
-//! then username, then id; an agent by display name, then name. A row of
-//! the people list, an invitee or a direct-message press names its member
-//! as `user:<id>` or `agent:<name>`.
+//! Who a member is as this window names them: a person by display name, then
+//! username, then id; an agent by display name, then name.
+//!
+//! A row of the people list, an invitee or a direct-message press names its
+//! member as `user:<id>` or `agent:<name>`.
 
 use systemprompt_identifiers::UserId;
 use systemprompt_messaging_wire::{
