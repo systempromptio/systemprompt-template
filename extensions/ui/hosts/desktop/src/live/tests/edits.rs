@@ -17,14 +17,13 @@ use systemprompt_ui_views::frame::work::WorkSubject;
 use systemprompt_ui_views::frame::{DiffRow, FrameIntent, SessionMenuAction};
 use systemprompt_ui_views::transcript::{RowRef, TranscriptIntent};
 
-use crate::headless::deeplink::Link;
-
 use super::super::edits::{EditKind, EditsEffect, EditsEvent};
 use super::super::effect::{Listed, Loaded};
 use super::super::links::apply;
 use super::super::{Effect, Event, LiveApp, edits, intents};
 use super::sessions::row;
 use super::{failed, session, signed_in};
+use crate::headless::deeplink::Link;
 
 const PATCH: &str = "diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1,3 +1,3 @@\n fn main() {\n-    old();\n+    new();\n }\n";
 

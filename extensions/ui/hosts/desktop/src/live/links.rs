@@ -18,10 +18,9 @@ use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::pickers::PickerKind;
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage};
 
-use crate::headless::deeplink::{Link, MAX_PROMPT_CHARS, Picker, submits_prompts};
-
 use super::intents::{self, MODEL_CHIP};
 use super::{Gate, LiveApp, gate};
+use crate::headless::deeplink::{Link, MAX_PROMPT_CHARS, Picker, submits_prompts};
 
 pub fn open_link(app: &mut LiveApp, link: Link, _tx: &mut Tx) {
     let channel = systemprompt_harness_brand::identity().channel();

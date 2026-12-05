@@ -102,7 +102,7 @@ fn list<S: 'static>(
             // fade short.
             move |s: &S, i| {
                 let state = read(s);
-                let row = entry::row(t, state, i, size, send);
+                let row = entry::row(t, state, i, size, (send, write));
                 if i + 1 == state.rows.len() && is_message(state, i) {
                     systemprompt_ui_components::motion::entrance(t, row)
                 } else {
@@ -110,7 +110,11 @@ fn list<S: 'static>(
                 }
             },
         )
-        .virtual_rows_version(state.rows.version)
+        .virtual_rows_version(
+            state.rows.version
+                ^ state.artifacts.fingerprint()
+                ^ crate::inline_artifact::edits_version(&state.artifact_edits),
+        )
         // Why: Tab walks the transcript's rows in order, and a row Tab
         // scrolls to keeps the rows after it mounted, so the next Tab still
         // reaches them on a short Compact viewport (Rune's default keeps two

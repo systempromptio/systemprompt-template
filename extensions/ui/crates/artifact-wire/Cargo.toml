@@ -1,0 +1,16 @@
+[package]
+name = "systemprompt-artifact-wire"
+version.workspace = true
+edition.workspace = true
+rust-version = "1.96"
+authors.workspace = true
+license.workspace = true
+publish = false
+description = "The kept-artifact document format: the typed body, its binding to an MCP tool, actions, the HTML island codec, the offline page, the projection and the live-page capabilities."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }

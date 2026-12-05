@@ -29,6 +29,9 @@ tracing.workspace = true
 
 shell-words.workspace = true
 chrono.workspace = true
+reqwest = { workspace = true }
+serde_yaml = { workspace = true }
+systemprompt-artifact-wire = { workspace = true }
 
 
 [lints]

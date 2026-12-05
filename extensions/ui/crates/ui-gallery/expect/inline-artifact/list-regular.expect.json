@@ -1,0 +1,182 @@
+{
+  "story": "inline-artifact/list-regular",
+  "purpose": "A checklist with done marks and details. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-checklist",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-inner",
+      "role": "region",
+      "label": "Renewal checklist"
+    },
+    {
+      "key": "inline-artifact-art-checklist-title",
+      "role": "heading",
+      "label": "Renewal checklist"
+    },
+    {
+      "key": "inline-artifact-art-checklist-version",
+      "role": "button",
+      "label": "Version 3 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-checklist-toggle",
+      "role": "button",
+      "label": "Expand"
+    },
+    {
+      "key": "inline-artifact-art-checklist-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-checklist-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-checklist-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-checklist-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-body",
+      "role": "list",
+      "label": "Renewal checklist"
+    },
+    {
+      "key": "inline-artifact-art-checklist-tick-0",
+      "role": "check-box",
+      "label": "Confirm notice dates",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-item-0-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-checklist-remove-item-0",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-checklist-tick-1",
+      "role": "check-box",
+      "label": "Collect usage figures",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-checklist-item-1-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-checklist-remove-item-1",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-checklist-tick-2",
+      "role": "check-box",
+      "label": "Agree the negotiating position"
+    },
+    {
+      "key": "inline-artifact-art-checklist-item-2-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-checklist-remove-item-2",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-checklist-tick-3",
+      "role": "check-box",
+      "label": "Send the notice letters"
+    },
+    {
+      "key": "inline-artifact-art-checklist-item-3-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-checklist-remove-item-3",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "New item"
+    },
+    {
+      "key": "inline-artifact-art-checklist-add-item",
+      "role": "button",
+      "label": "Add item"
+    },
+    {
+      "key": "inline-artifact-art-checklist-expand",
+      "role": "button",
+      "label": "Expand"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-checklist-version",
+    "inline-artifact-art-checklist-toggle",
+    "inline-artifact-art-checklist-open",
+    "inline-artifact-art-checklist-edit",
+    "inline-artifact-art-checklist-kept-keep",
+    "inline-artifact-art-checklist-tick-0",
+    "inline-artifact-art-checklist-item-0-edit",
+    "inline-artifact-art-checklist-remove-item-0",
+    "inline-artifact-art-checklist-tick-1",
+    "inline-artifact-art-checklist-item-1-edit",
+    "inline-artifact-art-checklist-remove-item-1",
+    "inline-artifact-art-checklist-tick-2",
+    "inline-artifact-art-checklist-item-2-edit",
+    "inline-artifact-art-checklist-remove-item-2",
+    "inline-artifact-art-checklist-tick-3",
+    "inline-artifact-art-checklist-item-3-edit"
+  ]
+}

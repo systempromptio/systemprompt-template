@@ -1,0 +1,103 @@
+{
+  "story": "inline-artifact/chart-regular",
+  "purpose": "Two years of quarterly revenue as grouped bars inside the block. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-revenue-chart",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-inner",
+      "role": "region",
+      "label": "Revenue by quarter"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-title",
+      "role": "heading",
+      "label": "Revenue by quarter"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-toggle",
+      "role": "button",
+      "label": "Expand"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-body",
+      "role": "figure",
+      "label": "Revenue by quarter"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-body-plot",
+      "role": "image",
+      "label": "Revenue by quarter. 2025: Q1 820, Q2 905.5, Q3 990, Q4 1140; 2026: Q1 1010, Q2 1150, Q3 1210.5, Q4 1380"
+    },
+    {
+      "key": "inline-artifact-art-revenue-chart-expand",
+      "role": "button",
+      "label": "Expand"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-revenue-chart-version",
+    "inline-artifact-art-revenue-chart-toggle",
+    "inline-artifact-art-revenue-chart-open",
+    "inline-artifact-art-revenue-chart-kept-keep",
+    "inline-artifact-art-revenue-chart-expand"
+  ]
+}

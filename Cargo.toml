@@ -41,8 +41,8 @@ documentation = "https://systemprompt.io/documentation"
 # ============================================
 # CORE FACADE (single dependency for all systemprompt-core)
 # ============================================
-systemprompt = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "09a0aca1f0e35a74ef55653d9c52ce282a6b4038", default-features = false, features = ["core"] }
-systemprompt-extension = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "09a0aca1f0e35a74ef55653d9c52ce282a6b4038" }
+systemprompt = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c068ec5b43378fd9288d29fd33bb627830db2d87", default-features = false, features = ["core"] }
+systemprompt-extension = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c068ec5b43378fd9288d29fd33bb627830db2d87" }
 
 # ============================================
 # LOCAL EXTENSIONS
@@ -55,6 +55,7 @@ systemprompt-web-site = { path = "extensions/web/site" }
 systemprompt-web-jobs = { path = "extensions/web/jobs" }
 systemprompt-messaging = { path = "extensions/messaging" }
 systemprompt-messaging-wire = { path = "extensions/ui/crates/messaging-wire" }
+systemprompt-artifact-wire = { path = "extensions/ui/crates/artifact-wire" }
 systemprompt-member-kit = { path = "extensions/member-kit" }
 serde_jcs = "0.1"
 

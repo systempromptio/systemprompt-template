@@ -57,7 +57,7 @@ impl AnalyticsRepository {
                 .into_iter()
                 .map(|t| FacetValue {
                     kind: "tool".to_owned(),
-                    value: t.tool_name,
+                    value: t.tool_name.as_str().to_owned(),
                     count: t.calls,
                 }),
         );

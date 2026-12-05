@@ -9,6 +9,7 @@ use systemprompt_engine::run::{
     CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
 };
 use systemprompt_engine::store::SessionId;
+
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{DockIntent, DockRequest};
 use systemprompt_ui_views::frame::FrameIntent;

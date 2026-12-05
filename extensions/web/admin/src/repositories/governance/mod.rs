@@ -85,11 +85,7 @@ impl crate::repositories::GovernanceRepository {
         systemprompt::traits::RepositoryError,
     > {
         systemprompt::governance::authz::list_user_governance_decisions(
-            &self.pool,
-            user_id,
-            session_id.map(systemprompt::identifiers::SessionId::as_str),
-            before,
-            limit,
+            &self.pool, user_id, session_id, before, limit,
         )
         .await
     }

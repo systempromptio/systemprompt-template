@@ -1,0 +1,143 @@
+{
+  "story": "inline-artifact/form-draft-wide",
+  "purpose": "A seat request part filled in, its required fields marked and the agent's submit label. Drawn at Wide.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-seats",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-inner",
+      "role": "region",
+      "label": "Seat request"
+    },
+    {
+      "key": "inline-artifact-art-seats-title",
+      "role": "heading",
+      "label": "Seat request"
+    },
+    {
+      "key": "inline-artifact-art-seats-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-seats-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-seats-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-seats-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-seats-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-body",
+      "role": "form",
+      "label": "Seat request"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-team-input/value/input",
+      "role": "text-input",
+      "label": "Team name *"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-seats-input/value/input",
+      "role": "text-input",
+      "label": "Seats *"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-plan",
+      "role": "radio-group",
+      "label": "Plan *"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-plan-0",
+      "role": "button",
+      "label": "Team"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-plan-1",
+      "role": "button",
+      "label": "Business",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-field-plan-2",
+      "role": "button",
+      "label": "Enterprise"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-notes-input/value/input",
+      "role": "text-input",
+      "label": "Notes for the admin"
+    },
+    {
+      "key": "inline-artifact-art-seats-field-terms",
+      "role": "check-box",
+      "label": "Accept the order terms *",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-seats-submit",
+      "role": "button",
+      "label": "Request seats"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-seats-version",
+    "inline-artifact-art-seats-toggle",
+    "inline-artifact-art-seats-open",
+    "inline-artifact-art-seats-kept-keep"
+  ]
+}

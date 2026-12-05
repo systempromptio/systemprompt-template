@@ -138,3 +138,32 @@ fn back_closes_what_is_on_top_first() {
     assert_eq!(fake.state.page, DrivePage::List);
     assert!(fake.state.reader.is_none());
 }
+
+#[test]
+fn what_is_typed_narrows_the_rows_held_before_the_search_is_asked() {
+    let mut fake = Fake::read();
+    fake.state.search.text = "no".to_owned();
+    assert!(fake.state.search_due());
+    assert_eq!(fake.names(), ["Notes.md"]);
+    fake.state.search.text = "BRIEF ".to_owned();
+    assert_eq!(fake.names(), ["Brief.docx"]);
+    fake.state.search.text = String::new();
+    assert_eq!(fake.names(), ["Plans", "Brief.docx", "Notes.md"]);
+}
+
+#[test]
+fn the_typed_search_once_asked_shows_what_the_host_found() {
+    let mut fake = Fake::read();
+    fake.state.search.text = "plan".to_owned();
+    let asked = fake.press(DriveIntent::Search);
+    assert_eq!(asked, [read_of(None, "plan")]);
+    assert!(!fake.state.search_due());
+    fake.hear(DriveAnswer::Listed {
+        listing: Listing {
+            entries: vec![folder("q3", "Q3 roadmap")],
+            more: false,
+        },
+        extends: false,
+    });
+    assert_eq!(fake.names(), ["Q3 roadmap"]);
+}

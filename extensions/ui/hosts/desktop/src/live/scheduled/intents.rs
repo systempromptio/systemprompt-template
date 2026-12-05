@@ -27,7 +27,7 @@ pub(super) fn fresh_id() -> Option<RoutineId> {
 
 // Why: this device as a local routine's owner: its relay id and its name.
 pub(super) fn here(accounts: &systemprompt_device::accounts::Accounts) -> Option<DeviceOwner> {
-    let device = DeviceId::try_new(accounts.install_id().into_inner()).ok()?;
+    let device = DeviceId::try_new(accounts.install_id().to_string()).ok()?;
     Some(DeviceOwner {
         device,
         name: accounts.device_name().to_owned(),

@@ -140,7 +140,9 @@ pub(crate) fn sync_held(host: &mut DpHost) {
         .filter_map(|r| match r {
             DockRequest::Approval(a) => Some(a.call.clone()),
             DockRequest::Question(q) => Some(q.call.clone()),
-            DockRequest::Review(_) | DockRequest::Notice(_) => None,
+            DockRequest::Review(_) | DockRequest::Notice(_) | DockRequest::ArtifactAction(_) => {
+                None
+            },
         })
         .collect();
     host.transcript.set_held(held);

@@ -78,6 +78,21 @@ impl DriveState {
         self.uploads.iter().any(|upload| !upload.is_settled())
     }
 
+    // Why: what is typed and not yet asked of the host narrows the rows
+    // held by name, so the list answers each key before the search lands.
+    #[must_use]
+    pub fn search_due(&self) -> bool {
+        self.search.text.trim() != self.query
+    }
+
+    fn typed_admits(&self, entry: &Entry) -> bool {
+        let typed = self.search.text.trim();
+        if typed.is_empty() || !self.search_due() {
+            return true;
+        }
+        entry.name.to_lowercase().contains(&typed.to_lowercase())
+    }
+
     #[must_use]
     pub fn shown(&self) -> Vec<Entry> {
         let mut rows: Vec<Entry> = self
@@ -93,6 +108,7 @@ impl DriveState {
                 None => Some(entry.clone()),
             })
             .filter(|entry| self.filters.admits(entry))
+            .filter(|entry| self.typed_admits(entry))
             .collect();
         let order = self.order;
         rows.sort_by(|a, b| {

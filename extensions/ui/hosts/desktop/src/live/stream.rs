@@ -160,6 +160,7 @@ impl LiveApp {
             self.transcript.load = Load::Ready;
         }
         self.transcript.set_rows(rows);
+        super::artifact::note_rows(self);
         if thinking && !self.thinking_tick {
             self.thinking_tick = true;
             self.push(Effect::TickThinking);

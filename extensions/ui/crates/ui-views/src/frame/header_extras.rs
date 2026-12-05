@@ -19,7 +19,15 @@ use super::{Dispatch, SizeClass, strings};
 pub struct HeaderExtras<'a, S> {
     pub todos: &'a [TodoLine],
     pub menu: Option<SessionMenu<'a, S>>,
+    // Why: the chat's artifacts and where their intents go; the count is
+    // drawn before the session menu and opens the list of them.
+    pub artifacts: Option<ArtifactsHook<'a, S>>,
 }
+
+type ArtifactsHook<'a, S> = (
+    &'a systemprompt_ui_sections::artifact::ArtifactState,
+    fn(&mut S, systemprompt_ui_sections::artifact::ArtifactIntent),
+);
 
 impl<S> Clone for HeaderExtras<'_, S> {
     fn clone(&self) -> Self {
@@ -104,6 +112,17 @@ pub fn session_header_with<S: 'static>(
         return line;
     }
     let mut line = line.children(todo_progress_line(t, extras.todos, size, parts.locale));
+    if let Some((artifacts, artifact_send)) = extras.artifacts {
+        let route = crate::inline_artifact::Route::Direct(artifact_send);
+        let count = crate::inline_artifact::artifacts_count(
+            t,
+            parts.locale,
+            artifacts,
+            size,
+            (route, layer),
+        );
+        line = line.children(count);
+    }
     if let Some(menu) = extras.menu {
         let key = MenuPlace::Header.key(parts.session);
         let trigger = menu_trigger(t, &key, menu, size, (false, parts.locale));

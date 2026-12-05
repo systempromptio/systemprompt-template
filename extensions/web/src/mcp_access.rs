@@ -111,7 +111,7 @@ impl McpAccessRecorder for ActivityRecorder {
                 event.tool,
                 ActivityAction::Authenticated,
             )),
-            (_, None) => None,
+            (McpAccessOutcome::Subscribed, _) | (_, None) => None,
         };
         if let Some(activity) = activity {
             self.activity.record(activity).await;

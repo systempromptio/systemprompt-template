@@ -1,0 +1,21 @@
+{
+  "story": "artifact-kit/dashboard-regular",
+  "purpose": "Blocks one level deep: a full-width tile row, a double block beside a single one, a block with no title, and a double block on its own row. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "grid",
+      "role": "group",
+      "label": "Dashboard",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

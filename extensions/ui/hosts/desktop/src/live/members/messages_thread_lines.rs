@@ -3,7 +3,9 @@
 //! which follow their author closely, and how a failed call is classed.
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
-use systemprompt_messaging_wire::{AuthorKind, CardKind, MessageView, system};
+use systemprompt_messaging_wire::{
+    AuthorKind, CardKind, ConversationClass, ConversationView, MessageView, system,
+};
 use systemprompt_ui_views::business::{
     AuthorKind as LineAuthor, CardKind as LineCard, CardView, MessageLine, MessageProblem,
     SystemCode, day_in,
@@ -12,6 +14,7 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::error::MembersError;
+use super::messages::OpenThread;
 use super::messages_names::Names;
 
 const GROUP_MINUTES: i64 = 5;
@@ -112,6 +115,40 @@ pub(super) fn mine(names: Names<'_>, m: &MessageView) -> bool {
     m.author_kind == AuthorKind::User && names.me() == Some(m.author_id.as_str())
 }
 
+pub(super) fn mark_read(
+    names: Names<'_>,
+    c: &ConversationView,
+    t: &OpenThread,
+    lines: &mut [MessageLine],
+) {
+    if c.class != ConversationClass::Direct || c.members.len() != 2 {
+        return;
+    }
+    let Some(me) = names.me() else {
+        return;
+    };
+    let Some(seen) = c
+        .members
+        .iter()
+        .find(|m| m.id.as_str() != me)
+        .and_then(|m| m.last_read_seq)
+    else {
+        return;
+    };
+    let Some(last) = t
+        .messages
+        .iter()
+        .filter(|m| m.seq <= seen && m.deleted_at.is_none() && mine(names, m))
+        .max_by_key(|m| m.seq)
+    else {
+        return;
+    };
+    let id = last.id.to_string();
+    if let Some(line) = lines.iter_mut().find(|line| line.id.0 == id) {
+        line.read = true;
+    }
+}
+
 pub(super) fn line(
     names: Names<'_>,
     locale: Locale,
@@ -148,5 +185,6 @@ pub(super) fn line(
         system: system_code(m),
         day: None,
         grouped: false,
+        read: false,
     }
 }

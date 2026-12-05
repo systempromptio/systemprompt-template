@@ -1,0 +1,106 @@
+{
+  "story": "inline-artifact-edit/text-edit-compact",
+  "purpose": "The markdown in a growing field with Save and Cancel. Drawn at Compact.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 2 · 2 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "input",
+      "role": "multiline-text-input",
+      "label": "Markdown"
+    },
+    {
+      "key": "inline-artifact-art-plan-save",
+      "role": "button",
+      "label": "Save"
+    },
+    {
+      "key": "inline-artifact-art-plan-cancel",
+      "role": "button",
+      "label": "Cancel"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-kept-keep"
+  ]
+}

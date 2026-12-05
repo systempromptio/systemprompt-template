@@ -103,7 +103,7 @@ pub enum ScheduledEvent {
 }
 
 fn device(accounts: &Accounts) -> Option<SyncDevice> {
-    let id = DeviceId::try_new(accounts.install_id().into_inner()).ok()?;
+    let id = DeviceId::try_new(accounts.install_id().to_string()).ok()?;
     Some(SyncDevice {
         id,
         name: accounts.device_name().to_owned(),

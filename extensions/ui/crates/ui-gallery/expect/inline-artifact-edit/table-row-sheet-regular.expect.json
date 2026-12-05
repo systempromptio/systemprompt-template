@@ -1,0 +1,305 @@
+{
+  "story": "inline-artifact-edit/table-row-sheet-regular",
+  "purpose": "Edit row opens one field per column under the table. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 3 · 3 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table"
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-filter-input/value/input",
+      "role": "text-input",
+      "label": "Filter rows"
+    },
+    {
+      "key": "inline-artifact-art-plan-table",
+      "role": "table",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-header",
+      "role": "row",
+      "label": "Team Owner Budget (k) Actions"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-head-0",
+      "role": "column-header",
+      "label": "Team"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-head-1",
+      "role": "column-header",
+      "label": "Owner"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-head-2",
+      "role": "column-header",
+      "label": "Budget (k)"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-head-3",
+      "role": "column-header",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-row-0",
+      "role": "row",
+      "label": "Platform"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-0-0",
+      "role": "cell",
+      "label": "Platform"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-0-team",
+      "role": "button",
+      "label": "Platform"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-0-1",
+      "role": "cell",
+      "label": "Ana"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-0-owner",
+      "role": "button",
+      "label": "Ana"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-0-2",
+      "role": "cell",
+      "label": "420"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-0-budget",
+      "role": "button",
+      "label": "420"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-0-3",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-edit-0",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-row-0",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-row-1",
+      "role": "row",
+      "label": "Sales"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-1-0",
+      "role": "cell",
+      "label": "Sales"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-1-team",
+      "role": "button",
+      "label": "Sales"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-1-1",
+      "role": "cell",
+      "label": "Bram"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-1-owner",
+      "role": "button",
+      "label": "Bram"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-1-2",
+      "role": "cell",
+      "label": "310"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-1-budget",
+      "role": "button",
+      "label": "310"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-1-3",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-edit-1",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-row-1",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-row-2",
+      "role": "row",
+      "label": "Support"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-2-0",
+      "role": "cell",
+      "label": "Support"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-2-team",
+      "role": "button",
+      "label": "Support"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-2-1",
+      "role": "cell",
+      "label": "Chen"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-2-owner",
+      "role": "button",
+      "label": "Chen"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-2-2",
+      "role": "cell",
+      "label": "180"
+    },
+    {
+      "key": "inline-artifact-art-plan-cell-2-budget",
+      "role": "button",
+      "label": "180"
+    },
+    {
+      "key": "inline-artifact-art-plan-table-cell-2-3",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-edit-2",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-row-2",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-sheet-team-input/value/input",
+      "role": "text-input",
+      "label": "Team"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-sheet-owner-input/value/input",
+      "role": "text-input",
+      "label": "Owner"
+    },
+    {
+      "key": "inline-artifact-art-plan-row-sheet-budget-input/value/input",
+      "role": "text-input",
+      "label": "Budget (k)"
+    },
+    {
+      "key": "inline-artifact-art-plan-save",
+      "role": "button",
+      "label": "Save"
+    },
+    {
+      "key": "inline-artifact-art-plan-cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-row-0-sheet",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-plan-add-row",
+      "role": "button",
+      "label": "Add row"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-copy",
+    "inline-artifact-art-plan-kept-keep"
+  ]
+}

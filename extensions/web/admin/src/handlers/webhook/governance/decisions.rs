@@ -11,7 +11,7 @@ use axum::extract::{Query, State};
 use axum::http::HeaderMap;
 use axum::{Extension, Json};
 use systemprompt::governance::authz::UserGovernanceDecisionRow;
-use systemprompt::identifiers::{SessionId, UserId};
+use systemprompt::identifiers::{McpToolName, NativeSessionId, SessionId, UserId};
 use systemprompt::models::auth::JwtAudience;
 use systemprompt::models::bridge::governance_decisions::{
     DecisionVerdict, GovernanceDecisionList, GovernanceDecisionQuery, GovernanceDecisionView,
@@ -27,10 +27,14 @@ fn view(row: UserGovernanceDecisionRow) -> Option<GovernanceDecisionView> {
         tracing::warn!(id = %row.id, decision = %row.decision, "a decision row names no known verdict");
         return None;
     };
+    let Ok(tool_name) = McpToolName::try_new(row.tool_name) else {
+        tracing::warn!(id = %row.id, "a decision row names no valid tool");
+        return None;
+    };
     Some(GovernanceDecisionView {
         id: row.id,
-        session_id: row.session_id,
-        tool_name: row.tool_name,
+        session_id: NativeSessionId::new(row.session_id.as_str()),
+        tool_name,
         verdict,
         policy: row.policy,
         reason: row.reason,
@@ -59,7 +63,10 @@ pub(crate) async fn list_governance_decisions(
     Query(query): Query<GovernanceDecisionQuery>,
 ) -> AdminResult<Json<GovernanceDecisionList>> {
     let user_id = authenticate_reader(&env, &headers).await?;
-    let session_id = query.session_id.as_deref().map(SessionId::new);
+    let session_id = query
+        .session_id
+        .as_ref()
+        .map(|session| SessionId::new(session.as_str()));
     let rows = repos
         .governance
         .list_user_governance_decisions(

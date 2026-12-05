@@ -1,0 +1,150 @@
+{
+  "story": "inline-artifact-live/action-asked-regular",
+  "purpose": "An action pressed: its approval waits in the dock outside the block and the buttons hold. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-pipeline",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-pipeline-inner",
+      "role": "region",
+      "label": "Renewal pipeline"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-title",
+      "role": "heading",
+      "label": "Renewal pipeline"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pipeline-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pipeline-kept-keep",
+      "role": "button",
+      "label": "Kept",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pipeline-kept-pin",
+      "role": "button",
+      "label": "Pin"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-kept-freshness-refresh",
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-kept-action-follow-up",
+      "role": "button",
+      "label": "Add follow-up task",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pipeline-body",
+      "role": "list",
+      "label": "Renewal pipeline"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-item-0-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-remove-item-0",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-item-1-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-remove-item-1",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-item-2-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-remove-item-2",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "input",
+      "role": "text-input",
+      "label": "New item"
+    },
+    {
+      "key": "inline-artifact-art-pipeline-add-item",
+      "role": "button",
+      "label": "Add item"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-pipeline-version",
+    "inline-artifact-art-pipeline-toggle",
+    "inline-artifact-art-pipeline-open",
+    "inline-artifact-art-pipeline-kept-pin",
+    "inline-artifact-art-pipeline-kept-open-in-drive",
+    "inline-artifact-art-pipeline-kept-freshness-refresh",
+    "inline-artifact-art-pipeline-item-0-edit",
+    "inline-artifact-art-pipeline-remove-item-0",
+    "inline-artifact-art-pipeline-item-1-edit",
+    "inline-artifact-art-pipeline-remove-item-1",
+    "inline-artifact-art-pipeline-item-2-edit",
+    "inline-artifact-art-pipeline-remove-item-2"
+  ]
+}

@@ -23,6 +23,7 @@ mod conversation_focus;
 mod conversation_layout;
 mod conversation_looks;
 mod conversation_review;
+mod docks_artifact;
 mod docks_keys;
 mod docks_states;
 mod dp;

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ThemeDecl",
-  "description": "One brand's theme: ramps, two schemes of roles, and every non-colour token.\n\nLengths are px. `elevation_dark`, when absent, is `elevation`. `shadows`\nare named stacks whose layer colours resolve in each scheme; `space_extra`\nand `radius_extra` are steps beyond the fixed scales, and `corners` the\ncorner sets beside the radius scale, such as the brand's notched card.\n`shapes` names, for each surface that carries a corner set of its own\n(cards, dialogs, controls, the brand mark), an entry of `corners`.",
+  "description": "One brand's theme: ramps, two schemes of roles, and every non-colour token.\n\nLengths are px. `elevation_dark`, when absent, is `elevation`. `shadows`\nare named stacks whose layer colours resolve in each scheme; `space_extra`\nand `radius_extra` are steps beyond the fixed scales, and `corners` the\ncorner sets beside the radius scale, such as the brand's notched card.\n`shapes` names, for each surface that carries a corner set of its own\n(cards, dialogs, controls, the brand mark), an entry of `corners`.\n`layout` holds the page's layout constants (container width, header\nheight, sidebar widths, border widths) in px, and `z` its stacking order\nas integers.",
   "type": "object",
   "properties": {
     "$schema": {
@@ -110,6 +110,26 @@
           "type": "null"
         }
       ]
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "type": "number",
+          "format": "double"
+        }
+      }
+    },
+    "z": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^[a-z0-9][a-z0-9-]*$": {
+          "type": "integer",
+          "format": "int32"
+        }
+      }
     },
     "motion": {
       "$ref": "#/$defs/MotionDecl"
@@ -1788,7 +1808,7 @@
       ]
     },
     "MetricsDecl": {
-      "description": "Control heights by size, row heights and the minimum hit target, in px.\n\nThe optional rest is what a toolkit and the web both read: the scale a\nheld press shrinks to, the scale and travel (px) an overlay enters from,\nthe backdrop blur and hairline width (px), a toast's time on screen (ms),\nthe sidebar's open width and the reading column's width (px), and the\nsize-class breakpoints: compact below `compact_below`, wide from\n`wide_from` (px). Layout constants that never vary by brand (z-index,\ndensity, header height) stay in hand-written CSS.",
+      "description": "Control heights by size, row heights and the minimum hit target, in px.\n\nThe optional rest is what a toolkit and the web both read: the scale a\nheld press shrinks to, the scale and travel (px) an overlay enters from,\nthe backdrop blur and hairline width (px), a toast's time on screen (ms),\nthe sidebar's open width and the reading column's width (px), and the\nsize-class breakpoints: compact below `compact_below`, wide from\n`wide_from` (px). Page layout constants and the stacking order live in\nthe declaration's `layout` and `z` maps.",
       "type": "object",
       "properties": {
         "control": {
@@ -1926,7 +1946,7 @@
       ]
     },
     "CssTarget": {
-      "description": "What a `--sp-*` custom property stands for.\n\n`spring` is a spring's settle\nduration and `spring_easing` its `linear()` easing; `scene` and\n`scene_easing` the same for a scene spring; `stagger` a list stagger's\nstep or cap in ms; `danger_fill` the declared danger fill. A theme that\ndeclares no scenes, stagger or danger fill refuses an alias to one.",
+      "description": "What a `--sp-*` custom property stands for.\n\n`spring` is a spring's settle\nduration and `spring_easing` its `linear()` easing; `scene` and\n`scene_easing` the same for a scene spring; `stagger` a list stagger's\nstep or cap in ms; `danger_fill` the declared danger fill. A theme that\ndeclares no scenes, stagger or danger fill refuses an alias to one.\n`layout` is a layout constant written in px and `z` a stacking index\nwritten as an integer.",
       "oneOf": [
         {
           "type": "string",
@@ -2279,6 +2299,30 @@
           },
           "required": [
             "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "layout": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "layout"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "z": {
+              "$ref": "#/$defs/TokenName"
+            }
+          },
+          "required": [
+            "z"
           ],
           "additionalProperties": false
         }

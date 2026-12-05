@@ -1,0 +1,3 @@
+# The kept-artifact document's reading half and its binding projection: the
+# hosts that keep and refresh an artifact are the next wave's callers.
+src/html.rs

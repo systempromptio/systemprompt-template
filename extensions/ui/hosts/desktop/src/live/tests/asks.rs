@@ -51,7 +51,7 @@ fn an_instance_that_serves_no_harness_is_named_before_any_credential() {
     app.address = TextEdit::new("acme.example");
     submitted(&mut app);
     let withheld = DestinationsModel::from_fn(|_| {
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld)
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld)
     });
     app.on(Event::Probed {
         address: "https://acme.example".to_owned(),

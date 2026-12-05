@@ -26,6 +26,10 @@ mod tests;
 
 use std::path::PathBuf;
 
+use pages::{
+    brain_off, brain_page, drive_page, governance_alone, governance_page, menu_bar,
+    notifications_page, settings_page,
+};
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
 use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, RunStatus};
@@ -39,11 +43,6 @@ use systemprompt_ui_tour::cell::{Cell, Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;
-
-use pages::{
-    brain_off, brain_page, drive_page, governance_alone, governance_page, menu_bar,
-    notifications_page, settings_page,
-};
 
 pub use error::SceneError;
 pub use hold::{hold, hold_scenes};

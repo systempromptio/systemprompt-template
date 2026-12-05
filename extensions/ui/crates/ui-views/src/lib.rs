@@ -16,6 +16,7 @@ pub mod frame;
 pub mod governance;
 pub mod hello;
 pub mod home;
+pub mod inline_artifact;
 mod look;
 pub mod notifications;
 pub mod pickers;

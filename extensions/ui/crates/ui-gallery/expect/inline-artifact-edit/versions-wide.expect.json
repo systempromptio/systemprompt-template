@@ -1,0 +1,150 @@
+{
+  "story": "inline-artifact-edit/versions-wide",
+  "purpose": "The version button opened: three versions, the current one and none unheld. Drawn at Wide.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 3 · 3 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-versions",
+      "role": "list",
+      "label": "Versions"
+    },
+    {
+      "key": "inline-artifact-art-plan-version-3",
+      "role": "list-item",
+      "label": "Version 3"
+    },
+    {
+      "key": "inline-artifact-art-plan-preview-3",
+      "role": "button",
+      "label": "Preview",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-restore-3",
+      "role": "button",
+      "label": "Restore",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-version-2",
+      "role": "list-item",
+      "label": "Version 2"
+    },
+    {
+      "key": "inline-artifact-art-plan-preview-2",
+      "role": "button",
+      "label": "Preview"
+    },
+    {
+      "key": "inline-artifact-art-plan-restore-2",
+      "role": "button",
+      "label": "Restore"
+    },
+    {
+      "key": "inline-artifact-art-plan-version-1",
+      "role": "list-item",
+      "label": "Version 1"
+    },
+    {
+      "key": "inline-artifact-art-plan-preview-1",
+      "role": "button",
+      "label": "Preview"
+    },
+    {
+      "key": "inline-artifact-art-plan-restore-1",
+      "role": "button",
+      "label": "Restore"
+    },
+    {
+      "key": "b0",
+      "role": "heading",
+      "label": "Launch notes"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-edit",
+    "inline-artifact-art-plan-kept-keep",
+    "inline-artifact-art-plan-preview-2",
+    "inline-artifact-art-plan-restore-2",
+    "inline-artifact-art-plan-preview-1",
+    "inline-artifact-art-plan-restore-1"
+  ]
+}

@@ -6,6 +6,7 @@
 //! the composed binary hosts it as `admin mcp serve --server systemprompt`.
 //! Errors normalise on [`error::SystempromptToolError`].
 
+pub mod artifacts;
 #[doc(hidden)]
 pub mod bounds;
 mod cli;

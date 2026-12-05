@@ -1,0 +1,3 @@
+# The wire is serde only and builds for phone targets without core's
+# identifier types; a host parses these ids when it reads the document.
+src/lib.rs

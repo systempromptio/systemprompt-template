@@ -4,6 +4,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::reference::Reference;
+use systemprompt_ui_sections::artifact::{ArtifactIntent, ArtifactSay};
 
 use super::strings::TranscriptWords as W;
 use super::{RowRef, TranscriptIntent};
@@ -89,6 +90,7 @@ pub fn transcript_bindings() -> Vec<Binding<TranscriptIntent>> {
 #[must_use]
 pub fn transcript_bindings_in(locale: Locale) -> Vec<Binding<TranscriptIntent>> {
     let say = |key: W| key.text(locale);
+    let list = ArtifactSay::ListTitle.text(locale);
     vec![
         chord(TranscriptIntent::ToggleRow, "Space"),
         palette(TranscriptIntent::FocusHeld, say(W::PaletteFocusHeld)),
@@ -99,6 +101,7 @@ pub fn transcript_bindings_in(locale: Locale) -> Vec<Binding<TranscriptIntent>> 
         palette(TranscriptIntent::RetryLoad, say(W::PaletteReload)),
         palette(TranscriptIntent::CopyMessage, say(W::PaletteCopy)),
         palette(TranscriptIntent::RevertTo, say(W::PaletteRevert)),
+        palette(TranscriptIntent::Artifact(ArtifactIntent::ToggleList), list),
         palette(
             TranscriptIntent::open_reference,
             say(W::PaletteOpenReference),

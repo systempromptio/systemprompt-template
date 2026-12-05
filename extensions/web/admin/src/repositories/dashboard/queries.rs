@@ -128,7 +128,7 @@ impl DashboardRepository {
             .await?
             .into_iter()
             .map(|r| RecentMcpError {
-                tool_name: r.tool_name,
+                tool_name: r.tool_name.as_str().to_owned(),
                 created_at: r.started_at,
             })
             .collect())

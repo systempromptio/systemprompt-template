@@ -25,6 +25,7 @@ systemprompt_ui_components::catalogue_keys! {
         RemoveAttachment,
         Unread,
         Edited,
+        Read,
         MessageDeleted,
         You,
         Attachment,

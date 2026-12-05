@@ -59,6 +59,7 @@ pub struct Gallery {
     pub form: systemprompt_ui_components::form::FormDraft,
     pub port: crate::stories::port::Port,
     pub graph: systemprompt_ui_components::graph::GraphState,
+    pub artifact_edits: systemprompt_ui_views::inline_artifact::ArtifactEdits,
 }
 
 impl Gallery {
@@ -77,6 +78,7 @@ impl Gallery {
             form: systemprompt_ui_components::form::FormDraft::default(),
             port: crate::stories::port::Port::default(),
             graph: systemprompt_ui_components::graph::GraphState::default(),
+            artifact_edits: systemprompt_ui_views::inline_artifact::ArtifactEdits::default(),
         }
     }
 

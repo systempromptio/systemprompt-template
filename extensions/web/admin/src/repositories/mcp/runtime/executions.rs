@@ -115,7 +115,7 @@ impl McpRepository {
     ) -> Result<Vec<McpToolStat>, RepoError> {
         let filter = ToolExecutionFilter {
             since: Some(hours_ago(window_hours)),
-            server_name: Some(server_name.to_owned()),
+            server_name: Some(systemprompt::identifiers::McpServerId::new(server_name)),
             ..ToolExecutionFilter::default()
         };
         let mut rows: Vec<McpToolStat> = self
@@ -152,7 +152,7 @@ impl McpRepository {
         offset: i64,
     ) -> Result<(Vec<McpExecutionRow>, i64), RepoError> {
         let filter = ToolExecutionFilter {
-            server_name: Some(server_name.to_owned()),
+            server_name: Some(systemprompt::identifiers::McpServerId::new(server_name)),
             ..ToolExecutionFilter::default()
         };
         let total = self.core.tools.totals(&filter).await?.executions;
@@ -161,7 +161,7 @@ impl McpRepository {
             rows.into_iter()
                 .map(|r| McpExecutionRow {
                     execution_id: r.execution_id,
-                    tool_name: r.tool_name,
+                    tool_name: r.tool_name.as_str().to_owned(),
                     status: r.status.as_str().to_owned(),
                     started_at: r.started_at,
                     execution_time_ms: r.execution_time_ms,

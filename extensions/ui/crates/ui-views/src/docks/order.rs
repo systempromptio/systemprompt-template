@@ -25,7 +25,7 @@ impl Rank {
     #[must_use]
     pub const fn of(request: &DockRequest) -> Self {
         match request {
-            DockRequest::Approval(_) => Self::Approval,
+            DockRequest::Approval(_) | DockRequest::ArtifactAction(_) => Self::Approval,
             DockRequest::Question(_) => Self::Question,
             DockRequest::Review(_) => Self::Review,
             DockRequest::Notice(DockNotice::SignInExpired { .. }) => Self::SignInExpired,

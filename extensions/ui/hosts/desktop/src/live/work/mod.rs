@@ -123,6 +123,7 @@ fn follow_artifacts(app: &mut LiveApp) {
     app.work.artifacts.clear();
     app.work.drafts.clear();
     app.work.artifacts_for.clone_from(&current);
+    super::artifact::mirror_reset(app, current.as_ref());
     if let Some(session) = current {
         app.push(Effect::Work(WorkEffect::LoadArtifacts(session)));
     }

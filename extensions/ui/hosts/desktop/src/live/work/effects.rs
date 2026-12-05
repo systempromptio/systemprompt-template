@@ -19,7 +19,7 @@ use systemprompt_drive::error::DriveError;
 use systemprompt_engine::store::SessionId;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
-use systemprompt_models::session::Artifact;
+use systemprompt_models::session::{Artifact, ArtifactBody};
 use systemprompt_ui_screens::build::drive::DriveFailure;
 use tokio::task::JoinHandle;
 
@@ -62,6 +62,29 @@ pub enum WorkEffect {
         directory: PathBuf,
         outgoing: Outgoing,
     },
+    // Why: an inline edit as a new version from the version it started at.
+    WriteArtifact {
+        session: SessionId,
+        id: String,
+        base_version: u32,
+        title: Option<String>,
+        body: ArtifactBody,
+    },
+    // Why: the agent told of a landed edit, sent as the form's message is.
+    TellAgent {
+        artifact: String,
+        session: SessionId,
+        directory: PathBuf,
+        outgoing: Outgoing,
+    },
+}
+
+// Why: a stale write names the store's current version; any other failure
+// is one the person cannot answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WriteFault {
+    Stale { current: u32 },
+    Other,
 }
 
 #[derive(Debug, Clone)]
@@ -93,6 +116,14 @@ pub enum WorkEvent {
     },
     // Why: whether the person's UI session is held, heard once per change.
     PersonHeld(bool),
+    ArtifactWritten {
+        artifact: String,
+        result: Result<Artifact, WriteFault>,
+    },
+    Told {
+        artifact: String,
+        result: Result<(), LiveError>,
+    },
 }
 
 static WATCH: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
@@ -227,6 +258,30 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
         } => spawn(link, async move {
             let result = deliver(s, session, directory, outgoing).await;
             WorkEvent::FormSent { artifact, result }
+        }),
+        WorkEffect::WriteArtifact {
+            session: _,
+            id,
+            base_version,
+            title,
+            body,
+        } => {
+            link.runtime.spawn_blocking(move || {
+                let result = super::super::artifact::write::store_write(&s.store, &id, base_version, title, body);
+                link.post(Event::Work(WorkEvent::ArtifactWritten {
+                    artifact: id,
+                    result,
+                }));
+            });
+        },
+        WorkEffect::TellAgent {
+            artifact,
+            session,
+            directory,
+            outgoing,
+        } => spawn(link, async move {
+            let result = deliver(s, session, directory, outgoing).await;
+            WorkEvent::Told { artifact, result }
         }),
     }
 }

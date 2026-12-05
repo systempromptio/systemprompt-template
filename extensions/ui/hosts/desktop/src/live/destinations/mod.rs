@@ -143,7 +143,7 @@ impl Admissions {
 #[must_use]
 pub fn withheld(model: &DestinationsModel) -> bool {
     model.entries.iter().any(|entry| {
-        entry.admission == DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld)
+        entry.admission == DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld)
     })
 }
 

@@ -125,6 +125,7 @@ pub fn held_calls(dock: &DockState) -> BTreeSet<String> {
             DockRequest::Approval(a) => Some(a.call.clone()),
             DockRequest::Question(q) => Some(q.call.clone()),
             DockRequest::Review(_) | DockRequest::Notice(_) => None,
+            DockRequest::ArtifactAction(_) => None,
         })
         .collect()
 }

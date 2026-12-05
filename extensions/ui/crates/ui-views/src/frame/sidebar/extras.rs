@@ -8,6 +8,7 @@
 
 use crate::frame::strings::FrameWords;
 use std::collections::BTreeMap;
+
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_models::session::SessionId;

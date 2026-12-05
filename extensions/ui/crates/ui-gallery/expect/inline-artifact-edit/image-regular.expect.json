@@ -1,0 +1,92 @@
+{
+  "story": "inline-artifact-edit/image-regular",
+  "purpose": "A chart image held inline, named by its alt text with its caption under it. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-image",
+      "role": "image",
+      "label": "Seats used per day across the beta's first month"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-kept-keep"
+  ]
+}

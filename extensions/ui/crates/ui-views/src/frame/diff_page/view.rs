@@ -6,6 +6,7 @@
 
 use crate::frame::edit_strings::EditWords;
 use std::borrow::Cow;
+
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use systemprompt_models::session::diff::{DiffLine, LineKind};

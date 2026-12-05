@@ -49,6 +49,8 @@ systemprompt-routines = { workspace = true }
 systemprompt-remote = { workspace = true }
 # Why: the messaging member's client contract, shared with the instance side.
 systemprompt-messaging-wire = { workspace = true }
+# Why: the kept-artifact document format, its projection and manifest.
+systemprompt-artifact-wire = { workspace = true }
 systemprompt-harness-brand = { workspace = true }
 # Why: the self-update's feed, verified download and install; its calls take
 # the reqwest client they run on.

@@ -86,7 +86,7 @@ fn an_extension_destination_says_why_only_when_the_instance_refuses_it() {
             DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted)
         },
         ExtensionDestination::Brain => {
-            DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld)
+            DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld)
         },
         ExtensionDestination::Governance => DestinationAdmission::Unstated,
     });

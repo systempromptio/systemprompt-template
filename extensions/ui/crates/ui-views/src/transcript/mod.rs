@@ -29,6 +29,9 @@ mod held;
 mod locale_tests;
 mod message;
 mod meta;
+mod reveal;
+#[cfg(test)]
+mod reveal_tests;
 mod row;
 mod rows;
 mod state;
@@ -51,6 +54,7 @@ pub use bindings::{
 pub use error_strings::{
     ErrorReading, GovernanceCause, governance_cause, not_sent, reading as error_reading,
 };
+pub use reveal::artifact_row_key;
 pub use row::{Reading, reading, set_reading};
 pub use rows::{ReplyFigures, Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};
@@ -61,7 +65,7 @@ pub use viewport::{TRANSCRIPT_KEY, transcript};
 pub use systemprompt_ui_sections::row::RowRef;
 
 /// What a press in the transcript asks the host to do.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TranscriptIntent {
     ToggleRow(RowRef),
     // Why: the waiting line on a held call was pressed, by the call's id;
@@ -78,6 +82,9 @@ pub enum TranscriptIntent {
     // host asks the person to confirm first.
     RevertTo(RowRef),
     OpenReference(Reference),
+    // Why: a press on an inline artifact; the host hands it to the artifact
+    // section.
+    Artifact(systemprompt_ui_sections::artifact::ArtifactIntent),
 }
 
 /// How the transcript hands an intent to the host's state.

@@ -38,6 +38,7 @@ impl PhoneState {
         changed |= self.follow_transcript();
         changed |= self.poll_remote();
         changed |= self.overlay.tick(tx);
+        changed |= self.follow_drive_search(tx);
         changed |= self.follow_scheduled(minute_turned);
         if !self.outbox.is_empty() {
             let queued = take(&mut self.outbox);

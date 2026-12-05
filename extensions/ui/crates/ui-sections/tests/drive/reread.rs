@@ -3,9 +3,9 @@
 // after the first page stay drawn through a refresh.
 
 use systemprompt_ui_sections::drive::model::{DocKind, Listing};
-use systemprompt_ui_sections::drive::{DriveAnswer, DriveIntent, DrivePage, enter};
+use systemprompt_ui_sections::drive::{DriveAnswer, DriveIntent, DrivePage, DriveProblem, enter};
 
-use super::{Fake, at, doc};
+use super::{Fake, at, doc, read_of};
 
 #[test]
 fn a_refresh_keeps_the_rows_drawn_until_its_answer_lands() {
@@ -80,4 +80,15 @@ fn a_refresh_keeps_the_rows_paged_in_after_the_first_page() {
         extends: true,
     });
     assert_eq!(fake.names(), ["Notes.md", "Zeta.md"]);
+}
+
+#[test]
+fn a_refresh_reads_the_folder_shown_with_the_search_it_answers() {
+    let mut fake = Fake::read();
+    fake.state.search.text = "brief".to_owned();
+    fake.press(DriveIntent::Search);
+    fake.state.failed = Some(DriveProblem::Unreachable);
+    let asked = fake.press(DriveIntent::Refresh);
+    assert_eq!(asked, [read_of(None, "brief")]);
+    assert!(fake.state.failed.is_none());
 }

@@ -16,12 +16,13 @@ use systemprompt_ui_views::components::theme::rune_kit::glyphs;
 use systemprompt_ui_views::composer::{Placement, composer, empty_session};
 use systemprompt_ui_views::docks::slot_view;
 use systemprompt_ui_views::frame::{
-    AppMenu, BarExtras, Destination, FrameEvents, FrameParts, HeaderParts, ListExtras,
-    SidebarParts, SizeClass, TitleBarStatus, frame, session_header, sidebar_layered,
-    titlebar_updating,
+    AppMenu, BarExtras, Destination, FrameEvents, FrameParts, HeaderExtras, HeaderParts,
+    ListExtras, SidebarParts, SizeClass, TitleBarStatus, frame, session_header_with,
+    sidebar_layered, titlebar_updating,
 };
 use systemprompt_ui_views::transcript::transcript;
 
+use super::seed_inline::apply_artifact;
 use super::session::{C_HOST, D_HOST, T_HOST, apply_c};
 use super::work::apply_w;
 use super::{FrameApp, apply, work_view};
@@ -177,7 +178,14 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
             state: &app.header,
             session: id,
         };
-        session_header(t, &head, size, apply)
+        // Why: the count of the chat's artifacts rides in the header beside
+        // the title, as the window's shell draws it.
+        let extras = HeaderExtras {
+            todos: &[],
+            menu: None,
+            artifacts: Some((&app.talk.transcript.artifacts, apply_artifact)),
+        };
+        session_header_with(t, &head, extras, (size, apply), &mut layer)
     });
     // Why: what the window's own buttons take at the bar's trailing edge;
     // a compact window stands for a phone, which has none.

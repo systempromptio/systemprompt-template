@@ -10,7 +10,10 @@ use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_components::locale::Locale;
 
 use super::request_notice::NoticeKind;
-use super::{DockHost, DockIntent, DockRequest, DockState, approval, notice, question, review};
+use super::{
+    DockHost, DockIntent, DockRequest, DockState, approval, artifact_action, notice, question,
+    review,
+};
 
 // Why: what a held request puts in the frame; `busy` marks an answer in
 // flight.
@@ -83,5 +86,6 @@ pub(super) fn held<S: 'static>(
         DockRequest::Question(q) => question::held((t, l), q, offline(state), size, host),
         DockRequest::Review(r) => review::held((t, l), r, size, host),
         DockRequest::Notice(n) => notice::held((t, l), n, size, host),
+        DockRequest::ArtifactAction(a) => artifact_action::held((t, l), a, size, host),
     }
 }

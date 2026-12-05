@@ -7,6 +7,7 @@
 //! open document is pushed over it. Back is the section's first: it closes
 //! what is open over the page, leaves a document, then goes up a folder.
 
+use systemprompt_ui_components::theme::rune::Tx;
 use systemprompt_ui_sections::drive::model::{DocKind, Reading};
 use systemprompt_ui_sections::drive::{
     Asked, Capability, DriveAnswer, DriveIntent, DrivePage, DrivePort, DriveProblem, DriveRequest,
@@ -31,6 +32,17 @@ pub struct PickedFile {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Picking {
     parent: Option<RowRef>,
+}
+
+// Why: the pause after the last key before the typed search is asked of
+// the instance, in the seconds the frame clock counts.
+const SEARCH_SETTLE: f64 = 0.35;
+
+// Why: the search text last seen changing, and the frame clock then.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Typed {
+    text: String,
+    since: f64,
 }
 
 fn refuse(s: &mut PhoneState, asked: Asked, problem: DriveProblem) {
@@ -121,6 +133,33 @@ impl PhoneState {
     pub(crate) fn enter_drive(&mut self) {
         let locale = self.locale;
         enter(self, locale);
+    }
+
+    // Why: the poll's turn for the Drive's search: the rows held narrow as
+    // each key lands, and once the typing has paused the search is asked of
+    // the instance. True when it was asked.
+    pub(super) fn follow_drive_search(&mut self, tx: &mut Tx) -> bool {
+        let listing = self.routes.top() == &Screen::Documents && self.drive.page == DrivePage::List;
+        if !listing || !self.drive.search_due() {
+            self.drive_typed = None;
+            return false;
+        }
+        let text = self.drive.search.text.trim().to_owned();
+        let now = tx.clock();
+        let since = match &self.drive_typed {
+            Some(typed) if typed.text == text => typed.since,
+            _ => {
+                self.drive_typed = Some(Typed { text, since: now });
+                now
+            },
+        };
+        if now - since < SEARCH_SETTLE {
+            tx.wake_at(since + SEARCH_SETTLE);
+            return false;
+        }
+        self.drive_typed = None;
+        self.drive_intent(DriveIntent::Search);
+        true
     }
 
     // Why: a document asked for by address opens when the list holds it.

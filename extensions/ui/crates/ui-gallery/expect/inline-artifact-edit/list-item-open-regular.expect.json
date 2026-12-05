@@ -1,0 +1,180 @@
+{
+  "story": "inline-artifact-edit/list-item-open-regular",
+  "purpose": "An item renamed in its row, with Cancel and Remove beside the field. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 3 · 3 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-body",
+      "role": "list",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-tick-0",
+      "role": "check-box",
+      "label": "Confirm notice dates with legal",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-item-0-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-item-0",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-plan-tick-1",
+      "role": "check-box",
+      "label": "Set the negotiating ceiling",
+      "states": {
+        "checked": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-item-1-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-item-1",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-plan-tick-2",
+      "role": "check-box",
+      "label": "Draft the four notice letters"
+    },
+    {
+      "key": "inline-artifact-art-plan-item-2-input/value/input",
+      "role": "text-input",
+      "label": "Item"
+    },
+    {
+      "key": "inline-artifact-art-plan-item-2-cancel",
+      "role": "button",
+      "label": "Cancel"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-item-2",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-plan-tick-3",
+      "role": "check-box",
+      "label": "Courier each letter"
+    },
+    {
+      "key": "inline-artifact-art-plan-item-3-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-plan-remove-item-3",
+      "role": "button",
+      "label": "Remove item"
+    },
+    {
+      "key": "inline-artifact-art-plan-add-item-field-input/value/input",
+      "role": "text-input",
+      "label": "New item"
+    },
+    {
+      "key": "inline-artifact-art-plan-add-item",
+      "role": "button",
+      "label": "Add item"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-kept-keep",
+    "inline-artifact-art-plan-tick-0",
+    "inline-artifact-art-plan-item-0-edit",
+    "inline-artifact-art-plan-remove-item-0",
+    "inline-artifact-art-plan-tick-1",
+    "inline-artifact-art-plan-item-1-edit",
+    "inline-artifact-art-plan-remove-item-1",
+    "inline-artifact-art-plan-tick-2"
+  ]
+}

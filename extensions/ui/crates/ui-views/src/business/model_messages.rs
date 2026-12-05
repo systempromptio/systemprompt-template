@@ -164,6 +164,7 @@ pub struct MessageLine {
     pub system: Option<SystemCode>,
     pub day: Option<String>,
     pub grouped: bool,
+    pub read: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -22,6 +22,7 @@ use systemprompt_ui_screens::build::composer::Submission;
 use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_update::UpdateError;
 
+use super::Prefs;
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
 use super::destinations::drive::{DriveEffect, DriveEvent};
@@ -35,8 +36,6 @@ use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
 use super::update::{UpdateEffect, UpdateEvent};
 use super::work::{WorkEffect, WorkEvent};
-
-use super::Prefs;
 
 /// One session as read in one go: its row, its messages, the requests
 /// and questions waiting on the person and whether it runs.
@@ -189,6 +188,10 @@ pub enum Effect {
     ForgetCopied(String),
     // Why: a streaming thought's running time moves a second at a time.
     TickThinking,
+    // Why: kept artifacts' record, Drive writes and live-page calls.
+    Kept(super::artifact::kept::KeptFx),
+    // Why: the transcript scrolled to a row by its key.
+    RevealRow(String),
 }
 
 #[derive(Debug, Clone)]
@@ -279,4 +282,5 @@ pub enum Event {
     ThinkingTicked,
     // Why: why the log folder did not open, if it did not.
     LogsRevealed(Result<(), LiveError>),
+    Kept(super::artifact::kept::KeptNews),
 }

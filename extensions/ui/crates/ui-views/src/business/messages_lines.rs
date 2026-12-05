@@ -143,6 +143,17 @@ fn line<S: 'static>(
     day_group(t, (&key, day), entry, size)
 }
 
+fn read(t: &Tokens, (m, l): (&MessageLine, Locale), size: SizeClass) -> El {
+    let words = word(l, W::Read);
+    row()
+        .key(format!("line-{}-read", m.id.0))
+        .role("status")
+        .label(words)
+        .w_full()
+        .pl(t.layout.space.sm.mul_add(2.0, Avatar::default_side(t)))
+        .child(typography::meta(t, size, words.to_owned()).a11y_hidden())
+}
+
 fn day_group(t: &Tokens, (key, day): (&str, &str), entry: El, size: SizeClass) -> El {
     let s = &t.layout.space;
     col()
@@ -194,5 +205,8 @@ pub(super) fn lines<S: 'static>(
         .w_full()
         .gap(s.md)
         .children(earlier)
-        .children(thread.messages.iter().map(|m| line(t, (m, l), send, size)))
+        .children(thread.messages.iter().flat_map(|m| {
+            let receipt = (m.read && m.mine).then(|| read(t, (m, l), size));
+            std::iter::once(line(t, (m, l), send, size)).chain(receipt)
+        }))
 }
