@@ -109,7 +109,7 @@ fn the_section_follows_the_session_binding() {
     let assembled = assemble(&ctx, [member(&extension)]);
     let shared = assembled.provided::<WorkBindings>();
     let engine = assembled.engine(&WorkExtension::ID);
-    assert!(engine.tools().is_empty());
+    assert_eq!(engine.tools().len(), 0);
     let session = SessionId::mint(&IdClock::new());
     let other = SessionId::mint(&IdClock::new());
     let model = ModelId::new("model");

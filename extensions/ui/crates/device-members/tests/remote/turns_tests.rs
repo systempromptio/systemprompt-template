@@ -117,7 +117,7 @@ fn a_subagent_reports_to_its_parent() {
     assert_eq!(
         turns.on_engine(&status(&child.id, RunStatus::Idle), AT),
         Some(DeskEvent::Reported {
-            session_id: parent.id.clone(),
+            session_id: parent.id,
             after: None,
             at: AT,
             source: Some(DeskReportSource::Subagent {

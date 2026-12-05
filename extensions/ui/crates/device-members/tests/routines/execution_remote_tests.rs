@@ -143,5 +143,5 @@ async fn a_remote_start_needs_its_agent_and_the_offered_mode() {
             reason: ModeUnavailable::NoSandboxBackend
         })
     ));
-    assert!(refused.started.lock().unwrap().is_empty());
+    assert_eq!(refused.started.lock().unwrap().len(), 0);
 }
