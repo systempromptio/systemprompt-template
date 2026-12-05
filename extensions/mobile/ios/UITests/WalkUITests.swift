@@ -230,31 +230,48 @@ final class WalkUITests: XCTestCase {
     @MainActor
     func testWalkSheetsAndPages() throws {
         let app = try launched()
-        if over(app, "composer-agent", "40-agent-picker") { dismiss(app) }
-        relaunch(app)
-        if over(app, "recent-", "41-conversation") {
-            if over(app, "conversation-menu", "42-title-menu") { dismiss(app) }
-            if over(app, "line-", "43-message-sheet", held: true) { dismiss(app) }
-        }
+        walkChatSheets(app)
         relaunch(app)
         detail(app, "nav-governance", "decision-", 0, "44-governance-decision")
         relaunch(app)
-        if open(app, destination: "nav-documents") {
-            sleep(3)
-            keep("walk-45-drive-scopes")
-            tree(app, "45-drive-scopes")
-            if over(app, "drive-menu-", "46-drive-row-menu") { dismiss(app) }
-        }
+        walkDocumentSheets(app)
         relaunch(app)
-        if open(app, destination: "nav-schedules") {
-            sleep(3)
-            if over(app, "routine-", "47-schedule-detail") {
-                _ = over(app, "scheduled-edit", "48-schedule-edit")
-            }
-        }
+        walkScheduleSheets(app)
         relaunch(app)
         detail(app, "nav-brain", "fact-", 0, "49-brain-fact")
         relaunch(app)
+        walkSettingsPages(app)
+    }
+
+    @MainActor
+    private func walkChatSheets(_ app: XCUIApplication) {
+        if over(app, "composer-agent", "40-agent-picker") { dismiss(app) }
+        relaunch(app)
+        guard over(app, "recent-", "41-conversation") else { return }
+        if over(app, "conversation-menu", "42-title-menu") { dismiss(app) }
+        if over(app, "line-", "43-message-sheet", held: true) { dismiss(app) }
+    }
+
+    @MainActor
+    private func walkDocumentSheets(_ app: XCUIApplication) {
+        guard open(app, destination: "nav-documents") else { return }
+        sleep(3)
+        keep("walk-45-drive-scopes")
+        tree(app, "45-drive-scopes")
+        if over(app, "drive-menu-", "46-drive-row-menu") { dismiss(app) }
+    }
+
+    @MainActor
+    private func walkScheduleSheets(_ app: XCUIApplication) {
+        guard open(app, destination: "nav-schedules") else { return }
+        sleep(3)
+        if over(app, "routine-", "47-schedule-detail") {
+            _ = over(app, "scheduled-edit", "48-schedule-edit")
+        }
+    }
+
+    @MainActor
+    private func walkSettingsPages(_ app: XCUIApplication) {
         guard open(app, destination: "nav-preferences") else { return }
         sleep(2)
         let sections = identifiers(app, prefix: "section-")

@@ -8,7 +8,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import uniffi.systemprompt_mobile.Feature
 import uniffi.systemprompt_mobile.KeyTrust
 import uniffi.systemprompt_mobile.RunDetailListener
 import uniffi.systemprompt_mobile.RunDetailSnapshot
@@ -55,7 +54,7 @@ class ScriptedInstanceProofTest {
         TestInstance.log("proof: signed in by pairing code as ${session.state().user?.displayName}; $sync")
 
         val admission = app.featureAdmission()
-        assertTrue("runs is admitted: $admission", Feature.RUNS in admission.admitted)
+        assertTrue("runs is admitted: $admission", "runs" in admission.admitted)
         TestInstance.log("proof: admitted ${admission.admitted}, disabled ${admission.disabled}")
 
         val home = session.home()

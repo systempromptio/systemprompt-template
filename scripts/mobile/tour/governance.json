@@ -1,0 +1,52 @@
+{
+  "part": "governance",
+  "script": "phone-script.json",
+  "states": [],
+  "unreached": [
+    {
+      "screen": "governance.decisions",
+      "state": "list",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "loading",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "empty",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "filtered",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "more",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "withheld",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "error",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decisions",
+      "state": "stale",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    },
+    {
+      "screen": "governance.decision",
+      "state": "detail",
+      "why": "the phone script (phone-script.json) scripts no governance reads, and the live governance read is answered as withheld until the core pin carries the mobile governance surface, so the scripted instance cannot put the page in this state"
+    }
+  ]
+}

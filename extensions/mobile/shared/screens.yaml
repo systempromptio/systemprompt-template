@@ -51,6 +51,12 @@ features:
   - id: remote
     title: Remote control
     opt_in: true
+  - id: governance
+    title: Governance
+    opt_in: true
+  - id: brain
+    title: Brain
+    opt_in: true
 
 screens:
   - id: sign_in.instance
@@ -355,3 +361,42 @@ screens:
       - { id: content, title: The transcript and the prompt field }
       - { id: waiting, title: A question or a permission pending }
       - { id: error, title: An action the desktop refused or the link lost }
+
+  - id: governance.decisions
+    feature: governance
+    title: Governance decisions grouped by day with their outcome (the filter is chosen on a sheet)
+    states:
+      - { id: list, title: "Decisions grouped by day" }
+      - { id: loading, title: "Decisions loading" }
+      - { id: empty, title: "No decisions" }
+      - { id: filtered, title: "Decisions narrowed by the filter" }
+      - { id: more, title: "Decisions, with older ones to ask for" }
+      - { id: withheld, title: "A read the instance withholds, with why" }
+      - { id: error, title: "A first load that failed, with a retry" }
+      - { id: stale, title: "Decisions kept after a failed refresh, with when and why" }
+  - id: governance.decision
+    feature: governance
+    title: One decision, a page pushed over the list
+    states:
+      - { id: detail, title: "One decision's page" }
+
+  - id: brain.facts
+    feature: brain
+    title: The Brain's facts with their status (the filter is chosen on a sheet)
+    states:
+      - { id: list, title: "Facts" }
+      - { id: loading, title: "Facts loading" }
+      - { id: empty, title: "No facts" }
+      - { id: filtered, title: "Facts narrowed by the filter" }
+      - { id: off, title: "A Brain the instance has off, with why" }
+      - { id: error, title: "A first load that failed, with a retry" }
+  - id: brain.proposals
+    feature: brain
+    title: The Brain's proposals to review, the second list of the same page
+    states:
+      - { id: list, title: "Proposals to review" }
+  - id: brain.fact
+    feature: brain
+    title: One fact, a page pushed over the list
+    states:
+      - { id: detail, title: "One fact's page" }
