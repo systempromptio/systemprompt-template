@@ -51,7 +51,8 @@ extension XCTestCase {
 
     /// Taps a button; a first tap that only dropped the keyboard (the layout
     /// moves under the finger) is followed by a second once the keyboard has
-    /// gone, so the second tap never races its dismissal.
+    /// gone and the button is still there after the page had time to move on,
+    /// so the second tap races neither the dismissal nor the next page.
     @MainActor
     func press(_ app: XCUIApplication, _ label: String) {
         let button = app.buttons[label].firstMatch
@@ -60,7 +61,7 @@ extension XCTestCase {
         let typing = keyboard.exists
         button.tap()
         guard typing, keyboard.waitForNonExistence(timeout: 2) else { return }
-        if button.exists {
+        if !button.waitForNonExistence(timeout: 2), button.isHittable {
             button.tap()
         }
     }
