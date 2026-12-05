@@ -93,7 +93,8 @@ timed() {
     else
         put "$key" null
         put_str "${key}_error" "$(tail -5 "$work/last.log")"
-        echo "  $key failed (see the JSON)" >&2
+        echo "  $key failed; the last 40 lines of its output:" >&2
+        tail -40 "$work/last.log" >&2
     fi
 }
 to_bytes() {
