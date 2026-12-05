@@ -50,6 +50,15 @@ tracing = { workspace = true }
 url = { workspace = true }
 
 [dev-dependencies]
+# Why: the phase proof serves the real relay and pairs the phone side of
+# remote control with the member; the facade re-exports neither the relay
+# nor the mobile crate's `remote` feature, and `security` signs the
+# relay's people's tokens.
+systemprompt = { workspace = true, default-features = false, features = ["security"] }
+systemprompt-relay = { workspace = true }
+systemprompt-relay-entry = { workspace = true }
+systemprompt-mobile = { workspace = true, features = ["remote"] }
+axum = "0.8"
 tempfile = "3.27"
 tokio = { workspace = true, features = ["macros", "net", "io-util", "rt-multi-thread", "time", "test-util"] }
 uuid = { workspace = true }
