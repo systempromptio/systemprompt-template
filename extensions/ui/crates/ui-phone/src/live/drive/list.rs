@@ -52,22 +52,19 @@ pub(super) async fn read(
     let scope = Some(read::scope(scope));
     let folder = folder(at)?;
     let query = (!query.is_empty()).then_some(query);
-    let held = list.state();
-    let mut moved = if held.scope == scope {
-        false
-    } else {
+    let scoped = list.state().scope != scope;
+    if scoped {
         list.show(scope).await?;
-        true
-    };
-    if list.state().folder != folder {
+    }
+    let foldered = list.state().folder != folder;
+    if foldered {
         list.open_folder(folder).await?;
-        moved = true;
     }
-    if list.state().query != query {
+    let searched = list.state().query != query;
+    if searched {
         list.search(query).await?;
-        moved = true;
     }
-    if !moved {
+    if !(scoped || foldered || searched) {
         list.refresh().await?;
     }
     Ok(listed(&list.state()))

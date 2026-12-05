@@ -1,5 +1,6 @@
 //! The Android host: the phone shell (`systemprompt-ui-phone`) behind Rune's
 //! Android entry, in the one shared library the app loads.
+//!
 //! `io.systemprompt.mobile.MainActivity` (over `dev.rune.RuneActivity`) loads
 //! it; `android_main!` hands it the run each time the activity makes its view.
 //! The library also carries the binding library (`systemprompt-mobile-app`),

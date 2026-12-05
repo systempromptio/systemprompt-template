@@ -38,6 +38,11 @@ async fn a_conversation_is_renamed_archived_restored_from_the_archive_and_delete
         has(&rt, "session-rename") && has(&rt, "session-archive") && has(&rt, "session-delete")
     );
     tap(&mut rt, "session-rename");
+    let opened = row.clone();
+    until(&mut rt, "the rename sheet open", move |s| {
+        s.conversation.renaming.as_ref() == Some(&opened) && s.conversation.menu.is_none()
+    })
+    .await;
     rt.update(|s, _| s.conversation.rename = TextEdit::new("Green build"));
     rt.frame(1.0 / 60.0);
     tap(&mut rt, "rename-save");

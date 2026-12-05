@@ -1,5 +1,6 @@
-//! The device's answers reach the phone state on its next poll: a push token
-//! becomes the token intent, a scanned code fills the pairing step and a
+//! The device's answers reach the phone state on its next poll.
+//!
+//! A push token becomes the token intent, a scanned code fills the pairing step and a
 //! refused camera leaves it typed, dictation's settled words join the
 //! composer, the notification permission and reduced motion are kept, a
 //! tapped notification's route opens once the phone can, and the requests
