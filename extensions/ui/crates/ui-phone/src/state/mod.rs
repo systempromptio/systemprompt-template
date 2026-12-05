@@ -233,7 +233,7 @@ impl PhoneState {
     // a real one: offline, phone sized, with a device in memory.
     #[must_use]
     pub fn placeholder() -> Self {
-        Self::offline(crate::entry::SIZE, Arc::new(MemoryPlatform::default()))
+        Self::offline(crate::entry::SIZE, Arc::new(MemoryPlatform::new(false)))
     }
 
     // Why: fixes the clock the views read (tests, pictures).

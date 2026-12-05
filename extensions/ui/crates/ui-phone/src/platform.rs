@@ -112,12 +112,12 @@ pub struct MemoryPlatform {
 }
 
 impl MemoryPlatform {
-    // Why: a device with a file picker, a clipboard and a web pane.
     #[must_use]
-    pub fn with_files() -> Self {
+    pub const fn new(files: bool) -> Self {
         Self {
-            files: true,
-            ..Self::default()
+            kept: Mutex::new(BTreeMap::new()),
+            effects: Mutex::new(Vec::new()),
+            files,
         }
     }
 

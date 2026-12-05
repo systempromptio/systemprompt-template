@@ -37,7 +37,7 @@ fn copy_diagnostics(platform: MemoryPlatform) -> (PhoneState, Arc<MemoryPlatform
 
 #[test]
 fn the_diagnostics_go_to_the_devices_clipboard() {
-    let (state, platform) = copy_diagnostics(MemoryPlatform::with_files());
+    let (state, platform) = copy_diagnostics(MemoryPlatform::new(true));
     let copied = platform
         .effects()
         .into_iter()
@@ -76,7 +76,7 @@ fn a_device_with_no_clipboard_says_the_diagnostics_were_not_copied() {
 
 #[test]
 fn a_file_the_device_would_not_hand_over_refuses_the_upload_once() {
-    let (mut state, platform) = signed_in(MemoryPlatform::with_files());
+    let (mut state, platform) = signed_in(MemoryPlatform::new(true));
     state.go(Destination::Documents);
     state.drive_intent(DriveIntent::Show(DriveScope::Mine));
     hear(
