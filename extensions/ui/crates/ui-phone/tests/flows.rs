@@ -198,6 +198,10 @@ pub(crate) async fn sign_in(
     instance: &ScriptedInstance,
 ) {
     let address = instance.base_url().to_owned();
+    until(rt, "the sign-in to open", |s| {
+        s.client().is_some_and(Client::sign_in_open)
+    })
+    .await;
     rt.update(move |s, _| {
         s.address = TextEdit::new(address);
         s.submit_address();
