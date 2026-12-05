@@ -6,7 +6,9 @@
 
 use std::sync::Arc;
 
-use systemprompt_device::accounts::{Accounts, AccountsConfig, Browser, BrowserError};
+use systemprompt_device::accounts::{
+    Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
+};
 use systemprompt_device::client::HttpClient;
 use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_device::secure::MemorySealer;
@@ -14,6 +16,7 @@ use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use url::Url;
 
 use super::super::person::{PersonDrive, person_ui_client};
+use super::super::product;
 
 #[derive(Debug, Clone, Copy)]
 struct NoBrowser;
@@ -26,11 +29,11 @@ impl Browser for NoBrowser {
 
 fn accounts(dir: &std::path::Path) -> Accounts {
     let _installed = rustls::crypto::ring::default_provider().install_default();
-    let http = HttpClient::new("harness-test").unwrap_or_else(|e| panic!("{e}"));
+    let http = HttpClient::new("harness-test", product::host()).unwrap_or_else(|e| panic!("{e}"));
     Accounts::open(AccountsConfig {
         http,
         sealer: Arc::new(MemorySealer::for_tests()),
-        state_file: dir.join("accounts.json"),
+        store: Arc::new(FileAccountStore::new(dir.join("accounts.json"))),
         product: "harness".to_owned(),
         install_id: InstallId::new(uuid::Uuid::new_v4().to_string()),
         browser: Arc::new(NoBrowser),
@@ -49,7 +52,7 @@ fn the_host_takes_the_person_session_once_and_nothing_after_it_can() {
     let dir = std::env::temp_dir().join(format!("person-drive-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     let accounts = accounts(&dir);
-    let http = HttpClient::new("harness-test").unwrap_or_else(|e| panic!("{e}"));
+    let http = HttpClient::new("harness-test", product::host()).unwrap_or_else(|e| panic!("{e}"));
 
     let host = PersonDrive::take(&accounts, http.clone());
     assert!(!host.is_held(), "no account is signed in");

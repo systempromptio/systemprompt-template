@@ -46,8 +46,11 @@ fn row(
 fn fresh_window(runtime: &tokio::runtime::Runtime, instance: &ScriptedInstance) -> LiveApp {
     let remote = runtime.block_on(async {
         let jwt = session_jwt(instance).await;
-        let http =
-            HttpClient::new("harness-governance-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
+        let http = HttpClient::new(
+            "harness-governance-tests/0.0.0",
+            super::super::product::host(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
         let client = SpClient::new(instance.base_url(), http).unwrap_or_else(|e| panic!("{e}"));
         instance_decisions(&client, &jwt, &session(1), LIMIT)
             .await

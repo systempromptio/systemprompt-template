@@ -34,6 +34,8 @@ systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals
 # are the binding library's, which the Android activity raises over UniFFI.
 systemprompt-mobile-app = { path = "../../../mobile/core" }
 systemprompt-models = { workspace = true }
+# Why: the remote-control protocol the paired desktop speaks.
+systemprompt-remote = { workspace = true }
 systemprompt-identifiers = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde_json = "1"

@@ -9,8 +9,9 @@
 //!
 //! The composition matches the live app's (`live/services.rs`): the same
 //! data root and file names (core's `DataRoot` keeps `data/sessions.db` and
-//! `state/accounts.json`, as `LivePaths` does), the same sealer, and the
-//! same extensions the window links (`live::services::WIRED`).
+//! `state/accounts.json`, as `LivePaths` does), the same sealer, host id,
+//! layout and routines configuration (`live::product`), and the same
+//! extensions the window links (`live::services::WIRED`).
 
 use std::ffi::OsString;
 use std::io::BufReader;
@@ -18,11 +19,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_harness::command::{ExitStatus, HeadlessHost, MemorySettings, Streams};
+use systemprompt_harness::contract::Dependencies;
 use systemprompt_harness::extension::{HostInfo, SettingsAccess};
 use systemprompt_harness_brand::Identity;
 use systemprompt_traits::CancellationToken;
 
 use crate::live::paths::LivePaths;
+use crate::live::product;
 use crate::live::services::WIRED;
 use crate::platform;
 
@@ -40,12 +43,14 @@ pub fn host(
     // command holds them in memory for its life, as core's headless store does.
     let settings: Arc<dyn SettingsAccess> = Arc::new(MemorySettings::default());
     HeadlessHost {
+        host: product::host(),
         info: HostInfo {
             product: identity.product(),
             display_name: identity.display_name(),
             version: identity.version(),
         },
-        project_dir: identity.config_dir_name().to_owned(),
+        layout: product::layout(identity),
+        seeds: Dependencies::new().with(product::routines_config()),
         device_name: identity.device_label(&systemprompt_device::accounts::computer_name()),
         data_root: paths.root.clone(),
         home: paths.home.clone(),

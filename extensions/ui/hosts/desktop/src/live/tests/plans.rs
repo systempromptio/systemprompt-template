@@ -5,10 +5,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use systemprompt_harness::members::routines::{read_plan_front, write_plan_front};
-use systemprompt_routines::plans::{PLANS_DIR, PlanFront, PlanLevel};
+use systemprompt_routines::plans::{PlanFront, PlanLevel};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::plans::{PlanStanding, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;
+
+use crate::live::product::PLANS_DIR;
 
 use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};
 

@@ -53,6 +53,7 @@ pub mod paths;
 pub mod person;
 pub mod platform_requests;
 pub mod prefs;
+pub mod product;
 pub mod projects;
 pub mod publishing;
 pub mod publishing_run;

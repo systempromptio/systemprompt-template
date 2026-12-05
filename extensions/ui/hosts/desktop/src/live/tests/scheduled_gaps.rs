@@ -13,7 +13,7 @@ use serde_json::{Map, Value};
 use systemprompt_harness::members::routines::{read_decisions, write_plan_front};
 use systemprompt_routines::farm::{FakeFarm, FarmClient, FarmLaunch};
 use systemprompt_routines::model::{DeviceId, RoutineId, RunId};
-use systemprompt_routines::plans::{DecisionStatus, PLANS_DIR, PlanFront, PlanLevel};
+use systemprompt_routines::plans::{DecisionStatus, PlanFront, PlanLevel};
 use systemprompt_routines::store::{DeviceOwner, LocalEdit, StoredRoutines};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::governance::PageLoad;
@@ -21,6 +21,8 @@ use systemprompt_ui_views::plans::{PlanDockIntent, PlansPanelIntent};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::runs::{RunAction, RunViewIntent};
 use systemprompt_ui_views::transcript::RowRef;
+
+use crate::live::product::PLANS_DIR;
 
 use super::super::Effect;
 use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};

@@ -33,7 +33,8 @@ fn the_host_runs_over_the_window_data_root() {
     assert_eq!(host.home, paths.home);
     assert_eq!(host.info.product, identity.product());
     assert_eq!(host.info.display_name, identity.display_name());
-    assert_eq!(host.project_dir, identity.config_dir_name());
+    assert_eq!(host.layout.project_dir, identity.config_dir_name());
+    assert_eq!(host.host.as_str(), crate::live::product::HOST);
     assert!(host.verdicts_enabled);
     assert_eq!(host.registrations.len(), WIRED.len());
     let root = host.root(None);

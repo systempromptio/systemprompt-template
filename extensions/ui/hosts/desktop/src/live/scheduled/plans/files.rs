@@ -10,8 +10,10 @@ use systemprompt_harness::members::routines::{
     set_phase_status, write_plan_front,
 };
 use systemprompt_routines::plans::{
-    DecisionHow, PLANS_DIR, PhaseStatus, PlanChangeError, PlanFront, split_front,
+    DecisionHow, PhaseStatus, PlanChangeError, PlanFront, split_front,
 };
+
+use crate::live::product::PLANS_DIR;
 
 use super::{PlanChange, PlansEffect, PlansEvent};
 

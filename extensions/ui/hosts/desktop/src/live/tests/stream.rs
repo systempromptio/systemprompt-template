@@ -39,12 +39,13 @@ fn turn(first: &str) -> Turn {
 }
 
 impl Turn {
-    fn delta(&self, delta: &str) -> Change {
+    fn delta(&self, delta: &str, len: usize) -> Change {
         Change::PartDelta {
             session_id: session(4),
             message_id: self.reply.id.clone(),
             part_id: self.text.id.clone(),
             delta: delta.to_owned(),
+            len,
         }
     }
 }
@@ -105,7 +106,10 @@ fn a_reply_is_drawn_delta_by_delta_while_the_run_goes_on() {
     assert_eq!(drawn(&app), "Hel");
     assert!(!awaiting(&app));
     let first = app.transcript.rows.clone();
-    app.on(Event::Changes(vec![turn.delta("lo"), turn.delta(" there")]));
+    app.on(Event::Changes(vec![
+        turn.delta("lo", 5),
+        turn.delta(" there", 11),
+    ]));
     assert_eq!(drawn(&app), "Hello there");
     assert_ne!(app.transcript.rows, first);
     assert!(app.open.as_ref().is_some_and(|o| !o.stale));
@@ -120,11 +124,14 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
         Change::MessageUpdated(turn.user.clone().into()),
         Change::MessageUpdated(turn.reply.clone().into()),
     ]));
-    app.on(Event::Changes(vec![turn.delta("lo"), turn.delta(" th")]));
+    app.on(Event::Changes(vec![
+        turn.delta("lo", 5),
+        turn.delta(" th", 8),
+    ]));
     assert!(
         matches!(&taken(&mut app)[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4))
     );
-    app.on(Event::Changes(vec![turn.delta("ere")]));
+    app.on(Event::Changes(vec![turn.delta("ere", 11)]));
     assert!(taken(&mut app).is_empty());
     let read = Loaded {
         session: None,
@@ -147,7 +154,7 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
         result: Ok(read),
     });
     assert_eq!(drawn(&app), "Hello");
-    app.on(Event::Changes(vec![turn.delta(" there")]));
+    app.on(Event::Changes(vec![turn.delta(" there", 11)]));
     assert_eq!(drawn(&app), "Hello there");
     assert!(taken(&mut app).is_empty());
     // Why: the read was taken mid-run, so the finished session is read once
@@ -182,7 +189,7 @@ fn the_first_token_is_timed_when_a_running_reply_first_carries_something() {
     app.on(Event::Changes(vec![Change::PartUpdated(turn.text.clone())]));
     let first = app.first_tokens.get(&id).copied();
     assert!(first.is_some_and(|ms| ms >= 0), "{first:?}");
-    app.on(Event::Changes(vec![turn.delta("lo")]));
+    app.on(Event::Changes(vec![turn.delta("lo", 5)]));
     assert_eq!(app.first_tokens.get(&id).copied(), first, "timed once");
 }
 

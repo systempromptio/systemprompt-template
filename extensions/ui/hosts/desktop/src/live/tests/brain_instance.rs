@@ -96,7 +96,8 @@ fn rig(builder: ScriptedInstanceBuilder) -> Rig {
     let (instance, service) = runtime.block_on(async {
         let instance = builder.start().await.unwrap_or_else(|e| panic!("{e}"));
         let jwt = session(&instance).await;
-        let http = HttpClient::new("harness-brain-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
+        let http = HttpClient::new("harness-brain-tests/0.0.0", super::super::product::host())
+            .unwrap_or_else(|e| panic!("{e}"));
         let account =
             SpClient::new(instance.base_url(), http.clone()).unwrap_or_else(|e| panic!("{e}"));
         let service = BrainService::new(http.clone());

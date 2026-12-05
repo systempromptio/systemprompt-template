@@ -184,6 +184,7 @@ systemprompt-engine = { version = "0.88.0", git = "https://github.com/systemprom
 systemprompt-device = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }
 systemprompt-drive = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }
 systemprompt-routines = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe" }
+systemprompt-remote = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe" }
 # The messaging extension's client contract: a member of this workspace so a
 # desktop-only checkout resolves it; the server takes it by path.
 systemprompt-messaging-wire = { path = "crates/messaging-wire" }

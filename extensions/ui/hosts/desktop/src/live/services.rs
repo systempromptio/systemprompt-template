@@ -13,18 +13,22 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_device::accounts::{
-    Accounts, AccountsConfig, AccountsError, Browser, BrowserError, computer_name,
+    Accounts, AccountsConfig, AccountsError, Browser, BrowserError, FileAccountStore, computer_name,
 };
 use systemprompt_device::client::{HttpClient, HttpClientError};
 use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_engine::config::Layout;
 use systemprompt_engine::llm::{HttpTransport, TransportError};
 use systemprompt_engine::mcp::ClientInfo;
+use systemprompt_engine::run::extension::ExtensionSet;
 use systemprompt_engine::run::{Engine, EngineError, EngineOptions, Governor};
 use systemprompt_engine::store::{Store, StoreError};
+use systemprompt_harness::contract::{
+    Dependencies, DeviceSlotError, EngineExtensions, SpExtensionRegistration, SpExtensions,
+};
 use systemprompt_harness::extension::{
-    Enablement, ExtensionError, ExtensionSettings, Handles, HostInfo, SettingsAccess, SpContext,
-    SpExtensionRegistration, SpExtensions, SpPaths,
+    Enablement, ExtensionError, ExtensionSettings, HostInfo, ManifestAppliers, SettingsAccess,
+    SpContext, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
@@ -45,24 +49,22 @@ use super::held::Held;
 use super::members::{MembersExtension, MembersHandle};
 use super::paths::LivePaths;
 use super::person::PersonDrive;
+use super::product::{self, HOST};
 use super::publishing_run::DevicePublishing;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
 pub(crate) const WIRED: [SpExtensionRegistration; 8] = [
-    SpExtensionRegistration::of::<GovernanceExtension>(GovernanceExtension::ID),
-    SpExtensionRegistration::of::<NotificationsExtension>(NotificationsExtension::ID),
-    SpExtensionRegistration::of::<BrainExtension>(BRAIN_EXTENSION),
-    SpExtensionRegistration::of::<DriveExtension>(DriveExtension::ID),
-    SpExtensionRegistration::of::<WorkExtension>(WorkExtension::ID),
-    SpExtensionRegistration::of::<RoutinesExtension>(RoutinesExtension::ID),
-    SpExtensionRegistration::of::<RemoteDeskExtension>(RemoteDeskExtension::ID),
+    SpExtensionRegistration::core::<GovernanceExtension>(GovernanceExtension::ID),
+    SpExtensionRegistration::core::<NotificationsExtension>(NotificationsExtension::ID),
+    SpExtensionRegistration::core::<BrainExtension>(BRAIN_EXTENSION),
+    SpExtensionRegistration::core::<DriveExtension>(DriveExtension::ID),
+    SpExtensionRegistration::core::<WorkExtension>(WorkExtension::ID),
+    SpExtensionRegistration::core::<RoutinesExtension>(RoutinesExtension::ID),
+    SpExtensionRegistration::core::<RemoteDeskExtension>(RemoteDeskExtension::ID),
     SpExtensionRegistration::of::<MembersExtension>(MembersExtension::ID),
 ];
 
-// Why: the name the engine and the instance know this host by; core's
-// HostKind::Harness, which this crate does not link.
-const HOST: &str = "harness";
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
 const TASKS_DRAIN: Duration = Duration::from_secs(3);
 
@@ -91,8 +93,10 @@ pub enum StartError {
     Accounts(#[source] AccountsError),
     #[error("the model HTTP client could not be built: {0}")]
     Transport(#[source] TransportError),
-    #[error("the linked extensions could not be assembled: {0}")]
+    #[error("the linked extensions could not be resolved: {0}")]
     Extensions(#[source] ExtensionError),
+    #[error("the linked extensions' contributions could not be assembled: {0}")]
+    Assembly(#[source] DeviceSlotError),
     #[error("the linked extensions could not be assembled: the {0} extension shared nothing")]
     Unshared(&'static str),
     #[error("the engine could not be started: {0}")]
@@ -133,14 +137,30 @@ pub struct Services {
 }
 
 fn shared<T: Clone + Send + Sync + 'static>(
-    context: &SpContext,
+    resolved: &Dependencies,
     name: &'static str,
 ) -> Result<T, StartError> {
-    context
-        .handles
+    resolved
         .get::<T>()
-        .map(|handle| T::clone(&handle))
-        .ok_or(StartError::Unshared(name))
+        .map(T::clone)
+        .map_err(|_missing| StartError::Unshared(name))
+}
+
+fn engine_extensions(resolved: &Dependencies) -> Result<ExtensionSet, StartError> {
+    resolved
+        .find::<Arc<EngineExtensions>>()
+        .map_or_else(
+            || Ok(ExtensionSet::default()),
+            |extensions| extensions.resolve(),
+        )
+        .map_err(|source| StartError::Extensions(ExtensionError::Resolve(source)))
+}
+
+fn appliers(resolved: &Dependencies, enablement: &Enablement) -> Arc<ManifestAppliers> {
+    resolved.find::<Arc<ManifestAppliers>>().map_or_else(
+        || Arc::new(ManifestAppliers::new(Vec::new(), enablement.clone())),
+        Arc::clone,
+    )
 }
 
 impl Services {
@@ -154,17 +174,15 @@ impl Services {
             path: paths.root.display().to_string(),
             source,
         })?;
-        let layout = Layout {
-            project_dir: identity.config_dir_name().to_owned(),
-            ..Layout::default()
-        };
+        let layout = product::layout(identity);
         let store = Store::open(paths.store_file()).map_err(StartError::Store)?;
         let user_agent = format!("{HOST}/{}", identity.version());
-        let http = HttpClient::new(&user_agent).map_err(StartError::Http)?;
+        let host = product::host();
+        let http = HttpClient::new(&user_agent, host.clone()).map_err(StartError::Http)?;
         let accounts = Accounts::open(AccountsConfig {
             http: http.clone(),
             sealer: systemprompt_device::secure::platform_sealer(identity.app_id()),
-            state_file: paths.accounts_file(),
+            store: Arc::new(FileAccountStore::new(paths.accounts_file())),
             product: identity.product().to_owned(),
             install_id: InstallId::new(uuid::Uuid::new_v4().to_string()),
             browser: Arc::new(SystemBrowser),
@@ -173,15 +191,12 @@ impl Services {
         .map_err(StartError::Accounts)?;
         let person = PersonDrive::take(&accounts, http.clone());
         let cancel = CancellationToken::new();
-        let governance = Governance::new(&cancel);
+        let governance = Governance::new(&cancel, host.clone());
         let governor: Arc<dyn Governor> = Arc::<Governance>::clone(&governance);
-        // Why: governance is in the shared handles before the extensions
-        // provide theirs, so its extension's halves find it there.
-        let handles = Handles::default();
-        handles.insert(Arc::clone(&governance));
         let settings: Arc<dyn SettingsAccess> = Arc::new(ExtensionPrefs::open(&paths.state));
         let context = SpContext {
-            host: HostInfo {
+            host,
+            info: HostInfo {
                 product: identity.product(),
                 display_name: identity.display_name(),
                 version: identity.version(),
@@ -199,23 +214,28 @@ impl Services {
             accounts: accounts.clone(),
             http: http.clone(),
             settings,
-            handles,
             enablement: Enablement::new(),
         };
         let extensions =
             SpExtensions::from_registrations(&WIRED).map_err(StartError::Extensions)?;
-        extensions.provide(&context);
-        let notifications: NotificationsHandle = shared(&context, "notifications")?;
-        let brain: BrainService = shared(&context, "brain")?;
-        let drive: DriveHandle = shared(&context, "Drive")?;
-        let members: MembersHandle = shared(&context, "site members")?;
-        let work: WorkBindings = shared(&context, "work")?;
-        let routines: RoutinesHandle = shared(&context, "routines")?;
-        let remote: RemoteDeskHandle = shared(&context, "remote control")?;
+        // Why: governance and the session store are seeded before the members
+        // contribute, so governance's halves and the work bindings find them;
+        // the routines member requires its routes and keys of this product.
+        let seed = Dependencies::new()
+            .with(Arc::clone(&governance))
+            .with(store.clone())
+            .with(product::routines_config());
+        let mut resolved = extensions
+            .assemble(&context, seed)
+            .map_err(StartError::Assembly)?;
+        let notifications: NotificationsHandle = shared(&resolved, "notifications")?;
+        let brain: BrainService = shared(&resolved, "brain")?;
+        let drive: DriveHandle = shared(&resolved, "Drive")?;
+        let members: MembersHandle = shared(&resolved, "site members")?;
+        let work: WorkBindings = shared(&resolved, "work")?;
+        let routines: RoutinesHandle = shared(&resolved, "routines")?;
+        let remote: RemoteDeskHandle = shared(&resolved, "remote control")?;
         let drive_settings = context.settings_for(&DriveExtension::ID);
-        let engine_extensions = extensions
-            .engine_set(&context)
-            .map_err(StartError::Extensions)?;
         let transport = HttpTransport::new().map_err(StartError::Transport)?;
         let mut client_info = ClientInfo::new(HOST, identity.version());
         client_info.title = Some(identity.display_name().to_owned());
@@ -228,7 +248,7 @@ impl Services {
             client_info,
             search_path: std::env::var_os("PATH"),
             path_ext: std::env::var_os("PATHEXT"),
-            extensions: engine_extensions,
+            extensions: engine_extensions(&resolved)?,
             lsp_client_name: Some(HOST.to_owned()),
         })
         .map_err(StartError::Engine)?;
@@ -244,7 +264,7 @@ impl Services {
         let sync = SyncEngine::start(SyncDeps {
             accounts: accounts.clone(),
             governance: Arc::clone(&governance),
-            appliers: extensions.appliers(&context),
+            appliers: appliers(&resolved, &context.enablement),
             applier: Applier::new(paths.engine(), layout.clone()),
             state_dir: paths.state.clone(),
             cache_dir: paths.cache.clone(),
@@ -252,9 +272,9 @@ impl Services {
             cancel: cancel.child_token(),
         })
         .map_err(StartError::Sync)?;
-        context.handles.insert(Arc::new(sync.clone()));
+        resolved.insert(sync.clone());
         let tasks = BackgroundTasks::new();
-        extension_services::spawn_all(&tasks, &extensions, &context);
+        extension_services::spawn_all(&tasks, &extensions, &resolved, &context);
         // Why: started here, read for admission when the window first sees
         // the accounts; a session is published only once it is attached.
         let publishing = DevicePublishing::new(

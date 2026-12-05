@@ -17,12 +17,23 @@ use systemprompt_mobile::{
     DesktopPairing, PairedSession, RemoteControl, RemoteListener, RemoteSnapshot,
     read_desktop_pairing,
 };
+use systemprompt_remote::RemoteProtocol;
 use systemprompt_ui_components::theme::rune::Waker;
 
 use super::remote_faults::{action_fault, pair_failure, refusal_failure};
 use crate::state::remote::{
     PhoneRemoteIntent, RemoteActionFault, RemotePairFailure, RemotePairOffer, RemotePairedDesktop,
 };
+
+// Why: the prologue and pairing scheme the paired desktop speaks; the desktop
+// host declares the same two (`systemprompt-ui-desktop`'s `live::product`).
+const REMOTE_PROLOGUE: &[u8] = b"dynwork-remote";
+const PAIRING_SCHEME: &str = "dynwork://pair#";
+
+#[must_use]
+pub(crate) fn remote_protocol() -> RemoteProtocol {
+    RemoteProtocol::new(REMOTE_PROLOGUE, PAIRING_SCHEME)
+}
 
 /// One change of the remote control on its way to the UI thread.
 #[derive(Debug, Clone)]
@@ -164,7 +175,7 @@ async fn drain_work(inner: Arc<Inner>) {
 
 fn read(inner: &Inner, code: &str) {
     let now = Utc::now().timestamp_millis();
-    match read_desktop_pairing(code, now) {
+    match read_desktop_pairing(code, &remote_protocol(), now) {
         Ok(pairing) => {
             let offer = RemotePairOffer {
                 instance: pairing.instance(),
