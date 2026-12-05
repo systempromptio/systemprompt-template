@@ -153,6 +153,11 @@ fn snapshot(step: SignInStep, phase: SignInPhase) -> SignInSnapshot {
 
 #[test]
 fn sign_in_steps_become_the_card_stages() {
+    the_flow_steps_become_their_stages();
+    the_gated_steps_become_their_stages();
+}
+
+fn the_flow_steps_become_their_stages() {
     let options = sign_in_stage(
         Locale::En,
         &snapshot(
@@ -198,6 +203,9 @@ fn sign_in_steps_become_the_card_stages() {
             instance: "Acme".to_owned()
         }
     );
+}
+
+fn the_gated_steps_become_their_stages() {
     let mut locked = snapshot(SignInStep::EnterAddress, SignInPhase::Empty);
     locked.locked_instance = Some("https://acme.example".to_owned());
     assert!(matches!(

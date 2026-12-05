@@ -181,13 +181,26 @@ async fn the_drive_lists_enters_a_folder_renames_trashes_and_restores() {
 async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on() {
     let instance = started().await;
     let mut rt = Box::pin(entered(&instance)).await;
+    a_folder_is_made(&mut rt).await;
+    a_file_is_uploaded(&mut rt, &instance).await;
+    the_upload_is_read_and_commented_on(&mut rt).await;
+    // Why: the client reads an outline with every document; the scripted
+    // instance holds none for an imported file and says so.
+    let stray: Vec<_> = instance
+        .unscripted_requests()
+        .into_iter()
+        .filter(|request| request.query.as_deref() != Some("view=outline"))
+        .collect();
+    assert!(stray.is_empty(), "{stray:?}");
+}
 
+async fn a_folder_is_made(rt: &mut Runtime<PhoneState>) {
     rt.update(|s, _| {
         s.drive_intent(DriveIntent::AskNewFolder);
         s.drive.naming = TextEdit::new("Archive");
         s.drive_intent(DriveIntent::SubmitName);
     });
-    until(&mut rt, "the folder made", |s| {
+    until(rt, "the folder made", |s| {
         s.drive.optimism.is_empty() && names(s).contains(&"Archive".to_owned())
     })
     .await;
@@ -196,7 +209,9 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         "{:?}",
         rt.state.drive.notice
     );
+}
 
+async fn a_file_is_uploaded(rt: &mut Runtime<PhoneState>, instance: &ScriptedInstance) {
     rt.update(|s, _| {
         s.drive_intent(DriveIntent::Upload);
         s.file_picked(Some(PickedFile {
@@ -206,13 +221,13 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         }));
     });
     assert!(rt.state.drive.is_uploading());
-    until(&mut rt, "the upload answered", |s| !s.drive.is_uploading()).await;
+    until(rt, "the upload answered", |s| !s.drive.is_uploading()).await;
     assert!(
         rt.state.drive.notice.is_none(),
         "{:?}",
         rt.state.drive.notice
     );
-    until(&mut rt, "the upload listed", |s| {
+    until(rt, "the upload listed", |s| {
         names(s).contains(&"notes.md".to_owned())
     })
     .await;
@@ -221,7 +236,9 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         "{:?}",
         instance.unscripted_requests()
     );
+}
 
+async fn the_upload_is_read_and_commented_on(rt: &mut Runtime<PhoneState>) {
     let uploaded = rt
         .state
         .drive
@@ -231,13 +248,13 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         .map(|entry| entry.id)
         .expect("the uploaded row");
     rt.update(move |s, _| s.drive_intent(DriveIntent::Open(uploaded)));
-    until(&mut rt, "the body read", |s| {
+    until(rt, "the body read", |s| {
         s.drive.reader.as_ref().is_some_and(
             |reader| matches!(&reader.body, Body::Markdown(text) if text.contains("Hello from the phone.")),
         )
     })
     .await;
-    until(&mut rt, "the document's facts read", |s| {
+    until(rt, "the document's facts read", |s| {
         s.drive
             .reader
             .as_ref()
@@ -249,7 +266,7 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         s.drive.commenting = TextEdit::new("Looks right");
         s.drive_intent(DriveIntent::SendComment);
     });
-    until(&mut rt, "the comment listed", |s| {
+    until(rt, "the comment listed", |s| {
         s.drive.reader.as_ref().is_some_and(|reader| {
             !reader.sending && reader.comments.as_ref().is_some_and(|all| all.len() == 1)
         })
@@ -259,12 +276,4 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
         rt.state.drive.commenting.text.is_empty(),
         "a posted comment clears its box"
     );
-    // Why: the client reads an outline with every document; the scripted
-    // instance holds none for an imported file and says so.
-    let stray: Vec<_> = instance
-        .unscripted_requests()
-        .into_iter()
-        .filter(|request| request.query.as_deref() != Some("view=outline"))
-        .collect();
-    assert!(stray.is_empty(), "{stray:?}");
 }

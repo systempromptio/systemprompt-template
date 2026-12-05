@@ -8,8 +8,8 @@ use serde_json::{Map, Value};
 use systemprompt_identifiers::FactKindId;
 use systemprompt_models::brain::{EnteredFact, EnteredStatus, FactScope, SubjectKey};
 use systemprompt_scripted_instance::ScriptedInstance;
-use systemprompt_ui_phone::components::theme::rune::TextEdit;
-use systemprompt_ui_phone::{Destination, Screen};
+use systemprompt_ui_phone::components::theme::rune::{Runtime, TextEdit};
+use systemprompt_ui_phone::{Destination, PhoneState, Screen};
 use systemprompt_ui_sections::brain::{
     BrainIntent, BrainLoad, BrainNotice, BrainTab, Done, FactAct, ProposalState, Ruling,
 };
@@ -47,14 +47,28 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
         s.brain.rows().len() == 2 && s.brain.open_proposals() == 1
     })
     .await;
+    the_first_fact_is_opened_and_pinned(&mut rt, &instance).await;
+    the_fact_is_erased_and_another_entered(&mut rt, &instance).await;
+    a_proposal_is_approved(&mut rt).await;
+    assert!(
+        instance.unscripted_requests().is_empty(),
+        "{:?}",
+        instance.unscripted_requests()
+    );
+}
+
+async fn the_first_fact_is_opened_and_pinned(
+    rt: &mut Runtime<PhoneState>,
+    instance: &ScriptedInstance,
+) {
     rt.frame(1.0 / 60.0);
     assert_eq!(rt.state.brain.load(), BrainLoad::Ready);
     let first = rt.state.brain.rows()[0].id.clone();
     let key = format!("fact-{}", first.0);
-    assert!(has(&rt, &key), "{}", words(&rt));
+    assert!(has(rt, &key), "{}", words(rt));
 
-    tap(&mut rt, &key);
-    until(&mut rt, "the fact's page with its timeline", |s| {
+    tap(rt, &key);
+    until(rt, "the fact's page with its timeline", |s| {
         s.routes.top() == &Screen::Fact(first.0.clone())
             && s.brain
                 .opened
@@ -63,7 +77,7 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
     })
     .await;
     rt.update(|s, _| s.brain_intent(BrainIntent::Act(FactAct::Pin)));
-    until(&mut rt, "the pin to be done", |s| {
+    until(rt, "the pin to be done", |s| {
         s.brain.notice == Some(BrainNotice::Done(Done::Acted(FactAct::Pin)))
     })
     .await;
@@ -74,16 +88,21 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
             .any(|f| f.id.as_str() == first.0 && f.pinned),
         "the instance holds it pinned"
     );
-    until(&mut rt, "the page to show it pinned", |s| {
+    until(rt, "the page to show it pinned", |s| {
         s.brain.open_row().is_some_and(|row| row.pinned)
     })
     .await;
+}
 
+async fn the_fact_is_erased_and_another_entered(
+    rt: &mut Runtime<PhoneState>,
+    instance: &ScriptedInstance,
+) {
     rt.update(|s, _| s.brain_intent(BrainIntent::AskErase));
-    settle(&mut rt);
-    assert!(has(&rt, "brain-erase-ask-confirm"));
+    settle(rt);
+    assert!(has(rt, "brain-erase-ask-confirm"));
     rt.update(|s, _| s.brain_intent(BrainIntent::Erase));
-    until(&mut rt, "the erasure to take the page", |s| {
+    until(rt, "the erasure to take the page", |s| {
         s.routes.top() == &Screen::Brain && s.brain.rows().len() == 1
     })
     .await;
@@ -96,7 +115,7 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
         s.brain.fields = TextEdit::new("statement: Initech is on the legacy plan");
         s.brain_intent(BrainIntent::SubmitFact);
     });
-    until(&mut rt, "the new fact to be taken", |s| {
+    until(rt, "the new fact to be taken", |s| {
         s.brain.notice == Some(BrainNotice::Done(Done::Entered))
     })
     .await;
@@ -107,9 +126,11 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
             .any(|f| f.statement == "Initech is on the legacy plan"),
         "the instance holds what was entered"
     );
+}
 
+async fn a_proposal_is_approved(rt: &mut Runtime<PhoneState>) {
     rt.update(|s, _| s.brain_intent(BrainIntent::Tab(BrainTab::Review)));
-    settle(&mut rt);
+    settle(rt);
     let proposal = rt
         .state
         .brain
@@ -118,16 +139,11 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
         .expect("an open proposal")
         .id
         .clone();
-    tap(&mut rt, &format!("proposal-{}-approve", proposal.0));
-    until(&mut rt, "the approval to be done", |s| {
+    tap(rt, &format!("proposal-{}-approve", proposal.0));
+    until(rt, "the approval to be done", |s| {
         s.brain.notice == Some(BrainNotice::Done(Done::Decided(Ruling::Approve)))
     })
     .await;
-    assert!(
-        instance.unscripted_requests().is_empty(),
-        "{:?}",
-        instance.unscripted_requests()
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

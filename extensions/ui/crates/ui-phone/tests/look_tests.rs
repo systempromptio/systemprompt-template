@@ -21,7 +21,7 @@ fn encoded(linear: f32) -> f32 {
     if linear <= 0.003_130_8 {
         linear * 12.92
     } else {
-        1.055 * linear.powf(1.0 / 2.4) - 0.055
+        linear.powf(1.0 / 2.4).mul_add(1.055, -0.055)
     }
 }
 
@@ -39,7 +39,7 @@ fn linear(encoded: f32) -> f32 {
 // measures (26, 48, 37), which this predicts and a blend in linear light
 // (26, 90, 65) does not.
 fn over(under: Color, top: Color) -> Color {
-    let blend = |u: f32, t: f32| linear(encoded(u) + (encoded(t) - encoded(u)) * top.a);
+    let blend = |u: f32, t: f32| linear((encoded(t) - encoded(u)).mul_add(top.a, encoded(u)));
     Color {
         r: blend(under.r, top.r),
         g: blend(under.g, top.g),

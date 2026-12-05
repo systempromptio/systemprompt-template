@@ -12,13 +12,14 @@ use systemprompt_ui_phone::live::scheduled::{
 };
 use systemprompt_ui_phone::view::BACK_KEY;
 use systemprompt_ui_phone::{Destination, HapticKind, Intent, PhoneState, Screen};
+use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::form::{
     RoutineDraft, RoutineFormIntent, RoutineTrigger, RoutineWhen, dispatch as form_dispatch,
 };
 use systemprompt_ui_sections::scheduled::model::{RoutinePlace, RoutineState, ScheduledLoad};
 use systemprompt_ui_sections::scheduled::{
     Asked, Capability, InstanceFault, NoticeTitle, ScheduledIntent, ScheduledPage, ScheduledPort,
-    ScheduledProblem, ScheduledRequest, ScheduledState,
+    ScheduledProblem, ScheduledRequest, ScheduledState, Ticket,
 };
 
 use crate::scenes::scheduled::{
@@ -292,26 +293,37 @@ fn cron(zone: &str) -> RoutineWhen {
 fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
     let mut section = ScheduledState::default();
     let ticket = section.ticket();
-    let withheld = |asked: Asked, capability: Capability| {
-        Route::Refused(asked, ScheduledProblem::Withheld { capability })
-    };
     let id = at(NIGHTLY);
+    the_reads_and_opens_have_their_routes(&id);
+    the_changes_are_called(ticket, &id);
+    what_the_client_lacks_is_withheld(ticket, id);
+}
+
+fn withheld(asked: Asked, capability: Capability) -> Route {
+    Route::Refused(asked, ScheduledProblem::Withheld { capability })
+}
+
+fn opens(purpose: Purpose) -> Route {
+    Route::Call(
+        ScheduleCall::Open(job(NIGHTLY)),
+        Awaited::Open {
+            id: job(NIGHTLY),
+            purpose,
+        },
+    )
+}
+
+fn the_reads_and_opens_have_their_routes(id: &RowRef) {
     assert_eq!(route(ScheduledRequest::Read), Route::Read);
     assert_eq!(route(ScheduledRequest::Sync), Route::Refresh);
     assert_eq!(route(ScheduledRequest::Compose(None)), Route::Compose);
-    let opens = |purpose: Purpose| {
-        Route::Call(
-            ScheduleCall::Open(job(NIGHTLY)),
-            Awaited::Open {
-                id: job(NIGHTLY),
-                purpose,
-            },
-        )
-    };
     assert_eq!(
         route(ScheduledRequest::Compose(Some(id.clone()))),
         opens(Purpose::Edit)
     );
+}
+
+fn the_changes_are_called(ticket: Ticket, id: &RowRef) {
     assert_eq!(
         route(ScheduledRequest::SetEnabled {
             ticket,
@@ -376,6 +388,9 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
         ),
         "an update keeps the pause, so a draft switched off is carried"
     );
+}
+
+fn what_the_client_lacks_is_withheld(ticket: Ticket, id: RowRef) {
     assert_eq!(
         route(ScheduledRequest::MoveHere {
             ticket,
