@@ -309,7 +309,7 @@ user_id="$(sql "select id from users where email = '$admin_email' limit 1")"
 # Why: a host that configures itself reaches a user only through that user's
 # own enabled row, which this command writes; without it the manifest refuses
 # the harness by name (harness_not_enabled_for_user).
-"$server_bin" --json admin bridge enable-harness --user-id "$user_id" >"$logs/enable-harness.json" 2>&1 \
+"$server_bin" --json admin bridge enable-harness --user-id "$user_id" --host harness >"$logs/enable-harness.json" 2>&1 \
     || { echo "run.sh: enabling the harness host failed ($logs/enable-harness.json)" >&2; exit 1; }
 pat_file="$root/pat.txt"
 rm -f "$pat_file"

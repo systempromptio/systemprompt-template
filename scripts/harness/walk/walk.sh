@@ -152,7 +152,7 @@ rows = json.loads(text[text.index("{"):])["items"]
 admins = [r for r in rows if "admin" in r.get("roles", "")]
 print((admins or rows)[0]["id"])')"
 fi
-"$server" --json admin bridge enable-harness --user-id "$user" >"$root/enable-harness.json" 2>&1 \
+"$server" --json admin bridge enable-harness --user-id "$user" --host harness >"$root/enable-harness.json" 2>&1 \
     || { echo "walk.sh: enabling the harness host failed ($root/enable-harness.json)" >&2; exit 1; }
 # Why: each signed-in data root has its own key, so a segment that signs
 # out ends its own session and no other.

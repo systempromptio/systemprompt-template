@@ -1,11 +1,12 @@
 //! A tool result a hook reports, recorded as an execution and its artifact.
 //!
 //! `PostToolUse` and `PostToolUseFailure` carry what a tool returned. When
-//! the call names its host (`x-systemprompt-host`), the result goes to the
-//! artifact ingest under that host's [`ExecutionSource`], keyed by the
-//! client's `tool_use_id`, so a harness device's call is stored as
-//! `hook_harness`. A call that names no host records no execution here. The
-//! ingest runs off the request path.
+//! the call names a host the instance's catalog holds (`x-systemprompt-host`),
+//! the result goes to the artifact ingest under that host's
+//! [`ExecutionSource`], keyed by the client's `tool_use_id`, so a harness
+//! device's call is stored as `hook_harness` once the services manifest
+//! declares the `harness` external agent `host_owned`. A call that names no
+//! such host records no execution here. The ingest runs off the request path.
 
 use systemprompt::extension::mcp::artifacts::{DynToolResultIngest, IngestRequest};
 use systemprompt::identifiers::{
@@ -71,7 +72,7 @@ pub(super) fn spawn_ingest(
 ) {
     tasks.spawn("hooks.tool_result_ingest", async move {
         let tool_use_id = request.ai_tool_call_id.clone();
-        let source = request.source;
+        let source = request.source.clone();
         if let Err(error) = ingest.ingest(request).await {
             tracing::warn!(
                 %error,

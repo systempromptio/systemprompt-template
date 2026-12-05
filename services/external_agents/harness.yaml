@@ -4,8 +4,10 @@
 # serves it only while this entry says `enabled: true`; with no entry it is
 # withheld. It reaches a user only once that user turns it on (its own
 # preference row); `default_enabled` does not apply to it. A manifest that
-# names it carries a `min_bridge_version` of at least 0.88.0. Turn it on for
-# a user with `systemprompt admin bridge enable-harness --user-id <user>`.
+# names it carries a `min_bridge_version` of at least 0.88.0; `host_owned`
+# declares it, so its hook calls are recorded as `hook_harness`. Turn it on
+# for a user with
+# `systemprompt admin bridge enable-harness --user-id <user> --host harness`.
 #
 # `extensions` admits the harness's optional extensions: Drive, Brain,
 # Governance and the notifications inbox appear in the harness only when
@@ -19,6 +21,9 @@ external_agents:
     kind: desktop_app
     enabled: true
     description: "The desktop harness device. Signs in to this instance, reads its signed manifest and reports governed tool calls through the hook webhooks."
+    host_owned:
+      product: harness
+      min_bridge_version: 0.88.0
     platforms: [macos, windows, linux]
     extensions:
       - drive
