@@ -7,11 +7,13 @@ use crate::theme::rune_kit::{ScrollBar, ScrollBarStyle};
 
 crate::opaque_debug!(ScrollArea);
 
-/// A scroll viewport that fills the space its parent gives it.
+/// A scroll viewport that fills the space its parent gives it, or with
+/// `fit` is as tall as its content up to a cap.
 pub struct ScrollArea {
     key: String,
     label: Option<String>,
     follow_end: bool,
+    fit: Option<f32>,
     children: Vec<El>,
 }
 
@@ -21,6 +23,7 @@ impl ScrollArea {
             key: key.into(),
             label: None,
             follow_end: false,
+            fit: None,
             children: Vec::new(),
         }
     }
@@ -39,6 +42,15 @@ impl ScrollArea {
         self
     }
 
+    // Why: inside a parent that is as tall as its content there is no
+    // space to fill, and a growing viewport collapses to nothing; this one
+    // is as tall as its content up to the cap and scrolls past it.
+    #[must_use]
+    pub const fn fit(mut self, cap: f32) -> Self {
+        self.fit = Some(cap);
+        self
+    }
+
     #[must_use]
     pub fn child(mut self, child: El) -> Self {
         self.children.push(child);
@@ -52,12 +64,12 @@ impl ScrollArea {
     }
 
     pub fn build(self, t: &Tokens) -> El {
-        let mut viewport = col()
-            .key(self.key)
-            .w_full()
-            .grow(1.0)
-            .shrink()
-            .min_h(t.layout.space.none)
+        let placed = col().key(self.key).w_full();
+        let placed = match self.fit {
+            Some(cap) => placed.max_h(cap),
+            None => placed.grow(1.0).shrink().min_h(t.layout.space.none),
+        };
+        let mut viewport = placed
             .scroll(ScrollSpec {
                 stick_bottom: self.follow_end,
             })

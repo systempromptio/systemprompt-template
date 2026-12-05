@@ -96,8 +96,9 @@ pub(super) fn title_row(t: &Tokens, key: &str, heading: Heading, size: SizeClass
     head
 }
 
-// Why: the body is capped so the conversation keeps most of the pane, and
-// scrolls inside the cap; with no cap (expanded) it takes what it needs.
+// Why: the body is capped so the conversation keeps most of the pane: it
+// is as tall as its content up to the cap and scrolls past it; with no cap
+// (expanded) it takes what it needs.
 pub(super) fn body(t: &Tokens, key: &str, body: Vec<El>, cap: Option<f32>) -> El {
     let s = &t.layout.space;
     let inner = col()
@@ -107,15 +108,12 @@ pub(super) fn body(t: &Tokens, key: &str, body: Vec<El>, cap: Option<f32>) -> El
         .children(body);
     match cap {
         None => inner,
-        Some(cap) => col()
-            .key(format!("{key}-capped"))
-            .w_full()
-            .max_h(cap)
-            .child(
-                ScrollArea::new(format!("{key}-scroll"))
-                    .child(inner)
-                    .build(t),
-            ),
+        Some(cap) => col().key(format!("{key}-capped")).w_full().child(
+            ScrollArea::new(format!("{key}-scroll"))
+                .fit(cap)
+                .child(inner)
+                .build(t),
+        ),
     }
 }
 

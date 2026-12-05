@@ -34,6 +34,11 @@ const TRAVEL_ROWS: f32 = 8.0;
 // Why: the body's cap before it scrolls, in tall rows: a little under half
 // of a laptop's reading pane, so the conversation keeps the larger share.
 const CAP_ROWS: f32 = 7.0;
+// Why: on a phone the request is a sheet with its actions stacked under
+// the body, so the body's cap is shorter, yet tall enough that an ordinary
+// approval (what asks, its pattern, the rule) is read whole with no
+// scroll and no Show more: at four rows its last line was cut in half.
+const CAP_ROWS_COMPACT: f32 = 5.0;
 // Why: the frame's phone gutter (at least 16 pt, frame/window.rs), which a
 // Compact sheet spans out over to reach the screen's edges.
 const PHONE_GUTTER: f32 = 16.0;
@@ -163,7 +168,12 @@ fn framed<S: 'static>(
         .busy(parts.busy)
         .arrival(state.is_arrival(head.id()));
     if !parts.uncapped {
-        frame = frame.cap(t.layout.row_tall * CAP_ROWS);
+        let rows = if size.is_compact() {
+            CAP_ROWS_COMPACT
+        } else {
+            CAP_ROWS
+        };
+        frame = frame.cap(t.layout.row_tall * rows);
     }
     if let Some(lead) = parts.lead {
         frame = frame.lead(lead);
