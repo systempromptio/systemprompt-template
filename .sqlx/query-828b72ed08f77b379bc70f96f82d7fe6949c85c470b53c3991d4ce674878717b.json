@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM msg_conversations WHERE id = 'c1'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "828b72ed08f77b379bc70f96f82d7fe6949c85c470b53c3991d4ce674878717b"
+}

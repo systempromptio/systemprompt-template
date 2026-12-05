@@ -3,11 +3,11 @@
 //! At one million requests, LLVM JIT compilation alone cost ~2 seconds for
 //! the conversation page. Disable it only inside these read transactions;
 //! pooled connections revert to their original setting on commit/rollback.
-use sqlx::{Postgres, Transaction};
 
+#[cfg(feature = "mcp")]
 pub(crate) async fn begin(
     pool: &sqlx::PgPool,
-) -> Result<Transaction<'static, Postgres>, sqlx::Error> {
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, sqlx::Error> {
     let mut transaction = pool.begin().await?;
     sqlx::query!("SET LOCAL jit = off")
         .execute(&mut *transaction)

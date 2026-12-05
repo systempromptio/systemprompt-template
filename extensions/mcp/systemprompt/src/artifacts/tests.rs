@@ -11,6 +11,7 @@ use super::tools::{ActionsInput, BindInput, DESCRIPTIONS, KeepInput};
 
 const POLICY: &str = "live_pages:\n  servers:\n    systemprompt:\n      display_name: systemprompt.io\n      tools:\n      - crm_search_deals\n";
 
+// JSON: the artifact_keep body as an agent sends it
 fn keep_input(body: serde_json::Value) -> KeepInput {
     KeepInput {
         title: "Q1 renewals".to_owned(),

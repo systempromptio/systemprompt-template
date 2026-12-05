@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_attachments (message_id, document_id) VALUES ('m1', 'doc-1')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4e997b42b7ae7662e318ce9b9631b925afa61db6e4df069c5ada8666e9d7f908"
+}

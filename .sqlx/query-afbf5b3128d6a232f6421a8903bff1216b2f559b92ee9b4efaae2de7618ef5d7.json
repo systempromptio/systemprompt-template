@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_messages (id, conversation_id, seq, author_id, body) VALUES ($1, 'c1', $2, 'u1', $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "afbf5b3128d6a232f6421a8903bff1216b2f559b92ee9b4efaae2de7618ef5d7"
+}

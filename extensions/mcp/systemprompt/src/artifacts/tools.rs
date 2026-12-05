@@ -56,6 +56,7 @@ pub struct KeepInput {
     #[schemars(
         description = "The body, tagged by `type`: text {markdown}; table {columns:[{key,label,numeric?}], rows:[[cell]]}; list {items:[{title,detail?,done?}]}; chart {kind: bar|line|pie, x_label?, y_label?, series:[{name, points:[{label,value}]}]}; form {fields, submit_label?}; metrics {tiles:[{label,value,unit?,delta?,good_when: higher|lower?}]}; dashboard {blocks:[{title?, span: one|two|full, body}]} (one level, no nested dashboard)"
     )]
+    // JSON: the agent's body, parsed into the typed artifact body by keep
     pub body: Value,
     #[schemars(description = "Project folder; defaults to Chats")]
     pub project: Option<String>,
@@ -85,13 +86,16 @@ pub struct BindInput {
     pub server: String,
     #[schemars(description = "Tool name on that server")]
     pub tool: String,
+    // JSON: the bound tool's own input, whose shape that tool defines
     #[schemars(description = "The tool's input, as you would call it")]
     #[serde(default)]
     pub input: Value,
+    // JSON: parsed into the typed projection by bind, which reports a misfit
     #[schemars(
         description = "Projection tagged by `into`: text {path}; table {rows, columns:[{key,label,path,numeric?}]}; list {items,title,detail?,done?}; metrics {tiles:[{label,value,unit?,delta?,good_when?}]}; chart {kind,points,label,value,series}. Paths are dotted (deals.0.name) and rooted at the tool's structured result; row paths are relative to each row"
     )]
     pub projection: Value,
+    // JSON: parsed into the typed freshness by bind
     #[schemars(description = "Optional {max_age_seconds?, refresh: manual|on_open}")]
     pub freshness: Option<Value>,
 }
@@ -116,6 +120,7 @@ pub struct BoundOutput {
 pub struct ActionsInput {
     #[schemars(description = "The kept artifact's document id")]
     pub document_id: String,
+    // JSON: parsed into typed actions by actions_of, which reports a misfit
     #[schemars(
         description = "Actions: {id, label, run: {kind: tool, server, tool, input} | {kind: prompt, text}, confirm?}"
     )]
@@ -140,6 +145,7 @@ pub(super) fn description(name: &str) -> &'static str {
         .map_or("", |(_, text)| text)
 }
 
+// JSON: MCP tool schema objects (input_schema / output_schema)
 fn object(value: Value) -> serde_json::Map<String, Value> {
     if let Value::Object(map) = value {
         map
@@ -148,6 +154,7 @@ fn object(value: Value) -> serde_json::Map<String, Value> {
     }
 }
 
+// JSON: MCP tool schema objects (input_schema / output_schema)
 fn tool(name: &str, title: &str, input: Value, output: Value) -> Tool {
     let mut tool = Tool::default();
     tool.name = name.to_owned().into();

@@ -61,6 +61,9 @@ impl Extension for WebExtension {
         for &table in CROSS_TABLES {
             c.cross_table(table);
         }
+        c.retire(SchemaDefinition::sql_only(include_str!(
+            "../schema/retirements/tool_activity.sql"
+        )));
         c.migrations(migrations())
             .seed(Seed::new(
                 "admin_oauth_client",

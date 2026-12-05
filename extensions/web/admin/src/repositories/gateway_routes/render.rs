@@ -1,7 +1,7 @@
 //! Database → `gateway.yaml`: the rows rendered into the file's `routes:`
 //! sequence, everything else in the file kept.
 //!
-//! Two callers. [`regenerate_gateway_file`] rewrites the baked file in place
+//! Two callers. `regenerate_gateway_file` rewrites the baked file in place
 //! after every table write, so the next restart dispatches the table; it is
 //! the only path by which a console decision reaches core.
 //! [`render_routes_export`] renders the same document to a string for the sync

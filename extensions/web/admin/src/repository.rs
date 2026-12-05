@@ -34,6 +34,7 @@ pub struct CoreRepositories {
     pub mcp_sessions: systemprompt::mcp::repository::McpSessionRepository,
     pub engagement: systemprompt::analytics::repository::EngagementRepository,
     pub overview: systemprompt::analytics::repository::OverviewAnalyticsRepository,
+    #[cfg(feature = "content")]
     pub content: systemprompt::content::repository::ContentRepository,
     pub managed: systemprompt::marketplace::managed::ManagedRepository,
     pub jobs: systemprompt::scheduler::JobRepository,
@@ -76,6 +77,7 @@ impl CoreRepositories {
             mcp_sessions: systemprompt::mcp::repository::McpSessionRepository::new(&db),
             engagement: systemprompt::analytics::repository::EngagementRepository::new(&db),
             overview: systemprompt::analytics::repository::OverviewAnalyticsRepository::new(&db),
+            #[cfg(feature = "content")]
             content: systemprompt::content::repository::ContentRepository::new(&db),
             managed: systemprompt::marketplace::managed::ManagedRepository::new(&db),
             jobs: systemprompt::scheduler::JobRepository::new(&db),

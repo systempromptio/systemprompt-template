@@ -4,7 +4,7 @@
 //! no longer written in its manifest: it is declared in
 //! `services/access-control/rules.yaml` and enforced from the database. The
 //! `access` summary on each manifest is therefore filled from the database by
-//! [`super::manifests_access::attach_access`], never from this file, so the
+//! `manifests_access::attach_access`, never from this file, so the
 //! catalog shows what is enforced rather than what a file once said.
 //!
 //! Every failure is a skip with a warning: a malformed manifest must not blank

@@ -2,7 +2,7 @@
 //! side table that bounds a core-owned `access_control_rules` row in time.
 //!
 //! Core's resolver never reads this table, so a window binds through the
-//! hourly expiry sweep ([`delete_expired_rules`]) rather than at decision
+//! hourly expiry sweep (`delete_expired_rules`) rather than at decision
 //! time. Everything that writes a rule — the console upsert, the
 //! `rules.yaml` sync — records its window here in the same transaction.
 

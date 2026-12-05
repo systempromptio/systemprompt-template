@@ -41,6 +41,7 @@ pub(super) const TOP_MODELS: usize = 5;
 #[cfg(feature = "gateway")]
 const TOP_ANOMALIES: i64 = 5;
 
+#[cfg(feature = "gateway")]
 pub(super) type Loaded<T> = Result<T, sqlx::Error>;
 
 pub(super) struct OverviewData {

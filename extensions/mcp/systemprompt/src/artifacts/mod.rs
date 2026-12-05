@@ -36,6 +36,7 @@ use systemprompt::manifest::ConfigView;
 use systemprompt::mcp::host::ToolsetBuildResult;
 use systemprompt::models::RequestContext;
 use systemprompt::system::HostContext;
+use systemprompt_artifact_wire::WireError;
 
 pub use tools::{
     ActionsInput, BindInput, BoundOutput, Confirm, KeepInput, KeptOutput, ProposedOutput,
@@ -43,6 +44,53 @@ pub use tools::{
 };
 
 pub const TOOLSET_ID: &str = "artifacts";
+
+#[derive(Debug, thiserror::Error)]
+enum ArtifactFault {
+    #[error("the input does not fit: {0}")]
+    Input(#[source] serde_json::Error),
+    #[error("{what} does not fit: {source}")]
+    Unfit {
+        what: &'static str,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("{what}: {source}")]
+    Http {
+        what: &'static str,
+        #[source]
+        source: reqwest::Error,
+    },
+    #[error(transparent)]
+    Invalid(WireError),
+    #[error("{id} is not a kept artifact: {source}")]
+    NotKept {
+        id: String,
+        #[source]
+        source: WireError,
+    },
+    #[error(transparent)]
+    Page(WireError),
+    #[error("the tool result could not be encoded: {0}")]
+    Encode(#[source] serde_json::Error),
+}
+
+// Why: rmcp's ErrorData is the MCP wire error, a code and a message; the typed
+// fault is rendered into it here, where the call leaves for the client.
+impl From<ArtifactFault> for McpError {
+    fn from(fault: ArtifactFault) -> Self {
+        let message = fault.to_string();
+        match fault {
+            ArtifactFault::Input(_) | ArtifactFault::Unfit { .. } | ArtifactFault::Invalid(_) => {
+                Self::invalid_params(message, None)
+            },
+            ArtifactFault::Http { .. }
+            | ArtifactFault::NotKept { .. }
+            | ArtifactFault::Page(_)
+            | ArtifactFault::Encode(_) => Self::internal_error(message, None),
+        }
+    }
+}
 
 const INSTRUCTIONS: &str = "Artifacts the person keeps. Choose the smallest thing that fits: \
 nothing (answer in chat) for a one-off answer; a session artifact (artifact_create) for something \
@@ -82,14 +130,14 @@ pub fn build(host: &HostContext, server: &McpServerId) -> ToolsetBuildResult {
     ))))
 }
 
+// JSON: protocol boundary: the MCP tool arguments, parsed into the typed input
 fn input<T: DeserializeOwned>(args: Value) -> Result<T, McpError> {
-    serde_json::from_value(args).map_err(|error| drive::unfit("the input", &error))
+    serde_json::from_value(args).map_err(|error| ArtifactFault::Input(error).into())
 }
 
 fn answer<T: Serialize>(output: Result<T, McpError>) -> CallToolResult {
     let value = output.and_then(|output| {
-        serde_json::to_value(output)
-            .map_err(|error| McpError::internal_error(error.to_string(), None))
+        serde_json::to_value(output).map_err(|error| ArtifactFault::Encode(error).into())
     });
     match value {
         Ok(value) => {

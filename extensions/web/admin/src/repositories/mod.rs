@@ -120,6 +120,7 @@ impl AdminRepositories {
             },
             config: ConfigRepository {
                 pool: pool.clone(),
+                #[cfg(feature = "gateway")]
                 core: Arc::clone(&core),
             },
             dashboard: DashboardRepository {
@@ -154,6 +155,7 @@ impl AdminRepositories {
                 core: Arc::clone(&core),
             },
             overview: OverviewRepository {
+                #[cfg(feature = "gateway")]
                 pool: pool.clone(),
                 core: Arc::clone(&core),
             },

@@ -11,4 +11,4 @@ mod types;
 
 pub(crate) use authz::govern_authz;
 pub(crate) use decisions::list_governance_decisions;
-pub(crate) use handler::govern_tool_use;
+pub(crate) use handler::{UnauthenticatedAuditGate, govern_tool_use};

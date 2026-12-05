@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_pending_grants (conversation_id, document_id, sharer_id, member_id) VALUES ('c1', 'doc-1', 'u1', 'u2')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "99ee3d51eb06afeb061083628dc6ff36997057f5b648721f378805fd7746964f"
+}

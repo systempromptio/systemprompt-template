@@ -27,22 +27,26 @@ async fn conversation(
     name: Option<&str>,
     dm_key: Option<&str>,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO msg_conversations (id, kind, name, dm_key, created_by) VALUES ($1, $2, $3, $4, 'u1')")
-        .bind(id)
-        .bind(kind)
-        .bind(name)
-        .bind(dm_key)
-        .execute(pool)
+    sqlx::query!(
+        "INSERT INTO msg_conversations (id, kind, name, dm_key, created_by) VALUES ($1, $2, $3, $4, 'u1')",
+        id,
+        kind,
+        name,
+        dm_key
+    )
+    .execute(pool)
         .await
         .map(|_| ())
 }
 
 async fn message(pool: &PgPool, id: &str, seq: i64, body: &str) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO msg_messages (id, conversation_id, seq, author_id, body) VALUES ($1, 'c1', $2, 'u1', $3)")
-        .bind(id)
-        .bind(seq)
-        .bind(body)
-        .execute(pool)
+    sqlx::query!(
+        "INSERT INTO msg_messages (id, conversation_id, seq, author_id, body) VALUES ($1, 'c1', $2, 'u1', $3)",
+        id,
+        seq,
+        body
+    )
+    .execute(pool)
         .await
         .map(|_| ())
 }
@@ -122,7 +126,7 @@ async fn body_limit_and_seq_are_enforced() {
         "23514"
     );
     assert_eq!(code(message(&db.pool, "m4", 1, "again").await), "23505");
-    sqlx::query("UPDATE msg_messages SET body = '', deleted_at = now() WHERE id = 'm1'")
+    sqlx::query!("UPDATE msg_messages SET body = '', deleted_at = now() WHERE id = 'm1'")
         .execute(&*db.pool)
         .await
         .unwrap();
@@ -136,35 +140,57 @@ async fn membership_is_one_row_and_cascades_with_the_conversation() {
     conversation(&db.pool, "c1", "channel", Some("team"), None)
         .await
         .unwrap();
-    let join = "INSERT INTO msg_members (conversation_id, user_id) VALUES ('c1', 'u1')";
-    sqlx::query(join).execute(&*db.pool).await.unwrap();
-    let again = sqlx::query(join).execute(&*db.pool).await.map(|_| ());
+    sqlx::query!("INSERT INTO msg_members (conversation_id, user_id) VALUES ('c1', 'u1')")
+        .execute(&*db.pool)
+        .await
+        .unwrap();
+    let again =
+        sqlx::query!("INSERT INTO msg_members (conversation_id, user_id) VALUES ('c1', 'u1')")
+            .execute(&*db.pool)
+            .await
+            .map(|_| ());
     assert_eq!(code(again), "23505");
     message(&db.pool, "m1", 1, "hello").await.unwrap();
-    sqlx::query("INSERT INTO msg_attachments (message_id, document_id) VALUES ('m1', 'doc-1')")
+    sqlx::query!("INSERT INTO msg_attachments (message_id, document_id) VALUES ('m1', 'doc-1')")
         .execute(&*db.pool)
         .await
         .unwrap();
-    sqlx::query("INSERT INTO msg_pending_grants (conversation_id, document_id, sharer_id, member_id) VALUES ('c1', 'doc-1', 'u1', 'u2')")
+    sqlx::query!("INSERT INTO msg_pending_grants (conversation_id, document_id, sharer_id, member_id) VALUES ('c1', 'doc-1', 'u1', 'u2')")
         .execute(&*db.pool)
         .await
         .unwrap();
-    sqlx::query("DELETE FROM msg_conversations WHERE id = 'c1'")
+    sqlx::query!("DELETE FROM msg_conversations WHERE id = 'c1'")
         .execute(&*db.pool)
         .await
         .unwrap();
-    for table in [
-        "msg_members",
-        "msg_messages",
-        "msg_attachments",
-        "msg_pending_grants",
-    ] {
-        let count: i64 =
-            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+    let left = [
+        (
+            "msg_members",
+            sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM msg_members"#)
                 .fetch_one(&*db.pool)
-                .await
-                .unwrap();
-        assert_eq!(count, 0, "{table}");
+                .await,
+        ),
+        (
+            "msg_messages",
+            sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM msg_messages"#)
+                .fetch_one(&*db.pool)
+                .await,
+        ),
+        (
+            "msg_attachments",
+            sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM msg_attachments"#)
+                .fetch_one(&*db.pool)
+                .await,
+        ),
+        (
+            "msg_pending_grants",
+            sqlx::query_scalar!(r#"SELECT count(*) AS "count!" FROM msg_pending_grants"#)
+                .fetch_one(&*db.pool)
+                .await,
+        ),
+    ];
+    for (table, count) in left {
+        assert_eq!(count.unwrap(), 0, "{table}");
     }
     db.cleanup().await;
 }

@@ -15,10 +15,10 @@ use super::tools::{BindInput, BoundOutput, CONFIRM_NOTE, Confirm};
 
 pub(super) fn binding_of(input: &BindInput) -> Result<Binding, McpError> {
     let projection: Projection = serde_json::from_value(input.projection.clone())
-        .map_err(|e| drive::unfit("the projection", &e))?;
+        .map_err(|e| drive::unfit("the projection", e))?;
     let freshness: Freshness = match &input.freshness {
         Some(value) => {
-            serde_json::from_value(value.clone()).map_err(|e| drive::unfit("freshness", &e))?
+            serde_json::from_value(value.clone()).map_err(|e| drive::unfit("freshness", e))?
         },
         None => Freshness::default(),
     };
