@@ -7,7 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FullConfig } from '@playwright/test';
-import { mintToken } from './mint-token';
+import { kidOf, mintToken, type PublicJwk } from './mint-token';
 import { E2E, E2E_SESSIONS, seed } from './seed';
 
 const REPO = join(__dirname, '..', '..');
@@ -107,10 +107,9 @@ export default async function globalSetup(config: FullConfig) {
   await seed();
 
   const jwks = (await (await fetch(`${baseURL}/.well-known/jwks.json`)).json()) as {
-    keys: { kid: string }[];
+    keys?: PublicJwk[];
   };
-  const kid = jwks.keys?.[0]?.kid;
-  if (!kid) throw new Error('no signing key in /.well-known/jwks.json; wait for gateway startup to finish');
+  if (!jwks.keys?.length) throw new Error('no signing key in /.well-known/jwks.json; wait for gateway startup to finish');
 
   const issuer = resolveIssuer(baseURL);
   let signingPem: string;
@@ -124,6 +123,8 @@ export default async function globalSetup(config: FullConfig) {
       ? Buffer.from(secrets.signing_key_pem, 'base64').toString('utf8')
       : readFileSync(join(REPO, 'signing_key.pem'), 'utf8');
   }
+
+  const kid = kidOf(jwks.keys, signingPem);
 
   mkdirSync(AUTH_DIR, { recursive: true });
   const principals = [
