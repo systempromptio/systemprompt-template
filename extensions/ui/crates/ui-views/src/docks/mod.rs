@@ -14,6 +14,7 @@
 //! [`DockState::refuse`].
 
 mod approval;
+mod artifact_action;
 mod bindings;
 mod frame;
 mod keys;
@@ -34,6 +35,9 @@ mod state_apply;
 mod strings;
 mod view;
 
+pub use artifact_action::{
+    PendingArtifactAction, artifact_action_allow_key, artifact_action_deny_key,
+};
 pub use bindings::{dock_bindings, dock_bindings_in};
 pub use order::Rank;
 pub use request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion, option_ref};

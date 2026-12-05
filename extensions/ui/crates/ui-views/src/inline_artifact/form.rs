@@ -61,10 +61,9 @@ pub(super) fn form<S: 'static>(
     let id = art.id.clone();
     let button = ButtonProps::new(part_key(base, "submit"), label)
         .kind(ButtonKind::Primary)
-        .busy(sending)
         .disabled(sending)
         .view(t, move |state: &mut S| {
-            host.go(state, ArtifactIntent::Submit(id.clone()))
+            host.go(state, ArtifactIntent::Submit(id.clone()));
         });
     out = out.child(row().w_full().child(button));
     if look.submit == Submit::Failed {
@@ -79,6 +78,7 @@ pub(super) fn form<S: 'static>(
     out
 }
 
+#[derive(Clone, Copy)]
 struct Place<'a> {
     art: &'a Artifact,
     base: &'a str,
@@ -93,7 +93,6 @@ fn field<S: 'static>(
     (f, value): (&Field, Option<&Value>),
     host: InlineHost<S>,
 ) -> El {
-    let s = &t.layout.space;
     let key = field_key(at.base, &f.key);
     let label = if f.required {
         format!("{}{REQUIRED_MARK}", f.label)
@@ -105,52 +104,28 @@ fn field<S: 'static>(
     match &f.control {
         FieldControl::Checkbox => {
             let checked = matches!(value, Some(Value::Bool(true)));
-            CheckboxProps::new(key, label, checked).view(t, move |state: &mut S| {
-                let value = Value::Bool(!checked);
-                host.go(
-                    state,
-                    ArtifactIntent::SetField {
-                        id: id.clone(),
-                        key: name.clone(),
-                        value,
-                    },
-                );
-            })
+            let hit = crate::look::hit(t, size);
+            CheckboxProps::new(key, label, checked)
+                .view(t, move |state: &mut S| {
+                    let value = Value::Bool(!checked);
+                    host.go(
+                        state,
+                        ArtifactIntent::SetField {
+                            id: id.clone(),
+                            key: name.clone(),
+                            value,
+                        },
+                    );
+                })
+                .min_h(hit)
         },
-        FieldControl::Select { options } => {
-            let mut choices = row()
-                .key(format!("{key}-choices"))
-                .w_full()
-                .gap(s.xs)
-                .flex_wrap();
-            for (i, option) in options.iter().enumerate() {
-                let picked = matches!(value, Some(Value::Text(v)) if v == option);
-                let (id, name, option) = (id.clone(), name.clone(), option.clone());
-                choices = choices.child(
-                    Chip::new(format!("{key}-{i}"), option.clone())
-                        .selected(picked)
-                        .size_class(size)
-                        .on_press(move |state: &mut S| {
-                            let value = Value::Text(option.clone());
-                            let intent = ArtifactIntent::SetField {
-                                id: id.clone(),
-                                key: name.clone(),
-                                value,
-                            };
-                            host.go(state, intent);
-                        })
-                        .build(t),
-                );
-            }
-            col()
-                .key(key)
-                .role("radiogroup")
-                .label(label.clone())
-                .w_full()
-                .gap(s.xxs)
-                .child(typography::meta(t, size, label).a11y_hidden())
-                .child(choices)
-        },
+        FieldControl::Select { options } => select(
+            t,
+            size,
+            (id, name, key, label),
+            (options.as_slice(), value),
+            host,
+        ),
         FieldControl::Text | FieldControl::Multiline | FieldControl::Number => {
             let slot = look_key(&at.art.id, &format!("field-{}", f.key));
             let edit =
@@ -196,10 +171,55 @@ fn typed_value(raw: &str, number: bool) -> Value {
     if trimmed.is_empty() {
         return Value::Empty;
     }
-    if number {
-        if let Ok(n) = trimmed.parse::<f64>() {
-            return Value::Number(n);
-        }
+    if number && let Ok(n) = trimmed.parse::<f64>() {
+        return Value::Number(n);
     }
     Value::Text(raw.to_owned())
+}
+
+fn select<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    (id, name, key, label): (
+        systemprompt_ui_sections::row::RowRef,
+        String,
+        String,
+        String,
+    ),
+    (options, value): (&[String], Option<&Value>),
+    host: InlineHost<S>,
+) -> El {
+    let s = &t.layout.space;
+    let mut choices = row()
+        .key(format!("{key}-choices"))
+        .w_full()
+        .gap(s.xs)
+        .flex_wrap();
+    for (i, option) in options.iter().enumerate() {
+        let picked = matches!(value, Some(Value::Text(v)) if v == option);
+        let (id, name, option) = (id.clone(), name.clone(), option.clone());
+        choices = choices.child(
+            Chip::new(format!("{key}-{i}"), option.clone())
+                .selected(picked)
+                .size_class(size)
+                .on_press(move |state: &mut S| {
+                    let value = Value::Text(option.clone());
+                    let intent = ArtifactIntent::SetField {
+                        id: id.clone(),
+                        key: name.clone(),
+                        value,
+                    };
+                    host.go(state, intent);
+                })
+                .build(t),
+        );
+    }
+    col()
+        .key(key)
+        .role("radiogroup")
+        .label(label.clone())
+        .w_full()
+        .gap(s.xxs)
+        .child(typography::meta(t, size, label).a11y_hidden())
+        .child(choices)
 }

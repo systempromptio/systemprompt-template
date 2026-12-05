@@ -48,8 +48,9 @@ mod fluent_motion;
 mod grammar;
 mod graph;
 mod inline_artifacts;
-mod inline_artifacts_edit;
 mod inline_artifacts_data;
+mod inline_artifacts_edit;
+mod inline_artifacts_live;
 pub(crate) mod kit;
 mod kit_rows;
 mod marks;
@@ -86,6 +87,7 @@ pub fn all() -> &'static [Story] {
             artifacts::STORIES,
             inline_artifacts::STORIES,
             inline_artifacts_edit::STORIES,
+            inline_artifacts_live::STORIES,
             graph::STORIES,
             dynwork_fields::STORIES,
             dynwork_panes::STORIES,

@@ -7,8 +7,8 @@ use systemprompt_ui_sections::artifact::{
 
 use super::{Fake, holding, id, list, text};
 
-fn ok(body: &Body, op: EditOp) -> (Body, EditNote) {
-    apply(body, &op, &Shelf::default()).expect("the edit applies")
+fn ok(body: &Body, op: &EditOp) -> (Body, EditNote) {
+    apply(body, op, &Shelf::default()).expect("the edit applies")
 }
 
 fn edit(fake: &mut Fake, name: &str, op: EditOp) {
@@ -41,7 +41,7 @@ fn an_edit_draws_at_once_and_writes_over_the_held_version() {
         Some(target)
     );
     edit(&mut fake, "l", tick(1, true));
-    let (expected, _) = ok(&list(true), tick(1, true));
+    let (expected, _) = ok(&list(true), &tick(1, true));
     assert_eq!(shown(&fake, "l"), Some(expected.clone()));
     assert!(
         fake.state
@@ -75,7 +75,7 @@ fn begin_and_cancel_open_and_close_the_field_without_a_request() {
             .get(&id("t"))
             .is_some_and(|a| a.look.edit.open.is_none())
     );
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked.len(), 0);
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn a_bad_edit_is_refused_as_invalid_and_sends_nothing() {
     edit(&mut fake, "l", tick(7, true));
     let refused = fake.state.get(&id("l")).and_then(|a| a.look.edit.refused);
     assert_eq!(refused, Some(ArtifactProblem::Invalid));
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked.len(), 0);
     dispatch(&mut fake, ArtifactIntent::DismissEditProblem(id("l")));
     assert!(
         fake.state

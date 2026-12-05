@@ -45,4 +45,23 @@ pub enum ArtifactIntent {
         version: Option<u32>,
     },
     DismissEditProblem(RowRef),
+    Keep(RowRef),
+    Pin(RowRef),
+    Unpin(RowRef),
+    OpenInDrive(RowRef),
+    Refresh(RowRef),
+    ConfirmDeclare(RowRef),
+    DeclineDeclare(RowRef),
+    AllowConnector(RowRef),
+    DenyConnector(RowRef),
+    RunAction {
+        id: RowRef,
+        action: String,
+    },
+    ActionDecided {
+        id: RowRef,
+        action: String,
+        allow: bool,
+    },
+    DismissLiveProblem(RowRef),
 }

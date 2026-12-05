@@ -155,12 +155,11 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
                         let label = report.read(label, inner(points, label), point).map(text)?;
                         let shown = inner(points, value);
                         let found = report.read(value, shown.clone(), point)?;
-                        match numeric(cell(found)) {
-                            Cell::Number(value) => Some(Point { label, value }),
-                            _ => {
-                                report.lose(shown, &Value::Null);
-                                None
-                            },
+                        if let Cell::Number(value) = numeric(cell(found)) {
+                            Some(Point { label, value })
+                        } else {
+                            report.lose(shown, &Value::Null);
+                            None
                         }
                     })
                     .collect(),

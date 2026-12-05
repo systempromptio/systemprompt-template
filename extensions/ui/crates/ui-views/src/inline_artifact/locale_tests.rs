@@ -21,7 +21,7 @@ fn view_in(locale: Locale) -> fn(&App, &mut Cx<App>) -> El {
 fn view(app: &App, _: &mut Cx<App>, locale: Locale) -> El {
     let t = tokens(Embedded::Systemprompt, false);
     let art = app.state.get(&id()).expect("held");
-    super::inline_artifact(t, locale, art, (&app.edits, None), app.size, host())
+    super::inline_artifact(t, (locale, app.size), art, (&app.edits, None), host())
 }
 
 #[test]

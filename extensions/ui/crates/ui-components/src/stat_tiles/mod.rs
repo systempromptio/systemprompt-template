@@ -50,7 +50,7 @@ impl DeltaTone {
     // Why: a rise is good only where higher is better, and no change is
     // neither good nor bad.
     #[must_use]
-    pub fn of(change: f64, higher_is_better: bool) -> Self {
+    pub const fn of(change: f64, higher_is_better: bool) -> Self {
         match (Trend::of(change), higher_is_better) {
             (Trend::Flat, _) => Self::Neutral,
             (Trend::Up, true) | (Trend::Down, false) => Self::Good,
@@ -100,10 +100,10 @@ impl Tile {
 
     // Why: the value with its unit as the tile shows it.
     pub(crate) fn figure(&self) -> String {
-        match &self.unit {
-            Some(unit) => format!("{} {unit}", self.value),
-            None => self.value.clone(),
-        }
+        self.unit.as_ref().map_or_else(
+            || self.value.clone(),
+            |unit| format!("{} {unit}", self.value),
+        )
     }
 
     // Why: the tile in one line for a reader: the label, then the figure and

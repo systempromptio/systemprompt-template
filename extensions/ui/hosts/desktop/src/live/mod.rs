@@ -107,6 +107,7 @@ use systemprompt_ui_views::frame::OpenSessions;
 use systemprompt_ui_views::pickers::PickerState;
 use systemprompt_ui_views::transcript::TranscriptState;
 
+pub use artifact::kept::{KeptFx, KeptNews};
 pub use destinations::Admissions;
 pub use drafts::Drafts;
 pub use effect::{Effect, Event};
@@ -222,5 +223,7 @@ pub struct LiveApp {
     pub remote: remote::RemoteDesk,
     // Why: the welcome over a new session and the sidebar's projects.
     pub shell_extras: shell_extras::ShellExtras,
+    // Why: kept artifacts: the chats' record, held islands and live results.
+    pub(crate) kept: artifact::kept::KeptHost,
     outbox: Vec<Effect>,
 }

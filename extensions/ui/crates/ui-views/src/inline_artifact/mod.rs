@@ -1,4 +1,6 @@
-//! An artifact drawn inline in the chat transcript: a card with its title,
+//! An artifact drawn inline in the chat transcript.
+//!
+//! A card with its title,
 //! kind and version, its body capped and faded until expanded, and the
 //! controls to expand it, open it in the work pane and copy a table. A table
 //! sorts by a column and filters its rows; a form fills and submits in place.
@@ -13,6 +15,7 @@
 //! The conversation header carries a count of the chat's artifacts that opens
 //! a list of them.
 
+mod actions;
 mod block;
 mod body;
 mod convert;
@@ -23,10 +26,12 @@ mod edit_table;
 mod edit_text;
 mod form;
 mod head;
+mod head_kept;
 mod host;
 mod image;
 mod keys;
 mod list;
+mod live_line;
 mod metrics;
 mod row_sheet;
 mod strings;
@@ -36,11 +41,15 @@ mod versions;
 #[cfg(test)]
 mod block_tests;
 #[cfg(test)]
-mod fixture_tests;
+mod design_tests;
 #[cfg(test)]
 mod edit_tests;
 #[cfg(test)]
+mod fixture_tests;
+#[cfg(test)]
 mod head_tests;
+#[cfg(test)]
+mod kept_tests;
 #[cfg(test)]
 mod kinds_tests;
 #[cfg(test)]
@@ -52,5 +61,9 @@ use block::look_key;
 pub use block::{cap, inline_artifact};
 pub(crate) use block::{edits_version, row_block};
 pub use host::{ArtifactEdits, InlineHost, Lens, Route};
-pub use keys::*;
+pub use keys::{
+    ARTIFACTS_COUNT_KEY, ARTIFACTS_LIST_KEY, INLINE_KEY, block_cell_key, block_key, cell_key,
+    field_key, input_key, item_key, kept_key, list_row_key, part_key, preview_key, remove_item_key,
+    remove_row_key, restore_key, row_edit_key, sort_key, tick_key, version_base, version_row_key,
+};
 pub use list::artifacts_count;

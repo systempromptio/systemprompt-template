@@ -10,7 +10,7 @@ use systemprompt_ui_components::text_field::{AreaDraft, TextAreaProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Body, EditOp, EditTarget, editable,
+    Artifact, ArtifactIntent, ArtifactSay, Body, EditOp, EditTarget, editable_now,
 };
 
 use super::body::button;
@@ -121,7 +121,7 @@ pub(super) fn edit_button<S: 'static>(
 ) -> El {
     let look = &art.look;
     let opens = first(art, size).filter(|_| {
-        latest && editable(art.kind) && look.edit.open.is_none() && look.preview.is_none()
+        latest && editable_now(art) && look.edit.open.is_none() && look.preview.is_none()
     });
     let enabled = opens.is_some();
     let id = art.id.clone();

@@ -11,6 +11,7 @@ mod view;
 mod words;
 
 pub use view::{live_frame_key, live_page};
+pub(crate) use words::LiveWords;
 
 use systemprompt_identifiers::{DocumentId, McpServerId, McpToolName};
 use systemprompt_ui_components::locale::{Catalogue, Locale};

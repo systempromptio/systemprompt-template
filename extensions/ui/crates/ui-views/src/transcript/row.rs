@@ -192,8 +192,7 @@ pub(crate) fn row<S: 'static>(
     state: &TranscriptState,
     i: usize,
     size: SizeClass,
-    send: Dispatch<S>,
-    write: fn(&mut S) -> &mut TranscriptState,
+    (send, write): (Dispatch<S>, fn(&mut S) -> &mut TranscriptState),
 ) -> El {
     let Some(entry) = state.rows.rows.get(i) else {
         return col().key(format!("gone-{i}"));

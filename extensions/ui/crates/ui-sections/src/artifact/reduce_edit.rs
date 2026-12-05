@@ -70,6 +70,9 @@ fn edit(art: &mut Artifact, id: RowRef, op: &EditOp) -> Option<ArtifactRequest> 
     look.preview = None;
     art.body = Some(next.clone());
     if look.edit.writing.is_some() {
+        if title.is_some() {
+            look.edit.queued_title.clone_from(&title);
+        }
         look.edit.queued.push(note);
         return None;
     }
@@ -80,6 +83,7 @@ fn edit(art: &mut Artifact, id: RowRef, op: &EditOp) -> Option<ArtifactRequest> 
         notes: vec![note],
         landed: Vec::new(),
         landed_version: None,
+        title: title.clone(),
     });
     Some(ArtifactRequest::Write {
         id,
@@ -113,7 +117,9 @@ pub(super) fn refused(
     match asked {
         Asked::Write(id) => put_back(state.items.get_mut(&id)?, id, problem, None),
         Asked::Tell(id) => {
-            state.items.get_mut(&id)?.look.edit.refused = Some(ArtifactProblem::Untold);
+            let edit = &mut state.items.get_mut(&id)?.look.edit;
+            edit.refused = Some(ArtifactProblem::Untold);
+            edit.saved = false;
             None
         },
         _ => None,
@@ -123,6 +129,9 @@ pub(super) fn refused(
 fn written(art: &mut Artifact, id: RowRef, version: u32) -> Option<ArtifactRequest> {
     art.version = art.version.max(version);
     let writing = art.look.edit.writing.take()?;
+    if let Some(title) = writing.title.clone() {
+        art.title = title;
+    }
     art.look
         .shelf
         .keep(version, art.title.clone(), writing.sent.clone());
@@ -139,6 +148,7 @@ fn written(art: &mut Artifact, id: RowRef, version: u32) -> Option<ArtifactReque
         });
     }
     let shown = art.body.clone()?;
+    let title = edit.queued_title.take();
     edit.writing = Some(Writing {
         base_version: version,
         before: writing.sent,
@@ -146,11 +156,12 @@ fn written(art: &mut Artifact, id: RowRef, version: u32) -> Option<ArtifactReque
         notes: std::mem::take(&mut edit.queued),
         landed,
         landed_version: Some(version),
+        title: title.clone(),
     });
     Some(ArtifactRequest::Write {
         id,
         base_version: version,
-        title: None,
+        title,
         body: shown,
     })
 }
@@ -163,6 +174,7 @@ fn put_back(
 ) -> Option<ArtifactRequest> {
     let edit = &mut art.look.edit;
     edit.queued.clear();
+    edit.queued_title = None;
     edit.refused = Some(problem);
     edit.stale_at = current_version;
     edit.saved = false;

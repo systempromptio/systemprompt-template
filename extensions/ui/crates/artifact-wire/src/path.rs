@@ -43,7 +43,7 @@ impl Path {
                 if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
                     return Err(bad());
                 }
-                steps.push(Step::Index(digits.parse().map_err(|_| bad())?));
+                steps.push(Step::Index(digits.parse().ok().ok_or_else(bad)?));
                 rest = &after[close + 1..];
             } else {
                 let body = if first {

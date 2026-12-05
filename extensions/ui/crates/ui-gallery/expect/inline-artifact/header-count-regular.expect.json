@@ -1,0 +1,23 @@
+{
+  "story": "inline-artifact/header-count-regular",
+  "purpose": "The conversation header's count of the five artifacts the chat holds. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "artifacts-count",
+      "role": "button",
+      "label": "5 artifacts",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": [
+    "artifacts-count"
+  ]
+}

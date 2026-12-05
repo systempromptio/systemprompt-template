@@ -45,7 +45,7 @@ fn writing(head: &DockRequest, ev: &KeyEvent) -> bool {
             a.phase == ApprovalPhase::GivingReason && !matches!(ev.key, Key::Enter | Key::Escape)
         },
         DockRequest::Question(q) => matches!(ev.key, Key::Text(_)) && !q.text.text.is_empty(),
-        DockRequest::Review(_) | DockRequest::Notice(_) => false,
+        DockRequest::Review(_) | DockRequest::Notice(_) | DockRequest::ArtifactAction(_) => false,
     }
 }
 
@@ -183,6 +183,7 @@ fn route(
         DockRequest::Review(_) if ev.key == Key::Enter => Some(vec![DockIntent::Restore(call)]),
         DockRequest::Review(_) => None,
         DockRequest::Notice(n) => notice_intent(n, ev).map(|i| vec![i]),
+        DockRequest::ArtifactAction(_) => artifact_intents(call, ev),
     };
     if own.is_some() {
         return own;
@@ -192,6 +193,17 @@ fn route(
     }
     let lowered = dock.is_lowered();
     (ev.key == Key::Escape && lowers(head, size) && !lowered).then(|| vec![DockIntent::Collapse])
+}
+
+// Why: an artifact's action is never allowed by a key: Enter is swallowed,
+// letters and digits do nothing, Escape declines, brackets still step.
+fn artifact_intents(call: RowRef, ev: &KeyEvent) -> Option<Vec<DockIntent>> {
+    match &ev.key {
+        Key::Escape => Some(vec![DockIntent::deny(call)]),
+        Key::Enter => Some(Vec::new()),
+        Key::Text(c) if c != "[" && c != "]" => Some(Vec::new()),
+        _ => None,
+    }
 }
 
 pub(super) fn on_key<S: 'static>(

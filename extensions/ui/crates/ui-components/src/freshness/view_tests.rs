@@ -34,7 +34,7 @@ fn the_line_and_the_control_are_drawn_in_every_state_and_size() {
     for size in [SizeClass::Compact, SizeClass::Regular, SizeClass::Wide] {
         for fresh in [
             Fresh::Never,
-            Fresh::Fresh,
+            Fresh::Current,
             Fresh::Stale,
             Fresh::Refreshing,
             Fresh::Failed,
@@ -49,7 +49,7 @@ fn the_line_and_the_control_are_drawn_in_every_state_and_size() {
 
 #[test]
 fn the_line_reads_whole() {
-    let tree = runtime(state(Fresh::Fresh, SizeClass::Regular), view).accessibility_json();
+    let tree = runtime(state(Fresh::Current, SizeClass::Regular), view).accessibility_json();
     assert_eq!(
         field(node(&tree, "b-line"), "name"),
         Some("Data from 09:26")
@@ -62,7 +62,7 @@ fn refresh_is_disabled_while_refreshing_and_when_withheld() {
         let tree = runtime(state(fresh, SizeClass::Regular), view).accessibility_json();
         assert!(has(node(&tree, "b-refresh"), "disabled"), "{fresh:?}");
     }
-    for fresh in [Fresh::Fresh, Fresh::Stale, Fresh::Failed, Fresh::Never] {
+    for fresh in [Fresh::Current, Fresh::Stale, Fresh::Failed, Fresh::Never] {
         let tree = runtime(state(fresh, SizeClass::Regular), view).accessibility_json();
         assert!(!has(node(&tree, "b-refresh"), "disabled"), "{fresh:?}");
     }
@@ -89,6 +89,6 @@ fn a_failure_shows_its_reason() {
         field(node(&tree, "b-reason"), "name"),
         Some("The server did not answer")
     );
-    let ok = runtime(state(Fresh::Fresh, SizeClass::Regular), view).accessibility_json();
+    let ok = runtime(state(Fresh::Current, SizeClass::Regular), view).accessibility_json();
     assert!(find(&ok, "b-reason").is_none());
 }

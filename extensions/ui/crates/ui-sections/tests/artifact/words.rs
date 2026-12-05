@@ -14,6 +14,6 @@ fn the_count_names_its_number_in_every_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
         let said = ArtifactSay::Count.say(locale, &[("n", "4")]);
         assert!(said.contains('4') && !said.contains("{{"), "{said}");
-        assert!(!ArtifactProblem::Withheld.say().text(locale).is_empty());
+        assert_ne!(ArtifactProblem::Withheld.say().text(locale), "");
     }
 }

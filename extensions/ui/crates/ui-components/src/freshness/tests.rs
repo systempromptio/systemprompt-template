@@ -14,19 +14,19 @@ fn line(state: Fresh, at: Option<&str>, locale: Locale) -> String {
 #[test]
 fn a_fresh_badge_says_when_the_data_is_from() {
     assert_eq!(
-        line(Fresh::Fresh, Some("09:26"), Locale::En),
+        line(Fresh::Current, Some("09:26"), Locale::En),
         "Data from 09:26"
     );
     assert_eq!(
-        line(Fresh::Fresh, Some("09:26"), Locale::Es),
+        line(Fresh::Current, Some("09:26"), Locale::Es),
         "Datos de 09:26"
     );
     assert_eq!(
-        line(Fresh::Fresh, Some("09:26"), Locale::Fr),
+        line(Fresh::Current, Some("09:26"), Locale::Fr),
         "Données de 09:26"
     );
     assert_eq!(
-        line(Fresh::Fresh, Some("09:26"), Locale::Nl),
+        line(Fresh::Current, Some("09:26"), Locale::Nl),
         "Gegevens van 09:26"
     );
 }
@@ -37,7 +37,7 @@ fn every_state_has_its_own_line_in_every_locale() {
         let mut seen = Vec::new();
         for state in [
             Fresh::Never,
-            Fresh::Fresh,
+            Fresh::Current,
             Fresh::Stale,
             Fresh::Refreshing,
             Fresh::Failed,
@@ -72,14 +72,14 @@ fn a_state_with_no_time_says_the_state_alone() {
     assert_eq!(line(Fresh::Stale, None, Locale::En), "Out of date");
     assert_eq!(line(Fresh::Refreshing, Some(" "), Locale::En), "Refreshing");
     assert_eq!(line(Fresh::Failed, None, Locale::Nl), "Verversen mislukt");
-    assert_eq!(line(Fresh::Fresh, None, Locale::En), "Not loaded yet");
+    assert_eq!(line(Fresh::Current, None, Locale::En), "Not loaded yet");
 }
 
 #[test]
 fn only_a_running_or_withheld_badge_cannot_refresh() {
     for (state, can) in [
         (Fresh::Never, true),
-        (Fresh::Fresh, true),
+        (Fresh::Current, true),
         (Fresh::Stale, true),
         (Fresh::Failed, true),
         (Fresh::Refreshing, false),

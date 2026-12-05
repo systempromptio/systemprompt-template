@@ -1,0 +1,68 @@
+{
+  "story": "inline-artifact/header-count-list-open-regular",
+  "purpose": "The count pressed: a list of the chat's artifacts with each kind and version. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "artifacts-count",
+      "role": "button",
+      "label": "5 artifacts",
+      "states": {
+        "disabled": false,
+        "checked": true,
+        "mixed": false,
+        "selected": false,
+        "expanded": true,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "artifacts-list-content",
+      "role": "dialog",
+      "label": "Artifacts in this chat"
+    },
+    {
+      "key": "close",
+      "role": "button",
+      "label": "Close"
+    },
+    {
+      "key": "artifacts-list-rows",
+      "role": "list"
+    },
+    {
+      "key": "artifacts-list-art-revenue",
+      "role": "button",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "artifacts-list-art-revenue-chart",
+      "role": "button",
+      "label": "Revenue by quarter"
+    },
+    {
+      "key": "artifacts-list-art-checklist",
+      "role": "button",
+      "label": "Renewal checklist"
+    },
+    {
+      "key": "artifacts-list-art-summary",
+      "role": "button",
+      "label": "Renewal summary"
+    },
+    {
+      "key": "artifacts-list-art-seats",
+      "role": "button",
+      "label": "Seat request"
+    }
+  ],
+  "focus": [
+    "artifacts-count",
+    "close",
+    "artifacts-list-art-revenue",
+    "artifacts-list-art-revenue-chart",
+    "artifacts-list-art-checklist",
+    "artifacts-list-art-summary",
+    "artifacts-list-art-seats"
+  ]
+}

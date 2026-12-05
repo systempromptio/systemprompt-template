@@ -42,6 +42,14 @@ pub(super) fn versions<S: 'static>(
     out
 }
 
+fn facts_of(v: &VersionRef, state: &str) -> String {
+    if state.is_empty() {
+        v.title.clone()
+    } else {
+        format!("{}, {state}", v.title)
+    }
+}
+
 fn entry<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
@@ -90,11 +98,7 @@ fn entry<S: 'static>(
             host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
         },
     );
-    let facts = if state.is_empty() {
-        v.title.clone()
-    } else {
-        format!("{}, {state}", v.title)
-    };
+    let facts = facts_of(v, state);
     let lead = col()
         .gap(s.none)
         .grow(1.0)

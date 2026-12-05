@@ -1,4 +1,5 @@
-//! One inline artifact block: a raised card holding the head and the body.
+//! One inline artifact block: a raised fill with no edge holding the head
+//! and the body, since the window is the surface (N5).
 //! Collapsed, the body sits under a height cap read from the theme with a
 //! fade at its foot and Expand under it; expanded it takes its full height.
 //! A block known only by its transcript reference draws a skeleton, and a
@@ -12,7 +13,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
-use systemprompt_ui_components::surface::Surface;
+use systemprompt_ui_components::surface::{self, Elevation, Notch};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
@@ -64,10 +65,9 @@ pub(crate) fn edits_version(edits: &ArtifactEdits) -> u64 {
 
 pub fn inline_artifact<S: 'static>(
     t: &Tokens,
-    locale: Locale,
+    (locale, size): (Locale, SizeClass),
     art: &Artifact,
     (edits, problem): (&ArtifactEdits, Option<ArtifactProblem>),
-    size: SizeClass,
     host: InlineHost<S>,
 ) -> El {
     draw(t, (locale, size), (art, true, edits), problem, host)
@@ -153,10 +153,8 @@ fn draw<S: 'static>(
     if latest && art.look.versions_open {
         inner = inner.child(versions::versions(t, (locale, size), (art, &base), host));
     }
-    if latest {
-        if let Some(said) = edit_problem::notice(t, (locale, size), (art, &base), host) {
-            inner = inner.child(said);
-        }
+    if latest && let Some(said) = edit_problem::notice(t, (locale, size), (art, &base), host) {
+        inner = inner.child(said);
     }
     if latest {
         inner = inner.child(content(
@@ -167,7 +165,14 @@ fn draw<S: 'static>(
             host,
         ));
     }
-    Surface::new(key).child(inner).build(t).w_full()
+    col()
+        .key(key)
+        .w_full()
+        .padding(s.md)
+        .fill(surface::fill(t, Elevation::Raised))
+        .corners(surface::corners(t, Notch::Medium))
+        .continuous_corners()
+        .child(inner)
 }
 
 fn content<S: 'static>(
@@ -206,9 +211,10 @@ fn content<S: 'static>(
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
-            host.go(state, ArtifactIntent::Toggle(id.clone()))
+            host.go(state, ArtifactIntent::Toggle(id.clone()));
         })
-        .min_h(crate::look::hit(t, size));
+        .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size));
     col()
         .key(part_key(base, "window"))
         .w_full()
@@ -230,9 +236,10 @@ fn notice<S: 'static>(
         .kind(ButtonKind::Secondary)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
-            host.go(state, ArtifactIntent::Retry)
+            host.go(state, ArtifactIntent::Retry);
         })
-        .min_h(crate::look::hit(t, size));
+        .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size));
     row()
         .key(part_key(base, "problem"))
         .role("alert")

@@ -4,12 +4,15 @@
 mod answers;
 mod edits;
 mod intents;
+mod kept;
+mod kept_live;
 mod kinds;
 mod shown;
 mod tell;
 mod versions;
 mod words;
 mod writes;
+mod writes_title;
 
 use systemprompt_ui_sections::artifact::{
     ArtifactPort, ArtifactRequest, ArtifactState, Body, Column, Field, FieldControl, Item, Value,

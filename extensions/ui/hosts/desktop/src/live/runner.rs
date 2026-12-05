@@ -303,6 +303,10 @@ impl ServiceLink {
                 tokio::time::sleep(THINKING_TICK).await;
                 Event::ThinkingTicked
             }),
+            Effect::Kept(effect) => super::artifact::kept::run_effect(self, effect.0),
+            Effect::RevealRow(key) => self.handle.update(move |_: &mut LiveApp, tx: &mut Tx| {
+                tx.scroll_center_in(systemprompt_ui_views::transcript::TRANSCRIPT_KEY, key);
+            }),
         }
     }
 }

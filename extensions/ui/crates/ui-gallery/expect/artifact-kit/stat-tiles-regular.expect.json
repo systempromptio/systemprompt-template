@@ -1,0 +1,20 @@
+{
+  "story": "artifact-kit/stat-tiles-regular",
+  "purpose": "Five measures: a rise that is good, a rise that is bad, a fall that is good, no change, and a value with no change shown. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "tiles",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    }
+  ],
+  "focus": []
+}

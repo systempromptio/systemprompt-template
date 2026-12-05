@@ -60,7 +60,7 @@ fn view(rec: &Rec, _: &mut Cx<Rec>) -> El {
         send: Route::Direct(send),
         edits: Lens::Direct(edits),
     };
-    super::inline_artifact(t, Locale::En, art, (&rec.edits, None), rec.size, host)
+    super::inline_artifact(t, (Locale::En, rec.size), art, (&rec.edits, None), host)
 }
 
 pub(super) fn run(rec: Rec) -> Runtime<Rec> {

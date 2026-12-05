@@ -183,6 +183,9 @@ fn prompt_of(app: &LiveApp, reply: &str) -> Option<String> {
 
 pub fn dock(app: &mut LiveApp, intent: DockIntent) {
     pressed("dock", &intent);
+    if super::artifact::kept::dock(app, &intent) {
+        return;
+    }
     let changed = app.dock.apply(&intent);
     match intent {
         DockIntent::OpenReason(RowRef(call)) if changed => {

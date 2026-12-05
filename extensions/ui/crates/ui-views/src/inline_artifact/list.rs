@@ -1,6 +1,7 @@
 //! The conversation header's count of the chat's artifacts, and the list it
 //! opens: each artifact in the order it first appeared, with its kind and
-//! version; choosing one closes the list and brings its block into view.
+//! version, pinned ones first and a kept one marked so, with how many are
+//! kept; choosing one closes the list and brings its block into view.
 
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -22,8 +23,7 @@ pub fn artifacts_count<S: 'static>(
     locale: Locale,
     state: &ArtifactState,
     size: SizeClass,
-    send: Route<S>,
-    layer: &mut Vec<El>,
+    (send, layer): (Route<S>, &mut Vec<El>),
 ) -> Option<El> {
     let n = state.count();
     if n == 0 {
@@ -41,8 +41,13 @@ pub fn artifacts_count<S: 'static>(
         .on_press(move |s: &mut S| send.go(s, ArtifactIntent::ToggleList))
         .build(t);
     let title = ArtifactSay::ListTitle.text(locale);
-    let mut popover = Popover::new(ARTIFACTS_LIST_KEY, trigger)
-        .title(title)
+    let popover = Popover::new(ARTIFACTS_LIST_KEY, trigger);
+    let popover = if size.is_compact() {
+        popover.label(title)
+    } else {
+        popover.title(title)
+    };
+    let mut popover = popover
         .open(state.list_open)
         .on_close(move |s: &mut S| send.go(s, ArtifactIntent::CloseList));
     if state.list_open {
@@ -50,7 +55,17 @@ pub fn artifacts_count<S: 'static>(
             .key(format!("{ARTIFACTS_LIST_KEY}-rows"))
             .role("list")
             .gap(t.layout.space.xxs);
-        for art in state.order.iter().filter_map(|id| state.get(id)) {
+        let kept = state.pinned_first();
+        let n_kept = kept
+            .iter()
+            .filter(|a| a.look.kept.document().is_some())
+            .count();
+        if n_kept > 0 {
+            let said = ArtifactSay::KeptCount.say(locale, &[("n", &n_kept.to_string())]);
+            popover = popover
+                .child(typography::meta(t, size, said).key(format!("{ARTIFACTS_LIST_KEY}-kept")));
+        }
+        for art in kept {
             rows = rows.child(entry(t, (locale, size), art, send));
         }
         popover = popover.child(rows);
@@ -66,7 +81,10 @@ fn entry<S: 'static>(
 ) -> El {
     let s = &t.layout.space;
     let version = ArtifactSay::Version.say(locale, &[("n", &art.version.to_string())]);
-    let facts = format!("{}, {version}", kind_word(art.kind).text(locale));
+    let mut facts = format!("{}, {version}", kind_word(art.kind).text(locale));
+    if art.look.kept.document().is_some() {
+        facts = format!("{facts}, {}", ArtifactSay::KeptWord.text(locale));
+    }
     let id = art.id.clone();
     row()
         .key(list_row_key(&art.id.0))
@@ -75,6 +93,7 @@ fn entry<S: 'static>(
         .description(facts.clone())
         .focusable(true)
         .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size))
         .px(s.sm)
         .gap(s.sm)
         .center_y()

@@ -52,6 +52,12 @@ pub(super) const fn text(key: ArtifactSay) -> &'static str {
         ArtifactSay::Versions => "Versión {{n}} · {{held}} guardadas",
         ArtifactSay::VersionsTitle => "Versiones",
         ArtifactSay::Preview => "Vista previa",
+        other => more(other),
+    }
+}
+
+const fn more(key: ArtifactSay) -> &'static str {
+    match key {
         ArtifactSay::Restore => "Restaurar",
         ArtifactSay::BackToLatest => "Volver a la última",
         ArtifactSay::ShowingVersion => "Mostrando la versión {{n}}",
@@ -80,6 +86,77 @@ pub(super) const fn text(key: ArtifactSay) -> &'static str {
         ArtifactSay::TellText => "reescribí el texto",
         ArtifactSay::TellRestored => "restauré la versión {{n}}",
         ArtifactSay::TellMore => "y {{n}} más",
+        ArtifactSay::Keep => "Guardar",
+        ArtifactSay::Keeping => "Guardando",
+        ArtifactSay::KeptWord => "Guardado",
+        ArtifactSay::KeepFailed => "No se guardó. Inténtalo de nuevo.",
+        ArtifactSay::UpdateKept => "Actualizar la copia guardada",
+        ArtifactSay::Pin => "Fijar",
+        ArtifactSay::Unpin => "Soltar",
+        ArtifactSay::OpenInDrive => "Abrir en Drive",
+        ArtifactSay::Refresh => "Actualizar",
+        ArtifactSay::DeclareLine => {
+            "¿Dejar que este artefacto use {{tools}} en {{server}} en tu nombre?"
+        },
+        ArtifactSay::DeclareAllow | ArtifactSay::ConnectorAllow => "Permitir",
+        ArtifactSay::DeclareNotNow => "Ahora no",
+        ArtifactSay::Declaring => "Permitiendo",
+        ArtifactSay::ConnectorLine => "¿Permitir {{server}} para este artefacto?",
+        ArtifactSay::ConnectorDeny => "Denegar",
+        ArtifactSay::ConnectorDenied => "El conector no está permitido para este artefacto.",
+        ArtifactSay::BoundNoEdit => "Datos en vivo: una actualización reemplazaría tu edición.",
+        ArtifactSay::MissingFields => "{{n}} campos no encontrados",
+        other => rest(other),
+    }
+}
+
+const fn rest(key: ArtifactSay) -> &'static str {
+    match key {
+        ArtifactSay::LiveReauth => "Tu sesión ha terminado.",
+        ArtifactSay::LiveReauthNext => "Vuelve a iniciar sesión y pulsa Actualizar.",
+        ArtifactSay::LiveNeedsReauth => "El conector necesita que vuelvas a iniciar sesión.",
+        ArtifactSay::LiveNeedsReauthNext => {
+            "Vuelve a iniciar sesión en el conector y pulsa Actualizar."
+        },
+        ArtifactSay::LiveNotConnected => "El conector no está conectado.",
+        ArtifactSay::LiveNotConnectedNext => "Conecta {{server}} en Ajustes y pulsa Actualizar.",
+        ArtifactSay::LiveBlocked => "Bloqueado por la política.",
+        ArtifactSay::LiveBlockedNext => {
+            "La política de esta instancia no deja a los artefactos usar esta herramienta. Pregunta a un administrador."
+        },
+        ArtifactSay::LiveApproval => "Esta lectura necesita tu aprobación.",
+        ArtifactSay::LiveApprovalNext => "Pulsa Actualizar para aprobar esta lectura.",
+        ArtifactSay::LiveToolError => "La herramienta respondió con un error.",
+        ArtifactSay::LiveToolErrorNext => {
+            "La herramienta respondió con un error. Pide al agente que revise el enlace."
+        },
+        ArtifactSay::LiveUnavailable => "El conector no está disponible.",
+        ArtifactSay::LiveUnavailableNext => {
+            "El conector no está disponible ahora. Inténtalo más tarde."
+        },
+        ArtifactSay::LiveNotDeclared => "Este artefacto no tiene permiso para usar la herramienta.",
+        ArtifactSay::LiveNotDeclaredNext => "Permítelo en la línea de arriba y pulsa Actualizar.",
+        ArtifactSay::LiveNotWriter => "Solo quien puede editar este documento puede permitirlo.",
+        ArtifactSay::LiveNotWriterNext => {
+            "Pide al propietario del documento que lo abra y lo permita."
+        },
+        ArtifactSay::LiveConflict => "El documento cambió en otro lugar.",
+        ArtifactSay::LiveConflictNext => "Vuelve a abrir el chat e inténtalo de nuevo.",
+        ArtifactSay::LiveTooLarge => "La respuesta era demasiado grande.",
+        ArtifactSay::LiveTooLargeNext => "Pide al agente que acote el enlace.",
+        ArtifactSay::LiveInvalid => "La solicitud no fue aceptada.",
+        ArtifactSay::LiveInvalidNext => "Pide al agente que revise el enlace.",
+        ArtifactSay::LiveOffline => "Sin conexión con la instancia.",
+        ArtifactSay::LiveOfflineNext => "Revisa tu conexión y pulsa Actualizar.",
+        ArtifactSay::LiveFailed => "No funcionó.",
+        ArtifactSay::LiveFailedNext => "Inténtalo más tarde.",
+        ArtifactSay::LiveWithheld => {
+            "Los datos en vivo aún no están disponibles en este dispositivo."
+        },
+        ArtifactSay::LiveWithheldNext => "Abre este artefacto en el escritorio.",
+        ArtifactSay::ActionRunning => "Ejecutando",
+        ArtifactSay::KeptCount => "{{n}} guardados",
         ArtifactSay::More => "Más",
+        _ => "",
     }
 }

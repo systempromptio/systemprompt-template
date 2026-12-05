@@ -1,0 +1,41 @@
+{
+  "story": "artifact-kit/image-view",
+  "purpose": "Loading, ready at a wide and a tall ratio with the alt text in the frame, failed, and withheld. Drawing the pixels is owed: the state carries only the size.",
+  "nodes": [
+    {
+      "key": "wide",
+      "role": "image",
+      "label": "Requests by day, last week",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "loading",
+      "role": "image",
+      "label": "Requests by day"
+    },
+    {
+      "key": "tall",
+      "role": "image",
+      "label": "Requests by day, last week"
+    },
+    {
+      "key": "failed",
+      "role": "image",
+      "label": "Requests by day"
+    },
+    {
+      "key": "withheld",
+      "role": "image",
+      "label": "Requests by day"
+    }
+  ],
+  "focus": []
+}

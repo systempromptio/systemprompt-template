@@ -1,0 +1,66 @@
+{
+  "story": "artifact-kit/freshness-compact",
+  "purpose": "Never read, fresh, stale, refreshing, failed with its reason, and withheld. The refresh control is always drawn and disabled while refreshing or withheld. Drawn at Compact.",
+  "nodes": [
+    {
+      "key": "fresh",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "never-refresh",
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "key": "fresh-refresh",
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "key": "stale-refresh",
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "key": "refreshing-refresh",
+      "role": "button",
+      "label": "Refresh",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "failed-refresh",
+      "role": "button",
+      "label": "Refresh"
+    },
+    {
+      "key": "failed-reason",
+      "role": "alert",
+      "label": "The server did not answer in time."
+    },
+    {
+      "key": "withheld-refresh",
+      "role": "button",
+      "label": "Refresh",
+      "states": {
+        "disabled": true
+      }
+    }
+  ],
+  "focus": [
+    "never-refresh",
+    "fresh-refresh",
+    "stale-refresh",
+    "failed-refresh"
+  ]
+}

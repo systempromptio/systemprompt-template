@@ -50,6 +50,12 @@ pub(super) const fn text(key: ArtifactSay) -> &'static str {
         ArtifactSay::Versions => "Version {{n}} · {{held}} held",
         ArtifactSay::VersionsTitle => "Versions",
         ArtifactSay::Preview => "Preview",
+        other => more(other),
+    }
+}
+
+const fn more(key: ArtifactSay) -> &'static str {
+    match key {
         ArtifactSay::Restore => "Restore",
         ArtifactSay::BackToLatest => "Back to latest",
         ArtifactSay::ShowingVersion => "Showing version {{n}}",
@@ -76,6 +82,67 @@ pub(super) const fn text(key: ArtifactSay) -> &'static str {
         ArtifactSay::TellText => "rewrote the text",
         ArtifactSay::TellRestored => "restored version {{n}}",
         ArtifactSay::TellMore => "and {{n}} more",
+        ArtifactSay::Keep => "Keep",
+        ArtifactSay::Keeping => "Keeping",
+        ArtifactSay::KeptWord => "Kept",
+        ArtifactSay::KeepFailed => "Not kept. Try again.",
+        ArtifactSay::UpdateKept => "Update kept copy",
+        ArtifactSay::Pin => "Pin",
+        ArtifactSay::Unpin => "Unpin",
+        ArtifactSay::OpenInDrive => "Open in Drive",
+        ArtifactSay::Refresh => "Refresh",
+        ArtifactSay::DeclareLine => "Let this artifact use {{tools}} on {{server}} as you?",
+        ArtifactSay::DeclareAllow | ArtifactSay::ConnectorAllow => "Allow",
+        ArtifactSay::DeclareNotNow => "Not now",
+        ArtifactSay::Declaring => "Allowing",
+        ArtifactSay::ConnectorLine => "Allow {{server}} for this artifact?",
+        ArtifactSay::ConnectorDeny => "Deny",
+        ArtifactSay::ConnectorDenied => "The connector is not allowed for this artifact.",
+        ArtifactSay::BoundNoEdit => "Live data: a refresh would replace your edit.",
+        ArtifactSay::MissingFields => "{{n}} fields not found",
+        other => rest(other),
+    }
+}
+
+const fn rest(key: ArtifactSay) -> &'static str {
+    match key {
+        ArtifactSay::LiveReauth => "Your sign-in has ended.",
+        ArtifactSay::LiveReauthNext => "Sign in again, then press Refresh.",
+        ArtifactSay::LiveNeedsReauth => "The connector needs you to sign in again.",
+        ArtifactSay::LiveNeedsReauthNext => "Sign in to the connector again, then press Refresh.",
+        ArtifactSay::LiveNotConnected => "The connector is not connected.",
+        ArtifactSay::LiveNotConnectedNext => "Connect {{server}} in Settings, then press Refresh.",
+        ArtifactSay::LiveBlocked => "Blocked by policy.",
+        ArtifactSay::LiveBlockedNext => {
+            "This instance's policy keeps artifacts off this tool. Ask an administrator."
+        },
+        ArtifactSay::LiveApproval => "This read needs your approval.",
+        ArtifactSay::LiveApprovalNext => "Press Refresh to approve this read.",
+        ArtifactSay::LiveToolError => "The tool answered with an error.",
+        ArtifactSay::LiveToolErrorNext => {
+            "The tool answered with an error. Ask the agent to check the binding."
+        },
+        ArtifactSay::LiveUnavailable => "The connector is unavailable.",
+        ArtifactSay::LiveUnavailableNext => "The connector is not available now. Try again later.",
+        ArtifactSay::LiveNotDeclared => "This artifact has not been allowed to use the tool.",
+        ArtifactSay::LiveNotDeclaredNext => "Allow it on the line above, then press Refresh.",
+        ArtifactSay::LiveNotWriter => "Only someone who can edit this document can allow it.",
+        ArtifactSay::LiveNotWriterNext => "Ask the document's owner to open it and allow it.",
+        ArtifactSay::LiveConflict => "The document changed elsewhere.",
+        ArtifactSay::LiveConflictNext => "Reopen the chat, then try again.",
+        ArtifactSay::LiveTooLarge => "The answer was too large.",
+        ArtifactSay::LiveTooLargeNext => "Ask the agent to narrow the binding.",
+        ArtifactSay::LiveInvalid => "The request was not accepted.",
+        ArtifactSay::LiveInvalidNext => "Ask the agent to check the binding.",
+        ArtifactSay::LiveOffline => "No connection to the instance.",
+        ArtifactSay::LiveOfflineNext => "Check your connection, then press Refresh.",
+        ArtifactSay::LiveFailed => "That did not work.",
+        ArtifactSay::LiveFailedNext => "Try again later.",
+        ArtifactSay::LiveWithheld => "Live data is not available on this device yet.",
+        ArtifactSay::LiveWithheldNext => "Open this artifact on the desktop.",
+        ArtifactSay::ActionRunning => "Running",
+        ArtifactSay::KeptCount => "{{n}} kept",
         ArtifactSay::More => "More",
+        _ => "",
     }
 }

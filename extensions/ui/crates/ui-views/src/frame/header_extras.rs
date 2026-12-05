@@ -21,11 +21,13 @@ pub struct HeaderExtras<'a, S> {
     pub menu: Option<SessionMenu<'a, S>>,
     // Why: the chat's artifacts and where their intents go; the count is
     // drawn before the session menu and opens the list of them.
-    pub artifacts: Option<(
-        &'a systemprompt_ui_sections::artifact::ArtifactState,
-        fn(&mut S, systemprompt_ui_sections::artifact::ArtifactIntent),
-    )>,
+    pub artifacts: Option<ArtifactsHook<'a, S>>,
 }
+
+type ArtifactsHook<'a, S> = (
+    &'a systemprompt_ui_sections::artifact::ArtifactState,
+    fn(&mut S, systemprompt_ui_sections::artifact::ArtifactIntent),
+);
 
 impl<S> Clone for HeaderExtras<'_, S> {
     fn clone(&self) -> Self {
@@ -117,8 +119,7 @@ pub fn session_header_with<S: 'static>(
             parts.locale,
             artifacts,
             size,
-            route,
-            layer,
+            (route, layer),
         );
         line = line.children(count);
     }

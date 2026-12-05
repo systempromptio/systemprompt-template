@@ -112,6 +112,7 @@ fn pressable<S: 'static>(
                 .press_on_return()
                 .w_full()
                 .min_h(crate::look::hit(t, size))
+                .min_w(crate::look::hit(t, size))
                 .center_y(),
         )
         .on_press(move |state: &mut S| {

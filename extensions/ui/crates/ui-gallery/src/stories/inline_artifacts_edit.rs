@@ -25,7 +25,7 @@ const fn edits(gallery: &mut Gallery) -> &mut ArtifactEdits {
     &mut gallery.artifact_edits
 }
 
-fn held(body: Body, version: u32, f: impl FnOnce(&mut Look)) -> ArtifactState {
+fn held(body: &Body, version: u32, f: impl FnOnce(&mut Look)) -> ArtifactState {
     let mut state = ArtifactState::default();
     let id = RowRef(ID.to_owned());
     for v in 1..=version {
@@ -49,7 +49,7 @@ fn scene(t: &Tokens, size: SizeClass, state: &ArtifactState) -> El {
     let none = ArtifactEdits::new();
     page(
         t,
-        inline_artifact(t, Locale::En, art, (&none, None), size, host),
+        inline_artifact(t, (Locale::En, size), art, (&none, None), host),
     )
 }
 
@@ -114,6 +114,7 @@ fn writing(body: Body) -> Writing {
         notes: Vec::new(),
         landed: Vec::new(),
         landed_version: None,
+        title: None,
     }
 }
 
@@ -198,7 +199,7 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(checklist(), 3, |l| l.edit.writing =
+            &held(&checklist(), 3, |l| l.edit.writing =
                 Some(writing(checklist())))
         )
     ),
@@ -209,7 +210,7 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(checklist(), 3, |l| l.edit.open =
+            &held(&checklist(), 3, |l| l.edit.open =
                 Some(EditTarget::Item { index: 2 }))
         )
     ),
@@ -220,7 +221,7 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(budget(), 3, |l| l.edit.open = Some(EditTarget::Cell {
+            &held(&budget(), 3, |l| l.edit.open = Some(EditTarget::Cell {
                 row: 1,
                 column: "budget".to_owned()
             }))
@@ -233,7 +234,7 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(budget(), 3, |l| l.edit.open =
+            &held(&budget(), 3, |l| l.edit.open =
                 Some(EditTarget::Row { row: 0 }))
         )
     ),
@@ -244,20 +245,20 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(notes(), 2, |l| l.edit.open = Some(EditTarget::Markdown))
+            &held(&notes(), 2, |l| l.edit.open = Some(EditTarget::Markdown))
         )
     ),
     (
         "versions",
         "Versions held",
         "The version button opened: three versions, the current one and none unheld.",
-        |t, size| scene(t, size, &held(notes(), 3, |l| l.versions_open = true))
+        |t, size| scene(t, size, &held(&notes(), 3, |l| l.versions_open = true))
     ),
     (
         "version-preview",
         "Earlier version, previewed",
         "Version 2 drawn read-only under its banner with Back to latest.",
-        |t, size| scene(t, size, &held(notes(), 3, |l| l.preview = Some(2)))
+        |t, size| scene(t, size, &held(&notes(), 3, |l| l.preview = Some(2)))
     ),
     (
         "stale",
@@ -266,7 +267,7 @@ pub(super) const STORIES: &[Story] = stories!(
         |t, size| scene(
             t,
             size,
-            &held(budget(), 3, |l| {
+            &held(&budget(), 3, |l| {
                 l.edit.refused = Some(ArtifactProblem::Stale);
                 l.edit.stale_at = Some(4);
             })
@@ -276,18 +277,18 @@ pub(super) const STORIES: &[Story] = stories!(
         "metrics",
         "Metrics",
         "Four stat tiles, each change toned by the direction the agent called good.",
-        |t, size| scene(t, size, &held(metrics(), 1, |_| {}))
+        |t, size| scene(t, size, &held(&metrics(), 1, |_| {}))
     ),
     (
         "dashboard",
         "Dashboard",
         "Tiles across the top, the budget over two tracks and the checklist beside it.",
-        |t, size| scene(t, size, &held(dashboard(), 1, |_| {}))
+        |t, size| scene(t, size, &held(&dashboard(), 1, |_| {}))
     ),
     (
         "image",
         "Image",
         "A chart image held inline, named by its alt text with its caption under it.",
-        |t, size| scene(t, size, &held(image(), 1, |_| {}))
+        |t, size| scene(t, size, &held(&image(), 1, |_| {}))
     ),
 );

@@ -13,11 +13,13 @@
 pub mod body;
 pub mod edit;
 pub mod intent;
+pub mod kept;
 pub mod kinds;
 pub mod port;
 pub mod problem;
 pub mod reduce;
 mod reduce_edit;
+mod reduce_kept;
 pub mod shown;
 pub mod state;
 pub mod tell;
@@ -25,8 +27,12 @@ pub mod versions;
 pub mod words;
 
 pub use body::{Body, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value};
-pub use edit::{EditFault, EditNote, EditOp, EditTarget, apply, editable};
+pub use edit::{EditFault, EditNote, EditOp, EditTarget, apply, editable, editable_now};
 pub use intent::ArtifactIntent;
+pub use kept::{
+    ActionKind, Consent, Declared, Freshness, KeepPhase, Kept, KeptItem, KeptRef, Live, LiveAction,
+    LiveRefusal, LiveSource, Stamp,
+};
 pub use kinds::{Block, BlockSpan, Picture, PictureSource, Polarity, Tile};
 pub use port::{ArtifactAnswer, ArtifactPort, ArtifactRequest, Asked};
 pub use problem::ArtifactProblem;

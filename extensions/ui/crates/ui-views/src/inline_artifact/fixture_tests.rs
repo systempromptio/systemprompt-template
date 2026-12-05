@@ -100,10 +100,9 @@ pub(super) fn block_view(app: &App, _: &mut Cx<App>) -> El {
     let art = app.state.get(&id()).expect("held");
     super::inline_artifact(
         t,
-        Locale::En,
+        (Locale::En, app.size),
         art,
         (&app.edits, app.problem),
-        app.size,
         host(),
     )
 }
@@ -111,7 +110,7 @@ pub(super) fn block_view(app: &App, _: &mut Cx<App>) -> El {
 pub(super) fn count_view(app: &App, _: &mut Cx<App>) -> El {
     let t = tokens(Embedded::Systemprompt, false);
     let mut layer = Vec::new();
-    let count = super::artifacts_count(t, Locale::En, &app.state, app.size, route(), &mut layer);
+    let count = super::artifacts_count(t, Locale::En, &app.state, app.size, (route(), &mut layer));
     root(
         systemprompt_ui_components::theme::rune::col().children(count),
         layer,

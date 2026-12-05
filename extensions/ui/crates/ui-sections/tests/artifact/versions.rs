@@ -78,7 +78,7 @@ fn versions_open_close_and_preview_only_a_held_version() {
             .get(&id("t"))
             .is_some_and(|a| !a.look.versions_open)
     );
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked.len(), 0);
 }
 
 #[test]

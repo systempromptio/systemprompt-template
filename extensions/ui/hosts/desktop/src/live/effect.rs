@@ -188,6 +188,10 @@ pub enum Effect {
     ForgetCopied(String),
     // Why: a streaming thought's running time moves a second at a time.
     TickThinking,
+    // Why: kept artifacts' record, Drive writes and live-page calls.
+    Kept(super::artifact::kept::KeptFx),
+    // Why: the transcript scrolled to a row by its key.
+    RevealRow(String),
 }
 
 #[derive(Debug, Clone)]
@@ -278,4 +282,5 @@ pub enum Event {
     ThinkingTicked,
     // Why: why the log folder did not open, if it did not.
     LogsRevealed(Result<(), LiveError>),
+    Kept(super::artifact::kept::KeptNews),
 }

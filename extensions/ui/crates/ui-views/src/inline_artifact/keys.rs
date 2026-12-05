@@ -22,6 +22,14 @@ pub fn part_key(id: &str, part: &str) -> String {
     format!("{INLINE_KEY}-{id}-{part}")
 }
 
+// Why: a kept or live part: `-kept-keep`, `-kept-pin`,
+// `-kept-open-in-drive`, `-kept-freshness`, `-kept-live-line`,
+// `-kept-actions`, `-kept-action-<id>`.
+#[must_use]
+pub fn kept_key(base: &str, part: &str) -> String {
+    part_key(base, &format!("kept-{part}"))
+}
+
 #[must_use]
 pub fn sort_key(id: &str, column: &str) -> String {
     part_key(id, &format!("sort-{column}"))

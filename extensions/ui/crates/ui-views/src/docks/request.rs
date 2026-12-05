@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use systemprompt_models::session::run::{Question, QuestionAsk};
 use systemprompt_ui_components::theme::rune::{Haptic, HapticOutcome, ImpactStrength, TextEdit};
 
+use super::artifact_action::PendingArtifactAction;
 use super::order::Rank;
 use super::request_notice::DockNotice;
 use super::request_review::PendingReview;
@@ -126,6 +127,7 @@ pub enum DockRequest {
     Question(Box<PendingQuestion>),
     Review(PendingReview),
     Notice(DockNotice),
+    ArtifactAction(Box<PendingArtifactAction>),
 }
 
 impl DockRequest {
@@ -139,6 +141,7 @@ impl DockRequest {
             Self::Question(q) => &q.call,
             Self::Review(r) => r.id.as_str(),
             Self::Notice(n) => n.kind().id(),
+            Self::ArtifactAction(a) => &a.call,
         }
     }
 
@@ -159,6 +162,7 @@ impl DockRequest {
             Self::Question(q) => q.phase.in_flight(),
             Self::Review(r) => r.in_flight(),
             Self::Notice(n) => n.attempt() == super::request_notice::Attempt::Retrying,
+            Self::ArtifactAction(a) => a.sending,
         }
     }
 }

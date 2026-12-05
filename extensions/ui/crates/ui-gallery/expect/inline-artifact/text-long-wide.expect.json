@@ -1,0 +1,121 @@
+{
+  "story": "inline-artifact/text-long-wide",
+  "purpose": "Long text cut at the cap, fading out, with Expand under it. Drawn at Wide.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-summary",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-summary-inner",
+      "role": "region",
+      "label": "Renewal summary"
+    },
+    {
+      "key": "inline-artifact-art-summary-title",
+      "role": "heading",
+      "label": "Renewal summary"
+    },
+    {
+      "key": "inline-artifact-art-summary-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-summary-toggle",
+      "role": "button",
+      "label": "Expand"
+    },
+    {
+      "key": "inline-artifact-art-summary-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-summary-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-summary-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-summary-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-summary-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-summary-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-summary-body/b0",
+      "role": "heading",
+      "label": "Renewal summary"
+    },
+    {
+      "key": "b2",
+      "role": "list"
+    },
+    {
+      "key": "i0",
+      "role": "list-item"
+    },
+    {
+      "key": "i1",
+      "role": "list-item"
+    },
+    {
+      "key": "i2",
+      "role": "list-item"
+    },
+    {
+      "key": "b3",
+      "role": "heading",
+      "label": "What happens next"
+    },
+    {
+      "key": "b5",
+      "role": "blockquote"
+    },
+    {
+      "key": "inline-artifact-art-summary-expand",
+      "role": "button",
+      "label": "Expand"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-summary-version",
+    "inline-artifact-art-summary-toggle",
+    "inline-artifact-art-summary-open",
+    "inline-artifact-art-summary-edit",
+    "inline-artifact-art-summary-kept-keep",
+    "inline-artifact-art-summary-expand"
+  ]
+}

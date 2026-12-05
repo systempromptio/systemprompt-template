@@ -26,12 +26,46 @@ pub(super) fn slot(id: &RowRef, row: usize, column: &str) -> String {
     look_key(id, &format!("row-{row}-{column}"))
 }
 
+fn save_button<S: 'static>(
+    t: &Tokens,
+    (locale, size): (Locale, SizeClass),
+    (art, base): (&Artifact, &str),
+    (index, was): (usize, Vec<(String, String, String)>),
+    host: InlineHost<S>,
+) -> El {
+    let id = art.id.clone();
+    button(
+        t,
+        size,
+        (part_key(base, "save"), ArtifactSay::Save.text(locale)),
+        true,
+        move |state: &mut S| {
+            let mut changed = false;
+            for (column, at, typed) in &was {
+                let now = host.text(state, at);
+                if now == *typed {
+                    continue;
+                }
+                changed = true;
+                let op = EditOp::SetCell {
+                    row: index,
+                    column: column.clone(),
+                    value: Value::Text(now),
+                };
+                host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
+            }
+            if !changed {
+                host.go(state, ArtifactIntent::CancelEdit(id.clone()));
+            }
+        },
+    )
+}
+
 pub(super) fn sheet<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    (columns, cells): (&[Column], &[Value]),
-    index: usize,
+    (columns, cells, index): (&[Column], &[Value], usize),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -65,32 +99,7 @@ pub(super) fn sheet<S: 'static>(
         );
         was.push((column.key.clone(), at, typed));
     }
-    let id = art.id.clone();
-    let save = button(
-        t,
-        size,
-        (part_key(base, "save"), ArtifactSay::Save.text(locale)),
-        true,
-        move |state: &mut S| {
-            let mut changed = false;
-            for (column, at, typed) in &was {
-                let now = host.text(state, at);
-                if now == *typed {
-                    continue;
-                }
-                changed = true;
-                let op = EditOp::SetCell {
-                    row: index,
-                    column: column.clone(),
-                    value: Value::Text(now),
-                };
-                host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
-            }
-            if !changed {
-                host.go(state, ArtifactIntent::CancelEdit(id.clone()));
-            }
-        },
-    );
+    let save = save_button(t, (locale, size), (art, base), (index, was), host);
     let id = art.id.clone();
     let cancel = button(
         t,

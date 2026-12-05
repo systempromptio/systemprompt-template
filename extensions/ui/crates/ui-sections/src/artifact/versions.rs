@@ -1,4 +1,6 @@
-//! The versions of an artifact this run has seen. The store keeps only the
+//! The versions of an artifact this run has seen.
+//!
+//! The store keeps only the
 //! latest body, so older versions are held here, a few at a time; a version
 //! a transcript names but this run never saw is listed as not held.
 
@@ -53,12 +55,12 @@ impl Shelf {
     }
 
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.held.len()
     }
 
     #[must_use]
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.held.is_empty()
     }
 

@@ -43,7 +43,9 @@ impl FreshnessBadge {
         .view::<S>(t, move |state| on_refresh(state));
         let mut badge = col().key(self.key.clone()).role("group").gap(s.xs);
         badge = if size.is_compact() {
-            badge.child(line).child(fit(size, refresh))
+            badge
+                .child(line)
+                .child(fit(size, refresh.min_h(size.hit_target(t))))
         } else {
             badge.child(
                 row()

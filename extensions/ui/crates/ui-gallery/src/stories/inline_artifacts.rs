@@ -33,14 +33,14 @@ fn scene(t: &Tokens, size: SizeClass, state: &ArtifactState, key: &str) -> El {
         return page(t, row());
     };
     let none = ArtifactEdits::new();
-    let block = inline_artifact(t, Locale::En, art, (&none, state.problem), size, host);
+    let block = inline_artifact(t, (Locale::En, size), art, (&none, state.problem), host);
     page(t, block)
 }
 
 fn header(t: &Tokens, size: SizeClass, state: &ArtifactState) -> El {
     let mut layer = Vec::new();
     let send = Route::Direct(|_: &mut Gallery, _| {});
-    let chip = artifacts_count(t, Locale::En, state, size, send, &mut layer);
+    let chip = artifacts_count(t, Locale::En, state, size, (send, &mut layer));
     let bar = row().w_full().justify_end().children(chip);
     page_with(t, bar, layer)
 }
@@ -166,7 +166,7 @@ pub(super) const STORIES: &[Story] = stories!(
     (
         "header-count-list-open",
         "Artifacts count, list open",
-        "artifacts-list",
+        "artifacts-count",
         "The count pressed: a list of the chat's artifacts with each kind and version.",
         |t, size| header(t, size, &listed())
     ),

@@ -216,7 +216,7 @@ pub(super) fn sorted() -> ArtifactState {
 pub(super) fn filtered(text: &str) -> ArtifactState {
     one(TABLE, "Revenue by market", 2, table(), |look| {
         look.expanded = true;
-        look.filter = text.to_owned();
+        text.clone_into(&mut look.filter);
     })
 }
 

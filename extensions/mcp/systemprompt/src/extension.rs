@@ -27,6 +27,8 @@ impl Extension for SystempromptMcpExtension {
 
     fn contribute(&self, c: &mut Contributions<'_>) -> Result<(), ContributionError> {
         c.slot::<ToolsetSlot>().toolset(TOOLSET_ID, build);
+        c.slot::<ToolsetSlot>()
+            .toolset(crate::artifacts::TOOLSET_ID, crate::artifacts::build);
         c.slot::<UiSlot>().renderer(
             RenderOn::ApiAndMcpServers,
             |_r: &Resolved<'_>| -> Result<Arc<dyn UiRenderer>, FactoryError> {

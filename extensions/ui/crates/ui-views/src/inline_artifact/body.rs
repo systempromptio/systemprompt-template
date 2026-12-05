@@ -33,6 +33,7 @@ pub(super) fn button<S: 'static>(
         .disabled(!enabled)
         .view(t, press)
         .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size))
 }
 
 pub(super) fn body<S: 'static>(
@@ -42,10 +43,10 @@ pub(super) fn body<S: 'static>(
     body: &Body,
     host: InlineHost<S>,
 ) -> El {
-    if let Some(version) = art.look.preview {
-        if let Some(shelved) = art.look.shelf.get(version) {
-            return preview(t, at, (art, base), (version, &shelved.body), host);
-        }
+    if let Some(version) = art.look.preview
+        && let Some(shelved) = art.look.shelf.get(version)
+    {
+        return preview(t, at, (art, base), (version, &shelved.body), host);
     }
     match body {
         Body::Table { columns, rows } => {

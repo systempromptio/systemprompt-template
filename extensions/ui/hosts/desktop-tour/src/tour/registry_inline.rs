@@ -4,8 +4,7 @@
 //! literal.
 
 use super::conversation::TALK;
-use super::inline;
-use super::{Screen, TourState};
+use super::{Screen, TourState, inline};
 
 pub(super) const STATES: &[TourState] = &[
     TourState {
@@ -48,7 +47,7 @@ pub(super) const STATES: &[TourState] = &[
         id: "inline-count-list",
         screen: "transcript",
         title: "The chat's artifacts counted and listed",
-        subject: "artifacts-list",
+        subject: "artifacts-count",
         purpose: "The conversation header counts the chat's artifacts; pressed, it lists each with its kind and version",
         script: Screen::Frame(&inline::INLINE_COUNT_LIST),
         ..TALK

@@ -7,6 +7,7 @@ use std::hash::{Hash, Hasher};
 
 use super::body::{Body, BodyKind, Value};
 use super::edit::{EditNote, EditTarget};
+use super::kept::{Kept, hash_kept};
 use super::problem::ArtifactProblem;
 use super::versions::Shelf;
 use crate::row::RowRef;
@@ -45,6 +46,7 @@ pub struct Look {
     pub shelf: Shelf,
     pub versions_open: bool,
     pub preview: Option<u32>,
+    pub kept: Kept,
 }
 
 // Why: one write in flight; before is put back if it is refused, landed
@@ -57,6 +59,7 @@ pub struct Writing {
     pub notes: Vec<EditNote>,
     pub landed: Vec<EditNote>,
     pub landed_version: Option<u32>,
+    pub title: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -67,6 +70,7 @@ pub struct Editing {
     pub refused: Option<ArtifactProblem>,
     pub stale_at: Option<u32>,
     pub saved: bool,
+    pub queued_title: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -96,6 +100,7 @@ pub struct ArtifactState {
     pub load: Load,
     pub list_open: bool,
     pub problem: Option<ArtifactProblem>,
+    pub kept_load: Load,
 }
 
 impl ArtifactState {
@@ -105,7 +110,7 @@ impl ArtifactState {
     }
 
     #[must_use]
-    pub fn count(&self) -> usize {
+    pub const fn count(&self) -> usize {
         self.order.len()
     }
 
@@ -202,6 +207,7 @@ impl ArtifactState {
         }
         format!("{:?}", self.problem).hash(&mut hasher);
         format!("{:?}", self.load).hash(&mut hasher);
+        format!("{:?}", self.kept_load).hash(&mut hasher);
         hasher.finish()
     }
 }
@@ -227,6 +233,7 @@ fn hash_look(look: &Look, hasher: &mut DefaultHasher) {
     look.edit.saved.hash(hasher);
     look.versions_open.hash(hasher);
     look.preview.hash(hasher);
+    hash_kept(&look.kept, hasher);
     for version in look.shelf.versions() {
         version.hash(hasher);
     }

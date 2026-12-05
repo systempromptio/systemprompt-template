@@ -4,12 +4,12 @@ use systemprompt_ui_sections::artifact::{Body, EditFault, EditNote, EditOp, Shel
 
 use super::{list, table, text};
 
-fn ok(body: &Body, op: EditOp) -> (Body, EditNote) {
-    apply(body, &op, &Shelf::default()).expect("the edit applies")
+fn ok(body: &Body, op: &EditOp) -> (Body, EditNote) {
+    apply(body, op, &Shelf::default()).expect("the edit applies")
 }
 
-fn fault(body: &Body, op: EditOp) -> EditFault {
-    apply(body, &op, &Shelf::default()).expect_err("the edit is refused")
+fn fault(body: &Body, op: &EditOp) -> EditFault {
+    apply(body, op, &Shelf::default()).expect_err("the edit is refused")
 }
 
 fn tick(index: usize, done: bool) -> EditOp {
@@ -18,14 +18,14 @@ fn tick(index: usize, done: bool) -> EditOp {
 
 #[test]
 fn list_edits_tick_rename_add_and_remove() {
-    let (body, note) = ok(&list(true), tick(1, true));
+    let (body, note) = ok(&list(true), &tick(1, true));
     assert_eq!(
         note,
         EditNote::Ticked {
             title: "Review".into()
         }
     );
-    let (_, note) = ok(&body, tick(1, false));
+    let (_, note) = ok(&body, &tick(1, false));
     assert_eq!(
         note,
         EditNote::Unticked {
@@ -36,7 +36,7 @@ fn list_edits_tick_rename_add_and_remove() {
         index: 0,
         title: " Plan ".into(),
     };
-    let (_, note) = ok(&list(false), rename);
+    let (_, note) = ok(&list(false), &rename);
     assert_eq!(
         note,
         EditNote::Renamed {
@@ -46,7 +46,7 @@ fn list_edits_tick_rename_add_and_remove() {
     );
     let (body, _) = ok(
         &list(true),
-        EditOp::AddItem {
+        &EditOp::AddItem {
             title: "Tell".into(),
         },
     );
@@ -56,7 +56,7 @@ fn list_edits_tick_rename_add_and_remove() {
     assert_eq!(items.last().and_then(|item| item.done), Some(false));
     let (body, _) = ok(
         &list(false),
-        EditOp::AddItem {
+        &EditOp::AddItem {
             title: "Tell".into(),
         },
     );
@@ -64,7 +64,7 @@ fn list_edits_tick_rename_add_and_remove() {
         panic!("a list")
     };
     assert_eq!(items.last().and_then(|item| item.done), None);
-    let (body, note) = ok(&list(false), EditOp::RemoveItem { index: 2 });
+    let (body, note) = ok(&list(false), &EditOp::RemoveItem { index: 2 });
     assert_eq!(
         note,
         EditNote::Removed {
@@ -76,22 +76,22 @@ fn list_edits_tick_rename_add_and_remove() {
 
 #[test]
 fn list_edits_refuse_what_does_not_fit() {
-    assert_eq!(fault(&list(true), tick(9, true)), EditFault::NoSuchItem(9));
-    assert_eq!(fault(&list(true), tick(0, true)), EditFault::Unchanged);
+    assert_eq!(fault(&list(true), &tick(9, true)), EditFault::NoSuchItem(9));
+    assert_eq!(fault(&list(true), &tick(0, true)), EditFault::Unchanged);
     assert_eq!(
-        fault(&list(true), EditOp::RemoveItem { index: 3 }),
+        fault(&list(true), &EditOp::RemoveItem { index: 3 }),
         EditFault::NoSuchItem(3)
     );
     assert_eq!(
-        fault(&list(true), EditOp::AddItem { title: " ".into() }),
+        fault(&list(true), &EditOp::AddItem { title: " ".into() }),
         EditFault::Unchanged
     );
     let same = EditOp::RenameItem {
         index: 0,
         title: "Draft".into(),
     };
-    assert_eq!(fault(&list(true), same), EditFault::Unchanged);
-    assert_eq!(fault(&list(true), EditOp::AddRow), EditFault::WrongKind);
+    assert_eq!(fault(&list(true), &same), EditFault::Unchanged);
+    assert_eq!(fault(&list(true), &EditOp::AddRow), EditFault::WrongKind);
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn table_edits_set_cells_add_and_remove_rows() {
         column: column.into(),
         value: Value::Text(value.into()),
     };
-    let (body, note) = ok(&table(), cell(1, "revenue", " 9.5 "));
+    let (body, note) = ok(&table(), &cell(1, "revenue", " 9.5 "));
     assert_eq!(
         note,
         EditNote::Cell {
@@ -111,31 +111,31 @@ fn table_edits_set_cells_add_and_remove_rows() {
         }
     );
     assert!(matches!(&body, Body::Table { rows, .. } if rows[1][1] == Value::Number(9.5)));
-    let (body, _) = ok(&table(), cell(0, "revenue", ""));
+    let (body, _) = ok(&table(), &cell(0, "revenue", ""));
     assert!(matches!(&body, Body::Table { rows, .. } if rows[0][1] == Value::Empty));
     assert_eq!(
-        fault(&table(), cell(0, "revenue", "lots")),
+        fault(&table(), &cell(0, "revenue", "lots")),
         EditFault::NotANumber("lots".into())
     );
     assert_eq!(
-        fault(&table(), cell(9, "revenue", "1")),
+        fault(&table(), &cell(9, "revenue", "1")),
         EditFault::NoSuchRow(9)
     );
     assert_eq!(
-        fault(&table(), cell(0, "nope", "1")),
+        fault(&table(), &cell(0, "nope", "1")),
         EditFault::NoSuchColumn("nope".into())
     );
     assert_eq!(
-        fault(&table(), cell(0, "revenue", "40")),
+        fault(&table(), &cell(0, "revenue", "40")),
         EditFault::Unchanged
     );
-    let (body, note) = ok(&table(), EditOp::AddRow);
+    let (body, note) = ok(&table(), &EditOp::AddRow);
     assert_eq!(note, EditNote::RowAdded);
     assert!(matches!(&body, Body::Table { rows, .. } if rows.len() == 5 && rows[4].len() == 2));
-    let (_, note) = ok(&table(), EditOp::RemoveRow { row: 2 });
+    let (_, note) = ok(&table(), &EditOp::RemoveRow { row: 2 });
     assert_eq!(note, EditNote::RowRemoved { row: "APAC".into() });
     assert_eq!(
-        fault(&table(), EditOp::RemoveRow { row: 4 }),
+        fault(&table(), &EditOp::RemoveRow { row: 4 }),
         EditFault::NoSuchRow(4)
     );
 }
@@ -145,11 +145,11 @@ fn text_edits_set_the_markdown_and_restore_needs_a_held_version() {
     let set = |md: &str| EditOp::SetMarkdown {
         markdown: md.into(),
     };
-    assert_eq!(ok(&text("a"), set("b")), (text("b"), EditNote::Text));
-    assert_eq!(fault(&text("a"), set("a")), EditFault::Unchanged);
-    assert_eq!(fault(&table(), set("a")), EditFault::WrongKind);
+    assert_eq!(ok(&text("a"), &set("b")), (text("b"), EditNote::Text));
+    assert_eq!(fault(&text("a"), &set("a")), EditFault::Unchanged);
+    assert_eq!(fault(&table(), &set("a")), EditFault::WrongKind);
     assert_eq!(
-        fault(&text("a"), EditOp::Restore { version: 2 }),
+        fault(&text("a"), &EditOp::Restore { version: 2 }),
         EditFault::NotHeld(2)
     );
     let mut shelf = Shelf::default();

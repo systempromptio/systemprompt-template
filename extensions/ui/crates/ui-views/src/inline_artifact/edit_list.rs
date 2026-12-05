@@ -46,6 +46,49 @@ pub(super) fn list<S: 'static>(
     out.child(add(t, at, (art, base, edits), host))
 }
 
+fn tick_box<S: 'static>(
+    t: &Tokens,
+    size: SizeClass,
+    (art, base): (&Artifact, &str),
+    (i, item, done): (usize, &Item, bool),
+    host: InlineHost<S>,
+) -> El {
+    let id = art.id.clone();
+    CheckboxProps::new(tick_key(base, i), item.title.clone(), done)
+        .view(t, move |state: &mut S| {
+            let op = EditOp::Tick {
+                index: i,
+                done: !done,
+            };
+            host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
+        })
+        .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size))
+}
+
+fn remove_button<S: 'static>(
+    t: &Tokens,
+    (locale, size): (Locale, SizeClass),
+    (art, base): (&Artifact, &str),
+    i: usize,
+    host: InlineHost<S>,
+) -> El {
+    let id = art.id.clone();
+    button(
+        t,
+        size,
+        (
+            remove_item_key(base, i),
+            ArtifactSay::RemoveItem.text(locale),
+        ),
+        true,
+        move |state: &mut S| {
+            let op = EditOp::RemoveItem { index: i };
+            host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
+        },
+    )
+}
+
 fn entry<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
@@ -58,19 +101,7 @@ fn entry<S: 'static>(
     let open = art.look.edit.open == Some(EditTarget::Item { index: i });
     let mut line = row().w_full().gap(s.sm).center_y();
     if let Some(done) = item.done {
-        let id = art.id.clone();
-        line = line.child(
-            CheckboxProps::new(tick_key(base, i), item.title.clone(), done).view(
-                t,
-                move |state: &mut S| {
-                    let op = EditOp::Tick {
-                        index: i,
-                        done: !done,
-                    };
-                    host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
-                },
-            ),
-        );
+        line = line.child(tick_box(t, size, (art, base), (i, item, done), host));
     } else if !open {
         line = line.child(
             typography::body(t, size, item.title.clone())
@@ -81,22 +112,7 @@ fn entry<S: 'static>(
         );
     }
     let slot = look_key(&art.id, &format!("item-{i}"));
-    let remove = {
-        let id = art.id.clone();
-        button(
-            t,
-            size,
-            (
-                remove_item_key(base, i),
-                ArtifactSay::RemoveItem.text(locale),
-            ),
-            true,
-            move |state: &mut S| {
-                let op = EditOp::RemoveItem { index: i };
-                host.go(state, ArtifactIntent::Edit { id: id.clone(), op });
-            },
-        )
-    };
+    let remove = remove_button(t, (locale, size), (art, base), i, host);
     if open {
         let field = field(t, locale, (art, &key, edits), (&slot, &item.title), host);
         let id = art.id.clone();

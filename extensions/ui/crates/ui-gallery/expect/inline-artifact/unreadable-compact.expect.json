@@ -1,0 +1,102 @@
+{
+  "story": "inline-artifact/unreadable-compact",
+  "purpose": "The store could not be read: the head, the reason and Retry. Drawn at Compact.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-pending",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-inner",
+      "role": "region",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "inline-artifact-art-pending-title",
+      "role": "heading",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "inline-artifact-art-pending-version",
+      "role": "button",
+      "label": "Version 2 · 0 held"
+    },
+    {
+      "key": "inline-artifact-art-pending-toggle",
+      "role": "button",
+      "label": "Expand",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-pending-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-kept-keep",
+      "role": "button",
+      "label": "Keep",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-pending-problem",
+      "role": "alert",
+      "label": "The artifact could not be read."
+    },
+    {
+      "key": "inline-artifact-art-pending-retry",
+      "role": "button",
+      "label": "Retry"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-pending-version",
+    "inline-artifact-art-pending-open",
+    "inline-artifact-art-pending-retry"
+  ]
+}

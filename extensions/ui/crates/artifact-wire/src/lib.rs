@@ -17,6 +17,7 @@ mod page_css;
 mod page_js;
 pub mod path;
 pub mod project;
+pub mod source;
 pub mod validate;
 
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,7 @@ pub use html::{decode_html, encode_html, island};
 pub use page::page;
 pub use path::{Path, Step};
 pub use project::{Missing, Projected, project, project_binding};
+pub use source::{data_of, data_owned};
 pub use validate::validate;
 
 pub const FORMAT: &str = "systemprompt.artifact/1";
@@ -52,6 +54,8 @@ pub struct KeptArtifact {
     pub provenance: Option<Provenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refreshed_at: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub undeclared: bool,
 }
 
 impl KeptArtifact {
@@ -64,6 +68,7 @@ impl KeptArtifact {
             actions: Vec::new(),
             provenance: None,
             refreshed_at: None,
+            undeclared: false,
         }
     }
 }

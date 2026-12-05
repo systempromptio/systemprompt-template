@@ -59,7 +59,9 @@ impl ImageView {
             .center()
             .fill(ground)
             .child(inner);
-        let frame = crate::surface::shape(t, frame, Elevation::Raised, Notch::Medium);
+        let frame = frame
+            .corners(crate::surface::corners(t, Notch::Medium))
+            .continuous_corners();
         let mut figure = col()
             .key(format!("{}-figure", self.key))
             .w_full()

@@ -1,0 +1,201 @@
+{
+  "story": "inline-artifact-edit/dashboard-regular",
+  "purpose": "Tiles across the top, the budget over two tracks and the checklist beside it. Drawn at Regular.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-plan",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-inner",
+      "role": "region",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-title",
+      "role": "heading",
+      "label": "Launch plan"
+    },
+    {
+      "key": "inline-artifact-art-plan-version",
+      "role": "button",
+      "label": "Version 1 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-plan-toggle",
+      "role": "button",
+      "label": "Collapse"
+    },
+    {
+      "key": "inline-artifact-art-plan-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-plan-copy",
+      "role": "button",
+      "label": "Copy table",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-edit",
+      "role": "button",
+      "label": "Edit",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body",
+      "role": "table",
+      "label": "Budget"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-scroll",
+      "role": "scroll-view"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-header",
+      "role": "row",
+      "label": "Team Owner Budget (k)"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-head-0",
+      "role": "column-header",
+      "label": "Team"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-head-1",
+      "role": "column-header",
+      "label": "Owner"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-head-2",
+      "role": "column-header",
+      "label": "Budget (k)"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-row-0",
+      "role": "row",
+      "label": "Platform Ana 420"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-0-0",
+      "role": "cell",
+      "label": "Platform"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-0-1",
+      "role": "cell",
+      "label": "Ana"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-0-2",
+      "role": "cell",
+      "label": "420"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-row-1",
+      "role": "row",
+      "label": "Sales Bram 310"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-1-0",
+      "role": "cell",
+      "label": "Sales"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-1-1",
+      "role": "cell",
+      "label": "Bram"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-1-2",
+      "role": "cell",
+      "label": "310"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-row-2",
+      "role": "row",
+      "label": "Support Chen 180"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-2-0",
+      "role": "cell",
+      "label": "Support"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-2-1",
+      "role": "cell",
+      "label": "Chen"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-1-body-cell-2-2",
+      "role": "cell",
+      "label": "180"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-2-body",
+      "role": "list",
+      "label": "Next steps"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-2-body-item-0",
+      "role": "list-item",
+      "label": "Confirm notice dates with legal, done"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-2-body-item-1",
+      "role": "list-item",
+      "label": "Set the negotiating ceiling, done. Finance, Friday"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-2-body-item-2",
+      "role": "list-item",
+      "label": "Draft the four notice letters, not done"
+    },
+    {
+      "key": "inline-artifact-art-plan-block-2-body-item-3",
+      "role": "list-item",
+      "label": "Courier each letter, not done. By the dates in the summary"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-plan-version",
+    "inline-artifact-art-plan-toggle",
+    "inline-artifact-art-plan-open",
+    "inline-artifact-art-plan-kept-keep"
+  ]
+}

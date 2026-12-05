@@ -14,6 +14,6 @@ pub(super) const fn text(key: FreshnessWords) -> &'static str {
         FreshnessWords::Failed => "Verversen mislukt",
         FreshnessWords::FailedFrom => "Verversen mislukt, gegevens van {{time}}",
         FreshnessWords::Withheld => "Live gegevens zijn hier niet beschikbaar",
-        FreshnessWords::Refresh => "Verversen",
+        FreshnessWords::Refresh => "Ververs",
     }
 }

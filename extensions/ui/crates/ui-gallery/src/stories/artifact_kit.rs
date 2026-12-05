@@ -47,8 +47,7 @@ fn stat_tiles(t: &Tokens, size: SizeClass) -> El {
 fn cell(
     t: &Tokens,
     size: SizeClass,
-    key: &str,
-    title: Option<&str>,
+    (key, title): (&str, Option<&str>),
     span: Span,
     words: &str,
 ) -> GridCell {
@@ -73,32 +72,28 @@ fn dashboard(t: &Tokens, size: SizeClass) -> El {
         .cell(cell(
             t,
             size,
-            "notes",
-            Some("Notes"),
+            ("notes", Some("Notes")),
             Span::Two,
             "Spend rose with the new model on the support agent.",
         ))
         .cell(cell(
             t,
             size,
-            "owner",
-            Some("Owner"),
+            ("owner", Some("Owner")),
             Span::One,
             "Platform team",
         ))
         .cell(cell(
             t,
             size,
-            "bare",
-            None,
+            ("bare", None),
             Span::One,
             "A block with no title",
         ))
         .cell(cell(
             t,
             size,
-            "wide",
-            Some("Where it came from"),
+            ("wide", Some("Where it came from")),
             Span::Two,
             "The gateway's request log, read at 09:26.",
         ));
@@ -149,7 +144,7 @@ fn freshness(t: &Tokens, size: SizeClass) -> El {
             .w_full()
             .gap(s.md)
             .child(FreshnessBadge::new("never", Fresh::Never).build(t, size, Locale::En, refresh))
-            .child(badge("fresh", Fresh::Fresh).build(t, size, Locale::En, refresh))
+            .child(badge("fresh", Fresh::Current).build(t, size, Locale::En, refresh))
             .child(badge("stale", Fresh::Stale).build(t, size, Locale::En, refresh))
             .child(badge("refreshing", Fresh::Refreshing).build(t, size, Locale::En, refresh))
             .child(

@@ -14,9 +14,9 @@ use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{Artifact, ArtifactIntent, ArtifactSay, BodyKind};
 
 use super::convert::kind_word;
-use super::edit_text;
 use super::host::InlineHost;
 use super::keys::part_key;
+use super::{actions, edit_text, head_kept, live_line};
 
 pub(super) fn head<S: 'static>(
     t: &Tokens,
@@ -78,7 +78,19 @@ pub(super) fn head<S: 'static>(
     } else {
         row().gap(s.sm).center_y().child(lead).child(controls)
     };
-    head.key(part_key(base, "head")).w_full()
+    col()
+        .key(part_key(base, "head-wrap"))
+        .w_full()
+        .gap(s.xs)
+        .child(head.key(part_key(base, "head")).w_full())
+        .children(head_kept::freshness(t, (locale, size), (art, base), host))
+        .children(live_line::live_line(t, (locale, size), (art, base), host))
+        .children(actions::action_row(
+            t,
+            (locale, size),
+            (art, base, latest),
+            host,
+        ))
 }
 
 // Why: the version fact is the button that opens the versions this run
@@ -106,6 +118,7 @@ fn version_button<S: 'static>(
             host.go(state, intent);
         })
         .min_h(crate::look::hit(t, size))
+        .min_w(crate::look::hit(t, size))
 }
 
 fn controls<S: 'static>(
@@ -123,6 +136,7 @@ fn controls<S: 'static>(
             .disabled(!enabled)
             .view(t, move |state: &mut S| host.go(state, intent.clone()))
             .min_h(hit)
+            .min_w(hit)
     };
     let toggle = if art.look.expanded {
         ArtifactSay::Collapse
@@ -153,5 +167,16 @@ fn controls<S: 'static>(
             ArtifactIntent::Copy(id.clone()),
             latest && table,
         ))
-        .child(edit_text::edit_button(t, (locale, size), (art, base, latest), host))
+        .child(edit_text::edit_button(
+            t,
+            (locale, size),
+            (art, base, latest),
+            host,
+        ))
+        .child(head_kept::kept_controls(
+            t,
+            (locale, size),
+            (art, base, latest),
+            host,
+        ))
 }

@@ -101,6 +101,11 @@ pub const fn editable(kind: BodyKind) -> bool {
     matches!(kind, BodyKind::Text | BodyKind::Table | BodyKind::List)
 }
 
+#[must_use]
+pub const fn editable_now(art: &super::state::Artifact) -> bool {
+    editable(art.kind) && !art.look.kept.bound()
+}
+
 pub fn apply(body: &Body, op: &EditOp, shelf: &Shelf) -> Result<(Body, EditNote), EditFault> {
     if let EditOp::Restore { version } = op {
         let shelved = shelf.get(*version).ok_or(EditFault::NotHeld(*version))?;

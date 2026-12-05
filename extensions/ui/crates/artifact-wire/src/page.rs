@@ -57,7 +57,7 @@ pub(crate) fn esc(text: &str) -> String {
 fn body(out: &mut String, body: &Body) {
     match body {
         Body::Text { markdown } => {
-            out.push_str(&format!("<pre class=\"text\">{}</pre>", esc(markdown)))
+            out.push_str(&format!("<pre class=\"text\">{}</pre>", esc(markdown)));
         },
         Body::Table { columns, rows } => {
             out.push_str("<table class=\"sortable\"><thead><tr>");
@@ -105,35 +105,7 @@ fn body(out: &mut String, body: &Body) {
         Body::Form {
             fields,
             submit_label,
-        } => {
-            out.push_str("<form class=\"form\">");
-            for field in fields {
-                let control = match &field.kind {
-                    FieldControl::Multiline => "<textarea disabled></textarea>".to_owned(),
-                    FieldControl::Checkbox => "<input type=\"checkbox\" disabled>".to_owned(),
-                    FieldControl::Number => "<input type=\"number\" disabled>".to_owned(),
-                    FieldControl::Text => "<input type=\"text\" disabled>".to_owned(),
-                    FieldControl::Select { options } => {
-                        let shown: String = options
-                            .iter()
-                            .map(|o| format!("<option>{}</option>", esc(o)))
-                            .collect();
-                        format!("<select disabled>{shown}</select>")
-                    },
-                };
-                out.push_str(&format!(
-                    "<label><span>{}</span>{control}</label>",
-                    esc(&field.label)
-                ));
-            }
-            if let Some(label) = submit_label {
-                out.push_str(&format!(
-                    "<button type=\"button\" disabled>{}</button>",
-                    esc(label)
-                ));
-            }
-            out.push_str("</form>");
-        },
+        } => form(out, fields, submit_label.as_deref()),
         Body::Metrics { tiles } => {
             out.push_str("<dl class=\"tiles\">");
             for tile in tiles {
@@ -157,11 +129,43 @@ fn body(out: &mut String, body: &Body) {
     }
 }
 
+fn form(out: &mut String, fields: &[crate::body::FormField], submit_label: Option<&str>) {
+    out.push_str("<form class=\"form\">");
+    for field in fields {
+        let control = match &field.kind {
+            FieldControl::Multiline => "<textarea disabled></textarea>".to_owned(),
+            FieldControl::Checkbox => "<input type=\"checkbox\" disabled>".to_owned(),
+            FieldControl::Number => "<input type=\"number\" disabled>".to_owned(),
+            FieldControl::Text => "<input type=\"text\" disabled>".to_owned(),
+            FieldControl::Select { options } => {
+                let shown = options.iter().fold(String::new(), |mut acc, o| {
+                    acc.push_str("<option>");
+                    acc.push_str(&esc(o));
+                    acc.push_str("</option>");
+                    acc
+                });
+                format!("<select disabled>{shown}</select>")
+            },
+        };
+        out.push_str(&format!(
+            "<label><span>{}</span>{control}</label>",
+            esc(&field.label)
+        ));
+    }
+    if let Some(label) = submit_label {
+        out.push_str(&format!(
+            "<button type=\"button\" disabled>{}</button>",
+            esc(label)
+        ));
+    }
+    out.push_str("</form>");
+}
+
 fn chart(out: &mut String, series: &[crate::body::Series], x: Option<&str>, y: Option<&str>) {
     let top = series
         .iter()
         .flat_map(|s| s.points.iter().map(|p| p.value.abs()))
-        .fold(0.0_f64, f64::max);
+        .fold(0.0f64, f64::max);
     out.push_str("<table class=\"chart\">");
     if x.is_some() || y.is_some() {
         out.push_str(&format!(

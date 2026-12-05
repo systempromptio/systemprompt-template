@@ -12,6 +12,9 @@ use crate::transcript::{ApprovalPhase, RowRef};
 impl DockState {
     // Why: true when anything changed.
     pub fn apply(&mut self, intent: &DockIntent) -> bool {
+        if let Some(done) = self.apply_artifact_action(intent) {
+            return done;
+        }
         match intent {
             DockIntent::Approve(RowRef(call)) => self.decide(call, ApprovalPhase::Approving),
             DockIntent::Deny { row, feedback } => self.deny(row.as_str(), feedback.clone()),
@@ -55,6 +58,27 @@ impl DockState {
             DockIntent::Collapse => self.set_sheet(false),
             DockIntent::Expand => self.set_sheet(true),
             DockIntent::SignIn | DockIntent::FocusDock => false,
+        }
+    }
+
+    // Why: an artifact's action answers Approve (sending, once) and Deny
+    // (it leaves); nothing else acts on it.
+    fn apply_artifact_action(&mut self, intent: &DockIntent) -> Option<bool> {
+        match intent {
+            DockIntent::Approve(RowRef(call)) => {
+                let a = self.artifact_action_mut(call)?;
+                if a.sending {
+                    return Some(false);
+                }
+                a.sending = true;
+                a.refused = None;
+                Some(self.felt())
+            },
+            DockIntent::Deny { row, .. } => {
+                self.artifact_action(row.as_str())?;
+                Some(self.remove(row.as_str()).is_some())
+            },
+            _ => None,
         }
     }
 

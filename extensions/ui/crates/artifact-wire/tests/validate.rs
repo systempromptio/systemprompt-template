@@ -7,13 +7,13 @@ use systemprompt_artifact_wire::{
     Path, Projection, WireError, validate,
 };
 
-fn text() -> Body {
+const fn text() -> Body {
     Body::Text {
         markdown: String::new(),
     }
 }
 
-fn block(body: Body) -> Block {
+const fn block(body: Body) -> Block {
     Block {
         title: None,
         span: BlockSpan::One,

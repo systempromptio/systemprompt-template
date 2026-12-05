@@ -133,7 +133,7 @@ fn a_list_projects_titles_and_ticks() {
             ]
         })
     );
-    assert!(got.missing.is_empty());
+    assert_eq!(got.missing.len(), 0);
 }
 
 #[test]

@@ -120,23 +120,23 @@ impl ArtifactPort for Port<'_> {
                 values,
             } => submit(self.0, id, version, &values),
             request @ ArtifactRequest::Write { .. } => super::write::request(self.0, request),
+            request @ (ArtifactRequest::Keep { .. }
+            | ArtifactRequest::Pin { .. }
+            | ArtifactRequest::OpenInDrive { .. }
+            | ArtifactRequest::Declare { .. }
+            | ArtifactRequest::Consent { .. }
+            | ArtifactRequest::Refresh { .. }
+            | ArtifactRequest::AskAction { .. }
+            | ArtifactRequest::RunAction { .. }
+            | ArtifactRequest::Prompt { .. }
+            | ArtifactRequest::ReadKept(_)) => super::kept::request(self.0, request),
             ArtifactRequest::Tell {
                 id,
                 title,
                 version,
                 notes,
             } => super::tell::tell(self.0, id, &title, version, &notes),
-            // Why: the transcript has no way yet to scroll to a row by key,
-            // so the press says it is withheld rather than doing nothing.
-            ArtifactRequest::Reveal(_) => {
-                answer(
-                    self,
-                    ArtifactAnswer::Refused {
-                        asked: Asked::Open,
-                        problem: ArtifactProblem::Withheld,
-                    },
-                );
-            },
+            ArtifactRequest::Reveal(id) => super::reveal::reveal(self.0, &id),
         }
     }
 }

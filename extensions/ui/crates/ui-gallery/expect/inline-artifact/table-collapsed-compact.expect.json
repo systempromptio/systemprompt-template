@@ -1,0 +1,618 @@
+{
+  "story": "inline-artifact/table-collapsed-compact",
+  "purpose": "A table the agent made, held to its cap with a fade under it and an Expand button, the head showing its kind and version. Drawn at Compact.",
+  "nodes": [
+    {
+      "key": "inline-artifact-art-revenue",
+      "role": "group",
+      "states": {
+        "disabled": false,
+        "checked": false,
+        "mixed": false,
+        "selected": false,
+        "expanded": false,
+        "invalid": false,
+        "busy": false
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-inner",
+      "role": "region",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "inline-artifact-art-revenue-title",
+      "role": "heading",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "inline-artifact-art-revenue-version",
+      "role": "button",
+      "label": "Version 2 · 1 held"
+    },
+    {
+      "key": "inline-artifact-art-revenue-toggle",
+      "role": "button",
+      "label": "Expand"
+    },
+    {
+      "key": "inline-artifact-art-revenue-open",
+      "role": "button",
+      "label": "Open in pane"
+    },
+    {
+      "key": "inline-artifact-art-revenue-copy",
+      "role": "button",
+      "label": "Copy table"
+    },
+    {
+      "key": "inline-artifact-art-revenue-edit",
+      "role": "button",
+      "label": "Edit"
+    },
+    {
+      "key": "inline-artifact-art-revenue-kept-keep",
+      "role": "button",
+      "label": "Keep"
+    },
+    {
+      "key": "inline-artifact-art-revenue-kept-pin",
+      "role": "button",
+      "label": "Pin",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-kept-open-in-drive",
+      "role": "button",
+      "label": "Open in Drive",
+      "states": {
+        "disabled": true
+      }
+    },
+    {
+      "key": "inline-artifact-art-revenue-table",
+      "role": "table",
+      "label": "Revenue by market"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-header",
+      "role": "row",
+      "label": "Market Region Revenue (USD k) Growth (%) Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-head-0",
+      "role": "column-header",
+      "label": "Market"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-head-1",
+      "role": "column-header",
+      "label": "Region"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-head-2",
+      "role": "column-header",
+      "label": "Revenue (USD k)"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-head-3",
+      "role": "column-header",
+      "label": "Growth (%)"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-head-4",
+      "role": "column-header",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-0",
+      "role": "row",
+      "label": "United States"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-0-0",
+      "role": "cell",
+      "label": "United States"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-0-1",
+      "role": "cell",
+      "label": "North America"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-0-2",
+      "role": "cell",
+      "label": "1284.5"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-0-3",
+      "role": "cell",
+      "label": "12.4"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-0-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-0",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-0",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-1",
+      "role": "row",
+      "label": "Canada"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-1-0",
+      "role": "cell",
+      "label": "Canada"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-1-1",
+      "role": "cell",
+      "label": "North America"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-1-2",
+      "role": "cell",
+      "label": "412"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-1-3",
+      "role": "cell",
+      "label": "9.8"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-1-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-1",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-1",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-2",
+      "role": "row",
+      "label": "Brazil"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-2-0",
+      "role": "cell",
+      "label": "Brazil"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-2-1",
+      "role": "cell",
+      "label": "Latin America"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-2-2",
+      "role": "cell",
+      "label": "312.5"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-2-3",
+      "role": "cell",
+      "label": "-2.3"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-2-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-2",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-2",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-3",
+      "role": "row",
+      "label": "Mexico"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-3-0",
+      "role": "cell",
+      "label": "Mexico"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-3-1",
+      "role": "cell",
+      "label": "Latin America"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-3-2",
+      "role": "cell",
+      "label": "205.9"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-3-3",
+      "role": "cell",
+      "label": "4.1"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-3-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-3",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-3",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-4",
+      "role": "row",
+      "label": "Germany"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-4-0",
+      "role": "cell",
+      "label": "Germany"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-4-1",
+      "role": "cell",
+      "label": "Europe"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-4-2",
+      "role": "cell",
+      "label": "968.3"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-4-3",
+      "role": "cell",
+      "label": "8.1"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-4-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-4",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-4",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-5",
+      "role": "row",
+      "label": "France"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-5-0",
+      "role": "cell",
+      "label": "France"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-5-1",
+      "role": "cell",
+      "label": "Europe"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-5-2",
+      "role": "cell",
+      "label": "702.4"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-5-3",
+      "role": "cell",
+      "label": "6.3"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-5-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-5",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-5",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-6",
+      "role": "row",
+      "label": "United Kingdom"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-6-0",
+      "role": "cell",
+      "label": "United Kingdom"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-6-1",
+      "role": "cell",
+      "label": "Europe"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-6-2",
+      "role": "cell",
+      "label": "861"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-6-3",
+      "role": "cell",
+      "label": "7.5"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-6-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-6",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-6",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-7",
+      "role": "row",
+      "label": "Spain"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-7-0",
+      "role": "cell",
+      "label": "Spain"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-7-1",
+      "role": "cell",
+      "label": "Europe"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-7-2",
+      "role": "cell",
+      "label": "301.8"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-7-3",
+      "role": "cell",
+      "label": "3.2"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-7-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-7",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-7",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-8",
+      "role": "row",
+      "label": "Japan"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-8-0",
+      "role": "cell",
+      "label": "Japan"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-8-1",
+      "role": "cell",
+      "label": "Asia Pacific"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-8-2",
+      "role": "cell",
+      "label": "1102"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-8-3",
+      "role": "cell",
+      "label": "15.9"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-8-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-8",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-8",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-9",
+      "role": "row",
+      "label": "India"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-9-0",
+      "role": "cell",
+      "label": "India"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-9-1",
+      "role": "cell",
+      "label": "Asia Pacific"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-9-2",
+      "role": "cell",
+      "label": "640.2"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-9-3",
+      "role": "cell",
+      "label": "21.4"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-9-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-9",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-9",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-10",
+      "role": "row",
+      "label": "Australia"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-10-0",
+      "role": "cell",
+      "label": "Australia"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-10-1",
+      "role": "cell",
+      "label": "Asia Pacific"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-10-2",
+      "role": "cell",
+      "label": "488.7"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-10-3",
+      "role": "cell",
+      "label": "5.6"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-10-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-10",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-10",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-row-11",
+      "role": "row",
+      "label": "South Africa"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-11-0",
+      "role": "cell",
+      "label": "South Africa"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-11-1",
+      "role": "cell",
+      "label": "Middle East and Africa"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-11-2",
+      "role": "cell",
+      "label": "190.4"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-11-3",
+      "role": "cell",
+      "label": "4.7"
+    },
+    {
+      "key": "inline-artifact-art-revenue-table-cell-11-4",
+      "role": "cell",
+      "label": "Actions"
+    },
+    {
+      "key": "inline-artifact-art-revenue-row-edit-11",
+      "role": "button",
+      "label": "Edit row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-remove-row-11",
+      "role": "button",
+      "label": "Remove row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-add-row",
+      "role": "button",
+      "label": "Add row"
+    },
+    {
+      "key": "inline-artifact-art-revenue-expand",
+      "role": "button",
+      "label": "Expand"
+    }
+  ],
+  "focus": [
+    "inline-artifact-art-revenue-version",
+    "inline-artifact-art-revenue-toggle",
+    "inline-artifact-art-revenue-open",
+    "inline-artifact-art-revenue-copy",
+    "inline-artifact-art-revenue-edit",
+    "inline-artifact-art-revenue-kept-keep",
+    "inline-artifact-art-revenue-table-head-0",
+    "inline-artifact-art-revenue-table-head-1",
+    "inline-artifact-art-revenue-table-head-2",
+    "inline-artifact-art-revenue-table-head-3",
+    "inline-artifact-art-revenue-table-row-0",
+    "inline-artifact-art-revenue-row-edit-0",
+    "inline-artifact-art-revenue-remove-row-0",
+    "inline-artifact-art-revenue-table-row-1",
+    "inline-artifact-art-revenue-row-edit-1",
+    "inline-artifact-art-revenue-remove-row-1"
+  ]
+}

@@ -3,6 +3,7 @@
 
 use super::body::{Body, Value};
 use super::edit::EditNote;
+use super::kept::{Consent, KeptItem, KeptRef, LiveAction, LiveRefusal, LiveSource, Stamp};
 use super::problem::ArtifactProblem;
 use super::state::ArtifactState;
 use crate::row::RowRef;
@@ -37,6 +38,53 @@ pub enum ArtifactRequest {
         version: u32,
         notes: Vec<EditNote>,
     },
+    // Why: list what this chat kept as Drive documents.
+    ReadKept(RowRef),
+    Keep {
+        id: RowRef,
+        title: String,
+        version: u32,
+        body: Body,
+    },
+    Pin {
+        id: RowRef,
+        pinned: bool,
+    },
+    OpenInDrive {
+        id: RowRef,
+        document: String,
+    },
+    Declare {
+        id: RowRef,
+        document: String,
+    },
+    Consent {
+        id: RowRef,
+        document: String,
+        server: String,
+        allow: bool,
+    },
+    // Why: approve and run the binding once, in one step.
+    Refresh {
+        id: RowRef,
+        document: String,
+    },
+    // Why: ask in a dock row outside the block before a tool action runs.
+    AskAction {
+        id: RowRef,
+        title: String,
+        action: LiveAction,
+    },
+    RunAction {
+        id: RowRef,
+        document: String,
+        action: String,
+    },
+    // Why: a prompt action goes to the chat as the person's message.
+    Prompt {
+        id: RowRef,
+        text: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,6 +95,9 @@ pub enum Asked {
     Submit(RowRef),
     Write(RowRef),
     Tell(RowRef),
+    ReadKept,
+    Keep(RowRef),
+    Live(RowRef),
 }
 
 #[derive(Debug, Clone)]
@@ -74,6 +125,40 @@ pub enum ArtifactAnswer {
         current_version: Option<u32>,
     },
     Told(RowRef),
+    KeptListed {
+        conversation: RowRef,
+        items: Vec<KeptItem>,
+    },
+    Kept {
+        id: RowRef,
+        kept: KeptRef,
+    },
+    LiveRead {
+        id: RowRef,
+        source: Option<LiveSource>,
+        consent: Consent,
+        actions: Vec<LiveAction>,
+    },
+    Declared(RowRef),
+    Consented {
+        id: RowRef,
+        granted: bool,
+    },
+    Refreshed {
+        id: RowRef,
+        body: Body,
+        stamp: Stamp,
+        missing: Vec<String>,
+    },
+    Aged(RowRef),
+    ActionRan {
+        id: RowRef,
+        action: String,
+    },
+    LiveRefused {
+        id: RowRef,
+        refusal: LiveRefusal,
+    },
     Refused {
         asked: Asked,
         problem: ArtifactProblem,

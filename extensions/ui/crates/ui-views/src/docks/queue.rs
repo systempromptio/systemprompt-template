@@ -19,13 +19,16 @@ pub(super) fn title(l: Locale, request: &DockRequest) -> String {
             .unwrap_or_default(),
         DockRequest::Review(_) => W::ReviewTitle.text(l).to_owned(),
         DockRequest::Notice(n) => notice::title(l, n).to_owned(),
+        DockRequest::ArtifactAction(a) => a.label.trim().to_owned(),
     }
 }
 
 pub(super) fn announce(l: Locale, request: &DockRequest) -> String {
     let named = title(l, request);
     match request {
-        DockRequest::Approval(_) => W::AnnounceApproval.say(l, &[("title", &named)]),
+        DockRequest::Approval(_) | DockRequest::ArtifactAction(_) => {
+            W::AnnounceApproval.say(l, &[("title", &named)])
+        },
         DockRequest::Question(_) => W::AnnounceQuestion.say(l, &[("question", &named)]),
         DockRequest::Review(_) | DockRequest::Notice(_) => {
             W::AnnounceNotice.say(l, &[("title", &named)])

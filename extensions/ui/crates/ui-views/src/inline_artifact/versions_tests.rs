@@ -86,6 +86,7 @@ fn saving_then_saved_are_said_in_the_facts() {
             notes: Vec::new(),
             landed: Vec::new(),
             landed_version: None,
+            title: None,
         });
     });
     assert!(has(&run(r), &part_key("art_1", "saving")));

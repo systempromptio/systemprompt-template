@@ -9,6 +9,7 @@ use systemprompt_models::session::permission::PermissionRequest;
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
+use super::artifact_action::PendingArtifactAction;
 use super::request::{AnswerPhase, DockFeel, DockRequest, PendingQuestion};
 use super::request_notice::{DockNotice, NoticeKind};
 use super::request_review::{PendingReview, ReviewPhase};
@@ -44,6 +45,25 @@ impl DockState {
         self.push(DockRequest::Approval(Box::new(PendingApproval::new(
             call, request, facts,
         ))))
+    }
+
+    pub fn push_artifact_action(&mut self, a: PendingArtifactAction) -> bool {
+        self.push(DockRequest::ArtifactAction(Box::new(a)))
+    }
+
+    #[must_use]
+    pub fn artifact_action(&self, call: &str) -> Option<&PendingArtifactAction> {
+        self.requests.iter().find_map(|r| match r {
+            DockRequest::ArtifactAction(a) if a.call == call => Some(a.as_ref()),
+            _ => None,
+        })
+    }
+
+    pub fn artifact_action_mut(&mut self, call: &str) -> Option<&mut PendingArtifactAction> {
+        self.requests.iter_mut().find_map(|r| match r {
+            DockRequest::ArtifactAction(a) if a.call == call => Some(a.as_mut()),
+            _ => None,
+        })
     }
 
     pub fn push_question(&mut self, question: PendingQuestion) -> bool {
@@ -249,6 +269,10 @@ impl DockState {
             DockRequest::Question(q) => q.phase = AnswerPhase::Refused { cause },
             DockRequest::Review(r) => r.phase = ReviewPhase::Refused { cause },
             DockRequest::Notice(n) => n.settle_retry(),
+            DockRequest::ArtifactAction(a) => {
+                a.sending = false;
+                a.refused = Some(cause);
+            },
         }
         self.feels.push(DockFeel::Refusal);
         true

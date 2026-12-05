@@ -29,6 +29,9 @@ mod held;
 mod locale_tests;
 mod message;
 mod meta;
+mod reveal;
+#[cfg(test)]
+mod reveal_tests;
 mod row;
 mod rows;
 mod state;
@@ -51,6 +54,7 @@ pub use bindings::{
 pub use error_strings::{
     ErrorReading, GovernanceCause, governance_cause, not_sent, reading as error_reading,
 };
+pub use reveal::artifact_row_key;
 pub use row::{Reading, reading, set_reading};
 pub use rows::{ReplyFigures, Row, RowKind, Source, ToolRow, TranscriptRows, rows_from};
 pub use state::{Load, ShapeKind, ShapeRow, TranscriptState};

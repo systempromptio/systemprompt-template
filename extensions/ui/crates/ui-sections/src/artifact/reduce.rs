@@ -4,9 +4,9 @@
 use super::body::Body;
 use super::intent::ArtifactIntent;
 use super::port::{ArtifactAnswer, ArtifactPort, ArtifactRequest, Asked};
-use super::reduce_edit;
 use super::shown::{next_sort, shown_rows, table_text};
 use super::state::{Load, Submit};
+use super::{reduce_edit, reduce_kept};
 use crate::row::RowRef;
 
 pub fn enter<P: ArtifactPort>(port: &mut P, conversation: RowRef) {
@@ -15,14 +15,16 @@ pub fn enter<P: ArtifactPort>(port: &mut P, conversation: RowRef) {
         state.reset(Some(conversation.clone()));
     }
     state.load = Load::Loading;
-    port.request(ArtifactRequest::Read(conversation));
+    state.kept_load = Load::Loading;
+    port.request(ArtifactRequest::Read(conversation.clone()));
+    port.request(ArtifactRequest::ReadKept(conversation));
 }
 
 pub fn dispatch<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) {
-    if let Some(id) = concerns(&intent) {
-        if let Some(art) = port.artifacts().items.get_mut(id) {
-            art.look.copied = false;
-        }
+    if let Some(id) = concerns(&intent)
+        && let Some(art) = port.artifacts().items.get_mut(id)
+    {
+        art.look.copied = false;
     }
     let request = step(port, intent);
     if let Some(request) = request {
@@ -30,7 +32,7 @@ pub fn dispatch<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) {
     }
 }
 
-fn concerns(intent: &ArtifactIntent) -> Option<&RowRef> {
+const fn concerns(intent: &ArtifactIntent) -> Option<&RowRef> {
     match intent {
         ArtifactIntent::Toggle(id)
         | ArtifactIntent::OpenInPane(id)
@@ -40,14 +42,26 @@ fn concerns(intent: &ArtifactIntent) -> Option<&RowRef> {
         | ArtifactIntent::ShowFromList(id)
         | ArtifactIntent::SortBy { id, .. }
         | ArtifactIntent::Filter { id, .. }
-        | ArtifactIntent::SetField { id, .. } => Some(id),
-        ArtifactIntent::BeginEdit { id, .. }
+        | ArtifactIntent::SetField { id, .. }
+        | ArtifactIntent::BeginEdit { id, .. }
         | ArtifactIntent::CancelEdit(id)
         | ArtifactIntent::Edit { id, .. }
         | ArtifactIntent::OpenVersions(id)
         | ArtifactIntent::CloseVersions(id)
         | ArtifactIntent::PreviewVersion { id, .. }
-        | ArtifactIntent::DismissEditProblem(id) => Some(id),
+        | ArtifactIntent::DismissEditProblem(id)
+        | ArtifactIntent::Keep(id)
+        | ArtifactIntent::Pin(id)
+        | ArtifactIntent::Unpin(id)
+        | ArtifactIntent::OpenInDrive(id)
+        | ArtifactIntent::Refresh(id)
+        | ArtifactIntent::ConfirmDeclare(id)
+        | ArtifactIntent::DeclineDeclare(id)
+        | ArtifactIntent::AllowConnector(id)
+        | ArtifactIntent::DenyConnector(id)
+        | ArtifactIntent::RunAction { id, .. }
+        | ArtifactIntent::ActionDecided { id, .. }
+        | ArtifactIntent::DismissLiveProblem(id) => Some(id),
         ArtifactIntent::ToggleList | ArtifactIntent::CloseList | ArtifactIntent::Retry => None,
     }
 }
@@ -74,24 +88,10 @@ fn step<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) -> Option<Artifac
             None
         },
         ArtifactIntent::SetField { id, key, value } => {
-            let look = &mut state.items.get_mut(&id)?.look;
-            match look.draft.iter_mut().find(|(held, _)| *held == key) {
-                Some(slot) => slot.1 = value,
-                None => look.draft.push((key, value)),
-            }
-            if look.submit != Submit::Sending {
-                look.submit = Submit::Idle;
-            }
+            set_field(&mut state.items.get_mut(&id)?.look, key, value);
             None
         },
-        ArtifactIntent::Copy(id) => {
-            let art = state.items.get(&id)?;
-            let Some(Body::Table { columns, rows }) = &art.body else {
-                return None;
-            };
-            let text = table_text(columns, &shown_rows(columns, rows, &art.look));
-            Some(ArtifactRequest::Copy { id, text })
-        },
+        ArtifactIntent::Copy(id) => copy(state.items.get(&id)?, id),
         ArtifactIntent::Submit(id) => submit(state.items.get_mut(&id)?, &mut state.problem, id),
         ArtifactIntent::OpenInPane(id) => Some(ArtifactRequest::OpenInPane(id)),
         ArtifactIntent::ToggleList => {
@@ -116,6 +116,18 @@ fn step<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) -> Option<Artifac
         | ArtifactIntent::CloseVersions(_)
         | ArtifactIntent::PreviewVersion { .. }
         | ArtifactIntent::DismissEditProblem(_)) => reduce_edit::step(state, edit),
+        kept @ (ArtifactIntent::Keep(_)
+        | ArtifactIntent::Pin(_)
+        | ArtifactIntent::Unpin(_)
+        | ArtifactIntent::OpenInDrive(_)
+        | ArtifactIntent::Refresh(_)
+        | ArtifactIntent::ConfirmDeclare(_)
+        | ArtifactIntent::DeclineDeclare(_)
+        | ArtifactIntent::AllowConnector(_)
+        | ArtifactIntent::DenyConnector(_)
+        | ArtifactIntent::RunAction { .. }
+        | ArtifactIntent::ActionDecided { .. }
+        | ArtifactIntent::DismissLiveProblem(_)) => reduce_kept::step(state, kept),
         ArtifactIntent::Retry => {
             let conversation = state.conversation.clone()?;
             state.load = Load::Loading;
@@ -123,6 +135,24 @@ fn step<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) -> Option<Artifac
             Some(ArtifactRequest::Read(conversation))
         },
     }
+}
+
+fn set_field(look: &mut super::state::Look, key: String, value: super::body::Value) {
+    match look.draft.iter_mut().find(|(held, _)| *held == key) {
+        Some(slot) => slot.1 = value,
+        None => look.draft.push((key, value)),
+    }
+    if look.submit != Submit::Sending {
+        look.submit = Submit::Idle;
+    }
+}
+
+fn copy(art: &super::state::Artifact, id: RowRef) -> Option<ArtifactRequest> {
+    let Some(Body::Table { columns, rows }) = &art.body else {
+        return None;
+    };
+    let text = table_text(columns, &shown_rows(columns, rows, &art.look));
+    Some(ArtifactRequest::Copy { id, text })
 }
 
 fn submit(
@@ -196,6 +226,27 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
                 port.request(request);
             }
         },
+        kept @ (ArtifactAnswer::KeptListed { .. }
+        | ArtifactAnswer::Kept { .. }
+        | ArtifactAnswer::LiveRead { .. }
+        | ArtifactAnswer::Declared(_)
+        | ArtifactAnswer::Consented { .. }
+        | ArtifactAnswer::Refreshed { .. }
+        | ArtifactAnswer::Aged(_)
+        | ArtifactAnswer::ActionRan { .. }
+        | ArtifactAnswer::LiveRefused { .. }) => {
+            if let Some(request) = reduce_kept::answer(state, kept) {
+                port.request(request);
+            }
+        },
+        ArtifactAnswer::Refused {
+            asked: asked @ (Asked::ReadKept | Asked::Keep(_) | Asked::Live(_)),
+            problem,
+        } => {
+            if let Some(request) = reduce_kept::refused(state, asked, problem) {
+                port.request(request);
+            }
+        },
         ArtifactAnswer::Refused {
             asked: asked @ (Asked::Write(_) | Asked::Tell(_)),
             problem,
@@ -204,17 +255,29 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
                 port.request(request);
             }
         },
-        ArtifactAnswer::Refused { asked, problem } => {
-            match asked {
-                Asked::Submit(id) => {
-                    if let Some(art) = state.items.get_mut(&id) {
-                        art.look.submit = Submit::Failed;
-                    }
-                },
-                Asked::Read => state.load = Load::Failed(problem),
-                Asked::Open | Asked::Copy | Asked::Write(_) | Asked::Tell(_) => {},
-            }
-            state.problem = Some(problem);
-        },
+        ArtifactAnswer::Refused { asked, problem } => refused(state, asked, problem),
     }
+}
+
+fn refused(
+    state: &mut super::state::ArtifactState,
+    asked: Asked,
+    problem: super::problem::ArtifactProblem,
+) {
+    match asked {
+        Asked::Submit(id) => {
+            if let Some(art) = state.items.get_mut(&id) {
+                art.look.submit = Submit::Failed;
+            }
+        },
+        Asked::Read => state.load = Load::Failed(problem),
+        Asked::Open
+        | Asked::Copy
+        | Asked::Write(_)
+        | Asked::Tell(_)
+        | Asked::ReadKept
+        | Asked::Keep(_)
+        | Asked::Live(_) => {},
+    }
+    state.problem = Some(problem);
 }

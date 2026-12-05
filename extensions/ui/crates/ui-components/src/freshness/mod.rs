@@ -21,7 +21,7 @@ mod view_tests;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fresh {
     Never,
-    Fresh,
+    Current,
     Stale,
     Refreshing,
     Failed,
@@ -66,15 +66,15 @@ impl FreshnessBadge {
         let (plain, timed) = match self.state {
             Fresh::Never => return FreshnessWords::Never.text(locale).to_owned(),
             Fresh::Withheld => return FreshnessWords::Withheld.text(locale).to_owned(),
-            Fresh::Fresh => (FreshnessWords::Never, FreshnessWords::DataFrom),
+            Fresh::Current => (FreshnessWords::Never, FreshnessWords::DataFrom),
             Fresh::Stale => (FreshnessWords::Stale, FreshnessWords::StaleFrom),
             Fresh::Refreshing => (FreshnessWords::Refreshing, FreshnessWords::RefreshingFrom),
             Fresh::Failed => (FreshnessWords::Failed, FreshnessWords::FailedFrom),
         };
-        match time {
-            Some(time) => timed.say(locale, &[("time", time)]),
-            None => plain.text(locale).to_owned(),
-        }
+        time.map_or_else(
+            || plain.text(locale).to_owned(),
+            |time| timed.say(locale, &[("time", time)]),
+        )
     }
 
     // Why: the control reads again, so it has nothing to do while a read is

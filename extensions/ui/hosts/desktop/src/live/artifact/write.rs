@@ -64,10 +64,11 @@ pub(crate) fn written(app: &mut LiveApp, id: &str, result: Result<Artifact, Writ
             answer(
                 &mut Port(app),
                 ArtifactAnswer::Written {
-                    id: row,
+                    id: row.clone(),
                     version: artifact.version,
                 },
             );
+            super::kept::after_written(app, &row);
         },
         Err(WriteFault::Stale { current }) => {
             refused(app, row, ArtifactProblem::Stale, Some(current));
@@ -81,6 +82,10 @@ pub(crate) fn written(app: &mut LiveApp, id: &str, result: Result<Artifact, Writ
 
 // Why: the port's request arm, kept here so the port names only the verbs.
 pub(crate) fn request(app: &mut LiveApp, request: ArtifactRequest) {
+    if matches!(&request, ArtifactRequest::Write { id, .. } if id.0.starts_with(super::kept::DOC_ROW))
+    {
+        return super::kept::write_doc(app, request);
+    }
     if let ArtifactRequest::Write {
         id,
         base_version,

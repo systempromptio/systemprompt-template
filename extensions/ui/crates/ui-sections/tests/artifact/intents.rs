@@ -13,7 +13,13 @@ fn entering_a_conversation_resets_another_and_reads_its_bodies() {
     enter(&mut fake, id("other"));
     assert_eq!(fake.state.count(), 0);
     assert_eq!(fake.state.load, Load::Loading);
-    assert_eq!(fake.asked, [ArtifactRequest::Read(id("other"))]);
+    assert_eq!(
+        fake.asked,
+        [
+            ArtifactRequest::Read(id("other")),
+            ArtifactRequest::ReadKept(id("other"))
+        ]
+    );
 }
 
 #[test]
@@ -55,7 +61,7 @@ fn toggle_sort_and_filter_move_the_look_and_ask_nothing() {
             .get(&id("a"))
             .is_some_and(|a| a.look.filter.is_empty())
     );
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked.len(), 0);
 }
 
 #[test]
@@ -90,7 +96,7 @@ fn a_form_with_a_required_field_missing_sends_nothing() {
         },
     );
     dispatch(&mut fake, ArtifactIntent::Submit(id("f")));
-    assert!(fake.asked.is_empty());
+    assert_eq!(fake.asked.len(), 0);
     assert_eq!(
         fake.state.get(&id("f")).map(|a| a.look.submit),
         Some(Submit::Idle)

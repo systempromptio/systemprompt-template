@@ -50,6 +50,6 @@ fn one_track_puts_every_cell_in_its_own_row() {
 
 #[test]
 fn no_cells_and_no_tracks_are_safe() {
-    assert!(DashboardGrid::place(&[], 3).is_empty());
+    assert_eq!(DashboardGrid::place(&[], 3).len(), 0);
     assert_eq!(DashboardGrid::place(&[Span::Full], 0), vec![vec![0]]);
 }

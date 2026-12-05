@@ -102,7 +102,7 @@ fn list<S: 'static>(
             // fade short.
             move |s: &S, i| {
                 let state = read(s);
-                let row = entry::row(t, state, i, size, send, write);
+                let row = entry::row(t, state, i, size, (send, write));
                 if i + 1 == state.rows.len() && is_message(state, i) {
                     systemprompt_ui_components::motion::entrance(t, row)
                 } else {

@@ -7378,6 +7378,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "systemprompt-artifact-wire"
+version = "0.87.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "systemprompt-brain"
 version = "0.88.0"
 source = "git+https://github.com/systempromptio/systemprompt-core?rev=c068ec5b43378fd9288d29fd33bb627830db2d87#c068ec5b43378fd9288d29fd33bb627830db2d87"
@@ -8450,12 +8458,15 @@ dependencies = [
  "async-trait",
  "axum",
  "chrono",
+ "reqwest",
  "rmcp",
  "schemars 1.2.2",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "shell-words",
  "systemprompt",
+ "systemprompt-artifact-wire",
  "thiserror 2.0.21",
  "tokio",
  "tracing",

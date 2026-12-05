@@ -8049,6 +8049,7 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "systemprompt-artifact-wire",
  "systemprompt-client",
  "systemprompt-device",
  "systemprompt-drive",

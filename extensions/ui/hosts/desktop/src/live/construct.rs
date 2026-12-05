@@ -118,6 +118,7 @@ impl LiveApp {
             instances: accounts::InstancesDesk::default(),
             remote: super::remote::RemoteDesk::default(),
             shell_extras: shell_extras::ShellExtras::default(),
+            kept: super::artifact::kept::KeptHost::default(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

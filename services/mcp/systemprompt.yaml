@@ -27,12 +27,20 @@ mcp_servers:
     toolsets:
     # extensions/messaging: the team's conversations, as the signed-in user
     - id: messages
+    # extensions/mcp/systemprompt: keep artifacts in the Drive and propose bindings and actions; the person's session declares them
+    - id: artifacts
     # extensions/mcp/systemprompt: the CLI passthrough
     - id: systemprompt
       access:
         scopes:
         - admin
     tools:
+      artifact_keep:
+        tool_policy: allow
+      artifact_bind:
+        tool_policy: allow
+      artifact_propose_actions:
+        tool_policy: allow
       messages_post:
         tool_policy: prompt
       messages_start:

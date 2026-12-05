@@ -8,7 +8,9 @@
 
 pub(crate) mod back;
 pub(crate) mod convert;
+pub(crate) mod kept;
 pub(crate) mod port;
+pub(crate) mod reveal;
 pub(crate) mod tell;
 pub(crate) mod write;
 
