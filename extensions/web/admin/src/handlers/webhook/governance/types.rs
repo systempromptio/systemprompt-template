@@ -76,4 +76,5 @@ pub(super) struct AuthDenialParams<'a> {
     pub users: &'a Arc<dyn systemprompt::traits::UserProvider>,
     pub headers: &'a HeaderMap,
     pub tasks: &'a systemprompt::traits::BackgroundTasks,
+    pub audit_gate: &'a super::handler::UnauthenticatedAuditGate,
 }

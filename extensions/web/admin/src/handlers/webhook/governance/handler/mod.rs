@@ -30,6 +30,7 @@ use crate::types::webhook::{GovernQuery, HookEventPayload};
 use super::types::AuthDenialParams;
 
 use authn::{authenticate_request, deny_for_auth_failure};
+pub(crate) use denial::UnauthenticatedAuditGate;
 use denial::{spawn_auth_denial, spawn_user_denial};
 use governed::{governed_input, governed_target};
 
@@ -171,6 +172,7 @@ pub(crate) async fn govern_tool_use(
     Extension(users): Extension<Arc<dyn systemprompt::traits::UserProvider>>,
     Extension(governance): Extension<ConfigWatch<GovernanceEngine>>,
     Extension(env): Extension<AdminEnv>,
+    Extension(audit_gate): Extension<Arc<UnauthenticatedAuditGate>>,
     headers: HeaderMap,
     Query(query): Query<GovernQuery>,
     // JSON: protocol boundary — the third-party hook envelope, parsed into typed
@@ -197,6 +199,7 @@ pub(crate) async fn govern_tool_use(
         users: &users,
         headers: &headers,
         tasks: env.tasks(),
+        audit_gate: &audit_gate,
     };
 
     let principal = match authenticate_request(&env, &headers, &denial_params).await {

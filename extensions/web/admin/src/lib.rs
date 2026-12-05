@@ -89,6 +89,9 @@ pub fn hooks_webhook_router(
         .layer(Extension(None::<Arc<systemprompt::ai::AiService>>));
     routes
         .layer(Extension(event_hub::EventHub::default()))
+        .layer(Extension(Arc::new(
+            handlers::webhook::UnauthenticatedAuditGate::new(),
+        )))
         .layer(Extension(users))
         .with_state(Arc::new(AdminRepositories::new(pool)))
 }

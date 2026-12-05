@@ -1,6 +1,6 @@
 //! The audit row for a call refused before it was governed.
 
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use axum::http::{HeaderMap, header};
@@ -19,47 +19,51 @@ use super::principal_snapshot;
 const UNAUTHENTICATED_ROWS_PER_WINDOW: u32 = 60;
 const UNAUTHENTICATED_WINDOW: Duration = Duration::from_secs(60);
 
+#[derive(Debug)]
 struct AuditWindow {
     started: Instant,
     written: u32,
     suppressed: u32,
 }
 
-fn admit_unauthenticated_row() -> bool {
-    static WINDOW: OnceLock<Mutex<AuditWindow>> = OnceLock::new();
-    let mut window = WINDOW
-        .get_or_init(|| {
-            Mutex::new(AuditWindow {
-                started: Instant::now(),
-                written: 0,
-                suppressed: 0,
-            })
-        })
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let now = Instant::now();
-    if now.duration_since(window.started) >= UNAUTHENTICATED_WINDOW {
-        if window.suppressed > 0 {
-            tracing::warn!(
-                target: "governance.audit.suppressed",
-                suppressed = window.suppressed,
-                recorded = window.written,
-                window_secs = UNAUTHENTICATED_WINDOW.as_secs(),
-                "unauthenticated hook calls over the audit cap were refused without a row",
-            );
-        }
-        *window = AuditWindow {
-            started: now,
+#[derive(Debug)]
+pub(crate) struct UnauthenticatedAuditGate(Mutex<AuditWindow>);
+
+impl UnauthenticatedAuditGate {
+    pub(crate) fn new() -> Self {
+        Self(Mutex::new(AuditWindow {
+            started: Instant::now(),
             written: 0,
             suppressed: 0,
-        };
+        }))
     }
-    if window.written < UNAUTHENTICATED_ROWS_PER_WINDOW {
-        window.written = window.written.saturating_add(1);
-        true
-    } else {
-        window.suppressed = window.suppressed.saturating_add(1);
-        false
+
+    fn admit(&self) -> bool {
+        let mut window = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let now = Instant::now();
+        if now.duration_since(window.started) >= UNAUTHENTICATED_WINDOW {
+            if window.suppressed > 0 {
+                tracing::warn!(
+                    target: "governance.audit.suppressed",
+                    suppressed = window.suppressed,
+                    recorded = window.written,
+                    window_secs = UNAUTHENTICATED_WINDOW.as_secs(),
+                    "unauthenticated hook calls over the audit cap were refused without a row",
+                );
+            }
+            *window = AuditWindow {
+                started: now,
+                written: 0,
+                suppressed: 0,
+            };
+        }
+        if window.written < UNAUTHENTICATED_ROWS_PER_WINDOW {
+            window.written = window.written.saturating_add(1);
+            true
+        } else {
+            window.suppressed = window.suppressed.saturating_add(1);
+            false
+        }
     }
 }
 
@@ -102,7 +106,7 @@ fn denial_audit(
 }
 
 pub(super) fn spawn_auth_denial(params: &AuthDenialParams<'_>, reason: &str) {
-    if !admit_unauthenticated_row() {
+    if !params.audit_gate.admit() {
         return;
     }
     let repos = Arc::clone(params.repos);
