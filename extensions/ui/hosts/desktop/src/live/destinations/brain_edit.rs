@@ -68,6 +68,7 @@ fn begin_edit(app: &mut LiveApp, at: &RowRef) {
     };
 }
 
+// JSON: a fact's fields are its kind's free-form field map.
 fn value(field: &FieldInput) -> Option<serde_json::Value> {
     let text = field.edit.text.trim();
     match field.kind {
@@ -83,6 +84,7 @@ fn value(field: &FieldInput) -> Option<serde_json::Value> {
     }
 }
 
+// JSON: a fact's fields are its kind's free-form field map.
 pub(super) fn typed(form: &FieldsForm) -> serde_json::Map<String, serde_json::Value> {
     form.fields
         .iter()
@@ -91,6 +93,7 @@ pub(super) fn typed(form: &FieldsForm) -> serde_json::Map<String, serde_json::Va
         .collect()
 }
 
+// JSON: a fact's fields are its kind's free-form field map.
 pub(super) fn edits(form: &FieldsForm) -> serde_json::Map<String, serde_json::Value> {
     form.fields
         .iter()

@@ -129,6 +129,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
             reopen,
         } => {
             let id = document_id(&at);
+            // Why: discard-ok: a malformed comment id refuses as gone.
             let comment = DocumentCommentId::try_new(comment.0).ok();
             let request = id
                 .zip(comment)
@@ -149,6 +150,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
             revision,
             head,
         } => {
+            // Why: discard-ok: a malformed revision id refuses as gone.
             let revision = DocumentRevisionId::try_new(revision.0).ok();
             match document_id(&at).zip(revision) {
                 Some((id, revision)) => {

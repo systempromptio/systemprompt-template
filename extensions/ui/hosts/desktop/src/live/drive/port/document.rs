@@ -230,6 +230,7 @@ pub(super) fn send_comment(app: &mut LiveApp, at: &RowRef, body: String, anchor:
 
 pub(super) fn send_reply(app: &mut LiveApp, at: &RowRef, parent: &RowRef, body: String) {
     let id = document_id(at);
+    // Why: discard-ok: a malformed parent id refuses as gone.
     let parent = DocumentCommentId::try_new(parent.0.clone()).ok();
     let Some((id, parent)) = id.zip(parent) else {
         return refuse(app, Asked::Reply, gone());

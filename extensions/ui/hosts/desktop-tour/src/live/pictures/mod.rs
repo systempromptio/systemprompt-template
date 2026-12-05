@@ -68,7 +68,6 @@ macro_rules! pictures {
             }
         )*
 
-        /// Every page in registry order.
         pub const PICTURES: &[Picture] = &[$(Picture { id: $id, build: $build },)*];
     };
 }

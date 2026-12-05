@@ -14,7 +14,6 @@ use systemprompt_ui_views::composer::ComposerState;
 
 use super::LiveApp;
 
-/// Each draft's chosen effort level, and whether the levels are open.
 #[derive(Debug, Default)]
 pub(super) struct Efforts {
     chosen: HashMap<Option<SessionId>, EffortLevel>,

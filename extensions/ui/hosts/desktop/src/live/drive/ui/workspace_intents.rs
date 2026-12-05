@@ -81,7 +81,8 @@ fn reply_to(app: &mut LiveApp, row: Option<RowRef>) {
 }
 
 // Why: a press on Resolve settles an open thread and Reopen a resolved one;
-// the section toggles, so a press that no longer matches does nothing.
+// the section toggles, so a press that does not match the thread's current
+// state does nothing.
 fn settle(app: &mut LiveApp, row: RowRef, reopen: bool) {
     let resolved = app
         .drive

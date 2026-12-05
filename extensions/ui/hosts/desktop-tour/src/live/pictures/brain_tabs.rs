@@ -49,6 +49,7 @@ fn recall_id(n: usize) -> String {
     format!("7c1e5a90-3b2d-4f6a-9e81-{n:012x}")
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn recall(
     n: usize,
     (client, session, at, injected, withheld): (&str, &str, &str, u32, u32),
@@ -69,6 +70,7 @@ fn recall(
     })
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn injected(fact: usize, kind: &str, outcome: &str) -> Value {
     json!({
         "fact_id": fact_id(fact),
@@ -80,6 +82,7 @@ fn injected(fact: usize, kind: &str, outcome: &str) -> Value {
     })
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn health(
     id: &str,
     name: &str,
@@ -110,6 +113,7 @@ fn health(
     })
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 pub(super) fn overview(is_admin: bool) -> Value {
     let mut body = json!({
         "scope": "global",

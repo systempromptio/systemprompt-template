@@ -97,6 +97,7 @@ pub(super) fn topic_info(topic: &TopicView) -> TopicInfo {
 }
 
 fn whole(n: i64) -> u64 {
+    // Why: discard-ok: a negative count shows as zero.
     u64::try_from(n).unwrap_or_default()
 }
 

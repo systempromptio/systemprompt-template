@@ -2,7 +2,7 @@
 //! [`settle`] after every handler to hand the queued effects to the runtime.
 
 use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, Once, OnceLock};
 
 use systemprompt_ui_views::components::theme::rune::AppHandle;
 use tokio::runtime::Handle;
@@ -27,6 +27,7 @@ pub fn connect(
         handle,
         hold: Mutex::new(Hold::default()),
         applied: AtomicU8::new(applied),
+        people_followed: Once::new(),
     };
     if LINK.set(link).is_err() {
         return Err(LaunchError::Twice);

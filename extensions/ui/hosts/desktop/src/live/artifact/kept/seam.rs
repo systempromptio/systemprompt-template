@@ -56,6 +56,7 @@ pub(crate) trait KeptSeam: Send + Sync {
         server: String,
         allow: bool,
     ) -> Fut<'_, Result<LivePagePermissions, Refusal>>;
+    // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,
         document: String,

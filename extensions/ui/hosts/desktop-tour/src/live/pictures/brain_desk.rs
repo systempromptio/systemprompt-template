@@ -15,6 +15,7 @@ use super::super::{Observed, SceneError, settled};
 use super::brain::{OPEN, WHEN, fact_id, fixture_index, opened};
 use super::brain_tabs::{overview, tabbed};
 
+// JSON: a scene fixture is the instance's wire payload.
 fn dispute(n: usize, row: &Dispute) -> Value {
     json!({
         "id": format!("4d2a8c6e-5f1b-4a3c-8d97-{n:012x}"),
@@ -33,6 +34,7 @@ fn dispute(n: usize, row: &Dispute) -> Value {
     })
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn proposal(n: usize, row: &MemoryProposal) -> Value {
     // Why: core decodes a known analysis's body by its kind: coverage notes
     // act on facts, bloat diffs change the configuration.

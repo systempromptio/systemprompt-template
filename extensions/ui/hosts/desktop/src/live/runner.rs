@@ -6,8 +6,8 @@
 //! thread and wakes the window. Feeds are drained in batches at most once a
 //! frame, so a streaming reply costs one update per frame, not one per token.
 
-use std::sync::Mutex;
 use std::sync::atomic::AtomicU8;
+use std::sync::{Mutex, Once};
 use std::time::Duration;
 
 use rune::FileDialogOptions;
@@ -39,6 +39,9 @@ pub struct ServiceLink {
     pub(super) handle: AppHandle<LiveApp>,
     pub(super) hold: Mutex<Hold>,
     pub(super) applied: AtomicU8,
+    // Why: the person-session follower starts with the first ledger read,
+    // once for the window's life.
+    pub(super) people_followed: Once,
 }
 
 impl ServiceLink {

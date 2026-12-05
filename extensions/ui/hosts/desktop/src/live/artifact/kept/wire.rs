@@ -2,7 +2,6 @@
 //! contexts, imports, listings and reads, and their broker for the live-page
 //! routes and the raw content write.
 
-use std::sync::OnceLock;
 use std::time::Duration;
 
 // JSON: MCP-protocol boundary, a tool's input and result are schema-less.
@@ -25,8 +24,6 @@ const TOKEN_MARGIN: Duration = Duration::from_secs(60);
 const HTML: &str = "html";
 const MIME: &str = "text/html";
 const MESSAGE: &str = "Kept from a conversation";
-
-static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
 
 pub(crate) struct Wire {
     pub drive: DriveClient,
@@ -60,7 +57,7 @@ pub(super) async fn wire(s: &Services) -> Result<Wire, Refusal> {
         broker: Broker {
             api: base,
             bearer: jwt.expose().to_owned(),
-            http: HTTP.get_or_init(reqwest::Client::new).clone(),
+            http: s.http.reqwest().clone(),
         },
     })
 }
@@ -212,6 +209,7 @@ impl KeptSeam for Wire {
         Box::pin(async move { self.broker.decide(&document, &server, allow).await })
     }
 
+    // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,
         document: String,

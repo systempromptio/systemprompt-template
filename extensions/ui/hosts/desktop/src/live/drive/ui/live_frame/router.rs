@@ -24,10 +24,10 @@ pub struct FrameCall {
     pub id: u64,
     pub server: McpServerId,
     pub tool: McpToolName,
+    // JSON: MCP Apps JSON-RPC arguments and params are free-form.
     pub arguments: Option<Value>,
 }
 
-/// A message a frame sent, read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum FrameMessage {
     Initialize { id: u64 },
@@ -40,6 +40,7 @@ pub(crate) enum FrameMessage {
 struct ToolParams {
     server: McpServerId,
     name: McpToolName,
+    // JSON: MCP Apps JSON-RPC arguments and params are free-form.
     #[serde(default)]
     arguments: Option<Value>,
 }
@@ -50,6 +51,7 @@ struct Incoming {
     jsonrpc: String,
     id: u64,
     method: String,
+    // JSON: MCP Apps JSON-RPC arguments and params are free-form.
     #[serde(default)]
     params: Option<Value>,
 }
@@ -95,7 +97,6 @@ struct Reply<'a, T> {
     error: Option<ReplyError<'a>>,
 }
 
-/// What the frame is told on `ui/initialize`.
 #[derive(Debug, Serialize)]
 pub(crate) struct Initialized<'a> {
     pub protocol: &'static str,
@@ -111,6 +112,7 @@ pub(crate) fn reply<T: Serialize>(id: u64, result: &T) -> String {
         result: Some(result),
         error: None,
     };
+    // Why: discard-ok: a reply of plain fields always serialises.
     serde_json::to_string(&reply).unwrap_or_default()
 }
 
@@ -122,5 +124,6 @@ pub(crate) fn refuse(id: u64, code: i32, message: &str) -> String {
         result: None,
         error: Some(ReplyError { code, message }),
     };
+    // Why: discard-ok: a reply of plain fields always serialises.
     serde_json::to_string(&reply).unwrap_or_default()
 }
