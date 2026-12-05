@@ -112,8 +112,8 @@ pub(super) fn proposal_row(proposal: &BrainProposal) -> ProposalRow {
     ProposalRow {
         id: RowRef(proposal.id.to_string()),
         summary: proposal.summary.clone(),
-        analysis: proposal.analysis.clone(),
-        kind: match proposal.kind {
+        analysis: proposal.body.analysis().to_owned(),
+        kind: match proposal.body.kind() {
             HeldKind::ConfigDiff => ProposalKind::Settings,
             HeldKind::FactActions => ProposalKind::Facts,
         },

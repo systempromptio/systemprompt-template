@@ -3,7 +3,8 @@
 use systemprompt_harness::client::screen::brain::{BrainFailure, FactFilter};
 use systemprompt_harness::members::brain::{BrainFeed, GraphQuery};
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, BrainRecallId};
-use systemprompt_models::brain::client::{FactWhy, ReplayReport, ResolveRequest};
+use systemprompt_models::brain::client::{FactWhy, ResolveRequest};
+use systemprompt_models::brain::replay::ReplayReport;
 use systemprompt_models::brain::views::{
     BrainGraph, BrainOverview, DisputePage, FactView, FactViewPage, KindView, RecallDetail,
     RecallPage, SearchResults, TopicView,

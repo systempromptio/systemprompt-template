@@ -104,10 +104,10 @@ pub(super) fn card(proposal: &BrainProposal, now: DateTime<Utc>) -> MemoryPropos
     MemoryProposal {
         id: row(proposal.id.as_str()),
         remember: proposal.summary.clone(),
-        kind: proposal_kind(proposal.kind).to_owned(),
-        source: proposal.analysis.clone(),
+        kind: proposal_kind(proposal.body.kind()).to_owned(),
+        source: proposal.body.analysis().to_owned(),
         when: when(proposal.created_at, now),
-        change: match proposal.kind {
+        change: match proposal.body.kind() {
             ProposalKind::ConfigDiff => ProposalEffect::ConfigDiff,
             ProposalKind::FactActions => ProposalEffect::FactActions,
         },

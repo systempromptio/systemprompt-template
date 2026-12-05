@@ -34,17 +34,27 @@ fn dispute(n: usize, row: &Dispute) -> Value {
 }
 
 fn proposal(n: usize, row: &MemoryProposal) -> Value {
-    let kind = match row.change {
-        ProposalEffect::FactActions => "fact_actions",
-        ProposalEffect::ConfigDiff => "config_diff",
+    // Why: core decodes a known analysis's body by its kind: coverage notes
+    // act on facts, bloat diffs change the configuration.
+    let (analysis, kind, body) = match row.change {
+        ProposalEffect::FactActions => (
+            "coverage",
+            "fact_actions",
+            json!({ "project": null, "recalls": 12, "empty": 3, "action": "add_kind_or_pathway" }),
+        ),
+        ProposalEffect::ConfigDiff => (
+            "bloat",
+            "config_diff",
+            json!({ "kind": "decision", "facts": 40, "injections": 0, "action": "raise_materiality" }),
+        ),
     };
     json!({
         "id": format!("0b6f2d4e-1a3c-4e5f-8a7b-{n:012x}"),
-        "analysis": "coverage",
+        "analysis": analysis,
         "kind": kind,
         "status": "open",
         "summary": row.remember,
-        "body": {},
+        "body": body,
         "created_at": WHEN,
         "decided_by": null,
         "decided_at": null

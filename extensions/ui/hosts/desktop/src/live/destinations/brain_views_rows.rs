@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_models::brain::FieldType;
-use systemprompt_models::brain::client::ReplayReport;
+use systemprompt_models::brain::replay::ReplayReport;
 use systemprompt_models::brain::views::{
     BrainGraph, BrainOverview as CoreOverview, DisputeView, KindView, RecallDetail,
     RecallFactOutcome, RecallSummary, TopicView,

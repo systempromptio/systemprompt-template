@@ -229,7 +229,12 @@ fn proposal() -> Result<BrainProposal, SceneError> {
         "kind": "fact_actions",
         "status": "open",
         "summary": "Record that the launch moved to Thursday",
-        "body": {},
+        "body": {
+            "project": null,
+            "recalls": 12,
+            "empty": 3,
+            "action": "add_kind_or_pathway"
+        },
         "created_at": WHEN,
         "decided_by": null,
         "decided_at": null

@@ -12,7 +12,8 @@ use systemprompt_harness::client::screen::destinations::{
 };
 use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId, BrainRecallId, UserId};
-use systemprompt_models::brain::client::{FactPage, ReplayReport};
+use systemprompt_models::brain::client::FactPage;
+use systemprompt_models::brain::replay::ReplayReport;
 use systemprompt_models::brain::views::{
     BrainGraph, BrainOverview, DisputeView, FactView, FactViewPage, KindView, RecallDetail,
     RecallSummary, TopicView,
