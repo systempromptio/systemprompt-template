@@ -18,7 +18,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::Conversations => "Conversations",
         BizWords::NoMessages => "No messages in this conversation yet.",
         BizWords::PickConversation => "Choose a conversation.",
-        BizWords::ComposerLabel => "Message",
+        BizWords::ComposerLabel | BizWords::MessageAction => "Message",
         BizWords::Sending => "Sending",
         BizWords::AttachOpen => "Attach the open document",
         BizWords::RemoveAttachment => "Remove {{name}}",
@@ -81,8 +81,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::OpeningHint => "The agents start from this message.",
         BizWords::Members => "Members",
         BizWords::SearchMembers => "Search members",
-        BizWords::MessageAction => "Message",
-        BizWords::MessageNamed => "Message {{name}}",
+        BizWords::MessageNamed | BizWords::ComposerTo => "Message {{name}}",
         BizWords::MembersDenied => "Your account cannot see the members of this instance.",
         BizWords::MembersOffline => {
             "The instance cannot be reached. Members show here when it is back."
@@ -121,7 +120,6 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::ErrGeneric => "Something went wrong. Try again.",
         BizWords::Today => "Today",
         BizWords::Yesterday => "Yesterday",
-        BizWords::ComposerTo => "Message {{name}}",
         BizWords::PaneHint => {
             "Pick a person to message them, or create a group to talk with several people."
         },

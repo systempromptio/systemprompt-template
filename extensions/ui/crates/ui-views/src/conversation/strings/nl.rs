@@ -7,6 +7,10 @@ use super::ConversationWords;
     reason = "one arm per key of the catalogue; keys that mean different things can share words"
 )]
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 pub(super) const fn text(key: ConversationWords) -> &'static str {
     match key {
         ConversationWords::Today => "Vandaag",

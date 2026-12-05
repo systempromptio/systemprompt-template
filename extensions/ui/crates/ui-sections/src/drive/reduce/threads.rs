@@ -136,7 +136,7 @@ pub(super) fn refused<P: DrivePort>(port: &mut P, asked: Asked, problem: DrivePr
         }
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::NotCommented,
+        title: NoticeTitle::Commented,
         problem,
     });
     if !settle {

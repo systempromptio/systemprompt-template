@@ -232,8 +232,8 @@ pub(super) fn ask(id: &str, at: [f32; 2], rank: Rank) -> Ask {
 
 #[test]
 fn visible_labels_never_overlap_nor_leave_the_box() {
-    let m = star(5, &[40, 8]);
-    let placed = clustered(&m, BOX);
+    let model = star(5, &[40, 8]);
+    let placed = clustered(&model, BOX);
     let asks: Vec<Ask> = placed
         .points
         .iter()

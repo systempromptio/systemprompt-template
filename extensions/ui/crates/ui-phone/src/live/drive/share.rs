@@ -71,6 +71,7 @@ pub(super) async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
         },
         DriveRequest::Transfer { id: at, to } => {
             let to = id(UserId::try_new(to.as_str()))?;
+            // Why: discard-ok: the answer is only Shared; the access is read again.
             drop(drive.transfer(document(&at)?, to).await?);
         },
         _ => return Ok(Vec::new()),

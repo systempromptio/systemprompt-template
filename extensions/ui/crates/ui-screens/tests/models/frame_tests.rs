@@ -32,7 +32,7 @@ fn settings_and_screens_ignore_the_current_session() {
             page: Some("general".to_owned())
         }
     );
-    let screen = FrameModel::new(false, false, true, &Route::Screen(7_u8), Some(&current));
+    let screen = FrameModel::new(false, false, true, &Route::Screen(7u8), Some(&current));
     assert_eq!(screen.main, MainArea::Screen(7));
 }
 

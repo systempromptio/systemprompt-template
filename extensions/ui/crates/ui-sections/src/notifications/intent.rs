@@ -28,6 +28,7 @@ pub enum NotificationIntent {
 impl NotificationIntent {
     #[must_use]
     pub fn open_reference(row: RowRef) -> Self {
-        Self::OpenReference(Reference::from_row(row.as_str()))
+        let RowRef(text) = row;
+        Self::OpenReference(Reference::from_row(&text))
     }
 }

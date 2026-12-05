@@ -96,7 +96,7 @@ impl ConversationState {
         std::mem::take(&mut self.feels)
     }
 
-    pub fn take_notice(&mut self) -> Option<PassingWord> {
+    pub const fn take_notice(&mut self) -> Option<PassingWord> {
         self.notice.take()
     }
 

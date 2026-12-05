@@ -51,6 +51,10 @@ fn invitee<S: 'static>(
         .children(badge)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn new_group<S: 'static>(
     t: &Tokens,
     (form, l): (&NewGroupView, Locale),

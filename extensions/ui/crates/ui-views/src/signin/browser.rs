@@ -57,6 +57,10 @@ fn code<S: 'static>(c: StepCx<'_, S>, code: &str) -> El {
         )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn browser<S: 'static>(
     c: StepCx<'_, S>,
     instance: &str,

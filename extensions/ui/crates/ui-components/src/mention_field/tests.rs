@@ -31,7 +31,7 @@ fn mentions_are_found_longest_name_first() {
 
 #[test]
 fn a_name_followed_by_a_letter_is_not_a_mention() {
-    assert!(mentions("@Annie", &["Ann"]).is_empty());
+    assert_eq!(mentions("@Annie", &["Ann"]).len(), 0);
 }
 
 #[test]

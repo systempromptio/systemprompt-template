@@ -2,14 +2,15 @@
 //! change kept or refused with its reason, the open document's parts, and
 //! who reaches the document being shared.
 
-use super::super::model::{Entry, Listing};
+use super::super::model::{Crumb, Entry, Listing};
 use super::super::port::{Asked, DriveAnswer, DrivePort};
 use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::sharing::Sharing;
 use super::super::state::{Body, DriveSheet, DriveState, Ticket};
 use super::{reader, reread, share, threads, uploads};
 use crate::row::RowRef;
 
-fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
+const fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
     s.notice = Some(DriveNotice { title, problem });
 }
 
@@ -91,7 +92,7 @@ fn edit_refused<P: DrivePort>(port: &mut P, ticket: Ticket, problem: DriveProble
             s.trashed = None;
         }
     }
-    notify(s, NoticeTitle::NotChanged, problem);
+    notify(s, NoticeTitle::Changed, problem);
 }
 
 fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
@@ -100,7 +101,7 @@ fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
         Asked::Read => s.failed = Some(problem),
         Asked::More => {
             s.loading_more = false;
-            notify(s, NoticeTitle::NotOpened, problem);
+            notify(s, NoticeTitle::Opened, problem);
         },
         Asked::Folders => {
             if let DriveSheet::Move(picker) = &mut s.sheet {
@@ -110,7 +111,7 @@ fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
         Asked::Edit(ticket) => edit_refused(port, *ticket, problem),
         Asked::Upload(ticket) => uploads::refused(s, *ticket, problem),
         Asked::UploadCancel(ticket) => uploads::cancel_refused(s, *ticket, problem),
-        Asked::Download => notify(s, NoticeTitle::NotDownloaded, problem),
+        Asked::Download => notify(s, NoticeTitle::Downloaded, problem),
         Asked::Open | Asked::Body => {
             if let Some(reader) = s.reader.as_mut()
                 && (*asked == Asked::Body || reader.body == Body::Loading)
@@ -124,13 +125,13 @@ fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
                 reader.revisions_failed = Some(problem);
             }
         },
-        Asked::RestoreRevision => notify(s, NoticeTitle::NotRestored, problem),
+        Asked::RestoreRevision => notify(s, NoticeTitle::Restored, problem),
         Asked::Access | Asked::Share | Asked::CopyText => match &mut s.sheet {
             DriveSheet::Share(share) => {
                 share.working = false;
                 share.failed = Some(problem);
             },
-            _ => notify(s, NoticeTitle::NotShared, problem),
+            _ => notify(s, NoticeTitle::Shared, problem),
         },
         Asked::People => {
             if let DriveSheet::Share(share) = &mut s.sheet {
@@ -145,19 +146,30 @@ fn reading<'a>(s: &'a mut DriveState, id: &RowRef) -> Option<&'a mut super::supe
     s.reader.as_mut().filter(|reader| &reader.id == id)
 }
 
+fn picked_folders(s: &mut DriveState, parent: Option<&RowRef>, folders: Vec<Crumb>) {
+    if let DriveSheet::Move(picker) = &mut s.sheet
+        && picker.trail.last().map(|crumb| &crumb.id) == parent
+    {
+        picker.folders = Some(folders);
+    }
+}
+
+fn held_access(s: &mut DriveState, id: &RowRef, sharing: Box<Sharing>) {
+    if let DriveSheet::Share(share) = &mut s.sheet
+        && share.document == *id
+    {
+        share.held = Some(*sharing);
+        share.failed = None;
+    }
+}
+
 // Why: one answer taken in: the section moves, and what follows from it
 // (the folder read again, the access listed again) goes to the host.
 pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
     let s = port.drive();
     match answer {
         DriveAnswer::Listed { listing, extends } => listed(s, listing, extends),
-        DriveAnswer::Folders { parent, folders } => {
-            if let DriveSheet::Move(picker) = &mut s.sheet
-                && picker.trail.last().map(|crumb| &crumb.id) == parent.as_ref()
-            {
-                picker.folders = Some(folders);
-            }
-        },
+        DriveAnswer::Folders { parent, folders } => picked_folders(s, parent.as_ref(), folders),
         DriveAnswer::Kept(ticket) => kept(port, ticket),
         DriveAnswer::Created { ticket, entry } => {
             made(s, *entry);
@@ -210,14 +222,7 @@ pub fn answer<P: DrivePort>(port: &mut P, answer: DriveAnswer) {
                 reader::reread(port);
             }
         },
-        DriveAnswer::Access { id, sharing } => {
-            if let DriveSheet::Share(share) = &mut s.sheet
-                && share.document == id
-            {
-                share.held = Some(*sharing);
-                share.failed = None;
-            }
-        },
+        DriveAnswer::Access { id, sharing } => held_access(s, &id, sharing),
         DriveAnswer::People { query, found } => {
             if let DriveSheet::Share(share) = &mut s.sheet
                 && share.query == query

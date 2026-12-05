@@ -1,7 +1,8 @@
-//! The Drive as one window or one phone holds it: the scope and the folder
-//! shown, the entries last read, the search and the order, what is selected,
-//! the one sheet open over the page, the open document, and every change
-//! drawn before the host has kept it.
+//! The Drive as one window or one phone holds it.
+//!
+//! It carries the scope and the folder shown, the entries last read, the
+//! search and the order, what is selected, the one sheet open over the page,
+//! the open document, and every change drawn before the host has kept it.
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
@@ -263,7 +264,7 @@ impl DriveState {
     }
 
     #[must_use]
-    pub fn is_searching(&self) -> bool {
+    pub const fn is_searching(&self) -> bool {
         !self.query.is_empty()
     }
 

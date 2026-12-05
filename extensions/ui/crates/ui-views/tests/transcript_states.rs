@@ -93,7 +93,7 @@ fn the_persons_message_is_never_on_a_danger_or_brand_fill() {
             .into_iter()
             .filter(|e| e.key.as_deref() == Some("bubble"))
             .collect();
-        assert!(!bubbles.is_empty());
+        assert_ne!(bubbles.len(), 0);
         for bubble in bubbles {
             assert!(
                 !forbidden.contains(&bubble.fill),

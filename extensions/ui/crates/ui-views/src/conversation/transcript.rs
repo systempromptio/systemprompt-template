@@ -1,6 +1,8 @@
-//! The open conversation: its lines in order with the calls it holds
-//! inline, what a failed send or an ended session says with its next step,
-//! and a pill back to the newest line while the reader is scrolled up.
+//! The open conversation.
+//!
+//! Its lines in order with the calls it holds inline, what a failed send or an
+//! ended session says with its next step, and a pill back to the newest line
+//! while the reader is scrolled up.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::locale::Catalogue;

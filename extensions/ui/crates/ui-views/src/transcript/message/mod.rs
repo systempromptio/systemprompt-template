@@ -33,6 +33,10 @@ use systemprompt_ui_components::size_class::SizeClass;
 // so the two voices read apart at a glance.
 const BUBBLE_SHARE: f32 = 0.8;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(crate) fn user<S: 'static>(
     ctx: &Ctx<'_, S>,
     text_body: &str,

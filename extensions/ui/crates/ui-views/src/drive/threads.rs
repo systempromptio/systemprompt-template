@@ -175,6 +175,10 @@ fn reply_field<S: 'static>(
         .child(buttons)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn thread<S: 'static>(
     t: &Tokens,
     thread: &ThreadLine,

@@ -18,7 +18,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::Conversations => "Gesprekken",
         BizWords::NoMessages => "Nog geen berichten in dit gesprek.",
         BizWords::PickConversation => "Kies een gesprek.",
-        BizWords::ComposerLabel => "Bericht",
+        BizWords::ComposerLabel | BizWords::MessageAction => "Bericht",
         BizWords::Sending => "Bezig met versturen",
         BizWords::AttachOpen => "Open document bijvoegen",
         BizWords::RemoveAttachment => "{{name}} verwijderen",
@@ -83,8 +83,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::OpeningHint => "De agents beginnen bij dit bericht.",
         BizWords::Members => "Leden",
         BizWords::SearchMembers => "Leden zoeken",
-        BizWords::MessageAction => "Bericht",
-        BizWords::MessageNamed => "Bericht aan {{name}}",
+        BizWords::MessageNamed | BizWords::ComposerTo => "Bericht aan {{name}}",
         BizWords::MembersDenied => "Je account kan de leden van deze instantie niet zien.",
         BizWords::MembersOffline => {
             "De instantie is niet bereikbaar. Leden verschijnen hier zodra ze terug is."
@@ -123,7 +122,6 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::ErrGeneric => "Er ging iets mis. Probeer het opnieuw.",
         BizWords::Today => "Vandaag",
         BizWords::Yesterday => "Gisteren",
-        BizWords::ComposerTo => "Bericht aan {{name}}",
         BizWords::PaneHint => {
             "Kies een persoon om een bericht te sturen, of maak een groep om met meerdere mensen te praten."
         },

@@ -88,7 +88,7 @@ pub(super) fn refused(s: &mut DriveState, ticket: Option<Ticket>, problem: Drive
         upload.stage = UploadStage::Failed(problem);
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::NotUploaded,
+        title: NoticeTitle::Uploaded,
         problem,
     });
 }
@@ -101,7 +101,7 @@ pub(super) fn cancel_refused(s: &mut DriveState, ticket: Ticket, problem: DriveP
         upload.stage = UploadStage::Sending;
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::NotChanged,
+        title: NoticeTitle::Changed,
         problem,
     });
 }

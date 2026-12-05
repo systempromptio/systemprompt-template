@@ -107,13 +107,13 @@ fn commit_rename<P: ConversationPort>(port: &mut P) {
 // Why: the menu and the stages it leads to are for conversations (a run
 // has its own page), and the menu opens only where the host serves one of
 // its changes.
-fn stage<P: ConversationPort>(port: &mut P, row: RowRef, capability: Option<Capability>) -> bool {
+fn stage<P: ConversationPort>(port: &mut P, row: &RowRef, capability: Option<Capability>) -> bool {
     let s = port.conversation();
     let listed = s
         .sessions
-        .row(&row)
+        .row(row)
         .is_some_and(|found| found.kind == SessionKind::Chat);
-    listed && !s.sessions.is_changing(&row) && capability.is_none_or(|c| serves(s, c))
+    listed && !s.sessions.is_changing(row) && capability.is_none_or(|c| serves(s, c))
 }
 
 pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
@@ -142,7 +142,7 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
             let any = [Capability::Rename, Capability::Archive, Capability::Delete]
                 .into_iter()
                 .any(|capability| s.can(capability));
-            if any && stage(port, row.clone(), None) {
+            if any && stage(port, &row, None) {
                 let s = port.conversation();
                 close_stages(s);
                 s.menu = Some(row);
@@ -150,7 +150,7 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
             }
         },
         I::StartRename(row) => {
-            if stage(port, row.clone(), Some(Capability::Rename)) {
+            if stage(port, &row, Some(Capability::Rename)) {
                 let s = port.conversation();
                 close_stages(s);
                 let title = s.sessions.row(&row).map(|r| r.title.clone());
@@ -160,17 +160,17 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
         },
         I::CommitRename => commit_rename(port),
         I::Archive(row) => {
-            if stage(port, row.clone(), Some(Capability::Archive)) {
+            if stage(port, &row, Some(Capability::Archive)) {
                 change(port, row, SessionChange::Archive);
             }
         },
         I::Restore(row) => {
-            if stage(port, row.clone(), Some(Capability::Archive)) {
+            if stage(port, &row, Some(Capability::Archive)) {
                 change(port, row, SessionChange::Restore);
             }
         },
         I::AskDelete(row) => {
-            if stage(port, row.clone(), Some(Capability::Delete)) {
+            if stage(port, &row, Some(Capability::Delete)) {
                 let s = port.conversation();
                 close_stages(s);
                 s.deleting = Some(row);

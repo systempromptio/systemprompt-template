@@ -64,6 +64,10 @@ fn refusal_words(locale: Locale, refusal: LiveRefusal, server: &str) -> String {
     format!("{say} {next}")
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn live_line<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),

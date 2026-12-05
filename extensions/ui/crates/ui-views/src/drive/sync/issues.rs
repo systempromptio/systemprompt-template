@@ -22,6 +22,10 @@ use crate::transcript::explain;
 // Sync again, so Resolve above it is the same box.
 const ACTION_ROWS: f32 = 2.5;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn issues<S: 'static>(
     t: &Tokens,
     (key, heading, list): (&str, &str, &[SyncIssue]),

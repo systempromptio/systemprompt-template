@@ -250,7 +250,7 @@ pub fn sharing(
             .map(|link| PublicLink {
                 id: at(&link.id),
                 expires: instant(&link.expires_at),
-                opened: u64::try_from(link.open_count).unwrap_or_default(),
+                opened: link.open_count.max(0).unsigned_abs(),
                 protected: link.has_password,
             })
             .collect(),

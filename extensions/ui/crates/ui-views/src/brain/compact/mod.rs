@@ -1,6 +1,7 @@
-//! The Brain drawn from its section as grouped Compact content, for a host
-//! whose chrome owns the title and the scroll: what was last done or
-//! refused, the two lists (the facts under their filter and search, the
+//! The Brain drawn from its section as grouped Compact content.
+//!
+//! For a host whose chrome owns the title and the scroll: what was last done
+//! or refused, the two lists (the facts under their filter and search, the
 //! proposals to review), one fact as its own page ([`fact_cards`]) and what
 //! stands over the page as content a host presents its own way ([`forms`]).
 

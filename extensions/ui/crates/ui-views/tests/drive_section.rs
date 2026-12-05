@@ -425,7 +425,7 @@ fn a_refusal_is_said_above_the_rows_in_the_page_language() {
     let mut app = listed(SizeClass::Compact);
     app.state.locale = Locale::Nl;
     app.state.notice = Some(DriveNotice {
-        title: NoticeTitle::NotUploaded,
+        title: NoticeTitle::Uploaded,
         problem: DriveProblem::Withheld {
             capability: Capability::Upload,
         },

@@ -50,6 +50,12 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::Zone => "The time zone is not known. Pick one from the list.",
         ScheduledSay::Copy => "{{name}} (copy)",
         ScheduledSay::NotOpened => "The page could not be opened",
+        other => more(other),
+    }
+}
+
+const fn more(key: ScheduledSay) -> &'static str {
+    match key {
         ScheduledSay::WithheldHere => "{{what}} is not available on this device yet.",
         ScheduledSay::CanEdit => "Editing a task",
         ScheduledSay::CanDelete => "Deleting a task",
@@ -83,5 +89,6 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::InstanceAnswer => {
             "The instance answered in a way this app does not read. Try again."
         },
+        _ => "",
     }
 }

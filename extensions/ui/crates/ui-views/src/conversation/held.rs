@@ -37,6 +37,10 @@ fn button<P: 'static>(
         .grow(1.0)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn held<P: 'static>(
     t: &Tokens,
     locale: Locale,

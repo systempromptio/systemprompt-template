@@ -100,7 +100,7 @@ const fn change(held: RevisionChange) -> FactChange {
 
 pub(super) fn timeline_line(revision: &FactRevision) -> TimelineLine {
     TimelineLine {
-        revision: u32::try_from(revision.revision).unwrap_or_default(),
+        revision: revision.revision.max(0).unsigned_abs(),
         change: change(revision.change),
         actor: revision.actor.as_ref().map(ToString::to_string),
         status: status(revision.status),

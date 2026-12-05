@@ -1,7 +1,9 @@
-//! What stands over a Brain page, as content a host presents its own way (a
-//! bottom sheet on a phone): the statuses to filter by, the reason of a
-//! dispute or a retraction, the form of a new fact, the open fact's fields,
-//! and the words of the question before an erasure.
+//! What stands over a Brain page.
+//!
+//! Content a host presents its own way (a bottom sheet on a phone): the
+//! statuses to filter by, the reason of a dispute or a retraction, the form of
+//! a new fact, the open fact's fields, and the words of the question before an
+//! erasure.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};

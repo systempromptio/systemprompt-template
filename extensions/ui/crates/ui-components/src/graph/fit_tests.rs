@@ -49,12 +49,34 @@ fn brain_eleven() -> GraphModel {
     }
 }
 
+fn asks_of(model: &GraphModel, scene: &Scene<'_>) -> Vec<Ask> {
+    model
+        .nodes
+        .iter()
+        .map(|node| {
+            let (at, radius) = scene.at[node.id.as_str()];
+            Ask {
+                id: node.id.clone(),
+                text: node.label.clone(),
+                at,
+                radius,
+                rank: if node.role == NodeRole::Hub {
+                    Rank::Hub
+                } else {
+                    Rank::Leaf
+                },
+                weight: node.weight,
+            }
+        })
+        .collect()
+}
+
 #[test]
 fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
-    let m = metrics();
+    let face = metrics();
     for room in [[1000.0, 620.0], [620.0, 560.0], [300.0, 420.0]] {
         let model = brain_eleven();
-        let placed = framed(clustered(&model, room), room, (20.0, m.line));
+        let placed = framed(clustered(&model, room), room, (20.0, face.line));
         let state = GraphState::default();
         let scene = Scene::new(&model, &placed, &state, room);
         let discs: Vec<Disc<'_>> = scene
@@ -72,26 +94,7 @@ fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
                 ))
             })
             .collect();
-        let asks: Vec<Ask> = model
-            .nodes
-            .iter()
-            .map(|node| {
-                let (at, radius) = scene.at[node.id.as_str()];
-                Ask {
-                    id: node.id.clone(),
-                    text: node.label.clone(),
-                    at,
-                    radius,
-                    rank: if node.role == NodeRole::Hub {
-                        Rank::Hub
-                    } else {
-                        Rank::Leaf
-                    },
-                    weight: node.weight,
-                }
-            })
-            .collect();
-        let spots = place(asks, (&discs, &segments), &m, room);
+        let spots = place(asks_of(&model, &scene), (&discs, &segments), &face, room);
         for spot in &spots {
             let struck: Vec<_> = segments
                 .iter()
@@ -108,7 +111,7 @@ fn the_brain_graph_keeps_every_name_off_every_edge_and_fills_its_box() {
             let [x, y, w, h] = spot.rect;
             let gap = (at[0].clamp(x, x + w) - at[0]).hypot(at[1].clamp(y, y + h) - at[1]);
             assert!(
-                gap <= radius + m.gap + m.line + 1.0,
+                gap <= radius + face.gap + face.line + 1.0,
                 "{room:?}: {} drifts {gap} from its node",
                 spot.id
             );

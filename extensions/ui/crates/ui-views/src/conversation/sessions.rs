@@ -1,6 +1,8 @@
-//! The session list: the sessions a search keeps, grouped by day, each an
-//! avatar row with its state as a mark the row also says in words. A press
-//! opens the session; a held press (or a secondary one) opens its menu.
+//! The session list.
+//!
+//! The sessions a search keeps, grouped by day, each an avatar row with its
+//! state as a mark the row also says in words. A press opens the session; a
+//! held press (or a secondary one) opens its menu.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::feedback::Tone as Status;

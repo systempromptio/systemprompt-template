@@ -35,7 +35,7 @@ fn shortfalls() -> Vec<(String, String, f64)> {
 #[test]
 fn a_waiver_at_or_under_the_measured_ratio_waives_the_pair() {
     let failing_pairs = shortfalls();
-    assert_ne!(failing_pairs, [] as [(String, String, f64); 0]);
+    assert_ne!(failing_pairs.len(), 0);
     let mut value = failing();
     value["waivers"] = failing_pairs
         .iter()
@@ -87,7 +87,7 @@ fn a_waiver_whose_pair_fell_below_its_floor_is_broken() {
         "{:?}",
         report.violations
     );
-    assert_eq!(report.waived, [] as [systemprompt_theme_decl::Waived; 0]);
+    assert_eq!(report.waived.len(), 0);
 }
 
 #[test]

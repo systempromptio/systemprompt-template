@@ -10,7 +10,7 @@ use super::super::state::{ComposerSheet, ConversationState, Feel, Follow, Passin
 use super::super::transcript::{Transcript, Turn};
 use super::{refuse, serves};
 
-fn close_menus(s: &mut ConversationState) {
+const fn close_menus(s: &mut ConversationState) {
     s.message_menu = None;
     s.selecting = None;
     s.sheet = None;
@@ -24,16 +24,17 @@ fn send<P: ConversationPort>(port: &mut P) {
     if text.is_empty() || s.open.as_ref().is_some_and(Transcript::busy) {
         return;
     }
-    let mut start = None;
-    if s.open.is_none() {
+    let start = if s.open.is_none() {
         let Some(agent) = s.starting_agent().map(|a| a.name.clone()) else {
             refuse(s, ConversationProblem::NoAgent);
             return;
         };
         s.open = Some(Transcript::with(agent.clone(), None));
         s.tools_open.clear();
-        start = Some(agent);
-    }
+        Some(agent)
+    } else {
+        None
+    };
     if let Some(open) = s.open.as_mut() {
         open.turn = Turn::Sending;
         open.send_failed = None;
@@ -158,10 +159,8 @@ pub(super) fn compose<P: ConversationPort>(port: &mut P, intent: I) {
                 port.request(R::Attach);
             }
         },
-        I::Detach(at) => {
-            if at < s.attachments.len() {
-                port.request(R::Detach(at));
-            }
+        I::Detach(at) if at < s.attachments.len() => {
+            port.request(R::Detach(at));
         },
         _ => {},
     }
@@ -175,9 +174,9 @@ fn act<P: ConversationPort>(port: &mut P, act: MessageAct, line: usize) {
     }
 }
 
-pub(super) fn message<P: ConversationPort>(port: &mut P, intent: I) {
+pub(super) fn message<P: ConversationPort>(port: &mut P, intent: &I) {
     let s = port.conversation();
-    match intent {
+    match *intent {
         I::OpenMessageMenu(line) => {
             if s.line_text(line).is_some() {
                 close_menus(s);

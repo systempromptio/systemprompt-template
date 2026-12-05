@@ -54,6 +54,7 @@ fn field_value(text: &str) -> Value {
     }
 }
 
+// JSON: the kind's fields go to the instance as one object of typed lines.
 #[must_use]
 pub fn fields(lines: &[FieldLine]) -> Map<String, Value> {
     lines

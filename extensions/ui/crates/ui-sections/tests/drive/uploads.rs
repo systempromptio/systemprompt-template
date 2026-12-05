@@ -137,6 +137,6 @@ fn a_link_is_copied_and_a_download_refused_is_said() {
     });
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotDownloaded)
+        Some(NoticeTitle::Downloaded)
     );
 }

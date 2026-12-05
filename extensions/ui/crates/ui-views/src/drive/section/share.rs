@@ -71,6 +71,10 @@ pub(super) fn line<P: DrivePort + 'static>(
     out
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn finder<P: DrivePort + 'static>(
     t: &Tokens,
     state: &DriveState,

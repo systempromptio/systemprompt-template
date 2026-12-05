@@ -147,7 +147,7 @@ fn confirm_picker<P: DrivePort>(port: &mut P) {
     let inside = |target: &Target| matches!(target, Target::Folder(id) if picker.trail.iter().any(|c| &c.id == id));
     if picker.moving.iter().any(inside) {
         s.notice = Some(DriveNotice {
-            title: NoticeTitle::NotChanged,
+            title: NoticeTitle::Changed,
             problem: DriveProblem::IntoItself,
         });
         return;

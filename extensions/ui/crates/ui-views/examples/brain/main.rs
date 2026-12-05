@@ -52,6 +52,10 @@ const BRAIN: BrainHost<BrainDemo> = BrainHost {
     find: |s| &mut s.search,
 };
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn view(state: &BrainDemo, cx: &mut Cx<BrainDemo>) -> El {
     let t = current().tokens(cx.system_dark());
     let size = CLASS.get().copied().unwrap_or_default();

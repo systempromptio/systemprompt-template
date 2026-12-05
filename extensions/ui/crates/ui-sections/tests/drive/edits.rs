@@ -67,7 +67,7 @@ fn a_rename_shows_at_once_and_is_put_back_when_refused() {
     assert!(fake.names().contains(&"Notes.md".to_owned()));
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotChanged)
+        Some(NoticeTitle::Changed)
     );
 }
 
@@ -199,7 +199,7 @@ fn an_upload_names_the_folder_shown_and_says_when_it_fails() {
     assert!(!fake.state.is_uploading());
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotUploaded)
+        Some(NoticeTitle::Uploaded)
     );
     assert_eq!(
         fake.hear(DriveAnswer::Uploaded {
