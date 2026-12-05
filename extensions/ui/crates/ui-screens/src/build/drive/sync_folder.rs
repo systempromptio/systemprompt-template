@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use systemprompt_drive::default_drive_root;
+use systemprompt::drive::default_drive_root;
 
 /// The base folder of the local sync.
 ///

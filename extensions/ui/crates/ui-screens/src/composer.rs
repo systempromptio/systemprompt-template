@@ -1,12 +1,12 @@
 //! The composer's submission: a prompt, its attachments, the form it submits
-//! and the delivery it asks for. Classifying it and routing it stay in
-//! `systemprompt_harness::client::screen::composer`.
+//! and the delivery it asks for. Classifying it and routing it are in
+//! `crate::build::composer`.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_models::session::FormSubmission;
-use systemprompt_models::session::run::{AttachmentInput, Delivery};
+use systemprompt::models::session::FormSubmission;
+use systemprompt::models::session::run::{AttachmentInput, Delivery};
 
 /// A prompt as the composer submits it. `form` carries the values of a form
 /// artifact the person submitted from the working pane, as data.

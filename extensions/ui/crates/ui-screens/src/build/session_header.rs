@@ -1,14 +1,12 @@
 //! The session header built from the engine store's session and the run
-//! status; the model itself is `systemprompt_screens::session_header`.
+//! status; the model itself is `crate::session_header`.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::RunStatus;
-use systemprompt_models::session::{DiffSummary, Session};
-pub use systemprompt_screens::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
-};
+pub use crate::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+use systemprompt::engine::run::RunStatus;
+use systemprompt::models::session::{DiffSummary, Session};
 
 #[must_use]
 pub const fn run_phase(status: &RunStatus) -> RunPhase {

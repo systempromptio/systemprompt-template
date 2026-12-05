@@ -1,13 +1,12 @@
 //! The models the views read beside the session: modes, suggestions, file
-//! search, history and pickers.
+//! search and pickers.
 
-use systemprompt_models::session::transcript::HistoryWindow;
-use systemprompt_models::sessions::{ExecutionMode, ModeAvailability, ModeOffer, ModeUnavailable};
-use systemprompt_screens::file_search::{FileMatch, FileResults, FileSearch};
-use systemprompt_screens::modes::ModePicker;
-use systemprompt_screens::pickers::{PickerEntry, PickerList};
-use systemprompt_screens::states::{ScreenState, ScreenStates};
-use systemprompt_screens::suggestions::{
+use systemprompt::models::sessions::{ExecutionMode, ModeAvailability, ModeOffer, ModeUnavailable};
+use systemprompt::screens::states::{ScreenState, ScreenStates};
+use systemprompt_ui_screens::file_search::{FileMatch, FileResults, FileSearch};
+use systemprompt_ui_screens::modes::ModePicker;
+use systemprompt_ui_screens::pickers::{PickerEntry, PickerList};
+use systemprompt_ui_screens::suggestions::{
     Suggestion, SuggestionAction, SuggestionSource, Suggestions,
 };
 
@@ -90,19 +89,6 @@ fn a_cut_file_search_is_partial() {
         FileSearch::Done(results(false)).screen_state(),
         ScreenState::Ready
     );
-}
-
-#[test]
-fn earlier_history_makes_the_transcript_partial() {
-    let window = |shown, earlier, loading_earlier| HistoryWindow {
-        shown,
-        earlier,
-        loading_earlier,
-    };
-    assert_eq!(window(0, 0, true).screen_state(), ScreenState::Loading);
-    assert_eq!(window(0, 0, false).screen_state(), ScreenState::Empty);
-    assert_eq!(window(20, 31, false).screen_state(), ScreenState::Partial);
-    assert_eq!(window(20, 0, false).screen_state(), ScreenState::Ready);
 }
 
 fn entry(key: u8, label: &str, recent: Option<usize>) -> PickerEntry<u8> {

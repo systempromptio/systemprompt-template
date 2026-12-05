@@ -4,8 +4,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_models::session::run::{CommandInfo, Delivery};
-pub use systemprompt_screens::composer::Submission;
+pub use crate::composer::Submission;
+use systemprompt::models::session::run::{CommandInfo, Delivery};
 
 /// A known slash command and its arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]

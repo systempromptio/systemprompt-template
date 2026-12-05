@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use systemprompt_screens::frame::{FrameModel, MainArea, Route, TitleBarModel};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, Route, TitleBarModel};
 
-use super::support::id;
+use crate::support::id;
 
 #[test]
 fn session_route_without_a_current_session_shows_home() {

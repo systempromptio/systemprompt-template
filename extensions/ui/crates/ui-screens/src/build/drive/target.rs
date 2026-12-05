@@ -4,7 +4,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_device::protocol::ids::AccountId;
+use systemprompt::identifiers::AccountId;
 
 /// The account and instance the Drive screen shows.
 #[derive(Debug, Clone, PartialEq, Eq)]

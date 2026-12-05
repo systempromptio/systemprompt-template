@@ -1,7 +1,7 @@
 //! The sidebar's session list over the engine store's sessions.
 //!
 //! The sidebar model is built from it; the model itself is
-//! `systemprompt_screens::sidebar`. A root is listed when it or a child
+//! `crate::sidebar`. A root is listed when it or a child
 //! matches the search, a hit on a child opens its parent, and
 //! `SessionList::upsert` removes an archived session. `sidebar_model`'s
 //! `day_of` turns an update time into the surface's local day, so grouping
@@ -12,14 +12,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use chrono::NaiveDate;
-use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::SessionId;
-use systemprompt_models::session::Session;
-pub use systemprompt_screens::sidebar::{
+pub use crate::sidebar::{
     DayBucket, EmptyList, RowNotice, SessionEntry, SessionRow, SidebarModel, SidebarRow, bucket,
     empty_list,
 };
+use chrono::NaiveDate;
+use systemprompt::engine::run::RunStatus;
+use systemprompt::engine::store::SessionId;
+use systemprompt::models::session::Session;
 
 /// The open project's sessions.
 #[derive(Debug, Clone, Default, PartialEq)]

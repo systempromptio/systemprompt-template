@@ -1,11 +1,11 @@
 use std::path::Path;
 
-use systemprompt_harness::client::screen::settings::{
+use systemprompt::models::session::rules::{Action, Rule};
+use systemprompt_ui_screens::build::settings::{
     EditValue, Entry, RulesError, ShownRule, add_edit, group, parse_file, remove_edit, to_json,
 };
-use systemprompt_models::session::rules::{Action, Rule};
 
-use super::support::TestResult;
+use crate::support::TestResult;
 
 fn home() -> &'static Path {
     Path::new("/home/user")

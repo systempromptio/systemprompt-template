@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use crate::states::{ScreenState, ScreenStates};
+use systemprompt::screens::states::{ScreenState, ScreenStates};
 
 /// One file that matched. `matched` holds byte ranges of `path`.
 #[derive(Debug, Clone, PartialEq, Eq)]

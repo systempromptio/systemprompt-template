@@ -4,7 +4,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_models::documents::client::DriveOutline;
+use systemprompt::models::documents::client::DriveOutline;
 
 pub const PREVIEW_LIMIT: usize = 200_000;
 pub const EXCERPT_CHARS: usize = 60;

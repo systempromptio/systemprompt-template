@@ -1,4 +1,4 @@
-use systemprompt_screens::window_restore::{
+use systemprompt_ui_screens::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
 

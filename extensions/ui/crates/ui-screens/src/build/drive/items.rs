@@ -1,16 +1,16 @@
 //! The folder tree, comment threads and failure kinds the Drive screen
-//! shows. Document rows are `systemprompt_drive::view`'s.
+//! shows. Document rows are `systemprompt::drive::view`'s.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_device::client::ClientError;
-use systemprompt_identifiers::DocumentFolderId;
-use systemprompt_models::documents::client::{DriveComment, DriveFolder};
+use systemprompt::device::client::ClientError;
+use systemprompt::identifiers::DocumentFolderId;
+use systemprompt::models::documents::client::{DriveComment, DriveFolder};
 
-use systemprompt_drive::error::{DriveError, NeededCapability};
+use systemprompt::drive::error::{DriveError, NeededCapability};
 
 /// A folder with the folders under it.
 #[derive(Debug, Clone, PartialEq, Eq)]

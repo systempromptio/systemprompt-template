@@ -1,9 +1,9 @@
-use systemprompt_drive::error::DriveError;
-use systemprompt_harness::client::screen::drive::{DriveFailure, comment_threads, folder_tree};
-use systemprompt_models::documents::client::{DriveComment, DriveFolder};
+use systemprompt::drive::error::DriveError;
+use systemprompt::models::documents::client::{DriveComment, DriveFolder};
+use systemprompt_ui_screens::build::drive::{DriveFailure, comment_threads, folder_tree};
 
 use super::drive_support::folder_id;
-use super::support::TestResult;
+use crate::support::TestResult;
 
 fn folder(n: u32, name: &str, parent: Option<u32>) -> TestResult<DriveFolder> {
     Ok(serde_json::from_value(serde_json::json!({

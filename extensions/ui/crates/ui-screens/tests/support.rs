@@ -2,8 +2,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::store::{ProjectId, SessionId};
-use systemprompt_models::session::{DiffSummary, JsonMap, Session};
+use systemprompt::engine::store::{ProjectId, SessionId};
+use systemprompt::models::session::{DiffSummary, JsonMap, Session};
 
 const PROJECT: &str = "prj_00000000000010000000000002";
 
@@ -40,5 +40,5 @@ pub fn child(n: u32, parent: u32, title: &str, updated_at: i64) -> Session {
 pub type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 // One clock for every id the tests mint, so ids a test compares are ordered.
-pub static IDS: systemprompt_identifiers::engine::IdClock =
-    systemprompt_identifiers::engine::IdClock::new();
+pub static IDS: systemprompt::identifiers::engine::IdClock =
+    systemprompt::identifiers::engine::IdClock::new();

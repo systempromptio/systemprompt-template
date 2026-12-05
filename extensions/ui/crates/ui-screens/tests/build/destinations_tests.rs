@@ -1,12 +1,12 @@
 //! The extension destinations' admission: the synced manifest's list wins,
 //! else the discovery offer, else nothing is stated.
 
-use systemprompt_harness::client::screen::destinations::{
+use systemprompt::models::bridge::ids::HostExtensionId;
+use systemprompt::models::bridge::instance::HostOffer;
+use systemprompt_ui_screens::build::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
     destinations_model,
 };
-use systemprompt_models::bridge::ids::HostExtensionId;
-use systemprompt_models::bridge::instance::HostOffer;
 
 fn ids(names: &[&str]) -> Vec<HostExtensionId> {
     names

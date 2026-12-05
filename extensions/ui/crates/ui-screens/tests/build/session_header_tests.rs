@@ -1,11 +1,11 @@
-use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::MessageId;
-use systemprompt_harness::client::screen::session_header::{
+use systemprompt::engine::run::RunStatus;
+use systemprompt::engine::store::MessageId;
+use systemprompt::models::session::{DiffSummary, RevertMarker};
+use systemprompt_ui_screens::build::session_header::{
     ChangeSummary, HeaderState, RunPhase, change_summary, header_state,
 };
-use systemprompt_models::session::{DiffSummary, RevertMarker};
 
-use super::support::{child, session};
+use crate::support::{child, session};
 
 #[test]
 fn an_unread_session_is_loading() {

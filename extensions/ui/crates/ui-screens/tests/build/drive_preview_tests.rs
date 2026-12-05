@@ -1,6 +1,6 @@
-use systemprompt_harness::client::screen::drive::{EXCERPT_CHARS, PREVIEW_LIMIT, PreviewText};
-use systemprompt_identifiers::DocumentRevisionId;
-use systemprompt_models::documents::client::DriveOutline;
+use systemprompt::identifiers::DocumentRevisionId;
+use systemprompt::models::documents::client::DriveOutline;
+use systemprompt_ui_screens::build::drive::{EXCERPT_CHARS, PREVIEW_LIMIT, PreviewText};
 
 fn outline(lines: Vec<String>) -> DriveOutline {
     DriveOutline {

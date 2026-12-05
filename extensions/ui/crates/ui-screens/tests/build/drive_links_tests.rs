@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_harness::client::screen::drive::{DriveTarget, local_path, web_link};
+use systemprompt::identifiers::AccountId;
+use systemprompt_ui_screens::build::drive::{DriveTarget, local_path, web_link};
 
 use super::drive_support::id;
 

@@ -1,13 +1,13 @@
 use std::collections::{HashMap, HashSet};
 
 use chrono::NaiveDate;
-use systemprompt_engine::run::RunStatus;
-use systemprompt_harness::client::screen::sidebar::{
+use systemprompt::engine::run::RunStatus;
+use systemprompt_ui_screens::build::sidebar::{
     DayBucket, EmptyList, SessionEntry, SessionList, SessionRow, SidebarInput, SidebarModel,
     SidebarRow, bucket, empty_list, sidebar_model,
 };
 
-use super::support::{child, id, session};
+use crate::support::{child, id, session};
 
 const DAY_MS: i64 = 86_400_000;
 
@@ -128,8 +128,8 @@ fn model(
     list: &SessionList,
     query: &str,
     loading: bool,
-    current: Option<&systemprompt_engine::store::SessionId>,
-    statuses: &HashMap<systemprompt_engine::store::SessionId, RunStatus>,
+    current: Option<&systemprompt::engine::store::SessionId>,
+    statuses: &HashMap<systemprompt::engine::store::SessionId, RunStatus>,
 ) -> SidebarModel {
     let expanded = HashSet::new();
     sidebar_model(

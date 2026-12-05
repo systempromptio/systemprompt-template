@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use systemprompt_drive::default_drive_root;
-use systemprompt_harness::client::screen::drive::{SyncFolder, default_folder};
-use systemprompt_harness::extension::SettingsError;
-use systemprompt_harness::members::drive::{DriveExtension, DriveSettings};
+use systemprompt::drive::default_drive_root;
+use systemprompt::harness::extension::SettingsError;
+use systemprompt_device_members::drive::{DriveExtension, DriveSettings};
+use systemprompt_ui_screens::build::drive::{SyncFolder, default_folder};
 
 #[test]
 fn a_chosen_folder_wins_over_the_default() {

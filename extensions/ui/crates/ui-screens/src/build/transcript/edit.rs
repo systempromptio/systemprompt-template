@@ -4,8 +4,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::store::{MessageId, PartId};
-use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody};
+use systemprompt::engine::store::{MessageId, PartId};
+use systemprompt::models::session::{Message, MessageWithParts, Part, PartBody};
 
 /// What folding a change or event into a session model did: nothing visible,
 /// a visible change, or a model that must be reloaded.

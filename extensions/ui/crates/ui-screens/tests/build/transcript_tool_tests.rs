@@ -1,12 +1,12 @@
 use serde_json::{Value, json};
-use systemprompt_harness::client::screen::transcript::{
+use systemprompt::models::session::run::denied;
+use systemprompt::models::session::{TodoStatus, ToolState};
+use systemprompt_ui_screens::build::transcript::{
     Outcome, Phase, TodoLine, TodoProgress, ToolKind, child_session, exit_code, output, summarize,
     todo_progress, todos, truncate,
 };
-use systemprompt_models::session::run::denied;
-use systemprompt_models::session::{TodoStatus, ToolState};
 
-use super::support::{TestResult, id};
+use crate::support::{TestResult, id};
 
 fn completed(input: Value, metadata: Value) -> TestResult<ToolState> {
     let Value::Object(metadata) = metadata else {
@@ -123,7 +123,7 @@ fn rule_denials_show_the_reason_or_the_error() -> TestResult {
 
 #[test]
 fn aborts_carry_the_marker_and_unmarked_errors_are_failures() -> TestResult {
-    let aborted = systemprompt_engine::tools::ToolError::Aborted.to_string();
+    let aborted = systemprompt::engine::tools::ToolError::Aborted.to_string();
     assert_eq!(
         outcome(&failed(&aborted, &json!({ denied::KEY: denied::ABORTED }))?)?,
         Outcome::Aborted

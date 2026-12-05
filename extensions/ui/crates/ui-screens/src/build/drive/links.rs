@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use systemprompt_identifiers::DocumentId;
+use systemprompt::identifiers::DocumentId;
 
 #[must_use]
 pub fn web_link(instance_base: &str, id: Option<&DocumentId>) -> String {

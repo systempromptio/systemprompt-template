@@ -1,10 +1,10 @@
-use systemprompt_engine::store::{PartId, SessionId};
-use systemprompt_harness::client::screen::transcript::{
+use systemprompt::engine::store::{PartId, SessionId};
+use systemprompt::models::session::{Message, MessageWithParts, Part, PartBody, UserMessage};
+use systemprompt_ui_screens::build::transcript::{
     ModelEffect, append_delta, remove_by, remove_message, remove_part, upsert_message, upsert_part,
 };
-use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody, UserMessage};
 
-use super::support::{IDS, TestResult};
+use crate::support::{IDS, TestResult};
 
 fn message(session: &SessionId) -> Message {
     Message::User(UserMessage::new(&IDS, session.clone(), "build", "model"))

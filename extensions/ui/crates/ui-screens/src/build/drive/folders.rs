@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use std::hash::BuildHasher;
 
 use super::items::FolderNode;
-use systemprompt_identifiers::DocumentFolderId;
+use systemprompt::identifiers::DocumentFolderId;
 
 /// One visible folder: its depth in the tree and whether it can open.
 #[derive(Debug, Clone, PartialEq, Eq)]

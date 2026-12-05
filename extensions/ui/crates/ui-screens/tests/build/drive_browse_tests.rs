@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
-use systemprompt_harness::client::screen::drive::{
+use systemprompt::models::documents::client::DriveScope;
+use systemprompt_ui_screens::build::drive::{
     Browse, BrowseScope, DriveFailure, DriveLoad, SortKey, folder_rows, sort_documents,
 };
-use systemprompt_models::documents::client::DriveScope;
 
 use super::drive_support::{folder_id, id, item, node};
 

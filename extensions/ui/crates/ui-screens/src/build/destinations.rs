@@ -3,7 +3,7 @@
 //! The admission comes from what the instance states: the
 //! signed manifest's `host_extensions` entry for the harness when a synced
 //! manifest carries one, else the discovery document's `harness` offer. The
-//! model itself is `systemprompt_screens::destinations`.
+//! model itself is `crate::destinations`.
 //!
 //! `destinations_model` takes the manifest's extension list for the harness
 //! (`None` when no manifest is synced or it has no entry for the harness) and
@@ -13,12 +13,12 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_models::bridge::ids::HostExtensionId;
-use systemprompt_models::bridge::instance::{ExtensionAdmission, HostOffer};
-pub use systemprompt_screens::destinations::{
+pub use crate::destinations::{
     DestinationAdmission, DestinationEntry, DestinationsModel, ExtensionDestination,
     NotAdmittedReason,
 };
+use systemprompt::models::bridge::ids::HostExtensionId;
+use systemprompt::models::bridge::instance::{ExtensionAdmission, HostOffer};
 
 #[must_use]
 pub fn destinations_model(
