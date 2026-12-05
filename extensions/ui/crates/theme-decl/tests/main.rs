@@ -1,5 +1,9 @@
 //! Tests for the theme declaration crate, through its public API.
 
+// Why: the helper modules unwrap and panic as the tests do; the lint table
+// admits that only in test code, which this marks the whole binary as.
+#![cfg(test)]
+
 mod color_tests;
 mod css_table_tests;
 mod digest_tests;

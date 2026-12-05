@@ -120,7 +120,7 @@ impl<S: 'static> GraphView<S> {
             top + LEGEND_ROWS_BELOW.mul_add(line, space.xs * 2.0)
         } else {
             let column = rows.mul_add(line, (rows - 1.0) * space.xxs);
-            (space.xs * 3.0 + column).max(bar)
+            space.xs.mul_add(3.0, column).max(bar)
         }
     }
 

@@ -110,14 +110,17 @@ case_() {
     else st_wrong=$((st_wrong + 1)); echo "  WRONG $name: expected $expect, got $got"; sed 's/^/        /' "$dir.log"; fi
 }
 
-allow='^(storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/files/css/admin/01-tokens-[^/]*\.css|extensions/ui/(themes|generated|crates/ui-theme)/)'
+# Why: crates/theme-decl is the theme declaration (it parses and resolves the
+# theme source's curves, springs, stagger and metrics), so it is theme source.
+allow='^(storage/files/css/core/(tokens|variables|page-tokens)\.css|storage/files/css/admin/01-tokens-[^/]*\.css|extensions/ui/(themes|generated|crates/ui-theme|crates/theme-decl)/)'
 # Admin JavaScript: a motion declaration written into a style string, a Web
 # Animations option with a literal, or an inline style assignment.
 js_css_decl='(transition|animation)(-duration|-timing-function|-delay)?[[:space:]]*:[^;]*([0-9.]+m?s([^0-9A-Za-z_-]|$)|(^|[^0-9A-Za-z_-])(ease|ease-in|ease-out|ease-in-out|linear)([^0-9A-Za-z_-]|$))'
 js_waapi='(^|[^0-9A-Za-z_])(duration|delay|endDelay|easing)[[:space:]]*:[[:space:]]*([0-9]|["\x27])'
 js_style='\.style\.(transition|animation)[A-Za-z]*[[:space:]]*='
-# Why: the proof names what it refuses; the palette is where keycaps belong.
-native_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit)/'
+# Why: the proof names what it refuses, the theme declaration reads what the
+# theme source still declares; the palette is where keycaps belong.
+native_allow='^extensions/ui/(crates/ui-tour|tools/motion-audit|crates/theme-decl)/'
 # Why: Fluent's connected animation and list stagger are the kit's helpers
 # (motion::connected, motion::staggered); a view calls them, never .matched
 # or .enter_delay itself.
@@ -242,6 +245,8 @@ self_test() {
     case_ ui-kit-acrylic pass "printf 'el.backdrop_blur(t.material.overlay_blur)\n' > extensions/ui/crates/ui-components/src/surface/mod.rs"
     case_ ui-view-acrylic fail "printf 'el.backdrop_blur(t.material.overlay_blur)\n' > extensions/ui/crates/ui-views/src/m.rs"
     case_ ui-kit-stagger-type fail "printf 'let s = Stagger::new(0.02);\n' > extensions/ui/crates/ui-components/src/motion/mod.rs"
+    mkdir -p "$base/extensions/ui/crates/theme-decl/src"
+    case_ theme-decl-declares-them pass "printf 'let s = theme.stagger; Stagger { step_ms };\nformat!(\"cubic-bezier({})\", c)\n' > extensions/ui/crates/theme-decl/src/m.rs"
     case_ ui-proof-names-them pass "printf 'el.matched(\"card\").enter_delay(0.1) // RollingText\n' > extensions/ui/crates/ui-tour/src/m.rs"
     case_ kotlin-tween fail "printf 'animateFloatAsState(1f, tween(durationMillis = 200))\n' > extensions/mobile/android/a/M.kt"
     case_ swift-ease fail "printf 'withAnimation(.easeInOut(duration: 0.2)) { }\n' > extensions/mobile/ios/M.swift"
