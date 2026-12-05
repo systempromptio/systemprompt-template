@@ -52,7 +52,11 @@ for manifest in extensions/mobile/core/Cargo.toml tests/Cargo.toml; do
     fi
 done
 
-clippy_msrv=$(grep -m1 '^msrv = ' clippy.toml | sed 's/.*"\(.*\)".*/\1/')
+clippy_msrv=$(grep -m1 '^msrv = ' clippy.toml | sed 's/.*"\(.*\)".*/\1/' || true)
+if [ -z "$clippy_msrv" ]; then
+    echo "error: clippy.toml has no 'msrv = \"$root_msrv\"' line; it must match Cargo.toml rust-version" >&2
+    exit 1
+fi
 if [ "$clippy_msrv" != "$root_msrv" ]; then
     echo "error: clippy.toml msrv ($clippy_msrv) does not match Cargo.toml rust-version ($root_msrv)" >&2
     exit 1
