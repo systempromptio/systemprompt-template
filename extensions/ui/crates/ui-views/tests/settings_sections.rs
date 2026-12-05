@@ -4,7 +4,7 @@
 // editor's validation, the shortcut sheet and its search, and each
 // control's save in flight and its rollback.
 
-use systemprompt_screens::config::Action;
+use systemprompt_models::session::rules::Action;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::settings::{

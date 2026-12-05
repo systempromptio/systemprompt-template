@@ -7,7 +7,7 @@
 //! person's doing; any other policy is a rule that refused the request,
 //! and it is named.
 
-use systemprompt_screens::store::{MessageError, MessageErrorKind};
+use systemprompt_models::session::{MessageError, MessageErrorKind};
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 

@@ -3,7 +3,7 @@
 //! the facts the answer rests on. The dock builds every action itself; nothing
 //! here answers a request. A fact core does not carry yet is not drawn.
 
-use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_models::session::permission::PermissionRequest;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;

@@ -7,7 +7,8 @@
 //! question answered or timed out elsewhere leaves the docks. An answer in
 //! flight is the question's phase.
 
-use systemprompt_engine::run::{QuestionAsk, QuestionId};
+use systemprompt_engine::run::QuestionId;
+use systemprompt_models::session::run::QuestionAsk;
 use systemprompt_ui_views::docks::{AnswerPhase, DockRequest, PendingQuestion};
 
 use super::approvals::ANSWER_LAPSED;

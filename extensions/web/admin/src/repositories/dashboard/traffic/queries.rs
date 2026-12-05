@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Duration, DurationRound, Utc};
-use systemprompt::analytics::repository::{EngagementFilter, SessionDimension};
+use systemprompt::analytics::repository::{EngagementFilter, HourWindow, SessionDimension};
 use systemprompt::content::repository::PerformanceWindow;
 use systemprompt::models::analytics::TimeBucket;
 
@@ -36,7 +36,7 @@ impl DashboardRepository {
         let sessions_this_hour = self
             .core
             .overview
-            .session_aggregate(hour, now, None, 1)
+            .session_aggregate(HourWindow::covering(hour, now)?, None, 1)
             .await?
             .into_iter()
             .map(|c| c.sessions)
@@ -93,7 +93,11 @@ impl DashboardRepository {
         let mut ranked = self
             .core
             .overview
-            .session_aggregate(since, now, Some(SessionDimension::Country), 100_000)
+            .session_aggregate(
+                HourWindow::covering(since, now)?,
+                Some(SessionDimension::Country),
+                100_000,
+            )
             .await?;
         ranked.sort_by_key(|r| std::cmp::Reverse(r.sessions));
         let top: Vec<String> = ranked
@@ -105,7 +109,11 @@ impl DashboardRepository {
         for point in self
             .core
             .overview
-            .session_series(since, now, bucket, Some(SessionDimension::Country))
+            .session_series(
+                HourWindow::covering(since, now)?,
+                bucket,
+                Some(SessionDimension::Country),
+            )
             .await?
         {
             let name = country(point.key);

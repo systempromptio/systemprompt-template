@@ -13,12 +13,13 @@ use std::sync::Mutex;
 
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
-use systemprompt_engine::store::{Artifact, SessionId};
+use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_harness::members::work::bind_work;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
+use systemprompt_models::session::Artifact;
 use systemprompt_models::work::WorkContext;
 use tokio::task::JoinHandle;
 

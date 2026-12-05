@@ -2,7 +2,7 @@
 //! docked composer, or the empty session's centred composer under the
 //! welcome.
 
-use systemprompt_engine::store::Session;
+use systemprompt_models::session::Session;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::composer::{EmptyParts, Placement, composer_with, empty_session_with};

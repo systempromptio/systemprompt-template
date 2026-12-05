@@ -1,7 +1,8 @@
 //! The sync line's words: how long ago, what stopped it and the fix it
 //! offers, one table per language.
 
-use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{Fix, InstanceName, SyncFailure, SyncLine};
 
 use super::FrameWords;
 
@@ -89,8 +90,8 @@ const fn cause(kind: SyncFailure) -> SyncWords {
         SyncFailure::Invalid => SyncWords::CauseInvalid,
         SyncFailure::Insecure => SyncWords::CauseInsecure,
         SyncFailure::Service => SyncWords::CauseService,
-        SyncFailure::HarnessHostWithheld => SyncWords::CauseNoHost,
-        SyncFailure::HarnessNotEnabledForUser => SyncWords::CauseNotEnabled,
+        SyncFailure::HostWithheld => SyncWords::CauseNoHost,
+        SyncFailure::HostNotEnabledForUser => SyncWords::CauseNotEnabled,
     }
 }
 

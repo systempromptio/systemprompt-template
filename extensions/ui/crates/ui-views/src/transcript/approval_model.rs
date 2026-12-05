@@ -3,7 +3,7 @@
 //! an outcome is known. The two are different types, so the transcript's
 //! list can never hold a request still asking.
 
-use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_models::session::permission::PermissionRequest;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 /// How an answer was recorded.

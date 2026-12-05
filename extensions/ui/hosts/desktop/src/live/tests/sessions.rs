@@ -3,7 +3,8 @@
 //! starting a session, and the session the last window had open.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_engine::store::{Change, DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_engine::store::{Change, ProjectId, SessionId};
+use systemprompt_models::session::{DiffSummary, JsonMap, Session};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 

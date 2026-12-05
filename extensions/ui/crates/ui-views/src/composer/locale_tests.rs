@@ -6,7 +6,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use systemprompt_screens::run::EffortLevel;
+use systemprompt_models::session::run::EffortLevel;
 
 use super::{ComposerHost, ComposerIntent, ComposerOffers, ComposerState, Placement, composer};
 

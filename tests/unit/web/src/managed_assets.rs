@@ -99,20 +99,36 @@ fn authoring_capture_preserves_all_files_and_detects_changes() {
     std::fs::write(skill.join("SKILL.md"), "Read evidence.").expect("skill");
     std::fs::write(skill.join("assets/image.bin"), [0, 255, 128]).expect("binary");
     let ids = vec![systemprompt::identifiers::SkillId::new("test_skill")];
-    let first = capture_skills(dir.path(), &ids).expect("capture");
-    let same = capture_skills(dir.path(), &ids).expect("repeat");
+    let first = capture_skills(
+        dir.path(),
+        &ids,
+        &systemprompt::models::bridge::host::HostCatalog::bridge_hosts(),
+    )
+    .expect("capture");
+    let same = capture_skills(
+        dir.path(),
+        &ids,
+        &systemprompt::models::bridge::host::HostCatalog::bridge_hosts(),
+    )
+    .expect("repeat");
     assert_eq!(first.tree_digest(), same.tree_digest());
     assert_eq!(
         first.skills()["test_skill"].0["assets/image.bin"].bytes,
         [0, 255, 128]
     );
     std::fs::write(skill.join("assets/image.bin"), [1, 255, 128]).expect("change");
-    let changed = capture_skills(dir.path(), &ids).expect("changed capture");
+    let changed = capture_skills(
+        dir.path(),
+        &ids,
+        &systemprompt::models::bridge::host::HostCatalog::bridge_hosts(),
+    )
+    .expect("changed capture");
     assert_ne!(first.tree_digest(), changed.tree_digest());
     assert!(
         capture_skills(
             dir.path(),
-            &[systemprompt::identifiers::SkillId::new("../outside")]
+            &[systemprompt::identifiers::SkillId::new("../outside")],
+            &systemprompt::models::bridge::host::HostCatalog::bridge_hosts()
         )
         .is_err()
     );
@@ -129,7 +145,8 @@ fn authoring_capture_rejects_symlinks_instead_of_reading_outside_the_source() {
     assert!(
         capture_skills(
             dir.path(),
-            &[systemprompt::identifiers::SkillId::new("test_skill")]
+            &[systemprompt::identifiers::SkillId::new("test_skill")],
+            &systemprompt::models::bridge::host::HostCatalog::bridge_hosts()
         )
         .is_err()
     );

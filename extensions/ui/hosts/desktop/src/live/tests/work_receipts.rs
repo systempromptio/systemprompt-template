@@ -4,7 +4,8 @@
 //! receipt-less part changes nothing.
 
 use serde_json::{Map, Value, json};
-use systemprompt_engine::store::{CallId, Change, IdClock, MessageId, Part, PartBody, ToolState};
+use systemprompt_engine::store::{CallId, Change, IdClock, MessageId};
+use systemprompt_models::session::{Part, PartBody, ToolState};
 use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::destinations::drive::{DriveEffect, ID};

@@ -24,7 +24,7 @@ pub(crate) fn not_admitted(
 ) -> Option<&'static str> {
     let key = match admission {
         DestinationAdmission::Admitted | DestinationAdmission::Unstated => return None,
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => W::HarnessWithheld,
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld) => W::HarnessWithheld,
         DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
             W::ExtensionNotAdmitted
         },

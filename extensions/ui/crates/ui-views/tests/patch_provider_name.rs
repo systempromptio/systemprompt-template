@@ -2,7 +2,7 @@
 // gateway's own id and that the instance does not name is grouped under
 // Governance in the window's language, never under the product's id.
 
-use systemprompt_screens::run::{ModelProvider, ModelSpec};
+use systemprompt_models::session::run::{ModelProvider, ModelSpec};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::pickers::model_items_in;
 

@@ -3,8 +3,9 @@
 //! composer (7), the cloud provider is hidden, last and locked (10), and a
 //! scheduled task reads by its latest run (11).
 
-use systemprompt_engine::run::ModelSpec;
-use systemprompt_engine::store::{Change, Session, SessionId};
+use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_models::session::Session;
+use systemprompt_models::session::run::ModelSpec;
 use systemprompt_routines::store::StoredRoutines;
 use systemprompt_ui_views::pickers::PickerList;
 

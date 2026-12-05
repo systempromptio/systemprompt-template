@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_engine::store::Session;
 use systemprompt_harness::client::instances::{InstanceLedger, ProjectPlace};
 use systemprompt_identifiers::engine::ProjectId;
+use systemprompt_models::session::Session;
 use systemprompt_ui_views::components::drag_list::DragState;
 use systemprompt_ui_views::frame::projects::{
     ProjectHost, ProjectLoad, ProjectOrder, ProjectOrderIntent, SidebarProject, sorted,

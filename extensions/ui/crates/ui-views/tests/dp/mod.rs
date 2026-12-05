@@ -7,7 +7,9 @@
 
 pub(crate) use crate::conv::fixture;
 
-use systemprompt_screens::run::{ModelCost, ModelProvider, ModelSpec, Protocol, Supports};
+use systemprompt_models::session::run::{
+    ModelCost, ModelProtocolId, ModelProvider, ModelSpec, Supports,
+};
 pub(crate) use systemprompt_ui_tour::probe::{assert_labelled, assert_still, find, has};
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{
@@ -61,7 +63,7 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         provider: by("anthropic", None),
         id: id.to_owned(),
         name: name.to_owned(),
-        protocol: Protocol::Messages,
+        protocol: ModelProtocolId::new("messages"),
         context_window: context,
         max_output: output,
         supports: Supports::default(),
@@ -79,13 +81,13 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         spec("claude-opus", "Claude Opus", 200_000, 32_000),
         ModelSpec {
             provider: by("openai", Some("Open AI Platform")),
-            protocol: Protocol::ChatCompletions,
+            protocol: ModelProtocolId::new("chat_completions"),
             ..spec("gpt-mini", "GPT Mini", 128_000, 16_000)
         },
         spec("claude-haiku", "Claude Haiku", 200_000, 8_000),
         ModelSpec {
             provider: None,
-            protocol: Protocol::ChatCompletions,
+            protocol: ModelProtocolId::new("chat_completions"),
             cost: Some(ModelCost::default()),
             ..spec("local-qwen", "Local Qwen", 32_000, 4_000)
         },

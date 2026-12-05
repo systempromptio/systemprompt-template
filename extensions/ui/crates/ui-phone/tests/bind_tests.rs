@@ -2,6 +2,7 @@
 // the way the client reports them.
 
 use std::time::{Duration, SystemTime};
+
 use systemprompt_ui_phone::components::locale::Locale;
 
 use chrono::TimeDelta;
@@ -36,6 +37,7 @@ fn view(call: &CallId) -> ApprovalView {
         tool: "edit".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
+        target: None,
         requested_at: now() - TimeDelta::minutes(5),
         expires_at: now() + TimeDelta::minutes(25),
     }

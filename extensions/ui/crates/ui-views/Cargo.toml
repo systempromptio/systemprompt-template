@@ -23,6 +23,7 @@ systemprompt-ui-components = { workspace = true }
 # Why: the sections the views draw: their state, intents and ports.
 systemprompt-ui-sections = { workspace = true }
 systemprompt-screens = { workspace = true }
+systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-identifiers = { workspace = true }
 systemprompt-drive = { workspace = true, features = ["collab"] }
 

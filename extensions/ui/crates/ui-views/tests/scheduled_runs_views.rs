@@ -4,8 +4,8 @@
 // panel filtered by state with its live count, Open on a row, and the
 // words in each language; every intent reachable from the palette.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;

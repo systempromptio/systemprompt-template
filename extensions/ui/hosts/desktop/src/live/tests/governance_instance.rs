@@ -6,13 +6,13 @@
 use chrono::{TimeDelta, Utc};
 use systemprompt_device::client::{HttpClient, SpClient};
 use systemprompt_device::protocol::names::native_session_id;
-use systemprompt_engine::config::Action;
 use systemprompt_engine::run::CallId;
 use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource, Ruling};
 use systemprompt_harness::governance::{instance_call_id, instance_decisions};
 use systemprompt_identifiers::{McpToolName, TraceId};
 use systemprompt_models::bridge::governance_decisions::{DecisionVerdict, GovernanceDecisionView};
+use systemprompt_models::session::rules::Action;
 use systemprompt_scripted_instance::ScriptedInstance;
 use systemprompt_ui_views::frame::FrameIntent;
 
@@ -46,8 +46,11 @@ fn row(
 fn fresh_window(runtime: &tokio::runtime::Runtime, instance: &ScriptedInstance) -> LiveApp {
     let remote = runtime.block_on(async {
         let jwt = session_jwt(instance).await;
-        let http =
-            HttpClient::new("harness-governance-tests/0.0.0").unwrap_or_else(|e| panic!("{e}"));
+        let http = HttpClient::new(
+            "harness-governance-tests/0.0.0",
+            systemprompt_identifiers::HostId::new("harness"),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
         let client = SpClient::new(instance.base_url(), http).unwrap_or_else(|e| panic!("{e}"));
         instance_decisions(&client, &jwt, &session(1), LIMIT)
             .await

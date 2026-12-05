@@ -8,8 +8,10 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::{AttachmentInput, CommandInfo, RunStatus};
-use systemprompt_engine::store::{IdClock, Message, MessageWithParts, Part, PartBody, UserMessage};
+use systemprompt_engine::run::RunStatus;
+use systemprompt_engine::store::IdClock;
+use systemprompt_models::session::run::{AttachmentInput, CommandInfo};
+use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody, UserMessage};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{
     AttachmentDetail, AttachmentKind, ComposerIntent, INPUT_KEY, Refusal,

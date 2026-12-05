@@ -4,11 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_engine::store::{
-    AssistantMessage, CallId, JsonMap, Message, MessageError, MessageId, MessageWithParts, Part,
-    PartBody, PartId, SessionId, Usage, UserMessage,
+use systemprompt_engine::store::{CallId, MessageId, PartId, SessionId};
+use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt_models::session::{
+    AssistantMessage, JsonMap, Message, MessageError, MessageWithParts, Part, PartBody, Usage,
+    UserMessage,
 };
-use systemprompt_engine::tools::PermissionRequest;
 use systemprompt_ui_views::docks::DockState;
 use systemprompt_ui_views::transcript::{
     ApprovalRecord, Load, Source, TranscriptRows, TranscriptState,

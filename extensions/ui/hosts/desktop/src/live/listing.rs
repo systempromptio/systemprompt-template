@@ -41,7 +41,7 @@ pub async fn discover(s: &Services, address: &str) -> DestinationsModel {
         .await
         .ok()
         .map_or_else(DestinationsModel::unstated, |found| {
-            destinations_model(found.discovery.harness.as_ref(), None)
+            destinations_model(found.discovery.host_offer.as_ref(), None)
         })
 }
 

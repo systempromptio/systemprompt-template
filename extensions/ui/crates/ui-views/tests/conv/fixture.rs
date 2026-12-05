@@ -2,12 +2,13 @@
 // engine stores one, at a fixed clock so every run draws the same rows.
 
 use std::collections::{BTreeMap, BTreeSet};
-use systemprompt_screens::run::denied;
-use systemprompt_screens::store::{
+
+use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt_models::session::run::denied;
+use systemprompt_models::session::{
     AssistantMessage, CallId, IdClock, JsonMap, Message, MessageError, MessageErrorKind,
     MessageWithParts, Part, PartBody, SessionId, ToolState, Usage, UserMessage,
 };
-use systemprompt_screens::tools::PermissionRequest;
 
 use systemprompt_ui_views::transcript::{
     ApprovalFacts, ApprovalOutcome, ApprovalRecord, Load, PendingApproval, Source, TranscriptRows,
@@ -83,7 +84,7 @@ impl Convo {
         }
     }
 
-    fn part(&self, message: &systemprompt_screens::store::MessageId, body: PartBody) -> Part {
+    fn part(&self, message: &systemprompt_models::session::MessageId, body: PartBody) -> Part {
         Part::new(&self.clock, self.session.clone(), message.clone(), body)
     }
 

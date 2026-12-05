@@ -6,8 +6,9 @@
 use std::collections::BTreeMap;
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{
-    AssistantMessage, Change, IdClock, MessageWithParts, Part, PartBody, UserMessage,
+use systemprompt_engine::store::{Change, IdClock};
+use systemprompt_models::session::{
+    AssistantMessage, MessageWithParts, Part, PartBody, UserMessage,
 };
 
 use super::super::edits::EditsEffect;

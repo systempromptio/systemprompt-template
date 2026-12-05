@@ -13,6 +13,7 @@ mod devices;
 mod live;
 mod page;
 mod pairing;
+pub mod protocol;
 mod security;
 mod words;
 

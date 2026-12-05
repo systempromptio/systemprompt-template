@@ -2,8 +2,9 @@
 //! composer's send, and a draft the person is writing is never replaced.
 
 use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::{
-    AssistantMessage, IdClock, Message, MessageWithParts, Part, PartBody, UserMessage,
+use systemprompt_engine::store::IdClock;
+use systemprompt_models::session::{
+    AssistantMessage, Message, MessageWithParts, Part, PartBody, UserMessage,
 };
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;

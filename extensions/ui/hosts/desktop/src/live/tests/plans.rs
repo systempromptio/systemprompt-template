@@ -4,8 +4,9 @@
 use std::fs;
 use std::path::PathBuf;
 
+use crate::live::services::PLANS_DIR;
 use systemprompt_harness::members::routines::{read_plan_front, write_plan_front};
-use systemprompt_routines::plans::{PLANS_DIR, PlanFront, PlanLevel};
+use systemprompt_routines::plans::{PlanFront, PlanLevel};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::plans::{PlanStanding, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;

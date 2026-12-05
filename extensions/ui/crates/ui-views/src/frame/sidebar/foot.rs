@@ -50,7 +50,7 @@ pub fn admission_reason(admission: DestinationAdmission) -> Option<String> {
 pub fn admission_reason_in(admission: DestinationAdmission, locale: Locale) -> Option<String> {
     let why = match admission {
         DestinationAdmission::Admitted | DestinationAdmission::Unstated => return None,
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld) => {
             FrameWords::NoHarness.text(locale)
         },
         DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {

@@ -11,6 +11,7 @@ use systemprompt_engine::run::{
     CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
 };
 use systemprompt_engine::store::SessionId;
+
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome};
 
@@ -165,6 +166,7 @@ fn asking(id: &SessionId) -> PermissionAsk {
         title: "Run git push".to_owned(),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     }
 }
 

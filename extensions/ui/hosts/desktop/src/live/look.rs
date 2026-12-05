@@ -8,7 +8,7 @@
 //! scale to change, and the zoom scales the text with the rest.
 
 use serde::{Deserialize, Serialize};
-use systemprompt_engine::run::Delivery;
+use systemprompt_models::session::run::Delivery;
 use systemprompt_ui_views::components::theme::rune::Cx;
 use systemprompt_ui_views::settings::{DEFAULT_ZOOM, FollowUp, MotionPref, Pref, ZOOM_STEPS};
 

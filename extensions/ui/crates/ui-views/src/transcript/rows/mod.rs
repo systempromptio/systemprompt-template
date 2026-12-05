@@ -3,8 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_screens::store::{MessageWithParts, PartBody};
-use systemprompt_screens::transcript::{exit_code, metadata_text, output, summarize, todos};
+use systemprompt_models::session::transcript::{
+    exit_code, metadata_text, output, summarize, todos,
+};
+use systemprompt_models::session::{MessageWithParts, PartBody};
 
 use super::approval_model::ApprovalRecord;
 

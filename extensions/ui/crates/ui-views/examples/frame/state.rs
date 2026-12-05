@@ -4,11 +4,12 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+use systemprompt_models::session::time::Ago;
+use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::frame::ProjectEntry;
-use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::governance::SyncLine;
 use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
-use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::work::{ColumnDrag, WorkIntent};

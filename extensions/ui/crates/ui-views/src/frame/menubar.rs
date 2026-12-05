@@ -7,7 +7,7 @@
 //! cannot back is never listed.
 
 use crate::frame::nav_strings::{NavWords, english};
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::shortcut::{self, Platform};
 

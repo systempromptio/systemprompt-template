@@ -4,8 +4,8 @@
 // pill and its menu; the lapse banner and the expiry dialog; every intent
 // bound in every language; and the page in each language.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_views::accounts::{
     ADD_KEY, AccountsIntent as I, AddProbe, EXPIRY_KEY, ExpiryNotice, INSTANCES_KEY,
     InstanceStatus, LAPSE_KEY, LapseCause, PILL_KEY, REMOVE_KEY, RenameProblem, SignInOutcome,

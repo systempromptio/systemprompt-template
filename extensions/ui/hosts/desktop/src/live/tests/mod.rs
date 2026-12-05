@@ -154,6 +154,7 @@ use systemprompt_engine::run::{
     CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
 };
 use systemprompt_engine::store::SessionId;
+
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -362,6 +363,7 @@ fn ask(id: &SessionId) -> PermissionAsk {
         title: "Read .env".to_owned(),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     }
 }
 

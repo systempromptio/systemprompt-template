@@ -162,9 +162,15 @@ async fn drain_work(inner: Arc<Inner>) {
     }
 }
 
+// Why: the protocol this phone speaks, the desktop host's own values.
+pub(super) fn protocol() -> systemprompt_remote::RemoteProtocol {
+    use systemprompt_ui_views::remote::protocol::{PAIRING_SCHEME, REMOTE_PROLOGUE};
+    systemprompt_remote::RemoteProtocol::new(REMOTE_PROLOGUE, PAIRING_SCHEME)
+}
+
 fn read(inner: &Inner, code: &str) {
     let now = Utc::now().timestamp_millis();
-    match read_desktop_pairing(code, now) {
+    match read_desktop_pairing(code, &protocol(), now) {
         Ok(pairing) => {
             let offer = RemotePairOffer {
                 instance: pairing.instance(),

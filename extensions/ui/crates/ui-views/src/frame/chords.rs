@@ -2,7 +2,7 @@
 //! command table and the destinations' keys, and the open page's own chords
 //! from its binding table.
 
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::theme::rune::{Chord, KeyEvent};
 
 use super::commands::command;

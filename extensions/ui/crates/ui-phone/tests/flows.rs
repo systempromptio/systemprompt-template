@@ -41,6 +41,7 @@ fn approval() -> ApprovalView {
         tool: "edit".to_owned(),
         summary: "Edit src/lib.rs".to_owned(),
         widening: None,
+        target: None,
         requested_at: now - TimeDelta::minutes(5),
         expires_at: now + TimeDelta::minutes(30),
     }
@@ -111,6 +112,8 @@ pub(crate) fn phone_on(
             cleartext: CleartextPolicy {
                 allowed_hosts: vec!["127.0.0.1".to_owned()],
             },
+            product_features: Vec::new(),
+            host: systemprompt_identifiers::HostId::new("harness"),
         },
         &data,
     )

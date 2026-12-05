@@ -50,6 +50,7 @@ pub(super) const fn principal_snapshot(
         agent_id: None,
         agent_scope,
         client_id,
+        caller_purpose: None,
     }
 }
 

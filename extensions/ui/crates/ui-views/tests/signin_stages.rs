@@ -1,7 +1,7 @@
 // The sign-in view core's machine publishes, reduced to the stage the view
 // draws: each step and each fault to its stage.
 
-use systemprompt_screens::phase::Phase;
+use systemprompt_models::session::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage, stage_from};
 
@@ -65,11 +65,11 @@ fn core_steps_and_faults_reduce_to_stages() {
         SignInStage::Problem(SignInProblem::Unreachable { .. })
     ));
     assert_eq!(
-        fault(SignInFaultKind::HarnessHostWithheld),
+        fault(SignInFaultKind::HostWithheld),
         SignInStage::Problem(SignInProblem::NoHarnessHost)
     );
     assert_eq!(
-        fault(SignInFaultKind::HarnessNotEnabledForUser),
+        fault(SignInFaultKind::HostNotEnabledForUser),
         SignInStage::Problem(SignInProblem::NotEnabled)
     );
     assert_eq!(

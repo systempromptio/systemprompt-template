@@ -4,7 +4,7 @@
 //! nothing falls back onto it, and the composer's model chip left out of a
 //! chat that answers only from it.
 
-use systemprompt_engine::run::ModelSpec;
+use systemprompt_models::session::run::ModelSpec;
 
 use super::LiveApp;
 

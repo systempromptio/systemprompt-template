@@ -2,7 +2,7 @@
 //! what it covers and its source; a decision with its outcome and age, and
 //! on a denial the rule that refused and Ask for access in place.
 
-use systemprompt_screens::config::Action;
+use systemprompt_models::session::rules::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::locale::Locale;

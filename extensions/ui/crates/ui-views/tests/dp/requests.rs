@@ -1,8 +1,8 @@
 // The requests the dock tests raise: a permission request, a question with
 // three options, and a session waiting on one approval.
 
-use systemprompt_screens::run::{Question, QuestionOption};
-use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt_models::session::run::{Question, QuestionOption};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::docks::PendingQuestion;
 
@@ -14,7 +14,7 @@ pub(crate) fn request(title: &str, pattern: &str, always: &[&str]) -> Permission
         patterns: vec![pattern.to_owned()],
         always: always.iter().map(|s| (*s).to_owned()).collect(),
         title: title.to_owned(),
-        metadata: systemprompt_screens::store::JsonMap::new().into(),
+        metadata: systemprompt_models::session::JsonMap::new().into(),
     }
 }
 

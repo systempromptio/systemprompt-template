@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use systemprompt_screens::run::{Question, QuestionAsk};
+use systemprompt_models::session::run::{Question, QuestionAsk};
 use systemprompt_ui_components::theme::rune::{Haptic, HapticOutcome, ImpactStrength, TextEdit};
 
 use super::order::Rank;

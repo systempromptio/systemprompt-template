@@ -6,8 +6,8 @@
 //! session last wrote, the governance line), drawn over the files it changed by
 //! `view`.
 
-use systemprompt_engine::store::PartBody;
 use systemprompt_harness::client::screen::transcript::{TodoLine, ToolKind, todos};
+use systemprompt_models::session::PartBody;
 use systemprompt_ui_views::frame::DetailFacts;
 
 use super::super::{LiveApp, projects};

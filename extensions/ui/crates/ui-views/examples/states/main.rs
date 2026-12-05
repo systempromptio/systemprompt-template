@@ -9,8 +9,9 @@ mod scenes;
 mod session;
 
 use scenes::{CLASS, Demo, Page, SCENES, WIDTH};
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::governance::{InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, TextEdit, col};
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;

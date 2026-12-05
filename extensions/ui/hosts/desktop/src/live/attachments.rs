@@ -12,8 +12,8 @@
 use std::path::{Path, PathBuf};
 
 use rune::FileDialogOptions;
-use systemprompt_engine::run::{AttachmentInput, CommandInfo};
 use systemprompt_engine::tools::ReadLimits;
+use systemprompt_models::session::run::{AttachmentInput, CommandInfo};
 use systemprompt_ui_views::components::theme::rune::{El, Tx};
 use systemprompt_ui_views::composer::{
     AttachmentDetail, AttachmentKind, ComposerExtras, Refusal, attachment_name, attachment_size,

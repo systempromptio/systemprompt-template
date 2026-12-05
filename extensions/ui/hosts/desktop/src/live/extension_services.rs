@@ -9,8 +9,9 @@
 
 use std::sync::Arc;
 
+use systemprompt_harness::contract::{BackgroundServices, Dependencies, SpExtensions};
 use systemprompt_harness::extension::{
-    BackgroundService, Contributed, EnabledExtensions, ExtensionId, SpContext, SpExtensions,
+    BackgroundService, Contributed, EnabledExtensions, ExtensionId, SpContext,
 };
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use tokio::sync::watch;
@@ -29,12 +30,20 @@ enum Stopped {
     Cancelled,
 }
 
-pub fn spawn_all(tasks: &BackgroundTasks, extensions: &SpExtensions, ctx: &SpContext) {
-    for Contributed { extension, item } in extensions.services(ctx) {
+pub fn spawn_all(
+    tasks: &BackgroundTasks,
+    extensions: &SpExtensions,
+    resolved: &Dependencies,
+    ctx: &SpContext,
+) {
+    let Some(services) = resolved.find::<Arc<BackgroundServices>>() else {
+        return;
+    };
+    for Contributed { extension, item } in services.iter() {
         let name = item.name();
         let admitted = Admitted {
-            extension,
-            service: item,
+            extension: extension.clone(),
+            service: Arc::clone(item),
             extensions: extensions.clone(),
         };
         let enablement = ctx.enablement.subscribe();

@@ -35,6 +35,7 @@ pub fn attach(
         engine: engine.clone(),
         sealer: platform_sealer(identity.app_id()),
         name: identity.device_label(&computer_name()),
+        protocol: crate::live::services::remote_protocol(),
     };
     let dir = context.paths.extension_state(&RemoteDeskExtension::ID);
     if let Err(error) = handle.attach_host(&dir, host) {

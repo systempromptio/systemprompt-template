@@ -53,7 +53,7 @@ pub use prefs::{
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups_in};
 pub use updates::UpdatesAccess;
 
-use systemprompt_screens::config::Action;
+use systemprompt_models::session::rules::Action;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;

@@ -3,7 +3,8 @@
 //! beside it, and the session search's options are reported to the walk
 //! keyed by session id, as the project options are.
 
-use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session};
+use systemprompt_engine::store::ProjectId;
+use systemprompt_models::session::{DiffSummary, JsonMap, Session};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::pickers::PickerList;

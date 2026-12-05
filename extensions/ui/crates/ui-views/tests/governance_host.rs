@@ -1,9 +1,10 @@
 // The governance test host: the detail model, the size it is drawn at, and
 // the intents a press sent.
 
-use systemprompt_screens::config::{Action, Rule};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::destinations::DestinationAdmission;
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;

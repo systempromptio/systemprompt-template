@@ -7,12 +7,13 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use chrono::Utc;
-use systemprompt_engine::config::{Layout, Paths, Rule};
+use systemprompt_engine::config::{Layout, Paths};
 use systemprompt_engine::run::CallId;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource};
 use systemprompt_harness::client::screen::settings::parse_file;
 use systemprompt_harness::governance::Governance;
+use systemprompt_models::session::rules::Rule;
 
 use super::super::Event;
 use super::governance::{GovernanceEffect, GovernanceEvent, GovernanceRead, ReadFailure};

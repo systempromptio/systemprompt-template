@@ -4,14 +4,14 @@
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::view::AccountStatus;
-use systemprompt_engine::run::{
-    CallId, EngineEvent, Question, QuestionAsk, QuestionId, QuestionOption, RunStatus,
-};
-use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_engine::run::{CallId, EngineEvent, QuestionId, RunStatus};
+use systemprompt_engine::store::{ProjectId, SessionId};
 use systemprompt_harness::client::screen::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::session::run::{Question, QuestionAsk, QuestionOption};
+use systemprompt_models::session::{DiffSummary, JsonMap, Session};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{DockIntent, DockRequest, option_ref};
 use systemprompt_ui_views::frame::FrameIntent;
@@ -51,7 +51,7 @@ fn an_instance_that_serves_no_harness_is_named_before_any_credential() {
     app.address = TextEdit::new("acme.example");
     submitted(&mut app);
     let withheld = DestinationsModel::from_fn(|_| {
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld)
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld)
     });
     app.on(Event::Probed {
         address: "https://acme.example".to_owned(),

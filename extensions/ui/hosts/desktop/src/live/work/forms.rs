@@ -2,8 +2,8 @@
 //! of its own, its values carried as core's typed form submission, and a
 //! table copied as tab-separated lines.
 
-use systemprompt_engine::run::Delivery;
 use systemprompt_harness::client::screen::composer::Submission;
+use systemprompt_models::session::run::Delivery;
 use systemprompt_ui_views::artifact::{ArtifactBody, ArtifactIntent, Cell, submission};
 use systemprompt_ui_views::frame::work::WorkSubject;
 

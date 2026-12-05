@@ -3,7 +3,7 @@
 //! bound to. No host types and no drawing: the host owns a [`WorkPane`] and
 //! changes it from the [`super::WorkIntent`]s the views hand it.
 
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::strings::{WorkWords, english};

@@ -204,7 +204,12 @@ async fn importing_the_current_baseline_is_repeatable_and_preserves_source_bytes
         "who_am_i",
     ]
     .map(systemprompt::identifiers::SkillId::new);
-    let captured = capture_skills(&root, &ids).expect("real baseline source");
+    let captured = capture_skills(
+        &root,
+        &ids,
+        &systemprompt::models::bridge::host::HostCatalog::bridge_hosts(),
+    )
+    .expect("real baseline source");
     let source = repo
         .register_source(
             &owner,

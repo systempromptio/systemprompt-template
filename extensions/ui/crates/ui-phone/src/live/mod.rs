@@ -132,7 +132,7 @@ impl Client {
     #[must_use]
     pub fn new(app: Arc<App>, platform: Arc<dyn DevicePlatform>, options: SignInOptions) -> Self {
         Self {
-            remote: RemoteJoin::new(app.remote_control()),
+            remote: RemoteJoin::new(app.remote_control(remote::protocol())),
             inner: Arc::new(Inner {
                 app,
                 platform,

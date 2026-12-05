@@ -1,8 +1,8 @@
 //! What a row of the transcript is: its kind, and the key it keeps for its
 //! whole life.
 
-use systemprompt_screens::store::MessageError;
-use systemprompt_screens::transcript::{TodoLine, ToolSummary};
+use systemprompt_models::session::MessageError;
+use systemprompt_models::session::transcript::{TodoLine, ToolSummary};
 
 /// A tool call's row: what core says about it and what its body can show.
 #[derive(Debug, Clone, PartialEq)]

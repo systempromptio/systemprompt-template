@@ -119,7 +119,7 @@ pub(crate) async fn handle_hook_track(
     })
     .await;
     if let (Some(source), Some(ingest)) = (
-        crate::hook_host::hook_execution_source(&headers),
+        crate::hook_host::hook_execution_source(&headers, &env.services().host_catalog()),
         env.tool_result_ingest(),
     ) && let Some(request) = execution::ingest_request(source, &user_id, &payload)
     {

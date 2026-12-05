@@ -3,9 +3,10 @@
 // narrowing them to the session the window is on.
 
 use chrono::{DateTime, TimeDelta, TimeZone, Utc};
-use systemprompt_screens::config::Action;
+use systemprompt_models::session::rules::Action;
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::destinations::DestinationAdmission;
-use systemprompt_screens::governance::{Ago, SyncLine};
+use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_sections::governance::{
     DecisionFilter, DecisionRow, GovernanceAnswer, GovernanceIntent, GovernancePort,
     GovernanceRead, GovernanceRequest, GovernanceState, Outcome, RuleLine, RuleSource, answer,

@@ -3,7 +3,7 @@
 // keyboard's fill and the chosen check on different rows, the detail as a
 // card beside the dialog (or none), and a quiet close button.
 
-use systemprompt_screens::run::ModelProvider;
+use systemprompt_models::session::run::ModelProvider;
 use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, Ranked, model_items, ranked};
 

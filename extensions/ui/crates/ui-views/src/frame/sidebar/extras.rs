@@ -8,10 +8,11 @@
 
 use crate::frame::strings::FrameWords;
 use std::collections::BTreeMap;
+
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use systemprompt_screens::governance::Ago;
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;

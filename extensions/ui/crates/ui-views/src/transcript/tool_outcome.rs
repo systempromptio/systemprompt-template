@@ -1,7 +1,7 @@
 //! What a finished or refused tool call says: the tone, the title and the
 //! words of its cause and next step, for the tool row to draw.
 
-use systemprompt_screens::transcript::{Outcome, Phase};
+use systemprompt_models::session::transcript::{Outcome, Phase};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 

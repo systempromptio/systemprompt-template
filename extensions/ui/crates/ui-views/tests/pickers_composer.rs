@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::run::CommandInfo;
+use systemprompt_models::session::run::CommandInfo;
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::pickers::{

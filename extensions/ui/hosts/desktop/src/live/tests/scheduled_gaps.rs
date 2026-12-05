@@ -8,12 +8,13 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::live::services::PLANS_DIR;
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::{Map, Value};
 use systemprompt_harness::members::routines::{read_decisions, write_plan_front};
 use systemprompt_routines::farm::{FakeFarm, FarmClient, FarmLaunch};
 use systemprompt_routines::model::{DeviceId, RoutineId, RunId};
-use systemprompt_routines::plans::{DecisionStatus, PLANS_DIR, PlanFront, PlanLevel};
+use systemprompt_routines::plans::{DecisionStatus, PlanFront, PlanLevel};
 use systemprompt_routines::store::{DeviceOwner, LocalEdit, StoredRoutines};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::governance::PageLoad;

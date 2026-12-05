@@ -5,8 +5,9 @@
 //! submission.
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{
-    Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, Change, FieldKind, FormField,
+use systemprompt_engine::store::Change;
+use systemprompt_models::session::{
+    Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, FieldKind, FormField,
 };
 use systemprompt_ui_views::artifact::ArtifactIntent;
 use systemprompt_ui_views::frame::work::WorkSubject;

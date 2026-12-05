@@ -1,9 +1,9 @@
 //! The example's data: the models, a permission request, and the mode list
 //! the scenes open their pickers and docks on.
 
-use systemprompt_screens::run::{ModelSpec, Protocol};
-use systemprompt_screens::store::JsonMap;
-use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_models::session::JsonMap;
+use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt_models::session::run::{ModelProtocolId, ModelSpec};
 use systemprompt_ui_views::pickers::{PickerItem, PickerList, model_items};
 
 pub(crate) fn models() -> Vec<ModelSpec> {
@@ -15,42 +15,42 @@ pub(crate) fn models() -> Vec<ModelSpec> {
         protocol,
         context_window: context,
         max_output: output,
-        supports: systemprompt_screens::run::Supports::default(),
+        supports: systemprompt_models::session::run::Supports::default(),
         cost: None,
     };
     vec![
         spec(
             "claude-sonnet",
             "Claude Sonnet",
-            Protocol::Messages,
+            ModelProtocolId::new("messages"),
             200_000,
             64_000,
         ),
         spec(
             "claude-opus",
             "Claude Opus",
-            Protocol::Messages,
+            ModelProtocolId::new("messages"),
             200_000,
             32_000,
         ),
         spec(
             "claude-haiku",
             "Claude Haiku",
-            Protocol::Messages,
+            ModelProtocolId::new("messages"),
             200_000,
             8_000,
         ),
         spec(
             "gpt-large",
             "GPT Large",
-            Protocol::ChatCompletions,
+            ModelProtocolId::new("chat_completions"),
             400_000,
             128_000,
         ),
         spec(
             "local-qwen",
             "Local Qwen",
-            Protocol::ChatCompletions,
+            ModelProtocolId::new("chat_completions"),
             32_000,
             4_000,
         ),

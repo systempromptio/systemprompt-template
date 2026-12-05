@@ -3,8 +3,8 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use systemprompt_screens::config::Action;
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::rules::Action;
+use systemprompt_models::session::time::Ago;
 
 use super::PolicySource;
 
@@ -159,7 +159,7 @@ pub const fn action_word(action: Action) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use systemprompt_screens::config::{Action, Rule};
+    use systemprompt_models::session::rules::{Action, Rule};
     use systemprompt_ui_components::locale::Locale;
     use systemprompt_ui_components::locale::parity::assert_parity;
 

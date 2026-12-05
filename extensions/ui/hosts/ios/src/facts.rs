@@ -53,6 +53,8 @@ impl Device {
             cleartext: CleartextPolicy {
                 allowed_hosts: vec!["127.0.0.1".to_owned(), "localhost".to_owned()],
             },
+            product_features: Vec::new(),
+            host: systemprompt_identifiers::HostId::new("harness"),
         }
     }
 }

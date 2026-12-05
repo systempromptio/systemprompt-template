@@ -6,10 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_engine::store::MessageWithParts;
 use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
 use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_models::session::MessageWithParts;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{
     ComposerHost, ComposerIntent, ComposerOffers, ComposerState, SendPhase,

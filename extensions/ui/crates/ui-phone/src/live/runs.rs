@@ -74,6 +74,7 @@ pub(super) async fn act(inner: &Arc<Inner>, intent: Intent) -> Result<(), Mobile
                 agent: agent(who)?,
                 prompt,
                 workspace,
+                context: Vec::new(),
             };
             start(inner, request).await
         },

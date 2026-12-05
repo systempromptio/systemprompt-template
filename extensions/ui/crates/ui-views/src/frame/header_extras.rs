@@ -2,8 +2,8 @@
 //! wires it: the todo progress ("n of m" with the item in progress, absent
 //! when the session wrote none) and the session menu at the trailing edge.
 
+use systemprompt_models::session::transcript::{TodoLine, TodoProgress};
 use systemprompt_screens::session_header::HeaderState;
-use systemprompt_screens::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};

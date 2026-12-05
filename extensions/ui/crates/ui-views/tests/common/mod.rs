@@ -4,12 +4,13 @@
 
 use std::path::PathBuf;
 
+use systemprompt_models::session::time::Ago;
+use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
-use systemprompt_screens::governance::{Ago, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::governance::{InstanceName, SyncFailure, SyncLine};
 use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_screens::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow};
-use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{

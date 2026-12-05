@@ -3,9 +3,10 @@
 // skeleton at the content's row height and a refusal that says the rule,
 // its scope and how to ask.
 
-use systemprompt_screens::config::{Action, Rule};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
-use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
+use systemprompt_screens::governance::{Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::{contrast, skeleton};
 use systemprompt_ui_views::frame::SizeClass;

@@ -1,10 +1,9 @@
 //! The parts and tool states the session conversations are built from, on
 //! the same fixed clock as their history.
 
-use systemprompt_engine::run::denied;
-use systemprompt_engine::store::{
-    CallId, JsonMap, MessageError, MessageErrorKind, PartBody, ToolState,
-};
+use systemprompt_engine::store::CallId;
+use systemprompt_models::session::run::denied;
+use systemprompt_models::session::{JsonMap, MessageError, MessageErrorKind, PartBody, ToolState};
 
 use super::history::{NOW, minutes_ago};
 

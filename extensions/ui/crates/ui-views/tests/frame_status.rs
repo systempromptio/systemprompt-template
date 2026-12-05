@@ -6,7 +6,8 @@
 // sidebar is open or not. The flyout it opens holds the sync and the
 // update sections with each phase's controls under their keys.
 
-use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{SyncFailure, SyncLine};
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime, col};
 use systemprompt_ui_views::frame::work::ColumnDrag;

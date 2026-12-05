@@ -5,9 +5,10 @@
 //! model yet for a session's applied rules or its decision log, so the host
 //! reduces its audit rows to these.
 
-use systemprompt_screens::config::{Action, Rule};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::destinations::DestinationAdmission;
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::locale::Locale;
 
 use super::PageLoad;

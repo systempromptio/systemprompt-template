@@ -7,7 +7,7 @@ use super::strings::LocaleWords;
 use super::{
     Catalogue, Elapsed, Form, Locale, Month, Plural, ago, date, fill, placeholders, single_brace,
 };
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 
 #[test]
 fn a_tag_is_read_from_its_primary_subtag() {

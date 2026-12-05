@@ -7,7 +7,7 @@
 //! consecutive calls reads as one group: one quiet fill, rounded at the run's
 //! ends, with a hairline between rows.
 
-use systemprompt_screens::transcript::Phase;
+use systemprompt_models::session::transcript::Phase;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::motion::still;

@@ -13,7 +13,6 @@
 //! asked, with the cause: a brand other than the one this build was started
 //! with (the theme is installed once, before the window opens).
 
-use systemprompt_engine::tools::FetchConfig;
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -109,15 +108,9 @@ pub fn installed_brand() -> Embedded {
         .unwrap_or(Embedded::Systemprompt)
 }
 
-// Why: core's engine states its version only in the fetch tool's user
-// agent; the about section reads it there until core exports the version
-// on its own (requested in the lane's report).
 #[must_use]
 pub fn core_version() -> String {
-    let agent = FetchConfig::default().user_agent;
-    agent
-        .rsplit_once('/')
-        .map_or_else(|| agent.clone(), |(_, version)| version.to_owned())
+    systemprompt_engine::VERSION.to_owned()
 }
 
 #[must_use]

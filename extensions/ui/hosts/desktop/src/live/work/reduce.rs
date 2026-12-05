@@ -11,9 +11,10 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use systemprompt_engine::store::{Artifact, Change, Part, PartBody, ToolState};
+use systemprompt_engine::store::Change;
 use systemprompt_identifiers::{DocumentId, DocumentProposalId};
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
+use systemprompt_models::session::{Artifact, Part, PartBody, ToolState};
 use systemprompt_models::work::DocumentEditReceipt;
 use systemprompt_ui_views::drive::ProposalState;
 use systemprompt_ui_views::frame::work::WorkSubject;

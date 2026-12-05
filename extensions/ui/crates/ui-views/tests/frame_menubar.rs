@@ -4,7 +4,7 @@
 // set the application's items out differently, and the menus step from one
 // to the next.
 
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::shortcut::Platform;
 use systemprompt_ui_views::frame::work::WorkIntent;

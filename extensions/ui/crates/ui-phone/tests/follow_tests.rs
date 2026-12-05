@@ -36,6 +36,7 @@ fn view(call: &CallId, rule: Option<&str>) -> ApprovalView {
         summary: "Edit src/lib.rs".to_owned(),
         input_hash: "sha256:0f1e".to_owned(),
         widening: None,
+        target: None,
         rule: rule.map(str::to_owned),
         requested_at: now() - TimeDelta::minutes(5),
         expires_at: now() + TimeDelta::minutes(25),

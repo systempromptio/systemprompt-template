@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use systemprompt_screens::transcript::{Outcome, Phase};
+use systemprompt_models::session::transcript::{Outcome, Phase};
 
 use super::{Row, RowKind, ToolRow};
 

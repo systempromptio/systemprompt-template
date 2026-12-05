@@ -3,7 +3,8 @@
 // reaches the host. A session list that failed says so with its cause and
 // a Retry.
 
-use systemprompt_screens::governance::{Ago, Fix, SyncFailure, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{Fix, SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods};
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{

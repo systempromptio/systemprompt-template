@@ -7,8 +7,7 @@
 use std::sync::Arc;
 
 use systemprompt_mobile::{
-    AgentDirectory, Approvals, ChatHistory, Feature, Inbox, MobileError, Preferences, RunList,
-    RunSchedules,
+    AgentDirectory, Approvals, ChatHistory, Inbox, MobileError, Preferences, RunList, RunSchedules,
 };
 
 use super::device::{Browser, INSTANCE_KEY, Kept};
@@ -81,7 +80,7 @@ pub(super) fn features(inner: &Arc<Inner>) -> Result<(), MobileError> {
     let opened = admission
         .admitted
         .into_iter()
-        .map(|feature| keep(inner, feature))
+        .filter_map(|feature| keep(inner, feature.as_str()).transpose())
         .collect::<Result<Vec<_>, _>>()?;
     // Why: each surface starts as its own task so a slow refresh on one never
     // holds the rows of another; no surface reads another's while starting.
@@ -116,15 +115,17 @@ enum Opened {
     Preferences(Arc<Preferences>),
 }
 
-fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
+// Why: a feature crosses the binding as its policy key; one this shell has
+// no surface for is left closed.
+fn keep(inner: &Arc<Inner>, feature: &str) -> Result<Option<Opened>, MobileError> {
     let app = &inner.app;
-    Ok(match feature {
-        Feature::Approvals => {
+    Ok(Some(match feature {
+        "approvals" => {
             let approvals = app.approvals()?;
             inner.surfaces().approvals = Some(Arc::clone(&approvals));
             Opened::Approvals(approvals)
         },
-        Feature::Runs => {
+        "runs" => {
             let runs = app.runs()?;
             let list = runs.list()?;
             let schedules = runs.schedules()?;
@@ -135,7 +136,7 @@ fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
             drop(surfaces);
             Opened::Runs(list, schedules)
         },
-        Feature::Chat => {
+        "chat" => {
             let chat = app.chat()?;
             let history = chat.history()?;
             let agents = chat.agents()?;
@@ -146,21 +147,22 @@ fn keep(inner: &Arc<Inner>, feature: Feature) -> Result<Opened, MobileError> {
             drop(surfaces);
             Opened::Chat(history, agents)
         },
-        Feature::Inbox => {
+        "inbox" => {
             let inbox = app.inbox()?;
             inner.surfaces().inbox = Some(Arc::clone(&inbox));
             Opened::Inbox(inbox)
         },
-        Feature::Documents => {
+        "documents" => {
             inner.surfaces().documents = Some(app.documents()?);
             Opened::Documents
         },
-        Feature::Preferences => {
+        "preferences" => {
             let preferences = app.preferences(Arc::new(Kept(Arc::clone(&inner.platform))))?;
             inner.surfaces().preferences = Some(Arc::clone(&preferences));
             Opened::Preferences(preferences)
         },
-    })
+        _ => return Ok(None),
+    }))
 }
 
 // Why: the agent directory read again, wherever a screen is about to offer

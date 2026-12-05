@@ -9,9 +9,9 @@
 use std::sync::{Arc, RwLock};
 
 use systemprompt_device::client::HttpClient;
+use systemprompt_harness::contract::{DeviceContributions, ManifestAppliersSlot, SpExtension};
 use systemprompt_harness::extension::{
-    AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, SpContext,
-    SpExtension, extension_id,
+    AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
 use url::Url;
 
@@ -60,15 +60,15 @@ impl SpExtension for MembersExtension {
         }
     }
 
-    fn provide(&self, ctx: &SpContext) {
-        ctx.handles.insert(Arc::new(self.handle.clone()));
-    }
-
-    fn appliers(&self, ctx: &SpContext) -> Vec<Arc<dyn ManifestApplier>> {
-        vec![Arc::new(FollowInstance {
-            handle: self.handle.clone(),
-            http: ctx.http.clone(),
-        })]
+    fn contribute(&self, c: &mut DeviceContributions<'_>) {
+        let http = c.ctx().http.clone();
+        let provided = self.handle.clone();
+        c.provide(move |_| Ok(Arc::new(provided)));
+        c.slot::<ManifestAppliersSlot>()
+            .add(Arc::new(FollowInstance {
+                handle: self.handle.clone(),
+                http,
+            }));
     }
 }
 

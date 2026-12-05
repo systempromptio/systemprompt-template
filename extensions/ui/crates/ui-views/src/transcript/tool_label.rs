@@ -2,7 +2,7 @@
 //! title it gave, for an MCP tool the title its server declared alone, with
 //! the server beside it as secondary text.
 
-use systemprompt_screens::transcript::ToolKind;
+use systemprompt_models::session::transcript::ToolKind;
 
 use super::rows::ToolRow;
 

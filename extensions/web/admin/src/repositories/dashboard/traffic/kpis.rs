@@ -1,7 +1,7 @@
 //! Session and engagement KPI shapes for the traffic page.
 
 use chrono::{DateTime, Utc};
-use systemprompt::analytics::repository::EngagementFilter;
+use systemprompt::analytics::repository::{EngagementFilter, HourWindow};
 
 use crate::repositories::{DashboardRepository, RepoError};
 use crate::types::TrafficKpis;
@@ -13,7 +13,12 @@ impl DashboardRepository {
         previous_since: DateTime<Utc>,
     ) -> Result<TrafficKpis, RepoError> {
         let now = Utc::now();
-        let sessions = |from, to| self.core.overview.session_aggregate(from, to, None, 1);
+        let sessions = |from, to| async move {
+            self.core
+                .overview
+                .session_aggregate(HourWindow::covering(from, to)?, None, 1)
+                .await
+        };
         let count = |rows: Vec<systemprompt::analytics::repository::SessionCount>| {
             rows.into_iter().map(|r| r.sessions).sum::<i64>()
         };

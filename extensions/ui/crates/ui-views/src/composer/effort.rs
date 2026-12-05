@@ -6,7 +6,7 @@
 //! (Automatic for the model's own default); a press opens the levels as a
 //! segmented control under the draft, and a choice closes them.
 
-use systemprompt_screens::run::EffortLevel;
+use systemprompt_models::session::run::EffortLevel;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;

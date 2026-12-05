@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_screens::store::{Message, MessageWithParts, Usage};
+use systemprompt_models::session::{Message, MessageWithParts, Usage};
 use systemprompt_ui_views::transcript::{ReplyFigures, RowKind, Source, rows_from};
 
 use crate::conv::fixture::{Convo, Reply, text};

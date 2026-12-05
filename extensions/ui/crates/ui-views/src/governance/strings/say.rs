@@ -1,8 +1,9 @@
 //! The governance sentences, built from the catalogue in the asked language.
 
-use systemprompt_screens::config::{Action, Rule};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
-use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_screens::governance::{Fix, InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::GovernanceWords as W;
@@ -61,8 +62,8 @@ pub(crate) fn failure(locale: Locale, kind: SyncFailure) -> &'static str {
         SyncFailure::Invalid => W::FailInvalid,
         SyncFailure::Insecure => W::FailInsecure,
         SyncFailure::Service => W::FailService,
-        SyncFailure::HarnessHostWithheld => W::FailHostWithheld,
-        SyncFailure::HarnessNotEnabledForUser => W::FailNotEnabled,
+        SyncFailure::HostWithheld => W::FailHostWithheld,
+        SyncFailure::HostNotEnabledForUser => W::FailNotEnabled,
     };
     key.text(locale)
 }
@@ -222,9 +223,7 @@ pub(crate) fn not_admitted(
 ) -> Option<&'static str> {
     let key = match admission {
         DestinationAdmission::Admitted | DestinationAdmission::Unstated => return None,
-        DestinationAdmission::NotAdmitted(NotAdmittedReason::HarnessWithheld) => {
-            W::NotAdmittedHarness
-        },
+        DestinationAdmission::NotAdmitted(NotAdmittedReason::HostWithheld) => W::NotAdmittedHarness,
         DestinationAdmission::NotAdmitted(NotAdmittedReason::ExtensionNotAdmitted) => {
             W::NotAdmittedExtension
         },

@@ -4,7 +4,8 @@
 //! press handed to the section, and a read begun, then settled into the
 //! section's rows.
 
-use systemprompt_engine::store::{Change, PartBody, SessionId, ToolState};
+use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_models::session::{PartBody, ToolState};
 use systemprompt_ui_sections::governance::{
     Asked, DecisionFilter, GovernanceAnswer, GovernanceIntent as Asks, GovernanceProblem, answer,
     dispatch,

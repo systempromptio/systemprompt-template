@@ -12,7 +12,7 @@
 
 use std::mem::discriminant;
 
-use systemprompt_screens::run::Question;
+use systemprompt_models::session::run::Question;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::INPUT_KEY;

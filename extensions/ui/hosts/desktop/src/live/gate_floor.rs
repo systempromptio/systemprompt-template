@@ -73,7 +73,7 @@ pub fn probed(
             gate.probed = Some(found);
             below_floor(clients, RUNNING).unwrap_or_else(|| browser(gate, false))
         },
-        ProbeResult::HarnessHostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
+        ProbeResult::HostWithheld => SignInStage::Problem(SignInProblem::NoHarnessHost),
         ProbeResult::Unreachable => SignInStage::Problem(SignInProblem::Unreachable {
             address: address.to_owned(),
         }),

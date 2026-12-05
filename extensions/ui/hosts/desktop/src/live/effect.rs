@@ -12,14 +12,17 @@ use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{KeyFingerprint, SignInOutcome, SyncStatus};
 use systemprompt_engine::run::{
-    EngineEvent, ModelSpec, PermissionAsk, PermissionId, QuestionAsk, QuestionId, Reply, RunStatus,
+    EngineEvent, PermissionAsk, PermissionId, QuestionId, Reply, RunStatus,
 };
-use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
+use systemprompt_engine::store::{Change, SessionId};
 use systemprompt_harness::client::screen::composer::Submission;
 use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::session::run::{ModelSpec, QuestionAsk};
+use systemprompt_models::session::{MessageWithParts, Session};
 use systemprompt_update::UpdateError;
 
+use super::Prefs;
 use super::attachments::{ComposerEffect, ComposerEvent};
 use super::destinations::brain::{BrainEffect, BrainEvent};
 use super::destinations::drive::{DriveEffect, DriveEvent};
@@ -33,8 +36,6 @@ use super::settings_agents::{CatalogEffect, CatalogEvent};
 use super::settings_servers::{ServersEffect, ServersEvent};
 use super::update::{UpdateEffect, UpdateEvent};
 use super::work::{WorkEffect, WorkEvent};
-
-use super::Prefs;
 
 /// One session as read in one go: its row, its messages, the requests
 /// and questions waiting on the person and whether it runs.
@@ -60,7 +61,7 @@ pub struct Listed {
 pub struct Outgoing {
     pub submission: Submission,
     pub model: Option<String>,
-    pub effort: Option<systemprompt_engine::llm::EffortLevel>,
+    pub effort: Option<systemprompt_models::session::run::EffortLevel>,
 }
 
 #[derive(Debug, Clone)]

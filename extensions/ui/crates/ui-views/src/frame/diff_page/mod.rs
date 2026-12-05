@@ -9,7 +9,7 @@ pub use view::{DiffHost, diff_page};
 
 use std::collections::BTreeSet;
 
-use systemprompt_screens::diff::{DiffLine, Hunk, Patch, Segment, fold_unchanged};
+use systemprompt_models::session::diff::{DiffLine, Hunk, Patch, Segment, fold_unchanged};
 use systemprompt_ui_components::locale::Locale;
 
 // Why: the most lines a diff page lays out. Past it the page says how many

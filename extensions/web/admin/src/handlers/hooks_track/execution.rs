@@ -71,7 +71,7 @@ pub(super) fn spawn_ingest(
 ) {
     tasks.spawn("hooks.tool_result_ingest", async move {
         let tool_use_id = request.ai_tool_call_id.clone();
-        let source = request.source;
+        let source = request.source.clone();
         if let Err(error) = ingest.ingest(request).await {
             tracing::warn!(
                 %error,
