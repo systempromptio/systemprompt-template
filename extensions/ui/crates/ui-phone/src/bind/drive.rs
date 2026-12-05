@@ -1,8 +1,9 @@
-//! The instance's documents as the Drive section reads them: a listing's
-//! folders and documents as entries, an open document with its comments and
-//! revisions, who holds access, and a failed call as the section's problem.
-//! Instants the Drive serves as text are parsed here; one that does not
-//! parse is left out.
+//! The instance's documents as the Drive section reads them.
+//!
+//! A listing's folders and documents as entries, an open document with its
+//! comments and revisions, who holds access, and a failed call as the section's
+//! problem. Instants the Drive serves as text are parsed here; one that does
+//! not parse is left out.
 
 use chrono::{DateTime, Utc};
 use systemprompt_mobile::{
@@ -22,7 +23,7 @@ use systemprompt_ui_sections::scheduled::InstanceFault;
 
 use super::scheduled::instance_fault;
 
-fn at(id: impl ToString) -> RowRef {
+fn at(id: &impl ToString) -> RowRef {
     RowRef(id.to_string())
 }
 
@@ -74,7 +75,7 @@ pub const fn scope(scope: DriveScope) -> DocumentScope {
     }
 }
 
-fn fault(fault: &FeatureFault) -> DriveProblem {
+const fn fault(fault: &FeatureFault) -> DriveProblem {
     match instance_fault(fault) {
         InstanceFault::Network => DriveProblem::Unreachable,
         other => DriveProblem::Instance(other),

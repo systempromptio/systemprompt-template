@@ -1,7 +1,8 @@
-//! The client's brain as the answers the Brain section hears: what it read
-//! as rows (`rows`), a failure as the problem the page says, and only what
-//! changed since the last state it handed over. The section's requests as
-//! the client takes them are in `ask`.
+//! The client's brain as the answers the Brain section hears.
+//!
+//! What it read is shown as rows (`rows`), a failure as the problem the page
+//! says, and only what changed since the last state it handed over. The
+//! section's requests as the client takes them are in `ask`.
 
 mod ask;
 mod rows;
@@ -49,7 +50,7 @@ pub const fn error_problem(error: &MobileError) -> BrainProblem {
     }
 }
 
-fn refused(asked: Asked, failure: BrainFailure) -> BrainAnswer {
+const fn refused(asked: Asked, failure: BrainFailure) -> BrainAnswer {
     BrainAnswer::Refused {
         asked,
         problem: failure_problem(failure),

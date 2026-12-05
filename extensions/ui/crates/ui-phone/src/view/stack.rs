@@ -1,10 +1,12 @@
-//! The page area: the screen on top of the route stack, and at Compact the
-//! page it covers drawn under it, so a push slides the new page in from the
-//! trailing edge over the old one, which drifts toward the leading side and
-//! dims, and a pop reverses it. A drag from the leading edge pulls the top
-//! page off with the finger; its release completes or cancels from position
-//! and velocity. Under reduced motion all of it lands at once. At Regular a
-//! pushed page sits beside its list, with no slide.
+//! The page area.
+//!
+//! The screen on top of the route stack, and at Compact the page it covers
+//! drawn under it, so a push slides the new page in from the trailing edge over
+//! the old one, which drifts toward the leading side and dims, and a pop
+//! reverses it. A drag from the leading edge pulls the top page off with the
+//! finger; its release completes or cancels from position and velocity. Under
+//! reduced motion all of it lands at once. At Regular a pushed page sits beside
+//! its list, with no slide.
 
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::motion;

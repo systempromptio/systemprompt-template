@@ -1,7 +1,8 @@
-//! The open conversation: from the client's snapshot to the transcript the
-//! Conversation section hears, with my lines drawn once, tool calls with
-//! what they were asked, held calls as Approvals rows, and why a session
-//! stopped.
+//! The open conversation.
+//!
+//! From the client's snapshot to the transcript the Conversation section hears,
+//! with my lines drawn once, tool calls with what they were asked, held calls
+//! as Approvals rows, and why a session stopped.
 
 use systemprompt_mobile::{
     ChatSendFault, ConversationSnapshot, HeldCall, StreamPhase, TranscriptItem,

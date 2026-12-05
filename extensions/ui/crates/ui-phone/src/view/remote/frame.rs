@@ -1,7 +1,9 @@
-//! What every remote page shares: the header with its way back (drawn only
-//! for a host with no bar of its own; the phone shell's chrome owns both), the
-//! scrolling column, the words, buttons over the remote state, and the
-//! loading, offline, refused and failed states of a listing.
+//! What every remote page shares.
+//!
+//! The header with its way back (drawn only for a host with no bar of its own;
+//! the phone shell's chrome owns both), the scrolling column, the words,
+//! buttons over the remote state, and the loading, offline, refused and failed
+//! states of a listing.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs::CHEVRON_LEFT;

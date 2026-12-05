@@ -1,7 +1,8 @@
-//! Phases, faults and errors as what a screen says: each fault of the
-//! client is one key of the phone's fault words, worded in the language the
-//! phone is in; a call that failed outside any screen crosses from its
-//! thread typed and is worded where the state hears it.
+//! Phases, faults and errors as what a screen says.
+//!
+//! Each fault of the client is one key of the phone's fault words, worded in
+//! the language the phone is in; a call that failed outside any screen crosses
+//! from its thread typed and is worded where the state hears it.
 
 use systemprompt_mobile::{FeatureFault, FeaturePhase, MobileError, SignInFault};
 use systemprompt_ui_components::locale::{Catalogue, Locale};

@@ -1,7 +1,8 @@
-//! The key review, in the words and shape the desktop's sign-in draws it:
-//! each fingerprint in the mono face, grouped in fours so it can be read
-//! aloud; Trust and Cancel on a first key; on a changed key the sentence on
-//! what a change can mean, both keys, Trust the new key and Sign out.
+//! The key review, in the words and shape the desktop's sign-in draws it.
+//!
+//! Each fingerprint in the mono face, grouped in fours so it can be read aloud;
+//! Trust and Cancel on a first key; on a changed key the sentence on what a
+//! change can mean, both keys, Trust the new key and Sign out.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::Catalogue;

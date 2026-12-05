@@ -1,5 +1,6 @@
-//! [`Sink`]: the one change callback every surface is watched with. Each
-//! snapshot is queued for the UI thread; the sign-in and session snapshots
+//! [`Sink`]: the one change callback every surface is watched with.
+//!
+//! Each snapshot is queued for the UI thread; the sign-in and session snapshots
 //! also move the client on (a completed sign-in opens the session, an applied
 //! manifest opens the admitted features, an ended session opens the sign-in
 //! again).

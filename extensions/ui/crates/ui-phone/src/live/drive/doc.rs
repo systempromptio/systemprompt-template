@@ -17,8 +17,8 @@ fn revision(at: Option<&RowRef>) -> Result<Option<DocumentRevisionId>, MobileErr
         .transpose()
 }
 
-fn refused(asked: Asked, problem: DriveProblem) -> Heard {
-    Ok(vec![DriveAnswer::Refused { asked, problem }])
+fn refused(asked: Asked, problem: DriveProblem) -> Vec<DriveAnswer> {
+    vec![DriveAnswer::Refused { asked, problem }]
 }
 
 // Why: the view of the document asked about; another document's view, or
@@ -35,7 +35,7 @@ async fn open(inner: &Arc<Inner>, at: RowRef) -> Heard {
     view.refresh().await?;
     let snapshot = view.state();
     if let Some(problem) = read::failed(&snapshot.phase) {
-        return refused(Asked::Open, problem);
+        return Ok(refused(Asked::Open, problem));
     }
     let Some(opened) = read::opened(&snapshot) else {
         return Err(MobileError::NotFound);
@@ -109,7 +109,7 @@ async fn comment(inner: &Arc<Inner>, at: RowRef, body: String) -> Heard {
         let error = MobileError::Faulted {
             fault: fault.clone(),
         };
-        return refused(Asked::Comment, read::problem(&error));
+        return Ok(refused(Asked::Comment, read::problem(&error)));
     }
     Ok(vec![
         DriveAnswer::Commented,
@@ -133,7 +133,7 @@ async fn settle(inner: &Arc<Inner>, at: RowRef, comment: &RowRef, reopen: bool) 
         let error = MobileError::Faulted {
             fault: held.fault.clone(),
         };
-        return refused(Asked::Settle, read::problem(&error));
+        return Ok(refused(Asked::Settle, read::problem(&error)));
     }
     Ok(vec![DriveAnswer::Comments {
         id: at,

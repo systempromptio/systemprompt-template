@@ -1,6 +1,7 @@
-//! Sign-in as one card whose content changes by step, the brand mark its
-//! one hero surface and each field in the kit's text field shell: the
-//! instance address (or the one a managed phone is locked to), the ways to
+//! Sign-in as one card whose content changes by step, the brand mark its one
+//! hero surface and each field in the kit's text field shell.
+//!
+//! The instance address (or the one a managed phone is locked to), the ways to
 //! sign in, the browser, a kept sign-in being restored, the pairing code
 //! (typed, or scanned once the camera's reason is shown), an update the
 //! instance requires, the instance's key to trust, a refusal no field fixes,

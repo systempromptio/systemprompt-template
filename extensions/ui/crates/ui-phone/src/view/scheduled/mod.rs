@@ -1,9 +1,10 @@
-//! Scheduled on the phone: the section's pages drawn by the shared view at
-//! the phone's size class, each press sent to the section through the
-//! phone's port. The list is the root page; a schedule, the form and the
-//! credentials are pushed over it, and while one is, the list stays drawn
-//! under it. What a page opens (a confirmation, a picker) goes to the
-//! overlay layer; a row's menu is a bottom sheet there.
+//! Scheduled on the phone: the section's pages drawn by the shared view at the
+//! phone's size class, each press sent to the section through the phone's port.
+//!
+//! The list is the root page; a schedule, the form and the credentials are
+//! pushed over it, and while one is, the list stays drawn under it. What a page
+//! opens (a confirmation, a picker) goes to the overlay layer; a row's menu is
+//! a bottom sheet there.
 
 pub(crate) mod words;
 

@@ -3,9 +3,9 @@
 // instance's sign-in options again without the app being restarted.
 
 use systemprompt_scripted_instance::ScriptedInstance;
-use systemprompt_ui_phone::Screen;
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::SignInStage;
+use systemprompt_ui_phone::{Client, Screen};
 use systemprompt_ui_sections::settings::SettingsIntent;
 
 use crate::flows::{phone, sign_in, until};
@@ -24,6 +24,7 @@ async fn signs_out_and_reaches_the_sign_in_again() {
     });
     until(&mut rt, "the sign-in again", |s| {
         s.routes.root() == &Screen::SignIn
+            && s.client().is_some_and(Client::sign_in_open)
             && matches!(
                 s.signin,
                 SignInStage::Address { .. } | SignInStage::Options { .. }

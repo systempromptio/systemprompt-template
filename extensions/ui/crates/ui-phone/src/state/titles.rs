@@ -1,7 +1,9 @@
 //! The titles this phone made for conversations the instance has not named,
-//! kept on the device so the drawer and home head a chat the same way after
-//! a relaunch as its own page does. One line per conversation: its row, a
-//! tab, the title (a derived title is one line and holds no tab).
+//! kept on the device so the drawer and home head a chat the same way after a
+//! relaunch as its own page does.
+//!
+//! One line per conversation: its row, a tab, the title (a derived title is one
+//! line and holds no tab).
 
 use std::collections::HashMap;
 

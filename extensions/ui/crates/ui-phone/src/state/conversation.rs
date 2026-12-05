@@ -1,6 +1,8 @@
-//! The phone as the host of the Conversation section: it lends the section
-//! its state, carries each request to the client as an intent, to the route
-//! stack or to the device, and says up front what a phone does not serve.
+//! The phone as the host of the Conversation section.
+//!
+//! It lends the section its state, carries each request to the client as an
+//! intent, to the route stack or to the device, and says up front what a phone
+//! does not serve.
 //!
 //! Home is the new chat: a conversation, or the agent list, is a page
 //! pushed over it. Model and effort choice, slash commands, question and

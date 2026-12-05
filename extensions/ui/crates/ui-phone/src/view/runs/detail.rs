@@ -1,7 +1,8 @@
-//! One run on the grouped ground: its header, its log in order as it
-//! streams, its outputs (or one muted line when it has none), steering, and
-//! apart from it a quiet danger row to cancel, which asks once and shows in
-//! flight until the instance confirms.
+//! One run on the grouped ground.
+//!
+//! Its header, its log in order as it streams, its outputs (or one muted line
+//! when it has none), steering, and apart from it a quiet danger row to cancel,
+//! which asks once and shows in flight until the instance confirms.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};

@@ -1,7 +1,9 @@
-//! The Brain section's requests as the client takes them: an act and a
-//! verdict as the instance's own, a row as its typed id, a filter and a
-//! typed form as what the instance reads. What the instance would not read
-//! is refused here, as the instance would refuse it.
+//! The Brain section's requests as the client takes them: an act and a verdict
+//! as the instance's own, a row as its typed id, a filter and a typed form as
+//! what the instance reads.
+//!
+//! What the instance would not read is refused here, as the instance would
+//! refuse it.
 
 use serde_json::{Map, Value};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId, FactKindId};
@@ -64,15 +66,15 @@ pub fn fields(lines: &[FieldLine]) -> Map<String, Value> {
 }
 
 pub fn fact_id(at: &RowRef) -> Result<BrainFactId, BrainProblem> {
-    BrainFactId::try_new(at.as_str()).map_err(|_| BrainProblem::NotFound)
+    BrainFactId::try_new(at.as_str()).map_err(|_unparsable| BrainProblem::NotFound)
 }
 
 pub fn proposal_id(at: &RowRef) -> Result<BrainProposalId, BrainProblem> {
-    BrainProposalId::try_new(at.as_str()).map_err(|_| BrainProblem::NotFound)
+    BrainProposalId::try_new(at.as_str()).map_err(|_unparsable| BrainProblem::NotFound)
 }
 
 pub fn filter(filter: &FactFilter) -> Result<HeldFilter, BrainProblem> {
-    let invalid = |_| BrainProblem::Invalid;
+    let invalid = |_unparsable| BrainProblem::Invalid;
     Ok(HeldFilter {
         kind: HeldFilter::parse_kind(filter.kind.as_deref().unwrap_or_default())
             .map_err(invalid)?,
@@ -86,9 +88,10 @@ pub fn filter(filter: &FactFilter) -> Result<HeldFilter, BrainProblem> {
 // the instance decides whether this account may add one.
 pub fn entered(draft: &EnterDraft) -> Result<EnteredFact, BrainProblem> {
     let subject = SubjectKey::try_new(draft.subject.kind.clone(), draft.subject.id.clone())
-        .map_err(|_| BrainProblem::Invalid)?;
+        .map_err(|_unparsable| BrainProblem::Invalid)?;
     Ok(EnteredFact {
-        kind: FactKindId::try_new(draft.kind.as_str()).map_err(|_| BrainProblem::Invalid)?,
+        kind: FactKindId::try_new(draft.kind.as_str())
+            .map_err(|_unparsable| BrainProblem::Invalid)?,
         subject,
         fields: fields(&draft.fields),
         scope: FactScope::Org,

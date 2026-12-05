@@ -1,6 +1,8 @@
-//! The phone as Scheduled's host: it lends the section's state and carries
-//! each request out over the client's schedules, or answers it from the
-//! snapshot it holds, or refuses it with what the client cannot serve.
+//! The phone as Scheduled's host.
+//!
+//! It lends the section's state and carries each request out over the client's
+//! schedules, or answers it from the snapshot it holds, or refuses it with what
+//! the client cannot serve.
 //!
 //! A call sent to the client is awaited until the client reports it done;
 //! its answer then goes back to the section. A schedule opened for an edit

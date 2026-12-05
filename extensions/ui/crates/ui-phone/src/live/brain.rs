@@ -1,8 +1,9 @@
-//! The Brain's requests against the client's brain: opened and watched on
-//! the first request, then each request carried out as the client's own
-//! action. What the client reads comes back through the watch; what a
-//! change did is read from the client once its action has finished, and
-//! answered to the section as done or as the problem its page says.
+//! The Brain's requests against the client's brain: opened and watched on the
+//! first request, then each request carried out as the client's own action.
+//!
+//! What the client reads comes back through the watch; what a change did is
+//! read from the client once its action has finished, and answered to the
+//! section as done or as the problem its page says.
 
 use std::sync::{Arc, Mutex};
 
@@ -23,7 +24,8 @@ use crate::bind::brain::{
 // Why: no feature of the manifest admits the Brain, so its surface is
 // opened by the first request, and kept for the session.
 async fn opened(inner: &Arc<Inner>) -> Result<Arc<Brain>, MobileError> {
-    if let Some(held) = inner.surfaces().brain.clone() {
+    let held = inner.surfaces().brain.clone();
+    if let Some(held) = held {
         return Ok(held);
     }
     let brain = inner.app.brain()?;

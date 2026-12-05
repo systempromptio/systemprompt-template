@@ -104,6 +104,16 @@ case "$mode" in
         mobile_rust_library_ios
         sim="$(simulator)"
         destination="id=$sim"
+        # Why: on an Apple-silicon Mac one simulator matches both arm64 and
+        # x86_64, and xcodebuild takes arm64; the UI test runner then runs as
+        # arm64 and cannot load a test bundle built only for the simulator
+        # architecture the Rust library was built for, so a single built
+        # architecture is named in the destination.
+        test_archs="$(mobile_ios_archs iphonesimulator)"
+        case "$test_archs" in
+            *" "*) ;;
+            ?*) destination="$destination,arch=$test_archs" ;;
+        esac
         # Why: a pairing code redeems once, so each run starts a fresh instance.
         bash "$MOBILE_ROOT/../../scripts/mobile/scripted-instance.sh" stop
         MOBILE_INSTANCE_ORIGIN="http://127.0.0.1:$MOBILE_INSTANCE_PORT" \

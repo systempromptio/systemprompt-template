@@ -1,7 +1,8 @@
-//! Governance's requests against the client's governance surface: opened
-//! and watched on the first read, then read again or asked for older
-//! decisions. A surface that cannot be opened or a call that fails is
-//! answered to the section as the problem its page says.
+//! Governance's requests against the client's governance surface: opened and
+//! watched on the first read, then read again or asked for older decisions.
+//!
+//! A surface that cannot be opened or a call that fails is answered to the
+//! section as the problem its page says.
 
 use std::sync::Arc;
 
@@ -16,7 +17,8 @@ use crate::state::governance::GovernanceCall;
 // Why: no feature of the manifest admits Governance, so its surface is
 // opened by the first read, and kept for the session.
 async fn opened(inner: &Arc<Inner>) -> Result<Arc<Governance>, MobileError> {
-    if let Some(held) = inner.surfaces().governance.clone() {
+    let held = inner.surfaces().governance.clone();
+    if let Some(held) = held {
         return Ok(held);
     }
     let governance = inner.app.governance()?;

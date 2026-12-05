@@ -69,7 +69,7 @@ fn refusal(locale: Locale, snapshot: &SignInSnapshot) -> Option<SignInStage> {
 fn failed(
     locale: Locale,
     (at, fault): (&FailedAt, &SignInFault),
-    locked: Option<String>,
+    locked: Option<&str>,
     instance: String,
 ) -> SignInStage {
     let problem = Some(sign_in_fault_words(locale, fault));
@@ -171,7 +171,9 @@ pub fn sign_in_stage(locale: Locale, snapshot: &SignInSnapshot) -> SignInStage {
         // restored at launch.
         SignInStep::Exchanging { path: None } => SignInStage::Restoring { instance },
         SignInStep::SignedIn => SignInStage::Syncing,
-        SignInStep::Failed { at, fault } => failed(locale, (at, fault), locked, instance),
+        SignInStep::Failed { at, fault } => {
+            failed(locale, (at, fault), locked.as_deref(), instance)
+        },
     }
 }
 

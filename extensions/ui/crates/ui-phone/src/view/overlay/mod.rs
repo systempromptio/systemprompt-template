@@ -79,7 +79,7 @@ pub struct Confirm {
     pub title: String,
     pub body: String,
     pub cancel: String,
-    pub confirm: String,
+    pub accept: String,
     pub destructive: bool,
 }
 
@@ -124,7 +124,7 @@ impl Overlay {
             .on_close(cancel.clone())
             .action(DialogAction::new(format!("{}-cancel", ask.key), ask.cancel).on_press(cancel))
             .action(
-                DialogAction::new(format!("{}-confirm", ask.key), ask.confirm)
+                DialogAction::new(format!("{}-confirm", ask.key), ask.accept)
                     .kind(kind)
                     .on_press(confirm),
             )

@@ -1,11 +1,13 @@
-//! The shared frame: the header ([`super::chrome`]), the one connection
-//! strip, the page ([`super::stack`]), and the navigation: an off-canvas
-//! drawer at Compact that a drag from the leading edge opens, a fixed
-//! sidebar at Regular and Wide. The drawer slides in over the page, which
-//! drifts toward the trailing side and dims under the scrim with the
-//! falloff; a release opens or shuts it from position and velocity, with
-//! the platform's snap when a drag changes it. Sign-in has no frame. Nothing
-//! inside the frame moves unless a motion helper names it (N1).
+//! The shared frame.
+//!
+//! The header ([`super::chrome`]), the one connection strip, the page
+//! ([`super::stack`]), and the navigation: an off-canvas drawer at Compact that
+//! a drag from the leading edge opens, a fixed sidebar at Regular and Wide. The
+//! drawer slides in over the page, which drifts toward the trailing side and
+//! dims under the scrim with the falloff; a release opens or shuts it from
+//! position and velocity, with the platform's snap when a drag changes it.
+//! Sign-in has no frame. Nothing inside the frame moves unless a motion helper
+//! names it (N1).
 
 use systemprompt_ui_components::drawer::{Drawer, DrawerState};
 use systemprompt_ui_components::layout::hairline;
@@ -70,7 +72,7 @@ fn body(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
                 InlineNotice::new("notice", words.clone())
                     .size_class(c.size)
                     .action(W::Dismiss.text(c.locale), |s: &mut PhoneState| {
-                        s.notice = None
+                        s.notice = None;
                     })
                     .build(c.t),
             ),

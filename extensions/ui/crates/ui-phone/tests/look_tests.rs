@@ -3,6 +3,7 @@
 // with their avatar, the composer's send idle with no draft, my bubble
 // trailing, a run of tools folded into one row, and the haptics a press plays.
 
+use systemprompt_ui_phone::components::button::disabled_ink;
 use systemprompt_ui_phone::components::contrast::{NON_TEXT, TEXT, ratio};
 use systemprompt_ui_phone::components::theme::current;
 use systemprompt_ui_phone::components::theme::rune::{Color, ElementInfo, Haptic, TextEdit};
@@ -62,9 +63,10 @@ fn ground(all: &[ElementInfo], at: usize, page: Color) -> Color {
 }
 
 // A disabled control's words have no floor (WCAG 1.4.3 exempts an inactive
-// component). The components draw one with the theme's disabled ink on its
-// disabled fill, so that pairing is what names it; the disabled ink on any
-// other ground is still measured.
+// component). The components draw one with the theme's disabled ink, or a
+// button's label with that ink lifted to the non-text ratio
+// (`disabled_ink`), on its disabled fill, so that pairing is what names it;
+// either ink on any other ground is still measured.
 fn inactive(all: &[ElementInfo], at: usize, ink: Color, dark: bool) -> bool {
     let tokens = current().tokens(dark);
     let mut next = Some(at);
@@ -73,7 +75,7 @@ fn inactive(all: &[ElementInfo], at: usize, ink: Color, dark: bool) -> bool {
         on_disabled_fill |= all[i].fill == tokens.kit.c.surface_disabled;
         next = all[i].parent;
     }
-    ink == tokens.colors.text_disabled && on_disabled_fill
+    (ink == tokens.colors.text_disabled || ink == disabled_ink(tokens)) && on_disabled_fill
 }
 
 fn floor(e: &ElementInfo) -> f32 {

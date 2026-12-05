@@ -1,7 +1,9 @@
-//! What every list and detail shares: the scrolling page on the one canvas, and
-//! its phase drawn the same way everywhere: a skeleton card with the rows'
-//! geometry, an empty list as its glyph over what it is and what fills it,
-//! stale content with when and why, an error or offline state with a retry.
+//! What every list and detail shares.
+//!
+//! The scrolling page on the one canvas, and its phase drawn the same way
+//! everywhere: a skeleton card with the rows' geometry, an empty list as its
+//! glyph over what it is and what fills it, stale content with when and why, an
+//! error or offline state with a retry.
 
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::grouped::{self, GroupedCard};
