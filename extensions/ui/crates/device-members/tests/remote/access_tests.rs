@@ -1,9 +1,9 @@
 //! A phone opens its request, its event stream and a transcript page; every
 //! other stream is refused before anything runs.
 
-use systemprompt_harness::members::remote::access::{FORBIDDEN, PAGE_LIMIT, StreamRoute, route};
-use systemprompt_identifiers::engine::{IdClock, MessageId, SessionId};
-use systemprompt_remote::mux::{OpenRequest, StreamHeaders};
+use systemprompt::identifiers::engine::{IdClock, MessageId, SessionId};
+use systemprompt::remote_protocol::mux::{OpenRequest, StreamHeaders};
+use systemprompt_device_members::remote::access::{FORBIDDEN, PAGE_LIMIT, StreamRoute, route};
 
 fn http(method: &str, path: &str) -> OpenRequest {
     OpenRequest::Http {

@@ -3,7 +3,7 @@
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::members::drive::support::{DOC, REV, USER};
+use crate::drive::support::{DOC, REV, USER};
 
 pub(crate) const FOLDER: &str = "2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d";
 pub(crate) const CONTEXT: &str = "3b4c5d6e-7f8a-4b9c-8d1e-2f3a4b5c6d7e";

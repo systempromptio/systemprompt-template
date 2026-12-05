@@ -5,7 +5,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use systemprompt_identifiers::{ArtifactId, DocumentId, DocumentRevisionId};
+use systemprompt::identifiers::{ArtifactId, DocumentId, DocumentRevisionId};
 
 /// The subject open in the working pane beside a chat session.
 ///

@@ -10,8 +10,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use systemprompt_remote::desktop::{DesktopLines, DesktopRouter, LineId, LineTake, Routed};
-use systemprompt_remote::error::{RemoteError, RemoteResult};
+use systemprompt::remote_protocol::desktop::{
+    DesktopLines, DesktopRouter, LineId, LineTake, Routed,
+};
+use systemprompt::remote_protocol::error::{RemoteError, RemoteResult};
 use tokio::sync::{Notify, mpsc};
 
 #[derive(Debug)]

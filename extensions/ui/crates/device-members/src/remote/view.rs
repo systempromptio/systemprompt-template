@@ -6,8 +6,8 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
-use systemprompt_engine::store::SessionId;
-use systemprompt_remote_wire::PeerId;
+use systemprompt::engine::store::SessionId;
+use systemprompt::remote_wire::PeerId;
 
 use super::history::{DeskConnection, DeskKeyChange};
 use super::ledger::DeskAudit;

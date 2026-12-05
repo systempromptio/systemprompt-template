@@ -5,16 +5,16 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_engine::run::extension::PromptContext;
-use systemprompt_harness::contract::SpExtension;
-use systemprompt_harness::extension::ExtensionId;
-use systemprompt_harness::members::work::{HEADING, WorkBindings, WorkExtension, work_text};
-use systemprompt_identifiers::engine::{IdClock, SessionId};
-use systemprompt_identifiers::{ArtifactId, DocumentId, DocumentRevisionId, ModelId};
-use systemprompt_models::work::WorkContext;
+use systemprompt::engine::run::extension::PromptContext;
+use systemprompt::harness::contract::SpExtension;
+use systemprompt::harness::extension::ExtensionId;
+use systemprompt::identifiers::engine::{IdClock, SessionId};
+use systemprompt::identifiers::{ArtifactId, DocumentId, DocumentRevisionId, ModelId};
+use systemprompt_device_members::work::model::WorkContext;
+use systemprompt_device_members::work::{HEADING, WorkBindings, WorkExtension, work_text};
 
-use crate::members::assembly::{assemble, member};
-use crate::members::drive::support::{DOC, REV, context};
+use crate::assembly::{assemble, member};
+use crate::drive::support::{DOC, REV, context};
 
 fn document(revision: Option<&str>) -> WorkContext {
     WorkContext::Document {
@@ -114,7 +114,7 @@ fn the_section_follows_the_session_binding() {
     let other = SessionId::mint(&IdClock::new());
     let model = ModelId::new("model");
     assert!(engine.prompt_sections(&step(&session, &model)).is_empty());
-    systemprompt_harness::members::work::bind_work(&shared, &session, Some(document(Some(REV))));
+    systemprompt_device_members::work::bind_work(&shared, &session, Some(document(Some(REV))));
     let sections = engine.prompt_sections(&step(&session, &model));
     assert_eq!(sections.len(), 1);
     assert_eq!(sections[0].heading, HEADING);

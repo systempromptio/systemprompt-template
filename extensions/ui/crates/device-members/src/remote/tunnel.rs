@@ -13,14 +13,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_remote::RemoteProtocol;
-use systemprompt_remote::desktop::{DesktopRouter, DesktopWire, LineId, Routed, RouterLimits};
-use systemprompt_remote::error::{RemoteError, RemoteResult};
-use systemprompt_remote::keys::{KeyPair, PublicKey};
-use systemprompt_remote::peer::Peer;
-use systemprompt_remote::session::{Accepted, SessionOptions, Wire, accept};
-use systemprompt_traits::CancellationToken;
+use systemprompt::identifiers::AccountId;
+use systemprompt::remote_protocol::RemoteProtocol;
+use systemprompt::remote_protocol::desktop::{
+    DesktopRouter, DesktopWire, LineId, Routed, RouterLimits,
+};
+use systemprompt::remote_protocol::error::{RemoteError, RemoteResult};
+use systemprompt::remote_protocol::keys::{KeyPair, PublicKey};
+use systemprompt::remote_protocol::peer::Peer;
+use systemprompt::remote_protocol::session::{Accepted, SessionOptions, Wire, accept};
+use systemprompt::traits::CancellationToken;
 
 use super::desk::DeskOps;
 use super::history::DeskConnectionEnd;
@@ -31,7 +33,7 @@ use super::policy::TunnelPolicy;
 use super::relay::{RelayFrame, RelaySocket};
 use super::serve::serve_line;
 use super::shared::{DeskShared, now_ms};
-use crate::members::task_set::TaskSet;
+use crate::task_set::TaskSet;
 
 pub(super) const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(30);
 const SWEEP_EVERY: Duration = Duration::from_secs(30);

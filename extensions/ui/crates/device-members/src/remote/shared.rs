@@ -6,10 +6,10 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-use systemprompt_remote::RemoteProtocol;
-use systemprompt_remote::keys::{KeyPair, PublicKey};
-use systemprompt_remote::pairing::Pairing;
-use systemprompt_remote_wire::PeerId;
+use systemprompt::remote_protocol::RemoteProtocol;
+use systemprompt::remote_protocol::keys::{KeyPair, PublicKey};
+use systemprompt::remote_protocol::pairing::Pairing;
+use systemprompt::remote_wire::PeerId;
 use tokio::sync::watch;
 
 use super::desk::DeskOps;

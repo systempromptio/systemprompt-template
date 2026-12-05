@@ -5,12 +5,12 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use systemprompt_engine::tools::ToolError;
-use systemprompt_harness::members::drive::DriveExtension;
+use systemprompt::engine::tools::ToolError;
+use systemprompt_device_members::drive::DriveExtension;
 
-use crate::members::assembly::{assemble, member};
-use crate::members::drive::fixtures::{FOLDER, document};
-use crate::members::drive::support::{
+use crate::assembly::{assemble, member};
+use crate::drive::fixtures::{FOLDER, document};
+use crate::drive::support::{
     DOC, FakeInstance, FakeResponse, Gate, applied, context, tool_context,
 };
 

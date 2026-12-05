@@ -13,12 +13,12 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use systemprompt_device::secure::Sealer;
-use systemprompt_engine::run::Engine;
-use systemprompt_remote::RemoteProtocol;
-use systemprompt_remote::keys::PublicKey;
-use systemprompt_remote::pairing::{Pairing, PairingRequest};
-use systemprompt_remote_wire::PeerId;
+use systemprompt::device::secure::Sealer;
+use systemprompt::engine::run::Engine;
+use systemprompt::remote_protocol::RemoteProtocol;
+use systemprompt::remote_protocol::keys::PublicKey;
+use systemprompt::remote_protocol::pairing::{Pairing, PairingRequest};
+use systemprompt::remote_wire::PeerId;
 use tokio::sync::watch;
 
 use super::desk::DeskOps;

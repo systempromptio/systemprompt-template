@@ -3,12 +3,12 @@
 //! its session on a new channel, and loses everything when revoked.
 
 use serde_json::json;
-use systemprompt_harness::members::remote::ledger::DeskAuditEvent;
-use systemprompt_remote::keys::KeyPair;
-use systemprompt_remote::pairing::Pairing;
-use systemprompt_remote::phone::{PhoneReconnect, pair_phone, reconnect_phone};
-use systemprompt_remote::session::{PairInput, SessionOptions};
-use systemprompt_remote_wire::relay::{Presence, PresenceEvent};
+use systemprompt::remote_protocol::keys::KeyPair;
+use systemprompt::remote_protocol::pairing::Pairing;
+use systemprompt::remote_protocol::phone::{PhoneReconnect, pair_phone, reconnect_phone};
+use systemprompt::remote_protocol::session::{PairInput, SessionOptions};
+use systemprompt::remote_wire::relay::{Presence, PresenceEvent};
+use systemprompt_device_members::remote::ledger::DeskAuditEvent;
 
 use super::support::{Desk, PhoneEnd, RELAY_TOKEN, now, protocol};
 

@@ -11,11 +11,11 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::{Engine, PromptInput, Reply, RunStatus};
-use systemprompt_engine::store::{MessageId, SessionId};
-use systemprompt_identifiers::engine::{PermissionId, QuestionId};
-use systemprompt_models::session::run::Delivery;
-use systemprompt_models::session::{MessagePage, Session};
+use systemprompt::engine::run::{Engine, PromptInput, Reply, RunStatus};
+use systemprompt::engine::store::{MessageId, SessionId};
+use systemprompt::identifiers::engine::{PermissionId, QuestionId};
+use systemprompt::models::session::run::Delivery;
+use systemprompt::models::session::{MessagePage, Session};
 
 use super::access::PAGE_LIMIT;
 use super::follow::{permission, question, status};

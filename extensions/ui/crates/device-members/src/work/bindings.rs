@@ -6,10 +6,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use crate::work::model::WorkContext;
 use parking_lot::RwLock;
-use systemprompt_identifiers::engine::SessionId;
-use systemprompt_identifiers::{DocumentId, DocumentRevisionId};
-use systemprompt_models::work::WorkContext;
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt::identifiers::{DocumentId, DocumentRevisionId};
 
 /// One [`WorkContext`] per engine session. Cheap to clone; every clone sees
 /// the same bindings.

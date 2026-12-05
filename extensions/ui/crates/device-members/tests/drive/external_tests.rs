@@ -1,14 +1,14 @@
 use serde_json::json;
-use systemprompt_drive::ListQuery;
-use systemprompt_drive::client::{InviteRequest, PublicLinkRequest};
-use systemprompt_identifiers::{ContextId, DocumentCommentId, UserId};
-use systemprompt_models::documents::AccessLevel;
-use systemprompt_models::documents::client::DriveScope;
+use systemprompt::drive::ListQuery;
+use systemprompt::drive::client::{InviteRequest, PublicLinkRequest};
+use systemprompt::identifiers::{ContextId, DocumentCommentId, UserId};
+use systemprompt::models::documents::AccessLevel;
+use systemprompt::models::documents::client::DriveScope;
 
-use crate::members::drive::fixtures::{
+use crate::drive::fixtures::{
     COMMENT, CONTEXT, INVITE, LINK, OTHER, comment, document, id, invite, link, person,
 };
-use crate::members::drive::support::{DOC, FakeInstance, FakeResponse, USER, document_id};
+use crate::drive::support::{DOC, FakeInstance, FakeResponse, USER, document_id};
 
 #[tokio::test]
 async fn public_links_are_listed_made_and_revoked() {

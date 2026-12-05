@@ -11,13 +11,13 @@
 
 use std::sync::Arc;
 
-use systemprompt_engine::run::{self, StoreArtifacts, StoreTodos};
-use systemprompt_engine::store::Store;
+use systemprompt::engine::run::{self, StoreArtifacts, StoreTodos};
+use systemprompt::engine::store::Store;
 
 use super::bindings::WorkBindings;
 use super::engine::WorkEngine;
-use crate::contract::{DeviceContributions, EngineExtensionsSlot, SpExtension};
-use crate::extension::{ExtensionId, ExtensionMetadata, extension_id};
+use systemprompt::harness::contract::{DeviceContributions, EngineExtensionsSlot, SpExtension};
+use systemprompt::harness::extension::{ExtensionId, ExtensionMetadata, extension_id};
 
 /// The working pane's session bindings as an instance-side extension.
 #[derive(Debug, Default)]

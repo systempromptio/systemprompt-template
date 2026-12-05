@@ -3,16 +3,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::json;
-use systemprompt_device::client::SpClient;
-use systemprompt_drive::account_root;
-use systemprompt_harness::extension::{ExtensionError, SpContext};
-use systemprompt_harness::members::drive::{DriveExtension, DriveSettings};
-use systemprompt_traits::{CancellationToken, OwnedTask};
+use systemprompt::device::client::SpClient;
+use systemprompt::drive::account_root;
+use systemprompt::harness::extension::{ExtensionError, SpContext};
+use systemprompt::traits::{CancellationToken, OwnedTask};
+use systemprompt_device_members::drive::{DriveExtension, DriveSettings};
 
-use crate::members::assembly::{Assembly, assemble, member};
-use crate::members::drive::support::{
-    FakeInstance, FakeResponse, applied, context, eventually, http,
-};
+use crate::assembly::{Assembly, assemble, member};
+use crate::drive::support::{FakeInstance, FakeResponse, applied, context, eventually, http};
 
 struct Running {
     extension: Arc<DriveExtension>,

@@ -4,7 +4,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_remote::mux::StreamHeaders;
+use systemprompt::remote_protocol::mux::StreamHeaders;
 
 use super::peers::LinkState;
 use super::wire::DeskEvent;

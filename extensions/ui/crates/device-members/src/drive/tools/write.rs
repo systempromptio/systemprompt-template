@@ -9,20 +9,20 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
+use crate::work::model::{DocumentEditReceipt, WorkContext};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use systemprompt_drive::client::{DriveClient, EditOutcome};
-use systemprompt_drive::error::DriveError;
-use systemprompt_identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
-use systemprompt_models::documents::client::DriveAnchor;
-use systemprompt_models::sessions::DriveWrite;
-use systemprompt_models::work::{DocumentEditReceipt, WorkContext};
+use systemprompt::drive::client::{DriveClient, EditOutcome};
+use systemprompt::drive::error::DriveError;
+use systemprompt::identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
+use systemprompt::models::documents::client::DriveAnchor;
+use systemprompt::models::sessions::DriveWrite;
 
 use super::{Answer, DriveOperation, derived_schema};
-use crate::members::drive::agent;
-use crate::members::drive::kind::DocumentKind;
-use crate::members::drive::ops::ProposeOp;
+use crate::drive::agent;
+use crate::drive::kind::DocumentKind;
+use crate::drive::ops::ProposeOp;
 
 #[derive(Deserialize, JsonSchema)]
 pub(super) struct ProposeInput {

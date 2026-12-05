@@ -1,6 +1,6 @@
 //! The Drive as agent tools (search, list, read, propose an edit, create,
 //! comment, trash, rename, move): each asks the gate under `drive` and answers
-//! `crate::members::drive::agent`'s text. A tool's input is first completed
+//! `crate::drive::agent`'s text. A tool's input is first completed
 //! from the subject the session is bound to in the working pane
 //! ([`WorkBindings`]); a tool may also answer typed metadata for the shell.
 //! A write (create, comment, propose an edit, trash, rename, move) is held,
@@ -21,26 +21,26 @@ use std::future::Future;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
+use crate::work::model::WorkContext;
 use async_trait::async_trait;
 use schemars::JsonSchema;
 use schemars::generate::SchemaSettings;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use systemprompt_engine::tools::{Tool, ToolContext, ToolError, ToolOutput};
-use systemprompt_identifiers::CallId;
-use systemprompt_identifiers::engine::SessionId;
-use systemprompt_models::session::permission::PermissionRequest;
-use systemprompt_models::sessions::{DriveWrite, HeldTarget};
-use systemprompt_models::work::WorkContext;
+use systemprompt::engine::tools::{Tool, ToolContext, ToolError, ToolOutput};
+use systemprompt::identifiers::CallId;
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt::models::session::permission::PermissionRequest;
+use systemprompt::models::sessions::{DriveWrite, HeldTarget};
 
 use self::lifecycle::{Move, Rename, Trash};
 use self::read::{List, Read, Search};
 use self::write::{Comment, Create, Propose};
 use super::handle::DriveHandle;
-use crate::members::drive::agent;
-use crate::members::work::WorkBindings;
-use systemprompt_drive::client::DriveClient;
-use systemprompt_drive::error::DriveError;
+use crate::drive::agent;
+use crate::work::WorkBindings;
+use systemprompt::drive::client::DriveClient;
+use systemprompt::drive::error::DriveError;
 
 pub const PERMISSION: &str = "drive";
 pub const TOOL_NAMES: [&str; 9] = [
@@ -190,7 +190,7 @@ impl<O: DriveOperation> Tool for DriveTool<O> {
     // JSON: the model's tool input arrives as JSON and is checked against the
     // schema here.
     async fn run(&self, mut input: Value, ctx: &ToolContext) -> Result<ToolOutput, ToolError> {
-        systemprompt_engine::tools::validate(&O::schema(), &mut input)?;
+        systemprompt::engine::tools::validate(&O::schema(), &mut input)?;
         let input: O::Input = serde_json::from_value(input)
             .map_err(|error| ToolError::caused(INPUT_REFUSED, error))?;
         let input = O::bind(input, self.work.get(&ctx.session_id).as_ref());

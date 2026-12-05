@@ -13,9 +13,9 @@ use std::fmt::Debug;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_remote_wire::PeerId;
-use systemprompt_traits::OwnedTask;
+use systemprompt::identifiers::AccountId;
+use systemprompt::remote_wire::PeerId;
+use systemprompt::traits::OwnedTask;
 use tokio::sync::mpsc;
 
 use super::error::RemoteDeskError;

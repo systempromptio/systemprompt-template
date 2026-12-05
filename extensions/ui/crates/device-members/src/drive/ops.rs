@@ -7,7 +7,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use systemprompt_models::documents::{ContentAs, EditOp, NodeKind, NodeTarget};
+use systemprompt::models::documents::{ContentAs, EditOp, NodeKind, NodeTarget};
 
 /// One edit operation, in the order the proposal applies them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

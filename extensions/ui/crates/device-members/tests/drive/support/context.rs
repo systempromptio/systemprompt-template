@@ -1,23 +1,23 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use systemprompt_identifiers::engine::IdClock;
+use systemprompt::identifiers::engine::IdClock;
 
 use async_trait::async_trait;
 use serde_json::{Map, Value};
-use systemprompt_device::accounts::{
+use systemprompt::device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
 };
-use systemprompt_device::client::SpClient;
-use systemprompt_device::protocol::ids::{AccountId, InstallId, InstanceKey};
-use systemprompt_engine::config::{Layout, Paths};
-use systemprompt_engine::tools::{PermissionGate, ToolContext, ToolError};
-use systemprompt_harness::extension::{
+use systemprompt::device::client::SpClient;
+use systemprompt::engine::config::{Layout, Paths};
+use systemprompt::engine::tools::{PermissionGate, ToolContext, ToolError};
+use systemprompt::harness::extension::{
     AppliedInstance, Enablement, ExtensionId, HostInfo, SettingsAccess, SpContext, SpPaths,
 };
-use systemprompt_harness::projection::{Applied, Counts, Gateway};
-use systemprompt_identifiers::HostId;
-use systemprompt_models::session::permission::PermissionRequest;
+use systemprompt::harness::projection::{Applied, Counts, Gateway};
+use systemprompt::identifiers::HostId;
+use systemprompt::identifiers::{AccountId, InstallId, InstanceKey};
+use systemprompt::models::session::permission::PermissionRequest;
 use tokio::sync::watch;
 use url::Url;
 
@@ -58,7 +58,7 @@ impl SettingsAccess for MemorySettings {
 pub(crate) fn context(root: &Path, documents: Option<PathBuf>) -> SpContext {
     let accounts = Accounts::open(AccountsConfig {
         http: http(),
-        sealer: Arc::new(systemprompt_device::secure::MemorySealer::for_tests()),
+        sealer: Arc::new(systemprompt::device::secure::MemorySealer::for_tests()),
         store: Arc::new(FileAccountStore::new(root.join("accounts.json"))),
         product: "Drive Tests".to_owned(),
         install_id: InstallId::new("install-1"),
@@ -133,18 +133,18 @@ impl PermissionGate for Gate {
 
 pub(crate) fn tool_context(gate: Arc<Gate>) -> ToolContext {
     ToolContext {
-        session_id: systemprompt_identifiers::engine::SessionId::mint(&IdClock::new()),
-        message_id: systemprompt_identifiers::engine::MessageId::mint(&IdClock::new()),
-        call_id: systemprompt_identifiers::engine::CallId::try_new("call-1").unwrap(),
+        session_id: systemprompt::identifiers::engine::SessionId::mint(&IdClock::new()),
+        message_id: systemprompt::identifiers::engine::MessageId::mint(&IdClock::new()),
+        call_id: systemprompt::identifiers::engine::CallId::try_new("call-1").unwrap(),
         agent: "build".to_owned(),
         cwd: PathBuf::from("."),
         worktree: PathBuf::from("."),
         data_dir: PathBuf::from("."),
-        cancel: systemprompt_traits::CancellationToken::new(),
+        cancel: systemprompt::traits::CancellationToken::new(),
         gate,
-        environment: systemprompt_engine::environment::SharedEnvironment::default(),
+        environment: systemprompt::engine::environment::SharedEnvironment::default(),
         observer: None,
         progress: None,
-        files: systemprompt_engine::tools::FileLocks::default(),
+        files: systemprompt::engine::tools::FileLocks::default(),
     }
 }

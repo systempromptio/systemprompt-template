@@ -1,4 +1,4 @@
-//! Tests for `systemprompt_harness::members::drive`, through its public API.
+//! Tests for `systemprompt_device_members::drive`, through its public API.
 
 mod agent_tests;
 mod extension_tests;

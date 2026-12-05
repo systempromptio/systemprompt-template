@@ -12,11 +12,11 @@
 
 use std::sync::Arc;
 
-use systemprompt_engine::run::EngineEvent;
-use systemprompt_remote::desktop::LineId;
-use systemprompt_remote::error::RemoteResult;
-use systemprompt_remote::mux::MuxEvent;
-use systemprompt_traits::OwnedTask;
+use systemprompt::engine::run::EngineEvent;
+use systemprompt::remote_protocol::desktop::LineId;
+use systemprompt::remote_protocol::error::RemoteResult;
+use systemprompt::remote_protocol::mux::MuxEvent;
+use systemprompt::traits::OwnedTask;
 use tokio::sync::broadcast::error::RecvError;
 
 use super::access::{StreamRoute, route};

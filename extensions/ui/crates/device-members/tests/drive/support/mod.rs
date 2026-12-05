@@ -5,9 +5,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use serde_json::json;
-use systemprompt_device::client::{CredentialError, CredentialSource, Freshness, HttpClient};
-use systemprompt_device::protocol::Jwt;
-use systemprompt_identifiers::{DocumentId, DocumentRevisionId};
+use systemprompt::device::client::{CredentialError, CredentialSource, Freshness, HttpClient};
+use systemprompt::device::protocol::Jwt;
+use systemprompt::identifiers::{DocumentId, DocumentRevisionId};
 
 mod context;
 mod instance;
@@ -26,7 +26,7 @@ pub(crate) fn jwt() -> Jwt {
 pub(crate) fn http() -> HttpClient {
     HttpClient::new(
         "sp-drive-tests/0.0.0",
-        systemprompt_identifiers::HostId::new("harness"),
+        systemprompt::identifiers::HostId::new("harness"),
     )
     .unwrap()
 }

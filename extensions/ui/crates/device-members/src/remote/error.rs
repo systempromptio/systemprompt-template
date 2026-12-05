@@ -5,8 +5,8 @@
 
 use std::path::PathBuf;
 
-use systemprompt_device::secure::SecureError;
-use systemprompt_remote::RemoteError;
+use systemprompt::device::secure::SecureError;
+use systemprompt::remote_protocol::RemoteError;
 
 /// A remote-control failure on the desktop.
 #[derive(Debug, thiserror::Error)]

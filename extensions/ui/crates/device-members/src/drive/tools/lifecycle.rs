@@ -13,13 +13,13 @@
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use systemprompt_drive::client::DriveClient;
-use systemprompt_drive::error::DriveError;
-use systemprompt_identifiers::{DocumentFolderId, DocumentId};
-use systemprompt_models::sessions::DriveWrite;
+use systemprompt::drive::client::DriveClient;
+use systemprompt::drive::error::DriveError;
+use systemprompt::identifiers::{DocumentFolderId, DocumentId};
+use systemprompt::models::sessions::DriveWrite;
 
 use super::{Answer, DriveOperation};
-use crate::members::drive::agent;
+use crate::drive::agent;
 
 fn refusal_text(error: &DriveError, verb: &str) -> String {
     match error {

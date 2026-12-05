@@ -11,7 +11,7 @@
 //! nothing else ([`access`], [`desk`]). [`RemoteDeskHandle`] is what the
 //! member provides to the window.
 //!
-//! This is not [`crate::device_sessions`]: that publishes a host's sessions
+//! This is not [`systemprompt::harness::device_sessions`]: that publishes a host's sessions
 //! to the instance for the web, and applies the owner's controls from the
 //! instance's queue. Here the phone reaches the desktop itself, end to end
 //! encrypted through the relay; both drive the same engine calls.
@@ -44,10 +44,10 @@ pub mod wire;
 
 use std::sync::Arc;
 
-use crate::contract::{
+use systemprompt::harness::contract::{
     BackgroundServicesSlot, DeviceContributions, ManifestAppliersSlot, SpExtension,
 };
-use crate::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
 

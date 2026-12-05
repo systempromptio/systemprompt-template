@@ -1,13 +1,13 @@
 //! The ledger keeps public keys, token hashes and the log across restarts;
 //! the desktop key opens again with the sealer that sealed it.
 
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_device::secure::MemorySealer;
-use systemprompt_harness::members::remote::RemoteDeskError;
-use systemprompt_harness::members::remote::identity::desk_key;
-use systemprompt_harness::members::remote::ledger::{DeskAuditEvent, PhoneLedger};
-use systemprompt_remote::keys::KeyPair;
-use systemprompt_remote::pairing::PairingToken;
+use systemprompt::device::secure::MemorySealer;
+use systemprompt::identifiers::AccountId;
+use systemprompt::remote_protocol::keys::KeyPair;
+use systemprompt::remote_protocol::pairing::PairingToken;
+use systemprompt_device_members::remote::RemoteDeskError;
+use systemprompt_device_members::remote::identity::desk_key;
+use systemprompt_device_members::remote::ledger::{DeskAuditEvent, PhoneLedger};
 
 const NOW: u64 = 1_800_000_000_000;
 

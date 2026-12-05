@@ -11,7 +11,7 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
-use systemprompt_remote_wire::PeerId;
+use systemprompt::remote_wire::PeerId;
 
 use super::error::RemoteDeskError;
 use super::ledger::{AUDIT_LENGTH, DeskAudit, DeskAuditEvent, PhoneLedger};

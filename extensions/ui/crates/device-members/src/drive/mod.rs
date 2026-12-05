@@ -23,16 +23,16 @@ mod tools;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use crate::contract::{
+use crate::work::WorkBindings;
+use systemprompt::device::client::HttpClient;
+use systemprompt::harness::contract::{
     BackgroundServicesSlot, DeviceContributions, EngineExtensionsSlot, ManifestAppliersSlot,
     SpExtension,
 };
-use crate::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, EngineExtension, ExtensionId, ExtensionMetadata, ManifestApplier,
     SpContext, extension_id,
 };
-use crate::members::work::WorkBindings;
-use systemprompt_device::client::HttpClient;
 
 pub use engine::DriveEngine;
 pub use follow::DriveFollower;
@@ -42,8 +42,8 @@ pub use ops::ProposeOp;
 pub use settings::DriveSettings;
 pub use tools::{PERMISSION, TOOL_NAMES};
 
-use systemprompt_drive::client::DriveClient;
-use systemprompt_drive::sync::default_drive_root;
+use systemprompt::drive::client::DriveClient;
+use systemprompt::drive::sync::default_drive_root;
 
 /// The Drive as an instance-side extension.
 ///

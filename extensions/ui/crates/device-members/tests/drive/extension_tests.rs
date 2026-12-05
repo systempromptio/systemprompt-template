@@ -1,15 +1,15 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_engine::tools::ToolError;
-use systemprompt_harness::contract::SpExtension;
-use systemprompt_harness::extension::ExtensionId;
-use systemprompt_harness::members::drive::{
+use systemprompt::engine::tools::ToolError;
+use systemprompt::harness::contract::SpExtension;
+use systemprompt::harness::extension::ExtensionId;
+use systemprompt_device_members::drive::{
     DocumentKind, DriveExtension, DriveHandle, DriveSettings, DriveWithheld, PERMISSION, TOOL_NAMES,
 };
 
-use crate::members::assembly::{assemble, member};
-use crate::members::drive::support::{
+use crate::assembly::{assemble, member};
+use crate::drive::support::{
     FakeInstance, FakeResponse, Gate, REV, USER, applied, context, tool_context,
 };
 
@@ -207,7 +207,7 @@ fn the_folder_setting_is_stored_under_folder() {
     assert_eq!(stored.get("folder"), Some(&json!(folder)));
     assert_eq!(
         DriveExtension::default_folder(&ctx),
-        Some(systemprompt_drive::default_drive_root(
+        Some(systemprompt::drive::default_drive_root(
             &dir.path().join("Documents"),
             "Drive Tests"
         ))

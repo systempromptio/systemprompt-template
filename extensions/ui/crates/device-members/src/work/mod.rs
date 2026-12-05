@@ -9,7 +9,7 @@
 //! artifact and question tools. The extension is required and reaches no
 //! instance.
 //!
-//! [`WorkContext`]: systemprompt_models::work::WorkContext
+//! [`WorkContext`]: crate::work::model::WorkContext
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
@@ -17,6 +17,7 @@
 mod bindings;
 mod engine;
 mod extension;
+pub mod model;
 mod render;
 
 pub use bindings::{WorkBindings, bind_work};

@@ -5,14 +5,14 @@
 
 use std::sync::Arc;
 
-use systemprompt_device::accounts::PersonSessions;
-use systemprompt_device::client::PersonUiClient;
-use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
-use systemprompt_harness::person::{PersonAbsent, PersonSession};
-use systemprompt_identifiers::ClientId;
+use systemprompt::device::accounts::PersonSessions;
+use systemprompt::device::client::PersonUiClient;
+use systemprompt::harness::person::{PersonAbsent, PersonSession};
+use systemprompt::identifiers::ClientId;
+use systemprompt_device_members::drive::{DriveExtension, DriveHandle};
 
 use super::support::{context, http};
-use crate::members::assembly::{assemble, member};
+use crate::assembly::{assemble, member};
 
 fn person_ui() -> PersonUiClient {
     PersonUiClient {

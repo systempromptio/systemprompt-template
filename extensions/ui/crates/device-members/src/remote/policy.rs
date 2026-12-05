@@ -5,10 +5,10 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_remote::keys::PublicKey;
-use systemprompt_remote::pairing::{PairingToken, ShownPairing};
-use systemprompt_remote::session::AcceptPolicy;
-use systemprompt_remote::{RemoteProtocol, RemoteSessionId};
+use systemprompt::remote_protocol::keys::PublicKey;
+use systemprompt::remote_protocol::pairing::{PairingToken, ShownPairing};
+use systemprompt::remote_protocol::session::AcceptPolicy;
+use systemprompt::remote_protocol::{RemoteProtocol, RemoteSessionId};
 
 use super::shared::now_ms;
 use super::tunnel::LineCtx;

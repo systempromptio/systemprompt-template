@@ -1,13 +1,11 @@
 use serde_json::json;
-use systemprompt_drive::{ConflictHead, DriveError, NeededCapability};
-use systemprompt_harness::members::drive::agent::{
+use systemprompt::drive::{ConflictHead, DriveError, NeededCapability};
+use systemprompt::models::documents::client::DriveScope;
+use systemprompt_device_members::drive::agent::{
     ProposeEdit, failure_text, propose_edit, search_documents,
 };
-use systemprompt_models::documents::client::DriveScope;
 
-use crate::members::drive::support::{
-    DOC, FakeInstance, FakeResponse, REV, USER, document_id, revision_id,
-};
+use crate::drive::support::{DOC, FakeInstance, FakeResponse, REV, USER, document_id, revision_id};
 
 #[test]
 fn failures_read_as_next_steps() {

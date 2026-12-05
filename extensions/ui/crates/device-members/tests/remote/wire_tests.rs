@@ -1,10 +1,10 @@
 //! The desktop speaks the phone model's JSON field for field.
 
 use serde_json::json;
-use systemprompt_harness::members::remote::wire::{
+use systemprompt::identifiers::engine::{IdClock, PermissionId, SessionId};
+use systemprompt_device_members::remote::wire::{
     DeskAnswer, DeskEvent, DeskRefusal, DeskReply, PhoneOp,
 };
-use systemprompt_identifiers::engine::{IdClock, PermissionId, SessionId};
 
 #[test]
 fn a_phone_request_reads_by_its_op() {

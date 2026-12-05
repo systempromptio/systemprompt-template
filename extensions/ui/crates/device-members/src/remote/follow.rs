@@ -10,10 +10,10 @@
 use std::collections::HashSet;
 use std::hash::BuildHasher;
 
-use systemprompt_engine::run::{EngineEvent, PermissionAsk, Reply, RunStatus};
-use systemprompt_engine::store::{Change, SessionId};
-use systemprompt_models::session::Session;
-use systemprompt_models::session::run::QuestionAsk;
+use systemprompt::engine::run::{EngineEvent, PermissionAsk, Reply, RunStatus};
+use systemprompt::engine::store::{Change, SessionId};
+use systemprompt::models::session::Session;
+use systemprompt::models::session::run::QuestionAsk;
 
 use super::wire::{DeskEvent, DeskOutcome, DeskPermission, DeskQuestion, DeskReply, DeskSettle};
 

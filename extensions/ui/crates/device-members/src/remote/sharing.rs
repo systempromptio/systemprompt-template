@@ -10,8 +10,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::SessionId;
+use systemprompt::engine::run::RunStatus;
+use systemprompt::engine::store::SessionId;
 
 use super::handle::RemoteDeskHandle;
 use super::peers::PhoneLink;

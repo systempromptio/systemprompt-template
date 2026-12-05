@@ -1,11 +1,9 @@
 use serde_json::json;
-use systemprompt_drive::EditOutcome;
-use systemprompt_identifiers::{DocumentFolderId, UserId};
+use systemprompt::drive::EditOutcome;
+use systemprompt::identifiers::{DocumentFolderId, UserId};
 
-use crate::members::drive::fixtures::{CONTEXT, FOLDER, OTHER, document, folder, id, revision};
-use crate::members::drive::support::{
-    DOC, FakeInstance, FakeResponse, REV, document_id, revision_id,
-};
+use crate::drive::fixtures::{CONTEXT, FOLDER, OTHER, document, folder, id, revision};
+use crate::drive::support::{DOC, FakeInstance, FakeResponse, REV, document_id, revision_id};
 
 #[tokio::test]
 async fn renaming_sends_only_the_name() {

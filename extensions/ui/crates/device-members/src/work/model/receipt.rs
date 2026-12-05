@@ -6,7 +6,7 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use systemprompt_identifiers::{
+use systemprompt::identifiers::{
     DocumentCommentId, DocumentId, DocumentProposalId, DocumentRevisionId,
 };
 

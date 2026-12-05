@@ -5,11 +5,11 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_harness::members::drive::DriveExtension;
-use systemprompt_models::work::DocumentEditReceipt;
+use systemprompt_device_members::drive::DriveExtension;
+use systemprompt_device_members::work::model::DocumentEditReceipt;
 
-use crate::members::assembly::{assemble, member};
-use crate::members::drive::support::{
+use crate::assembly::{assemble, member};
+use crate::drive::support::{
     DOC, FakeInstance, FakeResponse, Gate, REV, USER, applied, context, tool_context,
 };
 

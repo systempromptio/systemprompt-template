@@ -4,14 +4,14 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_harness::members::drive::{DriveExtension, ProposeOp};
-use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
-use systemprompt_identifiers::DocumentNodeId;
-use systemprompt_models::documents::{ContentAs, EditOp, NodeKind, NodeTarget, QuoteTarget};
-use systemprompt_models::work::{DocumentEditReceipt, WorkContext};
+use systemprompt::identifiers::DocumentNodeId;
+use systemprompt::models::documents::{ContentAs, EditOp, NodeKind, NodeTarget, QuoteTarget};
+use systemprompt_device_members::drive::{DriveExtension, ProposeOp};
+use systemprompt_device_members::work::model::{DocumentEditReceipt, WorkContext};
+use systemprompt_device_members::work::{WorkBindings, WorkExtension};
 
-use crate::members::assembly::{assemble, member};
-use crate::members::drive::support::{
+use crate::assembly::{assemble, member};
+use crate::drive::support::{
     DOC, FakeInstance, FakeResponse, Gate, REV, USER, applied, context, document_id, revision_id,
     tool_context,
 };

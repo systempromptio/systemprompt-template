@@ -14,9 +14,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{Change, MessageId, SessionId};
-use systemprompt_models::session::{MessageError, Session};
+use systemprompt::engine::run::{EngineEvent, RunStatus};
+use systemprompt::engine::store::{Change, MessageId, SessionId};
+use systemprompt::models::session::{MessageError, Session};
 
 use super::wire::{DeskEvent, DeskOutcome, DeskReportSource, DeskReportState};
 

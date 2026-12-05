@@ -1,15 +1,15 @@
 //! The turn milestones a following phone is told: a turn's end with its
 //! outcome, a retry naming its message, and a subagent's report to its parent.
 
-use systemprompt_engine::run::{EngineEvent, ErrorKind, RunStatus, SessionFailure};
-use systemprompt_engine::store::Change;
-use systemprompt_harness::members::remote::turns::TurnTracker;
-use systemprompt_harness::members::remote::wire::{
-    DeskEvent, DeskOutcome, DeskReportSource, DeskReportState,
-};
-use systemprompt_identifiers::engine::{IdClock, ProjectId, SessionId};
-use systemprompt_models::session::{
+use systemprompt::engine::run::{EngineEvent, ErrorKind, RunStatus, SessionFailure};
+use systemprompt::engine::store::Change;
+use systemprompt::identifiers::engine::{IdClock, ProjectId, SessionId};
+use systemprompt::models::session::{
     AssistantMessage, DiffSummary, JsonMap, Message, Session, UserMessage,
+};
+use systemprompt_device_members::remote::turns::TurnTracker;
+use systemprompt_device_members::remote::wire::{
+    DeskEvent, DeskOutcome, DeskReportSource, DeskReportState,
 };
 
 const AT: i64 = 1_700_000_000_000;

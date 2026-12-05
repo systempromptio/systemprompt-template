@@ -1,6 +1,6 @@
 use serde_json::json;
-use systemprompt_identifiers::{ArtifactId, DocumentId, DocumentProposalId, DocumentRevisionId};
-use systemprompt_models::work::{DocumentEditReceipt, WorkContext};
+use systemprompt::identifiers::{ArtifactId, DocumentId, DocumentProposalId, DocumentRevisionId};
+use systemprompt_device_members::work::model::{DocumentEditReceipt, WorkContext};
 
 const DOC: &str = "6f1c2b8e-1d2a-4c3b-9e8f-0a1b2c3d4e5f";
 const REV: &str = "11111111-2222-4333-8444-555555555555";

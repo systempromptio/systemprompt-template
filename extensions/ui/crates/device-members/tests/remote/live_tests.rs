@@ -6,14 +6,14 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use systemprompt_device::secure::MemorySealer;
-use systemprompt_harness::members::remote::history::RECENT_LENGTH;
-use systemprompt_harness::members::remote::ledger::PhoneLedger;
-use systemprompt_harness::members::remote::{
+use systemprompt::device::secure::MemorySealer;
+use systemprompt::remote_protocol::keys::KeyPair;
+use systemprompt::traits::CancellationToken;
+use systemprompt_device_members::remote::history::RECENT_LENGTH;
+use systemprompt_device_members::remote::ledger::PhoneLedger;
+use systemprompt_device_members::remote::{
     DeskConnection, DeskConnectionEnd, DeskTurn, RemoteDeskHandle, RemoteDeskHost,
 };
-use systemprompt_remote::keys::KeyPair;
-use systemprompt_traits::CancellationToken;
 
 use super::support::{Desk, engine, protocol};
 use super::tunnel_tests::{ask, paired_phone};

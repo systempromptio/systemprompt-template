@@ -10,17 +10,17 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_identifiers::{ContextId, DocumentFolderId, DocumentId, DocumentRevisionId};
-use systemprompt_models::documents::client::{
+use systemprompt::identifiers::{ContextId, DocumentFolderId, DocumentId, DocumentRevisionId};
+use systemprompt::models::documents::client::{
     CommentRequest, CreateDocumentRequest, DriveAnchor, DriveComment, DriveCreated, DriveOutline,
     DriveScope, EditRequest,
 };
-use systemprompt_models::documents::{EditMode, EditOp};
-use systemprompt_models::sessions::HELD_WRITE_FAILED;
+use systemprompt::models::documents::{EditMode, EditOp};
+use systemprompt::models::sessions::HELD_WRITE_FAILED;
 
-use systemprompt_drive::client::{DriveClient, EditOutcome, ListQuery, ReadView};
-use systemprompt_drive::error::{DriveError, NeededCapability};
-use systemprompt_drive::view::{DocumentItem, document_items};
+use systemprompt::drive::client::{DriveClient, EditOutcome, ListQuery, ReadView};
+use systemprompt::drive::error::{DriveError, NeededCapability};
+use systemprompt::drive::view::{DocumentItem, document_items};
 
 const MAX_LISTED: usize = 50;
 const MAX_OUTLINE_LINES: usize = 400;

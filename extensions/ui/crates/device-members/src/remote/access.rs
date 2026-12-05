@@ -12,8 +12,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::store::{MessageId, SessionId};
-use systemprompt_remote::mux::OpenRequest;
+use systemprompt::engine::store::{MessageId, SessionId};
+use systemprompt::remote_protocol::mux::OpenRequest;
 
 use super::wire::{ASK_PATH, EVENTS_PATH, PAGE_PREFIX, PAGE_SUFFIX};
 

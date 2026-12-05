@@ -8,29 +8,29 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_device::secure::MemorySealer;
-use systemprompt_engine::config::{Layout, Paths};
-use systemprompt_engine::llm::HttpTransport;
-use systemprompt_engine::mcp::ClientInfo;
-use systemprompt_engine::run::{Engine, EngineOptions, ExtensionSet, Governor};
-use systemprompt_engine::store::Store;
-use systemprompt_harness::extension::BackgroundService;
-use systemprompt_harness::governance::Governance;
-use systemprompt_harness::members::remote::{
+use systemprompt::device::secure::MemorySealer;
+use systemprompt::engine::config::{Layout, Paths};
+use systemprompt::engine::llm::HttpTransport;
+use systemprompt::engine::mcp::ClientInfo;
+use systemprompt::engine::run::{Engine, EngineOptions, ExtensionSet, Governor};
+use systemprompt::engine::store::Store;
+use systemprompt::harness::extension::BackgroundService;
+use systemprompt::harness::governance::Governance;
+use systemprompt::identifiers::AccountId;
+use systemprompt::identifiers::HostId;
+use systemprompt::models::session::{NewSession, Session};
+use systemprompt::remote_protocol::RemoteProtocol;
+use systemprompt::remote_protocol::error::{RemoteError, RemoteResult};
+use systemprompt::remote_protocol::mux::{MuxEvent, StreamHeaders};
+use systemprompt::remote_protocol::peer::Peer;
+use systemprompt::remote_protocol::phone::PhoneChannel;
+use systemprompt::remote_protocol::socket::RelayLink;
+use systemprompt::remote_wire::PeerId;
+use systemprompt::traits::{CancellationToken, OwnedTask};
+use systemprompt_device_members::remote::{
     DeskStatus, MintedPairing, RelayAccount, RelayDeviceRow, RelayFrame, RelayPeerKind,
     RelaySocket, RemoteDeskError, RemoteDeskHandle, RemoteDeskHost, RemoteDeskService,
 };
-use systemprompt_identifiers::HostId;
-use systemprompt_models::session::{NewSession, Session};
-use systemprompt_remote::RemoteProtocol;
-use systemprompt_remote::error::{RemoteError, RemoteResult};
-use systemprompt_remote::mux::{MuxEvent, StreamHeaders};
-use systemprompt_remote::peer::Peer;
-use systemprompt_remote::phone::PhoneChannel;
-use systemprompt_remote::socket::RelayLink;
-use systemprompt_remote_wire::PeerId;
-use systemprompt_traits::{CancellationToken, OwnedTask};
 use tokio::sync::mpsc;
 
 pub(crate) const INSTANCE: &str = "https://demo.example";

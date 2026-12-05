@@ -12,8 +12,8 @@
 
 use std::path::{Path, PathBuf};
 
-use systemprompt_device::secure::{Sealer, SecureError};
-use systemprompt_remote::keys::{KeyPair, SecretKey};
+use systemprompt::device::secure::{Sealer, SecureError};
+use systemprompt::remote_protocol::keys::{KeyPair, SecretKey};
 
 use super::error::RemoteDeskError;
 

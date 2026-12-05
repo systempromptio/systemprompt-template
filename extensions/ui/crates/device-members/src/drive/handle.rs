@@ -8,12 +8,12 @@
 use std::fmt;
 use std::sync::Arc;
 
-use systemprompt_device::client::SpClient;
-use systemprompt_device::protocol::ids::AccountId;
+use systemprompt::device::client::SpClient;
+use systemprompt::identifiers::AccountId;
 use tokio::sync::watch;
 
-use systemprompt_drive::client::DriveClient;
-use systemprompt_drive::sync::DriveSync;
+use systemprompt::drive::client::DriveClient;
+use systemprompt::drive::sync::DriveSync;
 
 /// The Drive is withheld: no applied instance enables it for this host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]

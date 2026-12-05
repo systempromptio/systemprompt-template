@@ -3,8 +3,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::extension::PromptSection;
-use systemprompt_models::work::WorkContext;
+use crate::work::model::WorkContext;
+use systemprompt::engine::run::extension::PromptSection;
 
 pub const HEADING: &str = "Working on";
 

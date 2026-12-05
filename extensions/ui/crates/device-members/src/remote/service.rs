@@ -15,15 +15,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_remote::socket::RelayClose;
-use systemprompt_traits::CancellationToken;
+use systemprompt::remote_protocol::socket::RelayClose;
+use systemprompt::traits::CancellationToken;
 
 use super::error::RemoteDeskError;
 use super::handle::RemoteDeskHandle;
 use super::shared::DeskShared;
 use super::tunnel::{TunnelParts, close_all, run_tunnel};
 use super::view::{DeskFailure, DeskStatus};
-use crate::extension::BackgroundService;
+use systemprompt::harness::extension::BackgroundService;
 
 const RETRY_MIN: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(30);

@@ -13,11 +13,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_remote::bytes::{from_base64url, to_base64url};
-use systemprompt_remote::keys::{PublicKey, sha256};
-use systemprompt_remote::pairing::PairingToken;
-use systemprompt_remote_wire::bytes::to_hex;
+use systemprompt::identifiers::AccountId;
+use systemprompt::remote_protocol::bytes::{from_base64url, to_base64url};
+use systemprompt::remote_protocol::keys::{PublicKey, sha256};
+use systemprompt::remote_protocol::pairing::PairingToken;
+use systemprompt::remote_wire::bytes::to_hex;
 
 use super::error::RemoteDeskError;
 

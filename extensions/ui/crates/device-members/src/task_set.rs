@@ -7,7 +7,7 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use systemprompt_traits::OwnedTask;
+use systemprompt::traits::OwnedTask;
 
 #[derive(Debug, Default)]
 pub(crate) struct TaskSet(Mutex<Vec<OwnedTask<()>>>);

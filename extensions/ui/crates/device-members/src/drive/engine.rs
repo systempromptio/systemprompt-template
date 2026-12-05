@@ -4,12 +4,12 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_engine::run::extension::{EngineExtension, ExtensionMetadata, ExtensionTool};
+use systemprompt::engine::run::extension::{EngineExtension, ExtensionMetadata, ExtensionTool};
 
 use super::DriveExtension;
 use super::handle::DriveHandle;
 use super::tools::{PERMISSION, drive_tools};
-use crate::members::work::WorkBindings;
+use crate::work::WorkBindings;
 
 /// What the Drive adds to sessions.
 ///

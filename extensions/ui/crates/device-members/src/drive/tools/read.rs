@@ -4,16 +4,16 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
+use crate::work::model::DocumentEditReceipt;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use systemprompt_identifiers::{DocumentFolderId, DocumentId};
-use systemprompt_models::documents::client::DriveScope;
-use systemprompt_models::work::DocumentEditReceipt;
+use systemprompt::identifiers::{DocumentFolderId, DocumentId};
+use systemprompt::models::documents::client::DriveScope;
 
 use super::{Answer, DriveOperation, SCOPES};
-use crate::members::drive::agent;
-use systemprompt_drive::client::DriveClient;
-use systemprompt_drive::error::DriveError;
+use crate::drive::agent;
+use systemprompt::drive::client::DriveClient;
+use systemprompt::drive::error::DriveError;
 
 #[derive(Deserialize)]
 pub(super) struct SearchInput {
