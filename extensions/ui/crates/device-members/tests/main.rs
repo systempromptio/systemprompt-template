@@ -13,4 +13,5 @@ mod registration;
 pub(crate) mod remote;
 pub(crate) mod routines;
 mod slack;
+pub(crate) mod tls;
 mod work;

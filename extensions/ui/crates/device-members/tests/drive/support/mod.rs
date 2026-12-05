@@ -24,6 +24,7 @@ pub(crate) fn jwt() -> Jwt {
 }
 
 pub(crate) fn http() -> HttpClient {
+    crate::tls::install_crypto_provider();
     HttpClient::new(
         "sp-drive-tests/0.0.0",
         systemprompt::identifiers::HostId::new("harness"),

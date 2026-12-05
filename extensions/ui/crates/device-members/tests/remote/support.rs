@@ -151,6 +151,7 @@ pub(crate) fn protocol() -> RemoteProtocol {
 }
 
 pub(crate) fn engine(root: &Path, cancel: &CancellationToken) -> Engine {
+    crate::tls::install_crypto_provider();
     let governor: Arc<dyn Governor> = Governance::new(cancel, HostId::new("harness"));
     Engine::new(EngineOptions {
         paths: Paths {

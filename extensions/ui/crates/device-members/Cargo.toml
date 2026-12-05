@@ -60,6 +60,7 @@ systemprompt-relay = { workspace = true }
 systemprompt-relay-entry = { workspace = true }
 systemprompt-mobile = { workspace = true, features = ["remote"] }
 axum = "0.8"
+rustls = { workspace = true }
 tempfile = "3.27"
 tokio = { workspace = true, features = ["macros", "net", "io-util", "rt-multi-thread", "time", "test-util"] }
 uuid = { workspace = true }
