@@ -27,7 +27,7 @@ const SESSION_MISMATCH_KEY: &str = "session_mismatch";
 const ERROR_KEY_MAX: usize = 64;
 
 #[derive(Debug)]
-pub(crate) struct Call {
+pub(crate) struct NotificationsCall {
     pub(crate) method: Method,
     pub(crate) url: Url,
     pub(crate) endpoint: &'static str,
@@ -36,7 +36,7 @@ pub(crate) struct Call {
 }
 
 #[derive(Debug)]
-pub(crate) struct Answer {
+pub(crate) struct NotificationsAnswer {
     pub(crate) status: u16,
     pub(crate) retry_after: Option<Duration>,
     pub(crate) body: Vec<u8>,
@@ -44,9 +44,9 @@ pub(crate) struct Answer {
 
 pub(crate) async fn send_once(
     http: &HttpClient,
-    call: &Call,
+    call: &NotificationsCall,
     jwt: Jwt,
-) -> Result<Answer, ClientError> {
+) -> Result<NotificationsAnswer, ClientError> {
     let endpoint = call.endpoint;
     let mut request = http
         .reqwest()
@@ -98,7 +98,7 @@ pub(crate) async fn send_once(
     if status == 401 {
         return Err(refusal(endpoint, &body));
     }
-    Ok(Answer {
+    Ok(NotificationsAnswer {
         status,
         retry_after,
         body,

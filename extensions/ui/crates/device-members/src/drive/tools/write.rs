@@ -19,13 +19,13 @@ use systemprompt::identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId
 use systemprompt::models::documents::client::DriveAnchor;
 use systemprompt::models::sessions::DriveWrite;
 
-use super::{Answer, DriveOperation, derived_schema};
+use super::{DriveOperation, ToolAnswer, derived_schema};
 use crate::drive::agent;
 use crate::drive::kind::DocumentKind;
 use crate::drive::ops::ProposeOp;
 
 #[derive(Deserialize, JsonSchema)]
-pub(super) struct ProposeInput {
+pub(super) struct DriveProposeInput {
     #[schemars(
         description = "The document's id; defaults to the document open in the working pane."
     )]
@@ -43,10 +43,10 @@ pub(super) struct ProposeInput {
     message: Option<String>,
 }
 
-pub(super) struct Propose;
+pub(super) struct DrivePropose;
 
-impl DriveOperation for Propose {
-    type Input = ProposeInput;
+impl DriveOperation for DrivePropose {
+    type Input = DriveProposeInput;
     const NAME: &'static str = "drive_propose_edit";
     const TITLE: &'static str = "Propose an edit to a Drive document";
     const DESCRIPTION: &'static str = "Propose changes to a Drive document; a person reviews them before they land. Read it first and \
@@ -56,17 +56,17 @@ impl DriveOperation for Propose {
 
     // JSON: the input schema, derived from the input type.
     fn schema() -> Value {
-        derived_schema::<ProposeInput>()
+        derived_schema::<DriveProposeInput>()
     }
 
-    fn target(input: &ProposeInput) -> String {
+    fn target(input: &DriveProposeInput) -> String {
         input
             .document_id
             .as_ref()
             .map_or_else(|| "*".to_owned(), ToString::to_string)
     }
 
-    fn bind(mut input: ProposeInput, work: Option<&WorkContext>) -> ProposeInput {
+    fn bind(mut input: DriveProposeInput, work: Option<&WorkContext>) -> DriveProposeInput {
         let Some((bound, revision)) = work.and_then(WorkContext::document) else {
             return input;
         };
@@ -85,7 +85,7 @@ impl DriveOperation for Propose {
         input
     }
 
-    fn write(input: &ProposeInput) -> Option<DriveWrite> {
+    fn write(input: &DriveProposeInput) -> Option<DriveWrite> {
         Some(DriveWrite::ProposeEdit {
             document_id: input.document_id.clone()?,
             base_revision: input.base_revision.clone(),
@@ -94,8 +94,8 @@ impl DriveOperation for Propose {
         })
     }
 
-    async fn call(client: DriveClient, input: ProposeInput) -> Result<Answer, DriveError> {
-        let ProposeInput {
+    async fn call(client: DriveClient, input: DriveProposeInput) -> Result<ToolAnswer, DriveError> {
+        let DriveProposeInput {
             document_id,
             ops,
             base_revision,
@@ -115,7 +115,7 @@ impl DriveOperation for Propose {
         };
         let output = agent::propose_edit(&client, edit).await?;
         let receipt = edit_receipt(document_id, &output.data);
-        Ok(Answer::with_metadata(output.text, &receipt))
+        Ok(ToolAnswer::with_metadata(output.text, &receipt))
     }
 }
 
@@ -167,7 +167,7 @@ impl DriveOperation for Create {
         })
     }
 
-    async fn call(client: DriveClient, input: CreateInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: CreateInput) -> Result<ToolAnswer, DriveError> {
         let template = input.kind.template_id();
         let output =
             agent::create_document(&client, template, &input.name, input.folder_id, None).await?;
@@ -175,7 +175,7 @@ impl DriveOperation for Create {
             document_id: output.data.document.id,
             revision_id: output.data.revision.id,
         };
-        Ok(Answer::with_metadata(output.text, &receipt))
+        Ok(ToolAnswer::with_metadata(output.text, &receipt))
     }
 }
 
@@ -221,7 +221,7 @@ impl DriveOperation for Comment {
         })
     }
 
-    async fn call(client: DriveClient, input: CommentInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: CommentInput) -> Result<ToolAnswer, DriveError> {
         let anchor = DriveAnchor {
             node: input.node,
             find: input.quote,
@@ -232,6 +232,6 @@ impl DriveOperation for Comment {
             document_id: input.document_id,
             comment_id: output.data.id,
         };
-        Ok(Answer::with_metadata(output.text, &receipt))
+        Ok(ToolAnswer::with_metadata(output.text, &receipt))
     }
 }

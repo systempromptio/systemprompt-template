@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use systemprompt::identifiers::{DocumentFolderId, DocumentId};
 use systemprompt::models::documents::client::DriveScope;
 
-use super::{Answer, DriveOperation, SCOPES};
+use super::{DriveOperation, SCOPES, ToolAnswer};
 use crate::drive::agent;
 use systemprompt::drive::client::DriveClient;
 use systemprompt::drive::error::DriveError;
@@ -38,7 +38,7 @@ impl DriveOperation for Search {
         }})
     }
 
-    async fn call(client: DriveClient, input: SearchInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: SearchInput) -> Result<ToolAnswer, DriveError> {
         Ok(agent::search_documents(
             &client,
             &input.query,
@@ -73,7 +73,7 @@ impl DriveOperation for List {
         }})
     }
 
-    async fn call(client: DriveClient, input: ListInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: ListInput) -> Result<ToolAnswer, DriveError> {
         let scope = if input.folder_id.is_some() {
             DriveScope::Folder
         } else {
@@ -114,12 +114,12 @@ impl DriveOperation for Read {
         input.document_id.to_string()
     }
 
-    async fn call(client: DriveClient, input: ReadInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: ReadInput) -> Result<ToolAnswer, DriveError> {
         let output = agent::read_document(&client, &input.document_id, input.full_text).await?;
         let receipt = DocumentEditReceipt::Read {
             document_id: output.data.id,
             revision_id: output.data.outline.revision_id,
         };
-        Ok(Answer::with_metadata(output.text, &receipt))
+        Ok(ToolAnswer::with_metadata(output.text, &receipt))
     }
 }

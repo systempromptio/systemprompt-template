@@ -32,13 +32,13 @@ pub struct NotificationsHandle {
 }
 
 struct Shared {
-    target: watch::Sender<Option<Target>>,
+    target: watch::Sender<Option<NotificationsTarget>>,
     inbox: watch::Sender<Inbox>,
     refresh: Notify,
 }
 
 #[derive(Clone)]
-pub(crate) struct Target {
+pub(crate) struct NotificationsTarget {
     pub(crate) account: AccountId,
     pub(crate) client: NotificationsClient,
     pub(crate) generation: u64,
@@ -77,7 +77,7 @@ impl NotificationsHandle {
         self.shared
             .inbox
             .send_replace(Inbox::connecting(generation));
-        self.shared.target.send_replace(Some(Target {
+        self.shared.target.send_replace(Some(NotificationsTarget {
             account,
             client,
             generation,
@@ -150,7 +150,7 @@ impl NotificationsHandle {
         Ok(())
     }
 
-    pub(crate) fn targets(&self) -> watch::Receiver<Option<Target>> {
+    pub(crate) fn targets(&self) -> watch::Receiver<Option<NotificationsTarget>> {
         self.shared.target.subscribe()
     }
 
@@ -183,7 +183,7 @@ impl NotificationsHandle {
         Ok(())
     }
 
-    fn target(&self) -> Result<Target, NotificationsError> {
+    fn target(&self) -> Result<NotificationsTarget, NotificationsError> {
         self.shared
             .target
             .borrow()

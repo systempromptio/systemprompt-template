@@ -1,0 +1,4 @@
+# The business routes' client holds the base URL, HTTP client and credential
+# source every instance client holds; device-members' CloudChats holds the
+# same three for the chats routes, so the shapes match by construction.
+src/live/members/client.rs

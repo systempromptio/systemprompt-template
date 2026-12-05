@@ -12,14 +12,14 @@ use chrono::Utc;
 
 use crate::notifications::client::FeedQuery;
 use crate::notifications::error::NotificationsError;
-use crate::notifications::handle::{NotificationsHandle, Target};
+use crate::notifications::handle::{NotificationsHandle, NotificationsTarget};
 use crate::notifications::inbox::{FeedStatus, INBOX_CAPACITY, Inbox};
 
 pub(crate) const FEED_PAGE: u32 = 50;
 
 pub(crate) async fn catch_up(
     handle: &NotificationsHandle,
-    target: &Target,
+    target: &NotificationsTarget,
 ) -> Result<(), NotificationsError> {
     let generation = target.generation;
     let mut query = FeedQuery::newest(FEED_PAGE);
