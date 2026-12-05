@@ -1,7 +1,7 @@
 //! The complete fixture theme, authored in OKLCH, that resolves and validates
 //! clean.
 
-use systemprompt_theme::ThemeDecl;
+use systemprompt_theme_decl::ThemeDecl;
 
 pub(crate) const FIXTURE: &str = include_str!("fixture.json");
 

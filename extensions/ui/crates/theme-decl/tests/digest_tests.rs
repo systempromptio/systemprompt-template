@@ -1,4 +1,4 @@
-use systemprompt_theme::{canonical_json, digest, resolve, theme_schema};
+use systemprompt_theme_decl::{canonical_json, digest, resolve, theme_schema};
 
 use super::fixture::{FIXTURE, fixture, fixture_value, from_value};
 

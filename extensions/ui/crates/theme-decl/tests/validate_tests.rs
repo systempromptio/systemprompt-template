@@ -1,4 +1,4 @@
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     AccentRole, ContrastPair, PairKind, Report, Role, SchemeName, Shortfall, SurfaceRole, TextRole,
     Violation, contrast_pairs, measure, resolve, validate,
 };

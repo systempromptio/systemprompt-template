@@ -1,7 +1,7 @@
 //! Layout constants and the stacking order, read through the css alias table.
 
 use serde_json::json;
-use systemprompt_theme::{ResolveError, css_table, digest, resolve};
+use systemprompt_theme_decl::{ResolveError, css_table, digest, resolve};
 
 use super::fixture::{fixture, fixture_value, from_value};
 

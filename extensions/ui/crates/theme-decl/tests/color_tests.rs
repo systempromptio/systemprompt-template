@@ -1,4 +1,4 @@
-use systemprompt_theme::{AA_LARGE, AA_TEXT, Oklch, Rgba, contrast_ratio};
+use systemprompt_theme_decl::{AA_LARGE, AA_TEXT, Oklch, Rgba, contrast_ratio};
 
 use super::parity_vectors::{CONTRAST, MIXES, TINTS, TOKEN_BYTES};
 

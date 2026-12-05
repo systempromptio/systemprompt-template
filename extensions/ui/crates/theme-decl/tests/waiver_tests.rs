@@ -1,7 +1,7 @@
 //! Contrast waivers: waived, stale, broken, unknown and repeated.
 
 use serde_json::json;
-use systemprompt_theme::{Role, TextRole, Violation, resolve, validate};
+use systemprompt_theme_decl::{Role, TextRole, Violation, resolve, validate};
 
 use super::fixture::{fixture_value, from_value};
 
@@ -12,7 +12,7 @@ fn failing() -> serde_json::Value {
     value
 }
 
-fn report(value: serde_json::Value) -> systemprompt_theme::Report {
+fn report(value: serde_json::Value) -> systemprompt_theme_decl::Report {
     validate(&resolve(&from_value(value).expect("parses")).expect("resolves"))
 }
 

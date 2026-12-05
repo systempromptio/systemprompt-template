@@ -2,7 +2,7 @@
 //! type and tracking.
 
 use serde_json::json;
-use systemprompt_theme::{ResolveError, SchemeName, TypeStep, css_table, resolve};
+use systemprompt_theme_decl::{ResolveError, SchemeName, TypeStep, css_table, resolve};
 
 use super::fixture::{fixture, fixture_value, from_value};
 

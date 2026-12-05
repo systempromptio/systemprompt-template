@@ -1,7 +1,7 @@
 //! Extra colours, `transparent` mixes, gradients and channel triplets.
 
 use serde_json::json;
-use systemprompt_theme::{ResolveError, SchemeName, TokenName, css_table, resolve};
+use systemprompt_theme_decl::{ResolveError, SchemeName, TokenName, css_table, resolve};
 
 use super::fixture::{fixture_value, from_value};
 

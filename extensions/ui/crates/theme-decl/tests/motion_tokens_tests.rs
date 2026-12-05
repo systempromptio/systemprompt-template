@@ -1,4 +1,4 @@
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     Corners, Easing, Origin, ResolveError, SceneName, ShapeName, Stagger, Violation, resolve,
     validate,
 };

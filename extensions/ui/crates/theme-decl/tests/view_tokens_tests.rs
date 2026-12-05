@@ -2,7 +2,7 @@
 //! aliases, the optional metrics and the danger fill.
 
 use serde_json::{Value, json};
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     DANGER_FILL_TEXT, Origin, ResolveError, SchemeName, Violation, css_table, danger_fill_ratio,
     resolve, validate,
 };

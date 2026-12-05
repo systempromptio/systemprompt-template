@@ -1,4 +1,4 @@
-use systemprompt_theme::{SpringError, spring_css_linear};
+use systemprompt_theme_decl::{SpringError, spring_css_linear};
 
 use super::rune_vectors::RUNE_EASINGS;
 

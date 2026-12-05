@@ -1,4 +1,4 @@
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     Field, Origin, ResolveError, Role, SchemeName, SurfaceRole, TextRole, resolve,
 };
 

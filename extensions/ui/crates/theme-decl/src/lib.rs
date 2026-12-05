@@ -1,5 +1,5 @@
-//! `systemprompt-theme`: theme data and the pure functions over it, free of
-//! any window toolkit.
+//! `systemprompt-theme-decl`: theme data and the pure functions over it, free
+//! of any window toolkit.
 //!
 //! A brand's theme is one [`ThemeDecl`], read from JSON and authored in
 //! OKLCH. [`resolve`] follows its references and converts every colour to

@@ -2,7 +2,7 @@
 //! easings and composite transitions.
 
 use serde_json::json;
-use systemprompt_theme::{ResolveError, SpringName, css_table, resolve};
+use systemprompt_theme_decl::{ResolveError, SpringName, css_table, resolve};
 
 use super::fixture::{fixture_value, from_value};
 
