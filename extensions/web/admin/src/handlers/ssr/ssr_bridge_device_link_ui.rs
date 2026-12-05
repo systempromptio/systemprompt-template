@@ -29,6 +29,10 @@ const REQUEST: &str = "device-link UI session request";
 // DEVICE_LINK_UI_* constants (systemprompt_models::bridge::gateway), which
 // the core the root workspace pins does not export yet.
 #[derive(Debug, Default, Clone, Deserialize, Serialize)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "the fields are the query and form names, prefix included"
+)]
 pub(crate) struct DeviceLinkUiParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ui_client_id: Option<String>,

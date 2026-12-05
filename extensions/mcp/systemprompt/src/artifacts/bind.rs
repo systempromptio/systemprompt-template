@@ -1,6 +1,3 @@
-//! `artifact_bind`: check a proposed binding by running its tool once as
-//! the person, then write it into the kept artifact marked undeclared.
-//!
 //! A path that names nothing writes nothing: the answer lists each such path
 //! with the field names that do exist where the walk stopped.
 

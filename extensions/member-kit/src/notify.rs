@@ -29,7 +29,12 @@ impl OptionalNotifier {
     }
 
     #[must_use]
-    pub fn event(&self, kind: &'static str, actor: UserId, member: &str) -> Option<NotificationEvent> {
+    pub fn event(
+        &self,
+        kind: &'static str,
+        actor: UserId,
+        member: &str,
+    ) -> Option<NotificationEvent> {
         self.sink.as_ref()?;
         match NotificationKind::new(kind) {
             Ok(kind) => Some(NotificationEvent::new(kind, actor, Utc::now())),

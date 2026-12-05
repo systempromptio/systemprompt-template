@@ -20,7 +20,13 @@ async fn install(pool: &PgPool) {
     }
 }
 
-async fn conversation(pool: &PgPool, id: &str, kind: &str, name: Option<&str>, dm_key: Option<&str>) -> Result<(), sqlx::Error> {
+async fn conversation(
+    pool: &PgPool,
+    id: &str,
+    kind: &str,
+    name: Option<&str>,
+    dm_key: Option<&str>,
+) -> Result<(), sqlx::Error> {
     sqlx::query("INSERT INTO msg_conversations (id, kind, name, dm_key, created_by) VALUES ($1, $2, $3, $4, 'u1')")
         .bind(id)
         .bind(kind)
@@ -52,9 +58,16 @@ fn code(result: Result<(), sqlx::Error>) -> String {
 async fn one_direct_message_per_member_pair() {
     let db = empty_db_or_skip!();
     install(&db.pool).await;
-    conversation(&db.pool, "d1", "dm", None, Some("u1|u2")).await.unwrap();
-    assert_eq!(code(conversation(&db.pool, "d2", "dm", None, Some("u1|u2")).await), "23505");
-    conversation(&db.pool, "d3", "dm", None, Some("u1|u3")).await.unwrap();
+    conversation(&db.pool, "d1", "dm", None, Some("u1|u2"))
+        .await
+        .unwrap();
+    assert_eq!(
+        code(conversation(&db.pool, "d2", "dm", None, Some("u1|u2")).await),
+        "23505"
+    );
+    conversation(&db.pool, "d3", "dm", None, Some("u1|u3"))
+        .await
+        .unwrap();
     db.cleanup().await;
 }
 
@@ -62,10 +75,22 @@ async fn one_direct_message_per_member_pair() {
 async fn kind_decides_key_and_name() {
     let db = empty_db_or_skip!();
     install(&db.pool).await;
-    assert_eq!(code(conversation(&db.pool, "d1", "dm", None, None).await), "23514");
-    assert_eq!(code(conversation(&db.pool, "c1", "channel", Some("x"), Some("u1|u2")).await), "23514");
-    assert_eq!(code(conversation(&db.pool, "c2", "channel", None, None).await), "23514");
-    assert_eq!(code(conversation(&db.pool, "g1", "group", Some("x"), None).await), "23514");
+    assert_eq!(
+        code(conversation(&db.pool, "d1", "dm", None, None).await),
+        "23514"
+    );
+    assert_eq!(
+        code(conversation(&db.pool, "c1", "channel", Some("x"), Some("u1|u2")).await),
+        "23514"
+    );
+    assert_eq!(
+        code(conversation(&db.pool, "c2", "channel", None, None).await),
+        "23514"
+    );
+    assert_eq!(
+        code(conversation(&db.pool, "g1", "group", Some("x"), None).await),
+        "23514"
+    );
     db.cleanup().await;
 }
 
@@ -73,8 +98,13 @@ async fn kind_decides_key_and_name() {
 async fn channel_names_are_unique_ignoring_case() {
     let db = empty_db_or_skip!();
     install(&db.pool).await;
-    conversation(&db.pool, "c1", "channel", Some("team"), None).await.unwrap();
-    assert_eq!(code(conversation(&db.pool, "c2", "channel", Some("Team"), None).await), "23505");
+    conversation(&db.pool, "c1", "channel", Some("team"), None)
+        .await
+        .unwrap();
+    assert_eq!(
+        code(conversation(&db.pool, "c2", "channel", Some("Team"), None).await),
+        "23505"
+    );
     db.cleanup().await;
 }
 
@@ -82,10 +112,15 @@ async fn channel_names_are_unique_ignoring_case() {
 async fn body_limit_and_seq_are_enforced() {
     let db = empty_db_or_skip!();
     install(&db.pool).await;
-    conversation(&db.pool, "c1", "channel", Some("team"), None).await.unwrap();
+    conversation(&db.pool, "c1", "channel", Some("team"), None)
+        .await
+        .unwrap();
     message(&db.pool, "m1", 1, &"é".repeat(8000)).await.unwrap();
     assert_eq!(code(message(&db.pool, "m2", 2, "").await), "23514");
-    assert_eq!(code(message(&db.pool, "m3", 3, &"a".repeat(8001)).await), "23514");
+    assert_eq!(
+        code(message(&db.pool, "m3", 3, &"a".repeat(8001)).await),
+        "23514"
+    );
     assert_eq!(code(message(&db.pool, "m4", 1, "again").await), "23505");
     sqlx::query("UPDATE msg_messages SET body = '', deleted_at = now() WHERE id = 'm1'")
         .execute(&*db.pool)
@@ -98,7 +133,9 @@ async fn body_limit_and_seq_are_enforced() {
 async fn membership_is_one_row_and_cascades_with_the_conversation() {
     let db = empty_db_or_skip!();
     install(&db.pool).await;
-    conversation(&db.pool, "c1", "channel", Some("team"), None).await.unwrap();
+    conversation(&db.pool, "c1", "channel", Some("team"), None)
+        .await
+        .unwrap();
     let join = "INSERT INTO msg_members (conversation_id, user_id) VALUES ('c1', 'u1')";
     sqlx::query(join).execute(&*db.pool).await.unwrap();
     let again = sqlx::query(join).execute(&*db.pool).await.map(|_| ());
@@ -116,11 +153,17 @@ async fn membership_is_one_row_and_cascades_with_the_conversation() {
         .execute(&*db.pool)
         .await
         .unwrap();
-    for table in ["msg_members", "msg_messages", "msg_attachments", "msg_pending_grants"] {
-        let count: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
-            .fetch_one(&*db.pool)
-            .await
-            .unwrap();
+    for table in [
+        "msg_members",
+        "msg_messages",
+        "msg_attachments",
+        "msg_pending_grants",
+    ] {
+        let count: i64 =
+            sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) FROM {table}")))
+                .fetch_one(&*db.pool)
+                .await
+                .unwrap();
         assert_eq!(count, 0, "{table}");
     }
     db.cleanup().await;

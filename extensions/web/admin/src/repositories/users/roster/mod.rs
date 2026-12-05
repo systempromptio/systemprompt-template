@@ -13,6 +13,7 @@
 //! membership.
 
 use std::cmp::Ordering;
+#[cfg(feature = "agents")]
 use std::collections::HashMap;
 
 use crate::repositories::{RepoError, UsersRepository};

@@ -44,7 +44,9 @@ pub fn respond<E: MemberError>(error: &E) -> Response {
 }
 
 pub fn into_mcp<E: MemberError>(error: &E) -> McpError {
-    let data = error.wire_code().map(|code| serde_json::json!({ "code": code }));
+    let data = error
+        .wire_code()
+        .map(|code| serde_json::json!({ "code": code }));
     if error.http_status().is_server_error() {
         tracing::error!(error = %error.detail(), source = ?error.source(), "{} tool failed", E::MEMBER);
         McpError::internal_error(error.public_message(), data)

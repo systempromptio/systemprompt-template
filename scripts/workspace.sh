@@ -52,7 +52,7 @@ run() {
     local ws="$1"
     case "$verb" in
         fmt-check) (cd "$root/$ws" && RUSTUP_TOOLCHAIN="$channel" cargo fmt --all -- --check) ;;
-        deny) cargo deny --manifest-path "$root/$ws/Cargo.toml" check ${DENY_OFFLINE:+--offline} ;;
+        deny) cargo deny --manifest-path "$root/$ws/Cargo.toml" ${DENY_OFFLINE:+--offline} check ${DENY_OFFLINE:+--disable-fetch} ;;
         deny-fetch) cargo deny --manifest-path "$root/$ws/Cargo.toml" fetch ;;
         audit) cargo audit --file "$root/$ws/Cargo.lock" ;;
         machete) (cd "$root/$ws" && cargo machete) ;;

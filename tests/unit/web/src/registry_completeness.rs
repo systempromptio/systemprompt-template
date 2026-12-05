@@ -15,7 +15,6 @@ fn all_jobs_registered() {
         "content_analytics_aggregation",
         "conversation_judge",
         "conversation_rollup",
-        "copy_extension_assets",
         "governance_bootstrap",
         "llms_txt_generation",
         "publish_pipeline",

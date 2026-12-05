@@ -61,7 +61,12 @@ async fn next_frame(cursor: &mut Cursor) -> Option<Event> {
     loop {
         match cursor.wakes.recv().await {
             Ok(Wake::Conversation(conversation)) => {
-                match cursor.state.service().can_read(&conversation, &cursor.user).await {
+                match cursor
+                    .state
+                    .service()
+                    .can_read(&conversation, &cursor.user)
+                    .await
+                {
                     Ok(true) => {
                         return Some(
                             Event::default()

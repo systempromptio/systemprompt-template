@@ -10,9 +10,9 @@ use serde::{Deserialize, Serialize};
 
 pub(crate) use crate::rules::checked_body;
 pub(crate) use systemprompt_messaging_wire::{
-    AddMember, ChannelList, ChannelSummary, ConversationList, ConversationView,
-    CreateConversation, Directory, EditMessage, HistoryQuery, MarkRead, MemberId, MessagePage,
-    MessageView, Person, PostMessage, ReadState, RefillTurns, UnreadCounts, UnreadEntry,
+    AddMember, ChannelList, ChannelSummary, ConversationList, ConversationView, CreateConversation,
+    Directory, EditMessage, HistoryQuery, MarkRead, MemberId, MessagePage, MessageView, Person,
+    PostMessage, ReadState, RefillTurns, UnreadCounts, UnreadEntry,
 };
 
 pub(crate) const DM: &str = "dm";

@@ -59,6 +59,10 @@ impl std::fmt::Debug for MessagingService {
 }
 
 impl MessagingService {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one parameter per collaborator the extension's composition root injects"
+    )]
     pub(crate) fn new(
         conversations: ConversationRepository,
         messages: MessageRepository,

@@ -178,17 +178,29 @@ async fn ensure_template(admin: &PgPool, base: &str, prefix: &str, template: &st
         .expect("take the template build lock");
 
     if !database_exists(&mut conn, template).await {
-        sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{template}\"")))
+        // Why: the template is built under a scratch name and renamed only once
+        // its schema is installed. A build that panics part-way (a composition
+        // that refuses to admit, a migration that fails) otherwise leaves an
+        // empty database under the template's name, and every later test copies
+        // it and fails on a missing table instead of on the real cause.
+        let building = format!("{template}_build");
+        let admitted = crate::composition::admitted();
+        sqlx::query(AssertSqlSafe(format!(
+            "DROP DATABASE IF EXISTS \"{building}\""
+        )))
+        .execute(&mut *conn)
+        .await
+        .expect("drop an abandoned template build");
+        sqlx::query(AssertSqlSafe(format!("CREATE DATABASE \"{building}\"")))
             .execute(&mut *conn)
             .await
             .expect("create the template database");
         let pool = Arc::new(
-            PgPool::connect(&with_database(base, template))
+            PgPool::connect(&with_database(base, &building))
                 .await
                 .expect("connect to the template database"),
         );
         let database = Database::from_pools(Arc::clone(&pool), Some(Arc::clone(&pool)));
-        let admitted = crate::composition::admitted();
         install_admitted_schemas(
             admitted.built(),
             database.session(),
@@ -200,6 +212,12 @@ async fn ensure_template(admin: &PgPool, base: &str, prefix: &str, template: &st
         // The copy refuses to run while any session holds the template open, so
         // this close is load-bearing, not tidiness.
         pool.close().await;
+        sqlx::query(AssertSqlSafe(format!(
+            "ALTER DATABASE \"{building}\" RENAME TO \"{template}\""
+        )))
+        .execute(&mut *conn)
+        .await
+        .expect("publish the installed template under its name");
         drop_stale_templates(&mut conn, prefix, template).await;
     }
 

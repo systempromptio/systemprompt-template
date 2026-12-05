@@ -76,9 +76,7 @@ impl MessagingError {
             | Self::UnknownMember(_)
             | Self::UnknownAgent(_)
             | Self::InvalidId(_)
-            | Self::Kind(_) => {
-                (StatusCode::BAD_REQUEST, "invalid_params")
-            },
+            | Self::Kind(_) => (StatusCode::BAD_REQUEST, "invalid_params"),
             Self::NoBearer | Self::StepUpRequired => (StatusCode::UNAUTHORIZED, "step_up_required"),
             Self::GrantRefused { .. } => (StatusCode::FORBIDDEN, "document_share_refused"),
             Self::GrantTransport(_) => (StatusCode::BAD_GATEWAY, "document_share_failed"),

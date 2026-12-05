@@ -45,7 +45,13 @@ impl From<ConversationRow> for ConversationView {
                     .map(String::as_str)
                     .chain(std::iter::repeat("user")),
             )
-            .zip(row.member_reads.iter().copied().map(Some).chain(std::iter::repeat(None)))
+            .zip(
+                row.member_reads
+                    .iter()
+                    .copied()
+                    .map(Some)
+                    .chain(std::iter::repeat(None)),
+            )
             .map(|((id, stored), read)| {
                 let kind = member_kind_of(stored);
                 Member {

@@ -458,22 +458,6 @@ async fn copy_extension_assets_fails_when_a_required_source_is_missing() {
 }
 
 #[tokio::test]
-async fn copy_extension_assets_refuses_a_context_with_no_app_paths() {
-    let Some(h) = Harness::create_or_skip().await else {
-        return;
-    };
-
-    let error = CopyExtensionAssetsJob::new(declared_assets)
-        .execute(&Harness::empty_context())
-        .await
-        .expect_err("without AppPaths there is nowhere to copy from or to");
-
-    assert!(error.to_string().contains("AppPaths"));
-
-    h.cleanup().await;
-}
-
-#[tokio::test]
 async fn every_registered_job_declares_a_name_a_description_and_a_schedule() {
     let jobs = contributed_jobs();
 

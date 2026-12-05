@@ -6,12 +6,11 @@
 //! printed differently from the page it links to is the drift this split
 //! exists to prevent.
 
-use crate::handlers::ssr::types::TabLinkView;
 use serde::Serialize;
 
 use crate::handlers::ssr::types::BreadcrumbView;
 #[cfg(feature = "gateway")]
-use crate::handlers::ssr::types::SvgLineChartView;
+use crate::handlers::ssr::types::{SvgLineChartView, TabLinkView};
 #[cfg(feature = "gateway")]
 use crate::util::time_range::{TimeRange, TimeRangePreset};
 

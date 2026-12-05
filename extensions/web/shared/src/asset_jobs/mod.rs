@@ -2,7 +2,8 @@
 //!
 //! [`BundleAdminCssJob`] concatenates the console stylesheets and
 //! [`CopyExtensionAssetsJob`] copies the web member's declared assets into
-//! `web/dist/`. They live here, below both the console and the publish
+//! `web/dist/` for the publish pipeline (the scheduled copy is core's
+//! generator job). They live here, below both the console and the publish
 //! pipeline, so a flavour without the public site still serves a styled
 //! console and the pipeline runs the same steps out of turn.
 

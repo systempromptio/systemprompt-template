@@ -13,7 +13,9 @@ use std::sync::Arc;
 use axum::http::Method;
 use systemprompt::extension::RouteGroup;
 use systemprompt::extension::prelude::*;
-use systemprompt::extension::router::{ApiBase, BasePath, BodyLimit, RouteLimits, RouteSet, RouteSpec};
+use systemprompt::extension::router::{
+    ApiBase, BasePath, BodyLimit, RouteLimits, RouteSet, RouteSpec,
+};
 use systemprompt_messaging_wire::paths;
 
 use crate::service::MessagingService;
@@ -47,22 +49,50 @@ impl FromState for MessagingState {
 }
 
 pub(crate) fn route_set() -> RouteSet {
-    RouteSet::at::<MessagingState>(BasePath::Api(ApiBase::Extension(API_BASE)), RouteGroup::Extensions)
-        .route(Method::GET, paths::CONVERSATIONS, conversations::list, USER)
-        .route(Method::POST, paths::CONVERSATIONS, conversations::create, USER)
-        .route(Method::GET, paths::CONVERSATION, conversations::show, USER)
-        .route(Method::POST, paths::MEMBERS, conversations::add_member, USER)
-        .route(Method::DELETE, paths::MEMBER, conversations::remove_member, USER)
-        .route(Method::GET, paths::MESSAGES, messages::history, USER)
-        .route(Method::POST, paths::MESSAGES, messages::post, USER)
-        .route(Method::PATCH, paths::MESSAGE, messages::edit, USER)
-        .route(Method::DELETE, paths::MESSAGE, messages::delete, USER)
-        .route(Method::POST, paths::READ, messages::mark_read, USER)
-        .route(Method::POST, paths::JOIN, conversations::join, USER)
-        .route(Method::POST, paths::TURNS, conversations::refill_turns, USER)
-        .route(Method::GET, paths::DIRECTORY, conversations::directory, USER)
-        .route(Method::GET, paths::CHANNELS, conversations::channels, USER)
-        .route(Method::GET, paths::UNREAD, conversations::unread, USER)
-        .route(Method::GET, paths::STREAM, stream::stream, STREAM)
-        .build()
+    RouteSet::at::<MessagingState>(
+        BasePath::Api(ApiBase::Extension(API_BASE)),
+        RouteGroup::Extensions,
+    )
+    .route(Method::GET, paths::CONVERSATIONS, conversations::list, USER)
+    .route(
+        Method::POST,
+        paths::CONVERSATIONS,
+        conversations::create,
+        USER,
+    )
+    .route(Method::GET, paths::CONVERSATION, conversations::show, USER)
+    .route(
+        Method::POST,
+        paths::MEMBERS,
+        conversations::add_member,
+        USER,
+    )
+    .route(
+        Method::DELETE,
+        paths::MEMBER,
+        conversations::remove_member,
+        USER,
+    )
+    .route(Method::GET, paths::MESSAGES, messages::history, USER)
+    .route(Method::POST, paths::MESSAGES, messages::post, USER)
+    .route(Method::PATCH, paths::MESSAGE, messages::edit, USER)
+    .route(Method::DELETE, paths::MESSAGE, messages::delete, USER)
+    .route(Method::POST, paths::READ, messages::mark_read, USER)
+    .route(Method::POST, paths::JOIN, conversations::join, USER)
+    .route(
+        Method::POST,
+        paths::TURNS,
+        conversations::refill_turns,
+        USER,
+    )
+    .route(
+        Method::GET,
+        paths::DIRECTORY,
+        conversations::directory,
+        USER,
+    )
+    .route(Method::GET, paths::CHANNELS, conversations::channels, USER)
+    .route(Method::GET, paths::UNREAD, conversations::unread, USER)
+    .route(Method::GET, paths::STREAM, stream::stream, STREAM)
+    .build()
 }

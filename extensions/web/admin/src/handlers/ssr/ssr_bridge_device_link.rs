@@ -103,6 +103,10 @@ pub(crate) async fn device_link_page(
     Ok(Html(html).into_response())
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "axum extractor list; the router decides the arity, not this signature"
+)]
 pub(crate) async fn device_link_approve(
     Extension(env): Extension<AdminEnv>,
     Extension(user_ctx): Extension<UserContext>,

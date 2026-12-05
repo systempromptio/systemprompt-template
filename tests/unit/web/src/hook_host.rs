@@ -86,7 +86,7 @@ fn every_stored_source_has_its_own_label() {
     for (i, label) in labels.iter().enumerate() {
         assert!(!labels[..i].contains(label), "{label} is used twice");
     }
-    assert_eq!(stored_source_label("hook_harness"), "harness hook");
+    assert_eq!(stored_source_label("hook_harness"), "Harness hook");
     assert_eq!(stored_source_label("hook_opencode"), "OpenCode hook");
 }
 

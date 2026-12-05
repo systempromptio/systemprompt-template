@@ -33,10 +33,10 @@ impl EntityDecl {
         let Some(owner) = self.owner.as_deref() else {
             return Ok(());
         };
-        if !self
+        let names_a_bundle = self
             .owner_bundle()
-            .is_some_and(|name| !name.trim().is_empty())
-        {
+            .is_some_and(|name| !name.trim().is_empty());
+        if !names_a_bundle {
             return Err(RulesDocError::Owner {
                 entity: entity.clone(),
                 owner: owner.to_owned(),

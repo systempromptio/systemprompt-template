@@ -75,11 +75,6 @@ impl ApprovalRow {
             self.status.as_str()
         }
     }
-
-    #[must_use]
-    pub fn is_actionable(&self) -> bool {
-        self.effective_status() == "pending"
-    }
 }
 
 /// The queue's KPI strip.
@@ -112,15 +107,6 @@ impl GovernanceRepository {
         };
         let (rows, total) = self.core.approvals.list(filter, limit, offset).await?;
         Ok((rows.into_iter().map(ApprovalRow::from).collect(), total))
-    }
-
-    pub async fn find_approval(&self, call_id: &CallId) -> Result<Option<ApprovalRow>, RepoError> {
-        Ok(self
-            .core
-            .approvals
-            .find(call_id)
-            .await?
-            .map(ApprovalRow::from))
     }
 
     pub async fn get_approval_stats(&self) -> Result<ApprovalStats, RepoError> {
