@@ -3,7 +3,9 @@
 use serde::Serialize;
 
 #[cfg(feature = "gateway")]
-use super::{SparklineView, sparkline_toned};
+use super::SparklineView;
+#[cfg(feature = "agents")]
+use super::sparkline_toned;
 
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct KpiTile {
