@@ -130,9 +130,9 @@ impl SyncRepository {
         Ok(reviews)
     }
 
-    async fn names_of<'a>(
+    async fn names_of(
         &self,
-        ids: impl Iterator<Item = &'a str>,
+        ids: impl Iterator<Item = &str>,
     ) -> Result<std::collections::HashMap<String, String>, RepoError> {
         let ids: Vec<UserId> = ids.map(UserId::new).collect();
         Ok(self
