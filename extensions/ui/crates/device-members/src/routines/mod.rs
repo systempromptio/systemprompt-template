@@ -40,6 +40,7 @@ use systemprompt::harness::contract::{
 use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
+use systemprompt::routines::proposals::ProposalDesk;
 use systemprompt::routines::store::{FileStorage, GovernedSync};
 
 use crate::routines::chats::CloudChats;
@@ -99,6 +100,10 @@ impl SpExtension for RoutinesExtension {
             Ok(Arc::new(provided))
         });
         c.requires::<RoutinesConfig>();
+        // Why: the headless run resolves the desk it answers proposals on as
+        // `Arc<ProposalDesk>`.
+        let desk: Arc<ProposalDesk> = Arc::new(self.handle.desk().clone());
+        c.provide(move |_| Ok(Arc::new(desk)));
         c.slot::<EngineExtensionsSlot>()
             .add(Arc::new(RoutinesEngine::new(self.handle.desk().clone())));
         let handle = self.handle.clone();

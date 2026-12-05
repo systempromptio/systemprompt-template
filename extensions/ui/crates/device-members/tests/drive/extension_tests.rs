@@ -4,6 +4,7 @@ use serde_json::json;
 use systemprompt::engine::tools::ToolError;
 use systemprompt::harness::contract::SpExtension;
 use systemprompt::harness::extension::ExtensionId;
+use systemprompt::models::sessions::DriveWrite;
 use systemprompt_device_members::drive::{
     DocumentKind, DriveExtension, DriveHandle, DriveSettings, DriveWithheld, PERMISSION, TOOL_NAMES,
 };
@@ -52,6 +53,24 @@ fn the_extension_is_drive_and_offers_its_nine_tools() {
     let services = assembled.services();
     assert_eq!(services.len(), 1);
     assert_eq!(services.iter().next().unwrap().item.name(), "drive-follow");
+}
+
+#[test]
+fn every_drive_write_the_remote_role_holds_asks_under_the_member_permission() {
+    let dir = tempfile::tempdir().unwrap();
+    let ctx = context(dir.path(), None);
+    let extension = Arc::new(DriveExtension::default());
+    let tools = assemble(&ctx, [member(&extension)])
+        .engine(&DriveExtension::ID)
+        .tools();
+    for write in DriveWrite::TOOLS {
+        let offered = tools.iter().find(|tool| tool.tool.name() == write);
+        assert!(
+            offered.is_some_and(|tool| tool.asks_itself && tool.permission == PERMISSION),
+            "{write} asks under {PERMISSION}"
+        );
+    }
+    assert_eq!(PERMISSION, "drive");
 }
 
 #[test]

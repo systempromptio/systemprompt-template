@@ -5,6 +5,7 @@
 
 mod chats_tests;
 pub(crate) mod context;
+mod desk_tests;
 mod execution_remote_tests;
 mod execution_tests;
 mod farm_credentials;
