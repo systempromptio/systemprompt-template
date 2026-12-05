@@ -4,6 +4,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::conversation::model::{Day, SessionKind};
+use systemprompt_ui_sections::conversation::transcript::Transcript;
 use systemprompt_ui_sections::conversation::{
     Capability, ConversationIntent as I, ConversationProblem, ConversationRequest as R, Feel,
     PassingWord, Serves, SessionChange, enter,
@@ -45,7 +46,7 @@ fn rows_are_grouped_by_day_in_order_and_narrowed_by_a_search() {
     let found = fake.state.sessions.grouped("  SIDEBAR ");
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].1[0].id, at("b"));
-    assert!(fake.state.sessions.grouped("nothing").is_empty());
+    assert_eq!(fake.state.sessions.grouped("nothing").len(), 0);
     assert_eq!(fake.state.sessions.matching("builder").len(), 3);
 }
 
@@ -94,7 +95,7 @@ fn a_rename_is_drawn_at_once_and_sent_trimmed() {
     );
     assert_eq!(fake.titles()[0], "Green build");
     assert_eq!(
-        fake.state.open.as_ref().map(|o| o.heading()).as_deref(),
+        fake.state.open.as_ref().map(Transcript::heading).as_deref(),
         Some("Green build")
     );
     assert!(fake.state.sessions.is_changing(&at("a")));
@@ -186,7 +187,7 @@ fn a_host_that_withholds_a_change_is_asked_nothing_and_named() {
     );
     assert_eq!(fake.press(I::AskDelete(at("a"))), []);
     assert_eq!(fake.state.deleting, None);
-    assert!(!fake.press(I::Archive(at("a"))).is_empty());
+    assert_ne!(fake.press(I::Archive(at("a"))).len(), 0);
     fake.state.serves =
         Serves::all_but(&[Capability::Rename, Capability::Archive, Capability::Delete]);
     fake.press(I::OpenMenu(at("b")));

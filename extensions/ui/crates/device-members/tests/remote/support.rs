@@ -241,7 +241,7 @@ impl Desk {
     }
 
     pub(crate) async fn until(&self, done: impl Fn(&Self) -> bool + Send) {
-        tokio::time::timeout(WAIT, async {
+        tokio::time::timeout(WAIT, async move {
             while !done(self) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -323,7 +323,7 @@ impl PhoneEnd {
     }
 
     pub(crate) async fn until(&mut self, done: impl Fn(&Self) -> bool + Send) {
-        tokio::time::timeout(WAIT, async {
+        tokio::time::timeout(WAIT, async move {
             while !done(self) {
                 let bytes = self.socket.receive().await.unwrap();
                 for back in self.channel.deliver(&mut self.peer, &bytes, now()).unwrap() {

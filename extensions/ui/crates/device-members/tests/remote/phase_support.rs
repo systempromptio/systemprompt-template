@@ -257,7 +257,7 @@ pub(crate) fn protocol() -> RemoteProtocol {
 }
 
 pub(crate) async fn until(done: impl Fn() -> bool + Send) {
-    tokio::time::timeout(WAIT, async {
+    tokio::time::timeout(WAIT, async move {
         while !done() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
