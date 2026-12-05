@@ -9,10 +9,8 @@ publish = false
 workspace = true
 
 [dependencies]
-toml = { workspace = true }
 reqwest = { workspace = true }
 anyhow = { workspace = true }
-tower = { workspace = true }
 axum = { workspace = true }
 systemprompt-web-shared = { workspace = true }
 systemprompt-web-admin = { workspace = true }

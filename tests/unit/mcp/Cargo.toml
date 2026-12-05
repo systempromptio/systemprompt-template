@@ -22,4 +22,3 @@ systemprompt-messaging = { workspace = true }
 systemprompt-messaging-wire = { workspace = true }
 sqlx = { workspace = true }
 uuid = { workspace = true }
-chrono = { workspace = true }
