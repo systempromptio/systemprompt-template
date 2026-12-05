@@ -17,7 +17,9 @@ name = "systemprompt_theme_decl"
 [dependencies]
 schemars = { version = "1.2", features = ["derive"] }
 serde = { workspace = true }
-serde_json = { workspace = true }
+# Why: preserve_order, as core's workspace declared it when this crate was
+# core's: the generated theme.schema.json lists properties in field order.
+serde_json = { workspace = true, features = ["preserve_order"] }
 sha2 = "0.11"
 thiserror = { workspace = true }
 
