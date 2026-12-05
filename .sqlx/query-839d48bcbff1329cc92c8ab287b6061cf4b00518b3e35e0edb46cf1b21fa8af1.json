@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO msg_members (conversation_id, user_id) VALUES ('c1', 'u1')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "839d48bcbff1329cc92c8ab287b6061cf4b00518b3e35e0edb46cf1b21fa8af1"
+}
