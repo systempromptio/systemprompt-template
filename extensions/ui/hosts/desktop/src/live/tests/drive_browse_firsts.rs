@@ -23,7 +23,7 @@ fn newcomer() -> LiveApp {
 }
 
 fn not_changed(app: &LiveApp) -> bool {
-    let title = NoticeTitle::NotChanged.words().text(Locale::En);
+    let title = NoticeTitle::Changed.words().text(Locale::En);
     matches!(
         browser_page(app, 1.0).notice,
         Some(BrowserNotice::Told { title: ref said, .. }) if said == title

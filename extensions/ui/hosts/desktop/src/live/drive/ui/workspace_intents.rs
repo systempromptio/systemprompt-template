@@ -108,7 +108,7 @@ fn restore(app: &mut LiveApp, row: RowRef) {
         .and_then(|r| r.opened.as_ref())
         .is_some_and(|o| o.access >= Access::Edit);
     if !allowed {
-        refuse(app, NoticeTitle::NotRestored);
+        refuse(app, NoticeTitle::Restored);
         return;
     }
     dispatch(app, I::AskRestoreRevision(row));
