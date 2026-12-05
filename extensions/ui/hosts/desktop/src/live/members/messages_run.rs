@@ -14,6 +14,7 @@ use super::error::MembersError;
 use super::messages::{MessagesEffect, MessagesEvent};
 
 const PAGE: &str = "100";
+const SEND_LABEL: &str = "POST /api/messaging/conversations/{id}/messages";
 
 #[must_use]
 pub fn segment(value: &str) -> String {
@@ -181,14 +182,7 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             attachments,
             card,
         } => {
-            #[expect(
-                clippy::literal_string_with_formatting_args,
-                reason = "the route template names its path parameter; it is a call label, not a format string"
-            )]
-            let call = Call::post(
-                "POST /api/messaging/conversations/{id}/messages",
-                at(MESSAGES, &conversation),
-            );
+            let call = Call::post(SEND_LABEL, at(MESSAGES, &conversation));
             let post = PostMessage {
                 body,
                 attachments: attachments.iter().map(ToString::to_string).collect(),
