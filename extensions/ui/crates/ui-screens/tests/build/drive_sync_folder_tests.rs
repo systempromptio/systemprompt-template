@@ -17,7 +17,7 @@ fn a_chosen_folder_wins_over_the_default() {
 }
 
 #[test]
-fn without_a_choice_the_default_is_shown_and_there_is_nothing_to_reset() {
+fn without_a_choice_the_default_is_shown() {
     let default = Path::new("/home/u/Documents/Drive");
     let folder = SyncFolder::resolve(
         Ok::<_, &SettingsError>(DriveSettings::default().folder),

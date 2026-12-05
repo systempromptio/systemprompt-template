@@ -35,7 +35,7 @@ fn lowering_text_contrast_names_the_failing_pair() {
         .iter()
         .filter(|v| v.pair.fg == Role::Text(TextRole::Muted))
         .collect();
-    assert_ne!(muted, [] as [&systemprompt_theme_decl::Shortfall; 0]);
+    assert_ne!(muted, [] as [&Shortfall; 0]);
     for violation in &muted {
         assert_eq!(violation.scheme, SchemeName::Light);
         assert!((violation.threshold - 4.5).abs() < f64::EPSILON);
@@ -143,7 +143,7 @@ fn a_heading_below_three_to_one_names_the_large_text_pair() {
             v.pair.kind == PairKind::LargeText && v.pair.fg == Role::Text(TextRole::Primary)
         })
         .collect();
-    assert_ne!(large, [] as [&systemprompt_theme_decl::Shortfall; 0]);
+    assert_ne!(large, [] as [&Shortfall; 0]);
     for violation in &large {
         assert_eq!(violation.scheme, SchemeName::Dark);
         assert!((violation.threshold - 3.0).abs() < f64::EPSILON);

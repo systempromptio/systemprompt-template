@@ -6,7 +6,7 @@ use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::{IdError, SessionId};
 use systemprompt_ui_desktop::live::error::LiveError;
 use systemprompt_ui_desktop::live::launch::RuntimeStartError;
-use systemprompt_ui_desktop::live::services::StartError;
+use systemprompt_ui_desktop::live::start_error::StartError;
 
 /// A scene the live window could not reach, or a reading that failed.
 #[derive(Debug, thiserror::Error)]
