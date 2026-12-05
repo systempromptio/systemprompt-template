@@ -9,7 +9,9 @@
 
 use std::collections::BTreeSet;
 use std::io;
-use std::process::{Child, Command, Stdio};
+use std::process::Child;
+#[cfg(not(target_os = "windows"))]
+use std::process::{Command, Stdio};
 
 // Why: what `systemd-inhibit --list` names as holding the lock; read by
 // the system's tools, never drawn by a view.
