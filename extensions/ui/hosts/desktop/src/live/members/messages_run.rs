@@ -181,6 +181,10 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             attachments,
             card,
         } => {
+            #[expect(
+                clippy::literal_string_with_formatting_args,
+                reason = "the route template names its path parameter; it is a call label, not a format string"
+            )]
             let call = Call::post(
                 "POST /api/messaging/conversations/{id}/messages",
                 at(MESSAGES, &conversation),

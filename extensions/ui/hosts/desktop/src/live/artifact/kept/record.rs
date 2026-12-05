@@ -1,7 +1,7 @@
 //! The local record of what each chat kept: the document each kept artifact
 //! became, its title, whether it is pinned and the revision last written, with
 //! the instance context the chat's Keep created. One file for every chat, the
-//! oldest chats dropped past [`MAX_CHATS`].
+//! oldest chats dropped past `MAX_CHATS`.
 
 use std::collections::BTreeMap;
 use std::io;
