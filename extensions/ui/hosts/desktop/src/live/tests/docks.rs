@@ -33,6 +33,7 @@ fn asking(id: &SessionId, n: u64, always: &[&str]) -> PermissionAsk {
         title: format!("Run command {n}"),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     }
 }
 

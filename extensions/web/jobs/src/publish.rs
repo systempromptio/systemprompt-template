@@ -180,7 +180,8 @@ impl PublishPipelineJob {
             let paths = ctx.get::<Arc<AppPaths>>()?.as_ref();
             let config = ctx.get::<PublishConfig>()?;
             let content_repo = systemprompt::content::ContentRepository::new(db_pool);
-            generate_sitemap(content_repo, &config.0, paths).await?;
+            let hooks = ctx.get::<Arc<ContentHooks>>()?;
+            generate_sitemap(content_repo, &config.0, paths, hooks).await?;
             Ok::<(), JobError>(())
         }
         .await;

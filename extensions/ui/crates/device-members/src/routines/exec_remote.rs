@@ -167,7 +167,6 @@ pub(super) async fn cancel(
     Ok(remote.control(context, ClientControl::Cancel).await?)
 }
 
-#[cfg(feature = "client")]
 #[async_trait]
 impl RemoteSessions for systemprompt::client::PhoneClient {
     async fn modes(&self) -> Result<ModeAvailabilityReport, RemoteCallError> {

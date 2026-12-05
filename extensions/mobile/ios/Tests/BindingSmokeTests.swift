@@ -21,7 +21,9 @@ final class BindingSmokeTests: XCTestCase {
             appVersion: "0.70.0",
             platform: .ios,
             osVersion: "26.3",
-            cleartext: CleartextPolicy(build: .release, debugHosts: [])
+            cleartext: CleartextPolicy(build: .release, debugHosts: []),
+            productFeatures: [],
+            host: "harness"
         )
         return try App(facts: facts)
     }

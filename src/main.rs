@@ -9,7 +9,10 @@ fn main() -> Result<ExitCode, systemprompt::RunError> {
     {
         let mut args = std::env::args().skip(1);
         if args.next().as_deref() == Some(systemprompt::remote::HEADLESS) {
-            return Ok(systemprompt::remote::headless(args.collect()));
+            return Ok(systemprompt::remote::headless(
+                args.collect(),
+                systemprompt::remote::reference_role(),
+            ));
         }
     }
     systemprompt_template::composition().run()

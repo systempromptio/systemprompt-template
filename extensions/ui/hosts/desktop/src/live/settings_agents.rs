@@ -82,7 +82,8 @@ fn source_of(path: &Path, project: &Path) -> CatalogSource {
 
 fn agent_source(origin: &Origin, project: &Path) -> CatalogSource {
     match origin {
-        Origin::Builtin => CatalogSource::BuiltIn,
+        // Why: an agent a compiled-in extension contributes ships with the app.
+        Origin::Builtin | Origin::Extension(_) => CatalogSource::BuiltIn,
         Origin::File(path) => source_of(path, project),
         Origin::Settings => CatalogSource::Instance,
     }

@@ -245,6 +245,7 @@ fn ask(id: &SessionId) -> Result<PermissionAsk, SceneError> {
         // untyped; the tour's sample call has none.
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     })
 }
 

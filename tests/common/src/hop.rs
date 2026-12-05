@@ -15,7 +15,7 @@ use systemprompt::mcp::{CallerVerification, ServerCallers};
 use systemprompt::models::auth::{McpHopExecution, McpHopIdentity, TokenAuthority};
 use systemprompt::models::execution::context::RequestContext;
 use systemprompt::security::DeploymentTokenAuthority;
-use systemprompt::security::keys::{RsaSigningKey, SigningKeys, VerificationKeyring};
+use systemprompt::security::keys::{SigningKeys, TokenSigningKey, VerificationKeyring};
 
 pub const HOP_ISSUER: &str = "http://127.0.0.1";
 
@@ -23,7 +23,7 @@ fn signing_keys() -> &'static SigningKeys {
     static KEYS: OnceLock<SigningKeys> = OnceLock::new();
     KEYS.get_or_init(|| {
         SigningKeys::new(
-            RsaSigningKey::generate().expect("generate the hop signing key"),
+            TokenSigningKey::generate_rsa().expect("generate the hop signing key"),
             &[0; 32],
         )
         .expect("build the hop signing keys")
@@ -50,6 +50,7 @@ pub fn verified_caller(server: &McpServerId, ctx: &RequestContext) -> VerifiedCa
         interaction: None,
         mcp_session: None,
         execution: Some(McpHopExecution::of(ctx)),
+        credential_exp: None,
     };
     let token = authority()
         .mint_mcp_hop(server, &identity)

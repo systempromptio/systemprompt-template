@@ -361,6 +361,7 @@ fn ask(id: &SessionId) -> PermissionAsk {
         title: "Read .env".to_owned(),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     }
 }
 

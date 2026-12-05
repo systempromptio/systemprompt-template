@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Duration, Utc};
-use systemprompt::analytics::repository::{EngagementFilter, SessionDimension};
+use systemprompt::analytics::repository::{EngagementFilter, HourWindow, SessionDimension};
 use systemprompt::models::analytics::TimeBucket;
 
 use crate::repositories::{DashboardRepository, RepoError};
@@ -92,7 +92,7 @@ impl DashboardRepository {
         for point in self
             .core
             .overview
-            .session_series(since, now, bucket, None)
+            .session_series(HourWindow::covering(since, now)?, bucket, None)
             .await?
         {
             buckets.entry(point.bucket_start).or_default().0 += point.sessions;
@@ -128,7 +128,7 @@ impl DashboardRepository {
         Ok(self
             .core
             .overview
-            .session_aggregate(since, Utc::now(), Some(by), 100_000)
+            .session_aggregate(HourWindow::covering(since, Utc::now())?, Some(by), 100_000)
             .await?
             .into_iter()
             .map(|c| (c.key, c.sessions))

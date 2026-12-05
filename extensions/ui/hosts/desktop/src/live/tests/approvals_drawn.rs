@@ -33,6 +33,7 @@ fn giving_reason() -> Runtime<LiveApp> {
         title: "Read local.env".to_owned(),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     };
     app.on(Event::Loaded {
         id: session(8),

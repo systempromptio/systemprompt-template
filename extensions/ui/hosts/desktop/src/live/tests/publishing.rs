@@ -165,6 +165,7 @@ fn asking(id: &SessionId) -> PermissionAsk {
         title: "Run git push".to_owned(),
         metadata: serde_json::Value::Null,
         input: serde_json::Value::Null,
+        target: None,
     }
 }
 

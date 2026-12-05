@@ -49,7 +49,9 @@ class AppHolder(private val context: Context) {
                 cleartext = CleartextPolicy(
                     build = if (BuildConfig.DEBUG) AppBuild.DEBUG else AppBuild.RELEASE,
                     debugHosts = cleartextHosts()
-                )
+                ),
+                productFeatures = emptyList(),
+                host = "harness"
             )
         )
     }

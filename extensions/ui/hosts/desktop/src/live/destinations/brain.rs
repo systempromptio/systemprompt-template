@@ -10,12 +10,11 @@ use systemprompt_harness::client::screen::brain::{
 };
 use systemprompt_identifiers::{BrainFactId, BrainProposalId, BrainRecallId, UserId};
 use systemprompt_models::brain::client::FactPage;
-use systemprompt_models::brain::replay::ReplayReport;
 use systemprompt_models::brain::views::{
     BrainGraph, BrainOverview, DisputeView, FactView, FactViewPage, KindView, RecallDetail,
     RecallSummary, TopicView,
 };
-use systemprompt_models::brain::{BrainFact, SubjectKey};
+use systemprompt_models::brain::{BrainFact, ProposalReplayReport, SubjectKey};
 use systemprompt_ui_screens::build::destinations::{DestinationAdmission, ExtensionDestination};
 use systemprompt_ui_views::brain::{
     BrainLayout, BrainTab, FactAction, FactForm, FieldsForm, GraphPanel, RecallAudience, Resolving,
@@ -63,7 +62,7 @@ pub struct BrainReads {
     pub disputes: Load<Vec<DisputeView>>,
     pub graph: Load<BrainGraph>,
     pub subject: Option<SubjectFacts>,
-    pub replay: Option<(BrainProposalId, Load<ReplayReport>)>,
+    pub replay: Option<(BrainProposalId, Load<ProposalReplayReport>)>,
     pub graph_asked: u64,
     pub recalls_asked: u64,
 }

@@ -54,6 +54,8 @@ impl Device {
                 build: AppBuild::Release,
                 debug_hosts: Vec::new(),
             },
+            product_features: Vec::new(),
+            host: systemprompt_identifiers::HostId::new("harness"),
         }
     }
 }

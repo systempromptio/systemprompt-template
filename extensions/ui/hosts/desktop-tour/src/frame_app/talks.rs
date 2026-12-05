@@ -5,9 +5,8 @@
 //! approval, calls the policy or a rule denied, a reply that failed and an
 //! earlier part of the history not yet loaded.
 
-use systemprompt_engine::run::denied;
 use systemprompt_engine::store::CallId;
-use systemprompt_models::session::run::{Question, QuestionOption};
+use systemprompt_models::session::run::{Question, QuestionOption, denied};
 use systemprompt_models::session::{JsonMap, MessageErrorKind, PartBody};
 use systemprompt_ui_views::docks::PendingQuestion;
 use systemprompt_ui_views::transcript::{RowKind, TranscriptState};

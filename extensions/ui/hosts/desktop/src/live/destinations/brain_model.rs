@@ -244,7 +244,7 @@ impl BrainState {
         let proposals = if self.admin() {
             self.inbox
                 .open()
-                .filter(|p| p.analysis != BLOAT_ANALYSIS)
+                .filter(|p| p.body.analysis() != BLOAT_ANALYSIS)
                 .count()
         } else {
             0

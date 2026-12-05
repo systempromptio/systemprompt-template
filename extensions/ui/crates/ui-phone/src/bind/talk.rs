@@ -1,8 +1,9 @@
 //! Sign-in, the session and home.
 
+use systemprompt_identifiers::PhoneFeatureId;
 use systemprompt_mobile::{
-    Feature, HomeSnapshot, KeyTrust, SessionSnapshot, SignInFault, SignInPath, SignInPhase,
-    SignInSnapshot, SignInStage as FailedAt, SignInStep, SyncFault, SyncState, SyncStop,
+    HomeSnapshot, KeyTrust, SessionSnapshot, SignInFault, SignInPath, SignInPhase, SignInSnapshot,
+    SignInStage as FailedAt, SignInStep, SyncFault, SyncState, SyncStop,
 };
 
 use super::faults::FaultWords as F;
@@ -184,7 +185,7 @@ fn first_sync(locale: Locale, sync: &SyncState) -> Option<SignInStage> {
             return Some(SignInStage::Problem(SignInProblem::Incompatible {
                 missing: missing
                     .iter()
-                    .map(|feature| format!("{feature:?}").to_lowercase())
+                    .map(|feature| feature.as_str().to_owned())
                     .collect(),
             }));
         },
@@ -209,14 +210,15 @@ fn first_sync(locale: Locale, sync: &SyncState) -> Option<SignInStage> {
     })
 }
 
-fn admitted(features: &[Feature]) -> Admitted {
+fn admitted(features: &[PhoneFeatureId]) -> Admitted {
+    let has = |key: &str| features.iter().any(|feature| feature.as_str() == key);
     Admitted {
-        chat: features.contains(&Feature::Chat),
-        runs: features.contains(&Feature::Runs),
-        approvals: features.contains(&Feature::Approvals),
-        inbox: features.contains(&Feature::Inbox),
-        documents: features.contains(&Feature::Documents),
-        preferences: features.contains(&Feature::Preferences),
+        chat: has("chat"),
+        runs: has("runs"),
+        approvals: has("approvals"),
+        inbox: has("inbox"),
+        documents: has("documents"),
+        preferences: has("preferences"),
     }
 }
 

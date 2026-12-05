@@ -3,12 +3,11 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Local, Utc};
-use systemprompt_models::brain::FieldType;
-use systemprompt_models::brain::replay::ReplayReport;
 use systemprompt_models::brain::views::{
     BrainGraph, BrainOverview as CoreOverview, DisputeView, KindView, RecallDetail,
     RecallFactOutcome, RecallSummary, TopicView,
 };
+use systemprompt_models::brain::{FieldType, ProposalReplayReport};
 use systemprompt_ui_views::brain::{
     BrainOverview, Dispute, FactFieldKind, KindField, KindHealth, KindInfo, Recall, RecallDay,
     RecallFact, RecallOpen, RecallOutcome, ReplaySummary, SubjectGraph, SubjectLink, SubjectNode,
@@ -260,13 +259,14 @@ pub(super) fn dispute(view: &DisputeView, now: DateTime<Utc>) -> Dispute {
 }
 
 #[must_use]
-pub(super) const fn replay(report: &ReplayReport) -> ReplaySummary {
+pub(super) const fn replay(report: &ProposalReplayReport) -> ReplaySummary {
+    let proposed = &report.proposed;
     ReplaySummary {
-        events: report.events,
-        create: report.would_create,
-        revise: report.would_revise,
-        dispute: report.would_dispute,
-        unchanged: report.unchanged,
-        failed: report.failed,
+        events: proposed.events,
+        create: proposed.would_create,
+        revise: proposed.would_revise,
+        dispute: proposed.would_dispute,
+        unchanged: proposed.unchanged,
+        failed: proposed.failed,
     }
 }
