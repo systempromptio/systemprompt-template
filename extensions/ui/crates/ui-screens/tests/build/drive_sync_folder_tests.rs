@@ -14,18 +14,16 @@ fn a_chosen_folder_wins_over_the_default() {
     );
     assert_eq!(folder, SyncFolder::Chosen(chosen.clone()));
     assert_eq!(folder.path(), Some(chosen.as_path()));
-    assert!(folder.can_reset());
 }
 
 #[test]
-fn without_a_choice_the_default_is_shown_and_there_is_nothing_to_reset() {
+fn without_a_choice_the_default_is_shown() {
     let default = Path::new("/home/u/Documents/Drive");
     let folder = SyncFolder::resolve(
         Ok::<_, &SettingsError>(DriveSettings::default().folder),
         Some(default),
     );
     assert_eq!(folder, SyncFolder::Default(default.to_path_buf()));
-    assert!(!folder.can_reset());
     let unknown = SyncFolder::resolve(
         Ok::<_, &SettingsError>(DriveSettings::default().folder),
         None,
@@ -42,7 +40,6 @@ fn an_unreadable_choice_does_not_fall_back_to_the_default() {
     let folder = SyncFolder::resolve(Err(&error), Some(Path::new("/home/u/Documents/Drive")));
     assert_eq!(folder, SyncFolder::Unreadable);
     assert_eq!(folder.path(), None);
-    assert!(folder.can_reset());
 }
 
 #[test]

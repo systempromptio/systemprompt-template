@@ -150,10 +150,6 @@ impl DriveUploads {
         true
     }
 
-    pub fn clear_settled(&mut self) {
-        self.items.retain(|i| !i.settled());
-    }
-
     fn find(&mut self, ticket: UploadTicket) -> Option<&mut DriveUploadItem> {
         self.items.iter_mut().find(|i| i.ticket == ticket)
     }

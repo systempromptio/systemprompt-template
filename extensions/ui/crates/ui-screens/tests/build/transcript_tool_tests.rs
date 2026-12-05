@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
-use systemprompt::models::session::run::denied;
-use systemprompt::models::session::{TodoStatus, ToolState};
+use systemprompt_models::session::run::denied;
+use systemprompt_models::session::{TodoStatus, ToolState};
 use systemprompt_ui_screens::build::transcript::{
     Outcome, Phase, TodoLine, TodoProgress, ToolKind, child_session, exit_code, output, summarize,
     todo_progress, todos, truncate,

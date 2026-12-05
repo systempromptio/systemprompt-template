@@ -11,6 +11,7 @@ use crate::keyboard::KeyboardMotion;
 
 #[repr(C)]
 #[derive(Debug, Default, Clone, Copy)]
+// Why: lint-ok: duplicate-type the C ABI's repr(C) frame the Swift side reads.
 pub(crate) struct SpRect {
     pub x: f32,
     pub y: f32,

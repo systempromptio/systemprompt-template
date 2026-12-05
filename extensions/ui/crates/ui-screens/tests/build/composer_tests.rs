@@ -1,8 +1,6 @@
-use systemprompt::models::session::run::{AttachmentInput, CommandInfo, Delivery};
-use systemprompt::models::session::{ArtifactId, FormSubmission};
-use systemprompt_ui_screens::build::composer::{
-    Intent, Submission, SubmitRoute, classify, slash_command, submit_route,
-};
+use systemprompt_models::session::run::{AttachmentInput, CommandInfo, Delivery};
+use systemprompt_models::session::{ArtifactId, FormSubmission};
+use systemprompt_ui_screens::build::composer::{Intent, Submission, classify, slash_command};
 
 fn commands() -> Vec<CommandInfo> {
     ["compact", "review"]
@@ -76,30 +74,12 @@ fn blank_submissions_are_empty() {
 }
 
 #[test]
-fn a_blank_submission_goes_nowhere() {
-    assert_eq!(
-        submit_route(Submission::text("  ", Delivery::Queue), true, &commands()),
-        SubmitRoute::Nothing
-    );
-}
-
-#[test]
-fn without_a_session_a_submission_starts_one() {
-    let submission = Submission::text("/review", Delivery::Queue);
-    assert_eq!(
-        submit_route(submission.clone(), false, &commands()),
-        SubmitRoute::NewSession(submission)
-    );
-}
-
-#[test]
-fn with_a_session_a_submission_is_classified() {
-    let route = submit_route(
+fn a_known_slash_command_is_classified_as_a_command() {
+    let intent = classify(
         Submission::text("/review a.rs", Delivery::Queue),
-        true,
         &commands(),
     );
-    let SubmitRoute::Session(Intent::Command(call)) = route else {
+    let Intent::Command(call) = intent else {
         panic!("expected a command for the session");
     };
     assert_eq!(call.name, "review");

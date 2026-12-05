@@ -101,19 +101,6 @@ impl RemoteDeskHandle {
         stopped
     }
 
-    pub fn stop_sharing_all(&self) -> usize {
-        let mut stopped = 0;
-        for link in self.shared.book.all() {
-            let sessions: Vec<SessionId> = link.state().opened.iter().cloned().collect();
-            stopped += sessions
-                .iter()
-                .filter(|session| withhold(&self.shared, &link, session))
-                .count();
-        }
-        self.shared.touch();
-        stopped
-    }
-
     pub fn acknowledge_key_change(&self) -> Result<bool, super::RemoteDeskError> {
         let ledger = self
             .shared

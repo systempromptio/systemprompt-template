@@ -17,7 +17,8 @@ use crate::headless::deeplink::{self, LaunchRequest, is_link};
 
 use super::paths::LivePaths;
 use super::runner::{self, ServiceLink, settle};
-use super::services::{Services, StartError};
+use super::services::Services;
+use super::start_error::StartError;
 use super::{Drafts, LiveApp, Prefs, Start, destinations, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";

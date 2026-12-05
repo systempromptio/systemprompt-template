@@ -291,8 +291,6 @@ fn uploads_show_progress_cancel_and_land_in_the_folder() {
         actions.faults.last().map(|f| f.verb),
         Some(DriveVerb::Upload)
     );
-    actions.uploads.clear_settled();
-    assert!(actions.uploads.items.is_empty());
 }
 
 #[test]

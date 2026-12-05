@@ -5,9 +5,9 @@ use systemprompt_models::session::run::Delivery;
 use systemprompt_ui_screens::build::composer::Submission;
 use systemprompt_ui_sections::row::RowRef;
 
-use super::requests::{save, session_id};
-use super::super::super::{Effect, LiveApp};
 use super::super::super::effect::Outgoing;
+use super::super::super::{Effect, LiveApp};
+use super::requests::{save, session_id};
 
 pub(super) fn prompt(app: &mut LiveApp, text: String) {
     let Some(open) = app.open.as_ref() else {

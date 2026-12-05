@@ -125,7 +125,7 @@ fn the_optional_metrics_read_and_are_range_checked() {
 fn with_fill(lightness: f64) -> Value {
     let mut value = fixture_value();
     let fill = json!({ "oklch": [lightness, 0.2, 25] });
-    value["danger_fill"] = json!({ "light": fill.clone(), "dark": fill });
+    value["danger_fill"] = json!({ "light": fill, "dark": fill });
     with_css(value, "--sp-danger-fill", json!("danger_fill"))
 }
 
@@ -137,7 +137,7 @@ fn a_deep_danger_fill_carries_white_text_at_aa() {
     }
     assert!(validate(&theme).is_clean());
     assert_eq!(DANGER_FILL_TEXT.bytes(), [255, 255, 255]);
-    assert!(!row(with_fill(0.5), "--sp-danger-fill").0.is_empty());
+    assert_ne!(row(with_fill(0.5), "--sp-danger-fill").0, "");
 }
 
 #[test]

@@ -10,7 +10,7 @@ use systemprompt::routines::model::{BackendId, RoutineRunState, RoutineRunTrigge
 use systemprompt_device_members::routines::farm::{
     FakeFarm, FarmClient, FarmError, FarmFault, FarmLaunch, FarmRefusalKind, FarmRunEventKind,
     FarmRunPhase, FarmRunWatch, FarmTask, FarmTaskState, FarmToolUse, FarmTranscriptMessage,
-    FarmTranscriptPage, TaskListQuery, UnreachableCause, run_of, transcript_of,
+    FarmTranscriptPage, TaskListQuery, UnreachableCause, run_of,
 };
 
 const ROUTINE_CONTEXT: &str = "fixture_routine";
@@ -147,12 +147,10 @@ async fn a_result_waits_for_the_run_to_end() {
     fake.advance(&id, FarmTaskState::Succeeded);
     let result = client.result(&id).await.expect("a result");
     assert!(!result.result.url.is_empty());
-    client.mark_viewed(&id).await.expect("viewed");
-    assert!(!client.task(&id).await.expect("read").is_unread());
 }
 
 #[tokio::test]
-async fn the_transcript_reads_as_lines_with_each_tool() {
+async fn the_transcript_reads_each_message_with_its_tools() {
     let (fake, client) = farm();
     let id = client
         .launch(&prompt("work"))
@@ -172,12 +170,14 @@ async fn the_transcript_reads_as_lines_with_each_tool() {
     );
     let page: FarmTranscriptPage = client.transcript(&id, None).await.expect("a page");
     assert!(page.complete);
-    let task = client.task(&id).await.expect("read");
-    let transcript = transcript_of(&[page], Some("ok".to_owned()), &task);
-    assert_eq!(
-        transcript.log.as_deref(),
-        Some("assistant: Done\n  - Bash (error)")
-    );
+    let [message] = page.messages.as_slice() else {
+        panic!("one message: {:?}", page.messages);
+    };
+    assert_eq!(message.text, "Done");
+    let uses = message.tool_uses.as_deref().unwrap_or_default();
+    assert_eq!(uses.len(), 1);
+    assert_eq!(uses[0].name.as_deref(), Some("Bash"));
+    assert_eq!(uses[0].is_error, Some(true));
 }
 
 #[tokio::test]
@@ -243,14 +243,6 @@ async fn every_failure_reads_as_one_of_four_outcomes() {
         }
     ));
     let (fake, client) = farm();
-    fake.set_offline(true);
-    assert!(
-        client
-            .list_tasks(&TaskListQuery::default())
-            .await
-            .is_err_and(|error| error.is_unreachable())
-    );
-    fake.set_offline(false);
     fake.refuse(
         "farm_launch_task",
         fault("quota_exceeded", None, &json!(null)),

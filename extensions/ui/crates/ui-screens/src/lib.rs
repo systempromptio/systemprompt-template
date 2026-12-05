@@ -6,7 +6,7 @@
 //! restore and the extension destinations) are plain data: ids, enums, counts
 //! and instance data, never a sentence and never a toolkit handle. Each
 //! declares its screen states through core's
-//! `systemprompt::screens::states::ScreenStates`. `build` holds the pure
+//! `systemprompt_screens::states::ScreenStates`. `build` holds the pure
 //! functions that build them from what core publishes: the engine store's
 //! sessions and run status, the Drive's documents, the permission rules and
 //! the instance's extension offer; it is compiled with the crate's `build`

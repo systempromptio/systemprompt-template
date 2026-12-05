@@ -1,9 +1,8 @@
 //! The tiles drawn: each a card, laid out in rows of equal columns, the last
 //! row padded so a short row keeps its tiles' width.
 
-use super::{DeltaTone, StatTiles, Tile};
+use super::{DeltaTone, StatTiles, Tile, Trend};
 use crate::card::Card;
-use super::Trend;
 use crate::chip::{Chip, ChipTone};
 use crate::locale::Locale;
 use crate::size_class::SizeClass;

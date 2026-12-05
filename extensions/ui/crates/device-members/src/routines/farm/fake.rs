@@ -33,7 +33,6 @@ pub(super) struct FakeFarmState {
     tasks: Vec<FarmTask>,
     transcripts: HashMap<RunId, Vec<FarmTranscriptMessage>>,
     refusals: HashMap<&'static str, FarmFault>,
-    offline: bool,
     calls: Vec<&'static str>,
 }
 
@@ -74,10 +73,6 @@ impl FakeFarm {
 
     pub fn refuse(&self, tool: &'static str, fault: FarmFault) {
         self.state().refusals.insert(tool, fault);
-    }
-
-    pub fn set_offline(&self, offline: bool) {
-        self.state().offline = offline;
     }
 
     pub fn calls(&self) -> Vec<&'static str> {
@@ -121,11 +116,6 @@ impl FarmTransport for FakeFarm {
         }
         let mut state = self.state();
         state.calls.push(tool);
-        if state.offline {
-            return Err(FarmError::Unreachable {
-                cause: super::error::UnreachableCause::Network,
-            });
-        }
         if let Some(fault) = state.refusals.get(tool) {
             return Err(FarmError::from_fault(fault));
         }
@@ -155,12 +145,6 @@ impl FakeFarmState {
             "farm_get_task_result" => self.result(&parse::<FakeTaskArgs>(arguments)?.task_id),
             "farm_cancel_task" => self.cancel(&parse::<FakeTaskArgs>(arguments)?.task_id),
             "farm_answer_task" => self.answer(&parse(arguments)?),
-            "farm_mark_task_viewed" => {
-                let task = parse::<FakeTaskArgs>(arguments)?.task_id;
-                self.find(&task)?;
-                self.touch(&task, |found| found.viewed = Some(true));
-                Ok(FarmArguments::new())
-            },
             _ => Err(fault("tool_unknown")),
         }
     }

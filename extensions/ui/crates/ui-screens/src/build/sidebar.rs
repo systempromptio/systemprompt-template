@@ -19,7 +19,7 @@ pub use crate::sidebar::{
 use chrono::NaiveDate;
 use systemprompt::engine::run::RunStatus;
 use systemprompt::engine::store::SessionId;
-use systemprompt::models::session::Session;
+use systemprompt_models::session::Session;
 
 /// The open project's sessions.
 #[derive(Debug, Clone, Default, PartialEq)]

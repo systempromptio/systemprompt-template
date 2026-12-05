@@ -6,7 +6,7 @@
 
 pub use crate::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt::engine::run::RunStatus;
-use systemprompt::models::session::{DiffSummary, Session};
+use systemprompt_models::session::{DiffSummary, Session};
 
 #[must_use]
 pub const fn run_phase(status: &RunStatus) -> RunPhase {

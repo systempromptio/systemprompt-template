@@ -9,9 +9,9 @@ fn name(text: &str) -> TokenName {
     TokenName::try_from(text).expect("a token name")
 }
 
-fn with_extras(extras: serde_json::Value) -> serde_json::Value {
+fn with_extras(extras: &serde_json::Value) -> serde_json::Value {
     let mut value = fixture_value();
-    value["extras"] = json!({ "light": extras.clone(), "dark": extras });
+    value["extras"] = json!({ "light": extras, "dark": extras });
     value
 }
 
@@ -27,7 +27,7 @@ fn row(value: serde_json::Value, css: &str) -> (String, String) {
 
 #[test]
 fn an_extra_mixed_with_transparent_keeps_the_colour_and_scales_the_alpha() {
-    let value = with_extras(json!({
+    let value = with_extras(&json!({
         "shadow-color": { "role": "text.primary" },
         "shadow-a10": { "mix": [{ "extra": "shadow-color" }, "transparent"], "ratio": 0.1 },
         "wash": { "mix": ["transparent", { "role": "accent.base", "alpha": 0.5 }], "ratio": 0.6 },
@@ -46,7 +46,7 @@ fn an_extra_mixed_with_transparent_keeps_the_colour_and_scales_the_alpha() {
 
 #[test]
 fn a_role_may_not_refer_to_an_extra() {
-    let mut value = with_extras(json!({ "x": { "role": "text.primary" } }));
+    let mut value = with_extras(&json!({ "x": { "role": "text.primary" } }));
     value["schemes"]["light"]["text"]["muted"] = json!({ "extra": "x" });
     let error = resolve(&from_value(value).expect("parses")).expect_err("refused");
     assert!(matches!(error, ResolveError::ExtraInRole { .. }), "{error}");
@@ -54,7 +54,7 @@ fn a_role_may_not_refer_to_an_extra() {
 
 #[test]
 fn an_extra_cycle_is_reported_with_its_path() {
-    let value = with_extras(json!({
+    let value = with_extras(&json!({
         "a": { "extra": "b" },
         "b": { "mix": [{ "extra": "a" }, "transparent"], "ratio": 0.5 },
     }));
@@ -67,7 +67,7 @@ fn an_extra_cycle_is_reported_with_its_path() {
 
 #[test]
 fn an_extra_set_in_one_scheme_only_is_refused() {
-    let mut value = with_extras(json!({ "x": { "role": "text.primary" } }));
+    let mut value = with_extras(&json!({ "x": { "role": "text.primary" } }));
     value["extras"]["dark"] = json!({});
     let error = resolve(&from_value(value).expect("parses")).expect_err("refused");
     assert!(
@@ -89,7 +89,7 @@ fn a_css_name_for_a_missing_extra_is_refused() {
 
 #[test]
 fn an_extra_renders_as_oklch_text() {
-    let mut value = with_extras(json!({
+    let mut value = with_extras(&json!({
         "chart-blue": { "oklch": [0.62, 0.19, 260] },
         "glass": { "mix": [{ "oklch": [1, 0, 0] }, "transparent"], "ratio": 0.78 },
     }));
@@ -104,13 +104,12 @@ fn an_extra_renders_as_oklch_text() {
 
 #[test]
 fn a_gradient_resolves_its_stops_in_each_scheme() {
-    let mut value = with_extras(json!({ "sand": { "oklch": [0.93, 0.05, 75] } }));
+    let mut value = with_extras(&json!({ "sand": { "oklch": [0.93, 0.05, 75] } }));
     let gradient = json!({
         "angle": 135,
         "stops": [{ "color": { "extra": "sand" }, "at": 0 }, { "color": { "role": "surface.app" } }],
     });
-    value["gradients"] =
-        json!({ "light": { "brand": gradient.clone() }, "dark": { "brand": gradient } });
+    value["gradients"] = json!({ "light": { "brand": gradient }, "dark": { "brand": gradient } });
     value["css"]["--sp-brand-gradient"] = json!({ "gradient": "brand" });
     let theme = resolve(&from_value(value.clone()).expect("parses")).expect("resolves");
     let light = &theme.gradients.light[&name("brand")];
@@ -128,7 +127,7 @@ fn a_gradient_resolves_its_stops_in_each_scheme() {
 fn a_gradient_needs_two_stops_and_positions_in_range() {
     let mut value = fixture_value();
     let one = json!({ "angle": 90, "stops": [{ "color": { "role": "surface.app" } }] });
-    value["gradients"] = json!({ "light": { "g": one.clone() }, "dark": { "g": one } });
+    value["gradients"] = json!({ "light": { "g": one }, "dark": { "g": one } });
     assert!(matches!(
         resolve(&from_value(value).expect("parses")),
         Err(ResolveError::OutOfRange { .. })
@@ -138,13 +137,13 @@ fn a_gradient_needs_two_stops_and_positions_in_range() {
         { "color": { "role": "surface.app" }, "at": 0 },
         { "color": { "role": "surface.panel" }, "at": 140 },
     ] });
-    value["gradients"] = json!({ "light": { "g": far.clone() }, "dark": { "g": far } });
+    value["gradients"] = json!({ "light": { "g": far }, "dark": { "g": far } });
     assert!(resolve(&from_value(value).expect("parses")).is_err());
 }
 
 #[test]
 fn channels_write_rgb_hsl_and_hue() {
-    let mut value = with_extras(json!({
+    let mut value = with_extras(&json!({
         "white": { "oklch": [1, 0, 0] },
         "orange": { "oklch": [0.7567, 0.1574, 56.5] },
     }));

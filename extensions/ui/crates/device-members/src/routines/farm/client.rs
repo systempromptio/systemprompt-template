@@ -163,11 +163,6 @@ impl FarmClient {
         self.launch(&launch).await
     }
 
-    pub async fn mark_viewed(&self, task: &RunId) -> Result<(), FarmError> {
-        self.call_unit("farm_mark_task_viewed", &FarmTaskArgs { task_id: task })
-            .await
-    }
-
     pub(super) async fn call<A: Serialize + Sync, T: DeserializeOwned>(
         &self,
         tool: &'static str,

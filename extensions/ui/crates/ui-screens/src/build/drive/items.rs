@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt::device::client::ClientError;
-use systemprompt::identifiers::DocumentFolderId;
-use systemprompt::models::documents::client::{DriveComment, DriveFolder};
+use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_models::documents::client::{DriveComment, DriveFolder};
 
 use systemprompt::drive::error::{DriveError, NeededCapability};
 
@@ -26,13 +26,6 @@ pub struct FolderNode {
 pub struct CommentThread {
     pub root: DriveComment,
     pub replies: Vec<DriveComment>,
-}
-
-impl CommentThread {
-    #[must_use]
-    pub const fn is_resolved(&self) -> bool {
-        self.root.resolved_at.is_some()
-    }
 }
 
 /// Why a Drive call failed, reduced to what the screen tells the person. Only

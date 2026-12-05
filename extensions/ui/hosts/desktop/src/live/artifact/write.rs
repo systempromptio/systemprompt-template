@@ -58,8 +58,7 @@ pub(crate) fn written(app: &mut LiveApp, id: &str, result: Result<Artifact, Writ
     let row = RowRef(id.to_owned());
     match result {
         Ok(artifact) => {
-            app.work
-                .hold(work_convert::artifact_view(&artifact));
+            app.work.hold(work_convert::artifact_view(&artifact));
             mirror_hold(app, &artifact);
             answer(
                 &mut Port(app),

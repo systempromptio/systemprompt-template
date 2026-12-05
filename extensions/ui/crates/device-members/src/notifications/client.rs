@@ -28,7 +28,7 @@ use systemprompt::models::notifications::{
 };
 
 use crate::notifications::error::NotificationsError;
-use crate::notifications::http::{Answer, Call, send_once};
+use crate::notifications::http::{NotificationsAnswer, NotificationsCall, send_once};
 
 const FEED_BODY: usize = 4 * 1024 * 1024;
 
@@ -132,7 +132,7 @@ impl NotificationsClient {
                 pairs.append_pair(FEED_QUERY_UNREAD, "true");
             }
         }
-        let call = Call {
+        let call = NotificationsCall {
             method: Method::GET,
             url,
             endpoint: FEED_ENDPOINT,
@@ -165,9 +165,9 @@ impl NotificationsClient {
         path: &str,
         endpoint: &'static str,
         body: &T,
-    ) -> Result<Call, NotificationsError> {
+    ) -> Result<NotificationsCall, NotificationsError> {
         let body = serde_json::to_vec(body).map_err(NotificationsError::Encode)?;
-        Ok(Call {
+        Ok(NotificationsCall {
             method: Method::POST,
             url: self.url(path)?,
             endpoint,
@@ -176,7 +176,10 @@ impl NotificationsClient {
         })
     }
 
-    async fn exchange<T: DeserializeOwned>(&self, call: &Call) -> Result<T, NotificationsError> {
+    async fn exchange<T: DeserializeOwned>(
+        &self,
+        call: &NotificationsCall,
+    ) -> Result<T, NotificationsError> {
         let http = &self.inner.http;
         let answer = with_jwt(&*self.inner.credentials, |jwt| send_once(http, call, jwt)).await?;
         let answer = classify(call.endpoint, answer)?;
@@ -187,7 +190,10 @@ impl NotificationsClient {
     }
 }
 
-fn classify(endpoint: &'static str, answer: Answer) -> Result<Answer, NotificationsError> {
+fn classify(
+    endpoint: &'static str,
+    answer: NotificationsAnswer,
+) -> Result<NotificationsAnswer, NotificationsError> {
     match answer.status {
         200..=299 => Ok(answer),
         404 => Err(NotificationsError::NotServed { endpoint }),

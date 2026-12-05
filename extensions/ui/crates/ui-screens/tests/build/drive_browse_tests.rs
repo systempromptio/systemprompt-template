@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use systemprompt::models::documents::client::DriveScope;
+use systemprompt_models::documents::client::DriveScope;
 use systemprompt_ui_screens::build::drive::{
     Browse, BrowseScope, DriveFailure, DriveLoad, SortKey, folder_rows, sort_documents,
 };

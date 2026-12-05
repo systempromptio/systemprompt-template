@@ -1,3 +1,6 @@
+//! Each file kind and file action draws a glyph of its own, on the kit's
+//! 16-point grid in the current colour.
+
 use super::{DECK, DOWNLOAD, PDF, SHEET, TRASH, UPLOAD};
 use crate::theme::rune::Icon;
 use crate::theme::rune_kit::glyphs as kit;

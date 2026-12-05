@@ -14,7 +14,7 @@ use systemprompt::harness::extension::{BackgroundService, CancellationToken};
 
 use crate::notifications::error::NotificationsError;
 use crate::notifications::feed::catch_up;
-use crate::notifications::handle::{NotificationsHandle, Target};
+use crate::notifications::handle::{NotificationsHandle, NotificationsTarget};
 use crate::notifications::inbox::FeedStatus;
 
 const MAX_DOUBLINGS: u32 = 16;
@@ -66,7 +66,7 @@ impl NotificationsService {
         Self { handle, cadence }
     }
 
-    async fn poll(&self, target: &Target, failures: &mut u32) -> Duration {
+    async fn poll(&self, target: &NotificationsTarget, failures: &mut u32) -> Duration {
         match catch_up(&self.handle, target).await {
             Ok(()) => {
                 *failures = 0;

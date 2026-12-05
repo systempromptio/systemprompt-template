@@ -7,6 +7,7 @@ mod approvals;
 mod brain;
 mod chat;
 mod chrome;
+mod connection_strip;
 mod drive;
 mod governance;
 mod home;

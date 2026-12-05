@@ -6,10 +6,10 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use chrono::NaiveDate;
-use systemprompt::identifiers::engine::SessionId;
-use systemprompt::models::sessions::ExecutionMode;
+use systemprompt_identifiers::engine::SessionId;
+use systemprompt_models::sessions::ExecutionMode;
 
-use systemprompt::screens::states::{ScreenState, ScreenStates};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 
 /// The day group a session falls in, by its last update.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

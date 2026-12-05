@@ -18,7 +18,7 @@ use systemprompt::drive::error::DriveError;
 use systemprompt::identifiers::{DocumentFolderId, DocumentId};
 use systemprompt::models::sessions::DriveWrite;
 
-use super::{Answer, DriveOperation};
+use super::{DriveOperation, ToolAnswer};
 use crate::drive::agent;
 
 fn refusal_text(error: &DriveError, verb: &str) -> String {
@@ -69,7 +69,7 @@ impl DriveOperation for Trash {
         refusal_text(error, "trash")
     }
 
-    async fn call(client: DriveClient, input: TrashInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: TrashInput) -> Result<ToolAnswer, DriveError> {
         client.trash(&input.document_id).await?;
         Ok(format!(
             "Moved document {} to the Drive's trash; the user can restore it from there.",
@@ -117,7 +117,7 @@ impl DriveOperation for Rename {
         refusal_text(error, "rename")
     }
 
-    async fn call(client: DriveClient, input: RenameInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: RenameInput) -> Result<ToolAnswer, DriveError> {
         if input.name.trim().is_empty() {
             return Err(DriveError::InvalidInput {
                 what: "a document needs a name",
@@ -167,7 +167,7 @@ impl DriveOperation for Move {
         refusal_text(error, "move")
     }
 
-    async fn call(client: DriveClient, input: MoveInput) -> Result<Answer, DriveError> {
+    async fn call(client: DriveClient, input: MoveInput) -> Result<ToolAnswer, DriveError> {
         let moved = client
             .move_document(&input.document_id, input.folder_id.as_ref())
             .await?;

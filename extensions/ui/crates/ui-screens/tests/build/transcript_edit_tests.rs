@@ -1,5 +1,5 @@
 use systemprompt::engine::store::{PartId, SessionId};
-use systemprompt::models::session::{Message, MessageWithParts, Part, PartBody, UserMessage};
+use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody, UserMessage};
 use systemprompt_ui_screens::build::transcript::{
     ModelEffect, append_delta, remove_by, remove_message, remove_part, upsert_message, upsert_part,
 };

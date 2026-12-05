@@ -46,9 +46,12 @@ fn farm_rig() -> (Rig, Arc<FakeFarm>, RoutinesExecutor) {
     let fake = Arc::new(FakeFarm::new(
         Utc.with_ymd_and_hms(2026, 3, 1, 9, 0, 0).single().unwrap(),
     ));
-    let executor = RoutinesExecutor::new(rig.handle.clone())
-        .with_farm(FarmClient::new(fake.clone()))
-        .with_poll(POLL);
+    let executor = RoutinesExecutor::new(
+        rig.handle.clone(),
+        Some(FarmClient::new(fake.clone())),
+        None,
+        POLL,
+    );
     (rig, fake, executor)
 }
 

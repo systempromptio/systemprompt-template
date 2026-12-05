@@ -97,13 +97,12 @@ fn out_of_gamut_colours_keep_lightness_and_hue() {
 
 #[test]
 fn hex_carries_alpha_only_when_translucent() {
-    assert_eq!(Rgba::opaque([0xF5, 0x16, 0x11]).hex(), "#f51611");
-    assert_eq!(
-        Rgba {
-            alpha: 0.5,
-            ..Rgba::opaque([0, 0, 0])
-        }
-        .hex(),
-        "#00000080"
-    );
+    let opaque = Rgba::opaque([0xF5, 0x16, 0x11]).hex();
+    assert_eq!(opaque.strip_prefix('#'), Some("f51611"));
+    let translucent = Rgba {
+        alpha: 0.5,
+        ..Rgba::opaque([0, 0, 0])
+    }
+    .hex();
+    assert_eq!(translucent.strip_prefix('#'), Some("00000080"));
 }

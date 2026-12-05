@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt::identifiers::engine::SessionId;
+use systemprompt_identifiers::engine::SessionId;
 
 /// Where the main area is. `K` is the surface's key for an extension screen.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub enum MainArea<K> {
 /// the title bar, while no instance is signed in (`needs_sign_in`) or while
 /// the gate has not let go of the window (`gate_held`). A client holds the
 /// gate while the active instance will not work
-/// ([`SyncLine::unusable`](systemprompt::screens::governance::SyncLine::unusable)) and lets
+/// ([`SyncLine::unusable`](systemprompt_screens::governance::SyncLine::unusable)) and lets
 /// go when it answers again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FrameModel<K> {

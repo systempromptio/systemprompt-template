@@ -35,7 +35,7 @@ use systemprompt::models::sessions::{DriveWrite, HeldTarget};
 
 use self::lifecycle::{Move, Rename, Trash};
 use self::read::{List, Read, Search};
-use self::write::{Comment, Create, Propose};
+use self::write::{Comment, Create, DrivePropose};
 use super::handle::DriveHandle;
 use crate::drive::agent;
 use crate::work::WorkBindings;
@@ -47,7 +47,7 @@ pub const TOOL_NAMES: [&str; 9] = [
     Search::NAME,
     List::NAME,
     Read::NAME,
-    Propose::NAME,
+    DrivePropose::NAME,
     Create::NAME,
     Comment::NAME,
     Trash::NAME,
@@ -64,7 +64,7 @@ pub(crate) fn drive_tools(handle: &DriveHandle, work: &WorkBindings) -> Vec<Arc<
         DriveTool::<Search>::shared(handle, work),
         DriveTool::<List>::shared(handle, work),
         DriveTool::<Read>::shared(handle, work),
-        DriveTool::<Propose>::shared(handle, work),
+        DriveTool::<DrivePropose>::shared(handle, work),
         DriveTool::<Create>::shared(handle, work),
         DriveTool::<Comment>::shared(handle, work),
         DriveTool::<Trash>::shared(handle, work),
@@ -73,13 +73,13 @@ pub(crate) fn drive_tools(handle: &DriveHandle, work: &WorkBindings) -> Vec<Arc<
     ]
 }
 
-pub(super) struct Answer {
+pub(super) struct ToolAnswer {
     text: String,
     // JSON: per-tool metadata the engine stores with the call, from a typed struct.
     metadata: Option<Value>,
 }
 
-impl Answer {
+impl ToolAnswer {
     fn with_metadata<T: serde::Serialize>(text: String, metadata: &T) -> Self {
         Self {
             text,
@@ -90,7 +90,7 @@ impl Answer {
     }
 }
 
-impl From<String> for Answer {
+impl From<String> for ToolAnswer {
     fn from(text: String) -> Self {
         Self {
             text,
@@ -142,7 +142,7 @@ trait DriveOperation: Send + Sync + 'static {
     fn call(
         client: DriveClient,
         input: Self::Input,
-    ) -> impl Future<Output = Result<Answer, DriveError>> + Send;
+    ) -> impl Future<Output = Result<ToolAnswer, DriveError>> + Send;
 }
 
 struct DriveTool<O> {

@@ -1,12 +1,12 @@
-//! A local run answered or stopped from the shell: the reply goes to the
-//! session's open question, a stop aborts the session and ends the run.
+//! A local run started or stopped from the shell: "Run now" begins a manual
+//! run, a stop aborts the session and ends the run.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::routines::clock::{DueRun, start_now};
 use systemprompt::routines::model::{RoutineConversation, RoutineId, RunId};
-use systemprompt::routines::store::{RunEnd, ask_run, end_run};
+use systemprompt::routines::store::{RunEnd, end_run};
 
 use super::handle::{RoutinesHandle, RoutinesHandleError};
 
@@ -22,22 +22,6 @@ impl RoutinesHandle {
         let due = self.update(|store| start_now(store, routine, now)).await?;
         self.announce(&due);
         Ok(due)
-    }
-
-    pub async fn answer_run(&self, run: &RunId, text: &str) -> Result<(), RoutinesHandleError> {
-        let engine = self.engine()?;
-        let asked = self
-            .routines()
-            .await
-            .runs
-            .into_iter()
-            .find(|stored| &stored.id == run)
-            .and_then(|stored| stored.question)
-            .ok_or(RoutinesHandleError::NoQuestion)?;
-        if !engine.answer(asked.id.as_str(), text) {
-            return Err(RoutinesHandleError::NoQuestion);
-        }
-        self.update(|store| ask_run(store, run, None)).await
     }
 
     pub async fn cancel_run(&self, run: &RunId, now: i64) -> Result<(), RoutinesHandleError> {

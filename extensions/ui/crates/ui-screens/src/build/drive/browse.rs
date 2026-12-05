@@ -10,8 +10,8 @@ use std::collections::HashSet;
 use super::items::{DriveFailure, FolderNode};
 use systemprompt::drive::ListQuery;
 use systemprompt::drive::view::DocumentItem;
-use systemprompt::identifiers::{DocumentFolderId, DocumentId};
-use systemprompt::models::documents::client::DriveScope;
+use systemprompt_identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_models::documents::client::DriveScope;
 
 const PAGE_SIZE: u32 = 100;
 

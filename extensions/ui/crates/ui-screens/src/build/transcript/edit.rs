@@ -5,7 +5,7 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::store::{MessageId, PartId};
-use systemprompt::models::session::{Message, MessageWithParts, Part, PartBody};
+use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody};
 
 /// What folding a change or event into a session model did: nothing visible,
 /// a visible change, or a model that must be reloaded.

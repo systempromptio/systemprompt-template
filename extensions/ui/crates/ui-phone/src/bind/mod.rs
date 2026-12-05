@@ -10,6 +10,7 @@ mod chat;
 pub mod drive;
 pub mod faults;
 pub mod governance;
+mod home;
 mod inbox;
 mod lapse;
 mod preferences;
@@ -47,7 +48,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
             }
         },
         Update::Session(snapshot) => talk::session(s, &snapshot),
-        Update::Home(snapshot) => talk::home(s, &snapshot),
+        Update::Home(snapshot) => home::home(s, &snapshot),
         Update::Approvals(snapshot) => approvals::changed(s, snapshot),
         Update::Runs(snapshot) => queue::runs_changed(s, &snapshot),
         Update::Schedules(snapshot) => s.heard_schedules(snapshot),
