@@ -1,7 +1,8 @@
-//! The routine form as the phone opens it: on a new schedule, on one the
-//! client has read in full for an edit, or on a copy of one. The agents are
-//! the instance's (one is needed), the zone is the instance's, and every
-//! schedule of the phone's runs there.
+//! The routine form as the phone opens it: on a new schedule, on one the client
+//! has read in full for an edit, or on a copy of one.
+//!
+//! The agents are the instance's (one is needed), the zone is the instance's,
+//! and every schedule of the phone's runs there.
 
 use systemprompt_models::sessions::ScheduleDetail;
 use systemprompt_ui_sections::conversation::naming::agent_display;

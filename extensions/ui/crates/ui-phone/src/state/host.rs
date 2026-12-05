@@ -1,7 +1,8 @@
-//! What the host reports when the device answers or changes: the camera
-//! refused, dictation's words, whether notifications are allowed, a route a
-//! notification or a link opened, reduced motion, and the keyboard's motion
-//! on a platform that reports only its duration.
+//! What the host reports when the device answers or changes.
+//!
+//! The camera refused, dictation's words, whether notifications are allowed, a
+//! route a notification or a link opened, reduced motion, and the keyboard's
+//! motion on a platform that reports only its duration.
 
 use std::sync::Arc;
 

@@ -1,7 +1,9 @@
 //! Approvals on the grouped ground, drawn by the shared views from the
-//! section's state: the queue as the root page, one request pushed over it,
-//! and the second confirmation of an allow that widens the sandbox as a
-//! sheet over the request.
+//! section's state.
+//!
+//! The queue as the root page, one request pushed over it, and the second
+//! confirmation of an allow that widens the sandbox as a sheet over the
+//! request.
 
 use systemprompt_identifiers::CallId;
 use systemprompt_ui_components::locale::Catalogue;

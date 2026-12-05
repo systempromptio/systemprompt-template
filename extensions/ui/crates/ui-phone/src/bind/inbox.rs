@@ -1,7 +1,8 @@
-//! The inbox as the Notifications section hears it: the client's snapshot
-//! as the section's feed, a refused mark as its refusal, and where this
-//! phone's push notifications stand from the device's permission and the
-//! instance's registration.
+//! The inbox as the Notifications section hears it.
+//!
+//! The client's snapshot as the section's feed, a refused mark as its refusal,
+//! and where this phone's push notifications stand from the device's permission
+//! and the instance's registration.
 
 use chrono::{DateTime, Local, Utc};
 use systemprompt_mobile::{FeatureFault, FeaturePhase, InboxSnapshot, PushState};

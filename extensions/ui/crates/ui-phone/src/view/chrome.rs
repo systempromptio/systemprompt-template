@@ -1,9 +1,10 @@
-//! The shell's chrome: one compact header row on the canvas (the drawer
-//! toggle at a root, back on a pushed page, both icon-only with no box
-//! around them; the title in one truncated line; a screen's own action as a
-//! trailing icon (the inbox's mark all as read, a section's plus); a trailing
-//! connection dot; a hairline under it only while content is scrolled
-//! beneath).
+//! The shell's chrome.
+//!
+//! One compact header row on the canvas (the drawer toggle at a root, back on a
+//! pushed page, both icon-only with no box around them; the title in one
+//! truncated line; a screen's own action as a trailing icon (the inbox's mark
+//! all as read, a section's plus); a trailing connection dot; a hairline under
+//! it only while content is scrolled beneath).
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;

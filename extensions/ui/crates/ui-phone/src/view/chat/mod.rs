@@ -1,11 +1,12 @@
-//! Chat on the phone: the Conversation section's transcript and composer
-//! drawn by the shared views at the phone's size class, each press sent to
-//! the section through the phone's port. The composer is docked above the
-//! keyboard, with the mic in Send's place while the draft is empty; the
-//! same composer is home's, where a send starts a conversation or the
-//! capsule says why it cannot. What the section opens over the page (a
-//! session's menu, the rename field, the agent picker, a message's menu)
-//! is a bottom sheet ([`sheets`]). With nothing open the page lists the
+//! Chat on the phone: the Conversation section's transcript and composer drawn
+//! by the shared views at the phone's size class, each press sent to the
+//! section through the phone's port.
+//!
+//! The composer is docked above the keyboard, with the mic in Send's place
+//! while the draft is empty; the same composer is home's, where a send starts a
+//! conversation or the capsule says why it cannot. What the section opens over
+//! the page (a session's menu, the rename field, the agent picker, a message's
+//! menu) is a bottom sheet ([`sheets`]). With nothing open the page lists the
 //! agents and the past conversations.
 
 mod agents;

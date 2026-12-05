@@ -23,17 +23,21 @@ fn browsed(inner: &Inner) -> Result<Arc<DocumentList>, MobileError> {
     Ok(list)
 }
 
-fn listed(snapshot: &DocumentListSnapshot) -> Heard {
-    match read::failed(&snapshot.phase) {
-        Some(problem) => Ok(vec![DriveAnswer::Refused {
-            asked: Asked::Read,
-            problem,
-        }]),
-        None => Ok(vec![DriveAnswer::Listed {
-            listing: read::listing(snapshot),
-            extends: false,
-        }]),
-    }
+fn listed(snapshot: &DocumentListSnapshot) -> Vec<DriveAnswer> {
+    read::failed(&snapshot.phase).map_or_else(
+        || {
+            vec![DriveAnswer::Listed {
+                listing: read::listing(snapshot),
+                extends: false,
+            }]
+        },
+        |problem| {
+            vec![DriveAnswer::Refused {
+                asked: Asked::Read,
+                problem,
+            }]
+        },
+    )
 }
 
 // Why: the listing is moved only where it differs from what is asked, and
@@ -49,11 +53,12 @@ pub(super) async fn read(
     let folder = folder(at)?;
     let query = (!query.is_empty()).then_some(query);
     let held = list.state();
-    let mut moved = false;
-    if held.scope != scope {
+    let mut moved = if held.scope == scope {
+        false
+    } else {
         list.show(scope).await?;
-        moved = true;
-    }
+        true
+    };
     if list.state().folder != folder {
         list.open_folder(folder).await?;
         moved = true;
@@ -65,7 +70,7 @@ pub(super) async fn read(
     if !moved {
         list.refresh().await?;
     }
-    listed(&list.state())
+    Ok(listed(&list.state()))
 }
 
 // Why: a pull to refresh: the listing held is read again where it is.
@@ -75,7 +80,7 @@ pub(super) async fn again(inner: &Arc<Inner>) -> Heard {
         return Ok(Vec::new());
     };
     list.refresh().await?;
-    listed(&list.state())
+    Ok(listed(&list.state()))
 }
 
 // Why: the client holds every page read so far, so the answer is the whole
@@ -83,7 +88,7 @@ pub(super) async fn again(inner: &Arc<Inner>) -> Heard {
 pub(super) async fn more(inner: &Arc<Inner>) -> Heard {
     let list = browsed(inner)?;
     list.next_page().await?;
-    listed(&list.state())
+    Ok(listed(&list.state()))
 }
 
 pub(super) async fn folders(inner: &Arc<Inner>, parent: Option<RowRef>) -> Heard {

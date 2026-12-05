@@ -1,8 +1,9 @@
 //! A section's one create action, as a plus in the bar's trailing end: a new
-//! schedule, a new fact, something new in the Drive, a run to start. Each
-//! section is told the host's bar holds it (`PageChrome::Host`), so its page
-//! draws no button of its own, and the plus is there only while the section
-//! takes something new.
+//! schedule, a new fact, something new in the Drive, a run to start.
+//!
+//! Each section is told the host's bar holds it (`PageChrome::Host`), so its
+//! page draws no button of its own, and the plus is there only while the
+//! section takes something new.
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::Catalogue;

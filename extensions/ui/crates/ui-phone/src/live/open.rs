@@ -1,8 +1,9 @@
-//! Opening the client's surfaces: the sign-in (or the session the app
-//! already holds), then the session, then every feature the applied manifest
-//! admits, each feature on its own task. No lock is held across an await:
-//! a watch delivers the current state at once, and the callback takes the
-//! same lock.
+//! Opening the client's surfaces: the sign-in (or the session the app already
+//! holds), then the session, then every feature the applied manifest admits,
+//! each feature on its own task.
+//!
+//! No lock is held across an await: a watch delivers the current state at once,
+//! and the callback takes the same lock.
 
 use std::sync::Arc;
 

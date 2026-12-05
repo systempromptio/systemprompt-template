@@ -48,10 +48,10 @@ pub(super) fn account(c: &Ctx<'_>, s: &PhoneState) -> El {
         .unwrap_or_else(|| W::SignedIn.text(s.locale).to_owned());
     let (sync_words, tone) = sync(&s.connection);
     let sync_words = sync_words.text(s.locale);
-    let words = match &s.instance {
-        Some(instance) => format!("{name} · {instance} · {sync_words}"),
-        None => format!("{name} · {sync_words}"),
-    };
+    let words = s.instance.as_ref().map_or_else(
+        || format!("{name} · {sync_words}"),
+        |instance| format!("{name} · {instance} · {sync_words}"),
+    );
     let mut item = GroupedRow::new("account", name.clone())
         .leading(Avatar::new(name.clone(), name).build(c.t))
         .label(words)

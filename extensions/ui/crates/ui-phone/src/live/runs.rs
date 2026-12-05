@@ -1,9 +1,10 @@
-//! Running the runs list's intents: the filter and a start. Each start the
-//! person asks for carries its own message id, which keys the opening prompt
-//! on the instance, so a repeated send of the same start opens one session.
-//! A start whose
-//! repository address carries a credential is refused here, before it is
-//! sent, and said on the start form rather than as a notice.
+//! Running the runs list's intents: the filter and a start.
+//!
+//! Each start the person asks for carries its own message id, which keys the
+//! opening prompt on the instance, so a repeated send of the same start opens
+//! one session. A start whose repository address carries a credential is
+//! refused here, before it is sent, and said on the start form rather than as a
+//! notice.
 
 use std::sync::Arc;
 

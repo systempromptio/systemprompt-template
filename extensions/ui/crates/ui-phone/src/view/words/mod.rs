@@ -1,5 +1,6 @@
-//! Every word the shell itself shows (home, the drawer, the account line,
-//! the launch page), one table per language, so the view bodies hold none.
+//! Every word the shell itself shows (home, the drawer, the account line, the
+//! launch page), one table per language, so the view bodies hold none.
+//!
 //! A destination's English label is the registry's (`destinations.tsv`).
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};

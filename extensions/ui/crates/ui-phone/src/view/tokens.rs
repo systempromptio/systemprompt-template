@@ -1,7 +1,8 @@
-//! The tokens a frame draws with: the theme's scheme with its hairline at
-//! one device pixel (1 / scale points), so a divider or a header rule is a
-//! true hairline at the screen's scale rather than the glyph stroke the
-//! theme carries.
+//! The tokens a frame draws with.
+//!
+//! The theme's scheme with its hairline at one device pixel (1 / scale points),
+//! so a divider or a header rule is a true hairline at the screen's scale
+//! rather than the glyph stroke the theme carries.
 //!
 //! A scheme is copied once per theme and scale and kept for the life of the
 //! process, so every frame after the first borrows the same tokens.

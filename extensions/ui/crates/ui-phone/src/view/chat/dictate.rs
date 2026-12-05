@@ -1,8 +1,10 @@
-//! The composer's mic. Dictation starts and stops from the capsule's
-//! trailing end, where the send arrow sits once there is a draft, and the
-//! mic stays there while the recogniser listens so the stop is under the
-//! same thumb. Listening tints the mic and pulses a dot beside it (held
-//! still under reduced motion), and the mic's name then says it stops.
+//! The composer's mic.
+//!
+//! Dictation starts and stops from the capsule's trailing end, where the send
+//! arrow sits once there is a draft, and the mic stays there while the
+//! recogniser listens so the stop is under the same thumb. Listening tints the
+//! mic and pulses a dot beside it (held still under reduced motion), and the
+//! mic's name then says it stops.
 
 use systemprompt_ui_components::composer::SendState;
 use systemprompt_ui_components::locale::Catalogue;

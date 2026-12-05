@@ -1,10 +1,11 @@
-//! The navigation on the plain ground, top to bottom: New chat, the session
-//! search, the sessions grouped by day (runs and past conversations together)
-//! as avatar rows with a running or waiting mark in the one part that
-//! scrolls, the admitted destinations as a two-column group of tiles with
-//! their counts, and the account line with Settings. It keeps the system's
-//! top and bottom insets clear, and is the drawer at Compact and the sidebar
-//! at Regular.
+//! The navigation on the plain ground, top to bottom.
+//!
+//! New chat, the session search, the sessions grouped by day (runs and past
+//! conversations together) as avatar rows with a running or waiting mark in the
+//! one part that scrolls, the admitted destinations as a two-column group of
+//! tiles with their counts, and the account line with Settings. It keeps the
+//! system's top and bottom insets clear, and is the drawer at Compact and the
+//! sidebar at Regular.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::glyphs as sp_glyphs;
@@ -179,21 +180,19 @@ fn rule(c: &Ctx<'_>, key: &'static str) -> El {
 fn sections(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sp = &c.t.layout.space;
     // Why: Settings sits on the account line at the foot, not among them.
-    let mut tiles: Vec<El> = s
+    let mut tiles = s
         .admitted
         .destinations()
         .into_iter()
         .filter(|destination| *destination != Destination::Preferences)
         .map(|destination| destination_tile(c, s, destination))
-        .collect();
-    tiles.push(remote_tile(c, s));
+        .chain([remote_tile(c, s)]);
     let mut group = col().key(SECTIONS_KEY).w_full().px(sp.xs).pb(sp.xs).child(
         grouped::section_label(c.t, "sections-heading", W::Sections.text(s.locale))
             .px(sp.sm)
             .pt(sp.sm)
             .pb(sp.xxs),
     );
-    let mut tiles = tiles.into_iter();
     let mut line = 0;
     while let Some(first) = tiles.next() {
         let half = |tile: El| el().w_frac(TILE_SHARE).child(tile);

@@ -1,8 +1,10 @@
-//! Home is a new chat: the greeting under the brand mark leads the page,
-//! then what needs you (only destinations with something waiting), the
-//! recent sessions and what to ask first, and the composer always docked at
-//! the foot, whose first send starts a conversation and pushes it. Where chat
-//! is not offered, or no agent is listed, the composer stays and says why.
+//! Home is a new chat.
+//!
+//! The greeting under the brand mark leads the page, then what needs you (only
+//! destinations with something waiting), the recent sessions and what to ask
+//! first, and the composer always docked at the foot, whose first send starts a
+//! conversation and pushes it. Where chat is not offered, or no agent is
+//! listed, the composer stays and says why.
 //!
 //! On its first showing the mark arrives from the launch page, the greeting
 //! and the card enter, and the recent rows follow one after another.

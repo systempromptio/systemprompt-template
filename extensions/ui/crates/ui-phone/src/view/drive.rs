@@ -1,8 +1,9 @@
-//! The Drive on the phone: the section's pages drawn by the shared view at
-//! the phone's size class, each press sent to the section through the
-//! phone's port. The list is the root page and an open document is pushed
-//! over it; what the section opens over a page is a bottom sheet on the
-//! overlay layer, and what destroys something is a confirmation there.
+//! The Drive on the phone: the section's pages drawn by the shared view at the
+//! phone's size class, each press sent to the section through the phone's port.
+//!
+//! The list is the root page and an open document is pushed over it; what the
+//! section opens over a page is a bottom sheet on the overlay layer, and what
+//! destroys something is a confirmation there.
 
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::El;
@@ -57,7 +58,7 @@ fn over(c: &Ctx<'_>, s: &PhoneState) {
                     title: ask.title,
                     body: ask.body,
                     cancel: ask.cancel,
-                    confirm: ask.confirm,
+                    accept: ask.confirm,
                     destructive: ask.destructive,
                 },
                 close,

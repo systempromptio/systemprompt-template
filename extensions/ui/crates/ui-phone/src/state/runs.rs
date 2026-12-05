@@ -1,6 +1,7 @@
-//! What a press on the runs list and the start form does: a filter choice,
-//! the form pushed and filled, and the start queued for the client. A start
-//! is felt as a commit when sent; nothing is drawn as done until the
+//! What a press on the runs list and the start form does: a filter choice, the
+//! form pushed and filled, and the start queued for the client.
+//!
+//! A start is felt as a commit when sent; nothing is drawn as done until the
 //! instance answers.
 
 use systemprompt_ui_components::theme::rune::TextEdit;

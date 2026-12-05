@@ -1,7 +1,8 @@
-//! The phone as the Drive's host: it lends the section's state and carries
-//! each request out over the client's documents, on the device (a file
-//! picked to upload, text copied), or refuses it with what this host cannot
-//! serve.
+//! The phone as the Drive's host.
+//!
+//! It lends the section's state and carries each request out over the client's
+//! documents, on the device (a file picked to upload, text copied), or refuses
+//! it with what this host cannot serve.
 //!
 //! The route stack follows the section's page: the list is the root and an
 //! open document is pushed over it. Back is the section's first: it closes

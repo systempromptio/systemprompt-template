@@ -1,8 +1,9 @@
 //! The Brain on the grouped ground, drawn by the shared views from the
-//! section's state: the facts and the proposals as the root page, one fact
-//! pushed over the list, and what stands over either on a bottom sheet (the
-//! filter, a reason, a new fact, the fields) or as a centred question (an
-//! erasure).
+//! section's state.
+//!
+//! The facts and the proposals as the root page, one fact pushed over the list,
+//! and what stands over either on a bottom sheet (the filter, a reason, a new
+//! fact, the fields) or as a centred question (an erasure).
 
 use systemprompt_ui_components::action_sheet::ActionRow;
 use systemprompt_ui_components::locale::Catalogue;
@@ -22,7 +23,7 @@ use crate::state::PhoneState;
 
 const SHEET: &str = "brain-over";
 
-fn section(s: &mut PhoneState) -> &mut BrainState {
+const fn section(s: &mut PhoneState) -> &mut BrainState {
     &mut s.brain
 }
 
@@ -68,7 +69,7 @@ fn over(c: &Ctx<'_>, s: &PhoneState) {
             title: words.title.to_owned(),
             body: words.body.to_owned(),
             cancel: words.cancel.to_owned(),
-            confirm: words.confirm.to_owned(),
+            accept: words.confirm.to_owned(),
             destructive: true,
         };
         c.overlay.confirm(c, ask, dismiss, |s| {

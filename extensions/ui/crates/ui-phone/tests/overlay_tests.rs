@@ -69,7 +69,7 @@ fn page(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
                 title: "Delete this schedule?".to_owned(),
                 body: "It stops running.".to_owned(),
                 cancel: "Cancel".to_owned(),
-                confirm: "Delete".to_owned(),
+                accept: "Delete".to_owned(),
                 destructive: true,
             },
             |s: &mut PhoneState| s.listening = false,

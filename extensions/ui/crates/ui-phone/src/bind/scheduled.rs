@@ -1,5 +1,6 @@
-//! The client's schedules as the Scheduled section reads them: each
-//! schedule as a routine's row and its facts, the read a snapshot answers,
+//! The client's schedules as the Scheduled section reads them.
+//!
+//! Each schedule as a routine's row and its facts, the read a snapshot answers,
 //! and what the client's last change came to as the answer the section is
 //! waiting for.
 //!

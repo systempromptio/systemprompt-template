@@ -1,7 +1,8 @@
-//! The facts each Settings page reads on the phone, from what the phone
-//! already holds: the session, the core's preferences, the look the device
-//! keeps and what the device says about notifications. What a phone is not
-//! told is answered as withheld.
+//! The facts each Settings page reads on the phone, from what the phone already
+//! holds: the session, the core's preferences, the look the device keeps and
+//! what the device says about notifications.
+//!
+//! What a phone is not told is answered as withheld.
 
 use systemprompt_ui_components::theme::{BRAND_COLOURS, colour_themes};
 use systemprompt_ui_sections::row::RowRef;

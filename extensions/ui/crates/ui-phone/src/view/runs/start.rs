@@ -1,8 +1,10 @@
-//! The start form, its own page pushed over the runs list: the agent, the
-//! mode with why it is unavailable when it is, the prompt, and a repository
-//! to check out. A repository address with a credential in it is refused on
-//! the form, and so is a start the instance refuses, the draft kept; a start
-//! the instance takes pops back to the list, which shows it.
+//! The start form, its own page pushed over the runs list: the agent, the mode
+//! with why it is unavailable when it is, the prompt, and a repository to check
+//! out.
+//!
+//! A repository address with a credential in it is refused on the form, and so
+//! is a start the instance refuses, the draft kept; a start the instance takes
+//! pops back to the list, which shows it.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::grouped::{self, GroupedCard, GroupedRow};

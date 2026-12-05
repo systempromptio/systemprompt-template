@@ -1,8 +1,10 @@
-//! The runs list on the grouped ground: which runs it shows as one compact
-//! choice of All, Active and Finished, the press that pushes the start form
-//! (or why a run cannot be started here) with the last start's outcome, and
-//! the runs as avatar rows with their state in words and as a small mark.
-//! One run is [`detail`]; the start form is [`start`].
+//! The runs list on the grouped ground.
+//!
+//! Which runs it shows as one compact choice of All, Active and Finished, the
+//! press that pushes the start form (or why a run cannot be started here) with
+//! the last start's outcome, and the runs as avatar rows with their state in
+//! words and as a small mark. One run is [`detail`]; the start form is
+//! [`start`].
 
 mod detail;
 mod form;

@@ -1,7 +1,9 @@
-//! What the Conversation section opens over the page, as the phone presents
-//! it: a session's menu, the rename field, the agent picker and a message's
-//! menu as bottom sheets, and a delete as a confirmation. Each lists only
-//! what the phone serves, and each press goes back to the section.
+//! What the Conversation section opens over the page, as the phone presents it:
+//! a session's menu, the rename field, the agent picker and a message's menu as
+//! bottom sheets, and a delete as a confirmation.
+//!
+//! Each lists only what the phone serves, and each press goes back to the
+//! section.
 
 use systemprompt_ui_components::action_sheet::ActionRow;
 use systemprompt_ui_components::avatar::Avatar;
@@ -104,7 +106,7 @@ fn delete(c: &Ctx<'_>, st: &ConversationState, found: &SessionRow) {
         title: W::DeleteTitle.text(l).to_owned(),
         body: W::DeleteBody.say(l, &[("title", title.as_str())]),
         cancel: W::Cancel.text(l).to_owned(),
-        confirm: W::Delete.text(l).to_owned(),
+        accept: W::Delete.text(l).to_owned(),
         destructive: true,
     };
     c.overlay

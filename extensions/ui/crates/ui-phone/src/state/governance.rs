@@ -1,8 +1,9 @@
 //! The phone as the host of the Governance section: it lends the section's
-//! state, hands a read to the client as an intent, and shows a decision on
-//! a page pushed over the list. The rules are written on the desktop and the
-//! instance offers no access request, so each is refused with the
-//! capability withheld.
+//! state, hands a read to the client as an intent, and shows a decision on a
+//! page pushed over the list.
+//!
+//! The rules are written on the desktop and the instance offers no access
+//! request, so each is refused with the capability withheld.
 
 use systemprompt_ui_sections::governance::{
     self, Asked, Capability, GovernanceAnswer, GovernanceIntent, GovernancePort, GovernanceProblem,

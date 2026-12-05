@@ -1,6 +1,8 @@
-//! The remote pages inside the phone: the host trait over [`PhoneState`],
-//! the drawer's way in, the poll that carries the pages' intents to the
-//! remote join and its updates back, a scanned code, and the keys.
+//! The remote pages inside the phone.
+//!
+//! The host trait over [`PhoneState`], the drawer's way in, the poll that
+//! carries the pages' intents to the remote join and its updates back, a
+//! scanned code, and the keys.
 
 use std::mem::take;
 
