@@ -102,7 +102,9 @@
         "engagement_events_days": 90,
         "fingerprint_reputation_days": 90,
         "archived_users_days": 90,
-        "agent_run_dirs_days": 7
+        "agent_run_dirs_days": 7,
+        "user_sessions_days": 90,
+        "secret_audit_log_days": 365
       }
     },
     "services": {
@@ -159,6 +161,15 @@
           "resolver_timeout_ms": 5000,
           "channel_timeout_ms": 5000
         }
+      }
+    },
+    "mcp_events": {
+      "$ref": "#/$defs/McpEventsProfile",
+      "default": {
+        "heartbeat_secs": 30,
+        "max_stream_lifetime_secs": 3600,
+        "max_streams_per_user": 32,
+        "max_streams_per_service_account": 256
       }
     },
     "brain": {
@@ -226,7 +237,10 @@
       "$ref": "#/$defs/RemoteProfile",
       "default": {
         "enabled": false,
-        "cgroup_parent": null
+        "cgroup_parent": null,
+        "per_user_sessions": 2,
+        "per_node_sessions": 8,
+        "released_retention_hours": 24
       }
     },
     "device_sessions": {
@@ -1735,7 +1749,7 @@
       "additionalProperties": false
     },
     "RetentionConfig": {
-      "description": "Retention windows, in days, for the high-volume operational tables.\n\nEach field names the table it bounds and rows older than the window are\ndeleted, with two exceptions worth knowing:\n\n- `ai_request_messages_days` drops the stored messages and keeps the request\n  row; `None` follows `ai.history.retention_days` from the services\n  configuration instead.\n- `ai_request_payload_raw_days` sets the raw request and response bodies on\n  `ai_request_payloads` to NULL rather than deleting the row; the excerpts,\n  hashes and sizes stay.\n- `archived_users_days` is how long an archived user (status `deleted`,\n  `archived_at` set) stays restorable before `database_cleanup` purges the\n  account and its rows; an account under legal hold is never purged.\n- `fingerprint_reputation_days` deletes a fingerprint's reputation row (with\n  its last IP address and user agent) once the fingerprint has not been seen\n  for the window.\n- `agent_run_dirs_days` is how long a finished agent run keeps its run\n  directory (logs and `outputs/`) on disk; the `agent_run_dirs_cleanup` job\n  removes it and clears `agent_runs.run_dir`, the row stays.",
+      "description": "Retention windows, in days, for the high-volume operational tables.\n\nEach field names the table it bounds and rows older than the window are\ndeleted, with two exceptions worth knowing:\n\n- `ai_request_messages_days` drops the stored messages and keeps the request\n  row; `None` follows `ai.history.retention_days` from the services\n  configuration instead.\n- `ai_request_payload_raw_days` sets the raw request and response bodies on\n  `ai_request_payloads` to NULL rather than deleting the row; the excerpts,\n  hashes and sizes stay.\n- `archived_users_days` is how long an archived user (status `deleted`,\n  `archived_at` set) stays restorable before `database_cleanup` purges the\n  account and its rows; an account under legal hold is never purged.\n- `fingerprint_reputation_days` deletes a fingerprint's reputation row (with\n  its last IP address and user agent) once the fingerprint has not been seen\n  for the window.\n- `user_sessions_days` deletes a session once both its last activity and its\n  expiry are older than the window.\n- `secret_audit_log_days` bounds `secret_audit_log`, a table core does not\n  ship: it is pruned only when the member owning it contributes the purge.\n- `agent_run_dirs_days` is how long a finished agent run keeps its run\n  directory (logs and `outputs/`) on disk; the `agent_run_dirs_cleanup` job\n  removes it and clears `agent_runs.run_dir`, the row stays.",
       "type": "object",
       "properties": {
         "logs_days": {
@@ -1806,6 +1820,18 @@
           "format": "uint32",
           "minimum": 0,
           "default": 7
+        },
+        "user_sessions_days": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 90
+        },
+        "secret_audit_log_days": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 365
         }
       },
       "additionalProperties": false
@@ -2252,6 +2278,37 @@
       },
       "additionalProperties": false
     },
+    "McpEventsProfile": {
+      "description": "The `mcp_events:` profile block; every field has a default.",
+      "type": "object",
+      "properties": {
+        "heartbeat_secs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 30
+        },
+        "max_stream_lifetime_secs": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 3600
+        },
+        "max_streams_per_user": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 32
+        },
+        "max_streams_per_service_account": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 256
+        }
+      },
+      "additionalProperties": false
+    },
     "BrainProfile": {
       "description": "The `brain:` profile block; every field has a default.",
       "type": "object",
@@ -2633,6 +2690,24 @@
             "null"
           ],
           "default": null
+        },
+        "per_user_sessions": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 2
+        },
+        "per_node_sessions": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 8
+        },
+        "released_retention_hours": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 24
         }
       },
       "additionalProperties": false
