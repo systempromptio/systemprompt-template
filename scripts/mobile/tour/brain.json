@@ -1,0 +1,47 @@
+{
+  "part": "brain",
+  "script": "phone-script.json",
+  "states": [],
+  "unreached": [
+    {
+      "screen": "brain.facts",
+      "state": "list",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.facts",
+      "state": "loading",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.facts",
+      "state": "empty",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.facts",
+      "state": "filtered",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.facts",
+      "state": "off",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.facts",
+      "state": "error",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.proposals",
+      "state": "list",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    },
+    {
+      "screen": "brain.fact",
+      "state": "detail",
+      "why": "the phone script (phone-script.json) scripts no Brain reads, so the scripted instance cannot put the page in this state; the shell's own tests (ui-phone tests/brain_tests.rs) hold it"
+    }
+  ]
+}
