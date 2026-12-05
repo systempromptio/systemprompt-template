@@ -10,7 +10,7 @@
 //! whose recorded marketplaces intersect their own.
 //!
 //! The same rows carry the per-entity "keep the database" decisions taken
-//! on the access-control review, read back by [`list_kept_reviews`].
+//! on the access-control review, read back by `list_kept_reviews`.
 
 use crate::repositories::{RepoError, SyncRepository};
 use chrono::{DateTime, Utc};

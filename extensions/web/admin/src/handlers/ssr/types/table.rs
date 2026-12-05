@@ -7,7 +7,7 @@
 //! and not on another.
 //!
 //! The other two shared table pieces live in
-//! [`crate::handlers::ssr::list_view`] rather than here, because they are
+//! `crate::handlers::ssr::list_view` rather than here, because they are
 //! built by functions in that module: `Pagination`, which the
 //! `components/pagination` partial reads, and `Chip`, the removable chip the
 //! identity filter ribbon renders for a filter already in force.

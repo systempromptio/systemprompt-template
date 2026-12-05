@@ -2,7 +2,7 @@
 //!
 //! Every list page renders ids through `short_id` (twelve characters and an
 //! ellipsis), so what an operator copies is a prefix, never the whole id.
-//! [`list_id_matches`] asks core's decision and AI request ledgers for the
+//! `list_id_matches` asks core's decision and AI request ledgers for the
 //! references that start with that prefix, newest first, so the box can offer
 //! them as completions and jump straight to a unique hit.
 

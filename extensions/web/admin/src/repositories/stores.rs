@@ -30,6 +30,7 @@ pub struct BridgeRepository {
 #[derive(Clone, Debug)]
 pub struct ConfigRepository {
     pub(super) pool: PgPool,
+    #[cfg(feature = "gateway")]
     pub(super) core: Arc<CoreRepositories>,
 }
 #[derive(Clone, Debug)]
@@ -84,6 +85,7 @@ pub struct McpRepository {
 }
 #[derive(Clone, Debug)]
 pub struct OverviewRepository {
+    #[cfg(feature = "gateway")]
     pub(super) pool: PgPool,
     pub(super) core: Arc<CoreRepositories>,
 }
