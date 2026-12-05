@@ -140,5 +140,5 @@ async fn a_stopped_run_is_cancelled() {
         .unwrap();
     let cancelled = rig.run(&due[0].run).await;
     assert_eq!(cancelled.state, RoutineRunState::Cancelled);
-    assert!(rig.engine.live.lock().unwrap().is_empty());
+    assert_eq!(rig.engine.live.lock().unwrap().len(), 0);
 }

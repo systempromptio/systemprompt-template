@@ -80,7 +80,7 @@ impl RemoteSessions for ScriptedRemote {
 
 fn rig(remote: &Arc<ScriptedRemote>) -> (Rig, RoutinesExecutor) {
     let rig = Rig::new();
-    let attached: Arc<dyn RemoteSessions> = Arc::clone(remote);
+    let attached: Arc<dyn RemoteSessions> = Arc::<ScriptedRemote>::clone(remote);
     let executor = RoutinesExecutor::new(
         rig.handle.clone(),
         None,
@@ -143,5 +143,5 @@ async fn a_remote_start_needs_its_agent_and_the_offered_mode() {
             reason: ModeUnavailable::NoSandboxBackend
         })
     ));
-    assert!(refused.started.lock().unwrap().is_empty());
+    assert_eq!(refused.started.lock().unwrap().len(), 0);
 }

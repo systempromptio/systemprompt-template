@@ -44,8 +44,6 @@ fn reason(t: &Tokens, size: SizeClass, words: &str) -> El {
     }
 }
 
-/// The mode switch as a segmented control, Read then Edit, the mode in
-/// force selected. The editor's toolbar takes it as its trailing slot.
 pub fn doc_mode_switch<S: 'static>(
     t: &Tokens,
     locale: Locale,

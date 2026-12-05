@@ -121,7 +121,7 @@ async fn a_blank_name_is_not_sent() {
     )
     .await;
     assert!(failure_message(ran.result).contains("needs a name"));
-    assert!(ran.fake.requests().is_empty());
+    assert_eq!(ran.fake.requests().len(), 0);
 }
 
 #[tokio::test]

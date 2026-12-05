@@ -52,7 +52,7 @@ impl FarmTransport for Cloud {
 
 fn client() -> (Arc<Cloud>, FarmClient) {
     let cloud = Arc::new(Cloud::default());
-    let client = FarmClient::new(Arc::clone(&cloud));
+    let client = FarmClient::new(Arc::<Cloud>::clone(&cloud));
     (cloud, client)
 }
 

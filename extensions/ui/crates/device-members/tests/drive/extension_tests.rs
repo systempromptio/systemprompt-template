@@ -194,7 +194,7 @@ async fn an_input_without_its_id_is_refused_before_asking() {
         )
         .await;
     assert!(error.is_err());
-    assert!(gate.asked.lock().unwrap().is_empty());
+    assert_eq!(gate.asked.lock().unwrap().len(), 0);
 }
 
 #[test]

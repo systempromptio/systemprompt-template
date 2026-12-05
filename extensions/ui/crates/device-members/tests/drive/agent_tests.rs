@@ -71,5 +71,5 @@ async fn an_edit_without_operations_is_not_sent() {
     };
     let refused = propose_edit(&fake.drive(), edit).await.unwrap_err();
     assert!(matches!(refused, DriveError::InvalidInput { .. }));
-    assert!(fake.requests().is_empty());
+    assert_eq!(fake.requests().len(), 0);
 }

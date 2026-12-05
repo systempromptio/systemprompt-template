@@ -35,11 +35,16 @@ pub(crate) async fn serve(users: &[&str], limits: RelayLimits) -> Served {
     for name in users {
         store.add_user(&user(name));
     }
-    let signer: Arc<dyn TokenAuthority> = Arc::clone(&authority);
-    let state = RelayHttpState::builder(Arc::clone(&store), store, signer, BackgroundTasks::new())
-        .limits(limits)
-        .build()
-        .expect("valid limits");
+    let signer: Arc<dyn TokenAuthority> = Arc::<DeploymentTokenAuthority>::clone(&authority);
+    let state = RelayHttpState::builder(
+        Arc::<MemoryStore>::clone(&store),
+        store,
+        signer,
+        BackgroundTasks::new(),
+    )
+    .limits(limits)
+    .build()
+    .expect("valid limits");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
         .await
         .expect("bind a loopback port");

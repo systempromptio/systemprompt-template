@@ -35,7 +35,6 @@ pub(super) const fn control(size: SizeClass) -> ButtonSize {
     }
 }
 
-/// A button's key, label and weight.
 pub(super) type Face<'a> = (&'a str, &'a str, ButtonKind);
 
 pub(super) fn props(

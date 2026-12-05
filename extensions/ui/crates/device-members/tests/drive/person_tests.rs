@@ -32,7 +32,7 @@ async fn the_tool_path_cannot_obtain_the_person_session() {
     let drive = Arc::new(DriveExtension::default());
     let assembled = assemble(&ctx, [member(&drive)]);
     let engine = assembled.engine(&DriveExtension::ID);
-    assert!(!engine.tools().is_empty());
+    assert_ne!(engine.tools().len(), 0);
     assert!(assembled.is_provided::<DriveHandle>());
 
     assert!(!assembled.is_provided::<PersonSession>());

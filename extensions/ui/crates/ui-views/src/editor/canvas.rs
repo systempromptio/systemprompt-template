@@ -46,8 +46,6 @@ pub(super) fn page(t: &Tokens, size: SizeClass, body: El) -> El {
     )
 }
 
-/// The document's one Read or Edit switch on a row of its own, with why
-/// Edit is held back when `reason` says so.
 pub fn doc_mode_bar<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),

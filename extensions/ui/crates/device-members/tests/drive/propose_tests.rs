@@ -193,7 +193,7 @@ async fn an_unbound_session_without_a_document_is_refused_before_sending() {
         )
         .await;
     assert!(refused.is_err());
-    assert!(fake.requests().is_empty());
+    assert_eq!(fake.requests().len(), 0);
 }
 
 #[tokio::test]

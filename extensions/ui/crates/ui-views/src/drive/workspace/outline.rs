@@ -31,7 +31,6 @@ const DEPTH: u8 = 3;
 const RAIL_EMS: f32 = 15.0;
 const DRAWER_EMS: f32 = 22.0;
 
-/// Where the outline shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Rail {
     Off,
