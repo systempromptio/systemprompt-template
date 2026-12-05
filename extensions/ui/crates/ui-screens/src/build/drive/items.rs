@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use systemprompt::device::client::ClientError;
-use systemprompt::identifiers::DocumentFolderId;
-use systemprompt::models::documents::client::{DriveComment, DriveFolder};
+use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_models::documents::client::{DriveComment, DriveFolder};
 
 use systemprompt::drive::error::{DriveError, NeededCapability};
 

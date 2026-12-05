@@ -1,6 +1,6 @@
 use systemprompt::engine::run::RunStatus;
 use systemprompt::engine::store::MessageId;
-use systemprompt::models::session::{DiffSummary, RevertMarker};
+use systemprompt_models::session::{DiffSummary, RevertMarker};
 use systemprompt_ui_screens::build::session_header::{
     ChangeSummary, HeaderState, RunPhase, change_summary, header_state,
 };

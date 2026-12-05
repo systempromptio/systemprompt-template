@@ -17,8 +17,8 @@ pub use crate::destinations::{
     DestinationAdmission, DestinationEntry, DestinationsModel, ExtensionDestination,
     NotAdmittedReason,
 };
-use systemprompt::models::bridge::ids::HostExtensionId;
-use systemprompt::models::bridge::instance::{ExtensionAdmission, HostOffer};
+use systemprompt_models::bridge::ids::HostExtensionId;
+use systemprompt_models::bridge::instance::{ExtensionAdmission, HostOffer};
 
 #[must_use]
 pub fn destinations_model(

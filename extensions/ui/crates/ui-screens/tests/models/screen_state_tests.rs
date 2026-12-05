@@ -1,6 +1,6 @@
 //! The screen state each model is in, always one it declares.
 
-use systemprompt::screens::states::{ScreenState, ScreenStates};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_screens::session_header::{
     ChangeSummary, HeaderState, RunPhase, SessionHeader,
 };

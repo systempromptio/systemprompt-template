@@ -4,7 +4,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt::screens::states::{ScreenState, ScreenStates};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 
 /// Where a suggestion came from, so the surface can group and mark it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

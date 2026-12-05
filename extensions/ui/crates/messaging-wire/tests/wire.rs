@@ -75,12 +75,25 @@ fn stream_frames_parse_as_the_server_sends_them() {
 
 #[test]
 fn a_channel_request_is_not_agent_only_unless_asked() {
-    let plain: Result<CreateConversation, _> =
-        serde_json::from_str(r#"{"kind":"channel","name":"ops","members":[{"kind":"agent","id":"scout"}]}"#);
-    assert!(plain.is_ok_and(|c| matches!(c, CreateConversation::Channel { agent_only: false, .. })));
+    let plain: Result<CreateConversation, _> = serde_json::from_str(
+        r#"{"kind":"channel","name":"ops","members":[{"kind":"agent","id":"scout"}]}"#,
+    );
+    assert!(plain.is_ok_and(|c| matches!(
+        c,
+        CreateConversation::Channel {
+            agent_only: false,
+            ..
+        }
+    )));
     let asked: Result<CreateConversation, _> =
         serde_json::from_str(r#"{"kind":"channel","name":"ops","agent_only":true}"#);
-    assert!(asked.is_ok_and(|c| matches!(c, CreateConversation::Channel { agent_only: true, .. })));
+    assert!(asked.is_ok_and(|c| matches!(
+        c,
+        CreateConversation::Channel {
+            agent_only: true,
+            ..
+        }
+    )));
 }
 
 #[test]

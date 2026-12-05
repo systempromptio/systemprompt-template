@@ -20,10 +20,10 @@ use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowKind;
 
-use super::convert;
-use super::super::{Effect, LiveApp};
 use super::super::effect::Outgoing;
 use super::super::work::{WorkEffect, work};
+use super::super::{Effect, LiveApp};
+use super::convert;
 
 pub(super) struct Port<'a>(pub(super) &'a mut LiveApp);
 

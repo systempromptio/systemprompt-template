@@ -1,5 +1,5 @@
-use systemprompt::models::session::run::{AttachmentInput, CommandInfo, Delivery};
-use systemprompt::models::session::{ArtifactId, FormSubmission};
+use systemprompt_models::session::run::{AttachmentInput, CommandInfo, Delivery};
+use systemprompt_models::session::{ArtifactId, FormSubmission};
 use systemprompt_ui_screens::build::composer::{
     Intent, Submission, SubmitRoute, classify, slash_command, submit_route,
 };

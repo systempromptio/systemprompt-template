@@ -1,5 +1,5 @@
 use systemprompt::drive::error::DriveError;
-use systemprompt::models::documents::client::{DriveComment, DriveFolder};
+use systemprompt_models::documents::client::{DriveComment, DriveFolder};
 use systemprompt_ui_screens::build::drive::{DriveFailure, comment_threads, folder_tree};
 
 use super::drive_support::folder_id;

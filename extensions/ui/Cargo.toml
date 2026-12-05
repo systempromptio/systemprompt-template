@@ -237,6 +237,8 @@ open = "5"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "logging", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Why: core's YAML crate (serde_yaml_ng), under the name core's sources use.
+serde_yaml = { package = "serde_yaml_ng", version = "0.10" }
 thiserror = "2"
 tokio = { version = "1.54", features = ["rt-multi-thread", "time", "sync", "signal"] }
 tracing = "0.1"

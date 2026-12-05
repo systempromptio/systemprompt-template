@@ -5,8 +5,8 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt::models::session::FormSubmission;
-use systemprompt::models::session::run::{AttachmentInput, Delivery};
+use systemprompt_models::session::FormSubmission;
+use systemprompt_models::session::run::{AttachmentInput, Delivery};
 
 /// A prompt as the composer submits it. `form` carries the values of a form
 /// artifact the person submitted from the working pane, as data.

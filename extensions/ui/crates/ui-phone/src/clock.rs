@@ -4,8 +4,8 @@
 //! absolute time (X16). Both read the `now` the state carries, never the wall
 //! clock, so a test that fixes it gets the same words.
 
-use systemprompt_ui_components::locale::Elapsed;
 use std::time::SystemTime;
+use systemprompt_ui_components::locale::Elapsed;
 
 use chrono::{DateTime, Datelike, Utc};
 

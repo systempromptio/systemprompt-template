@@ -76,7 +76,10 @@ pub(super) fn extended_header(
     let extras = HeaderExtras {
         todos: &todos,
         menu: Some(super::session_menu::menu_lens(app)),
-        artifacts: Some((&app.transcript.artifacts, super::artifact::dispatch_artifact)),
+        artifacts: Some((
+            &app.transcript.artifacts,
+            super::artifact::dispatch_artifact,
+        )),
     };
     Some(session_header_with(
         t,

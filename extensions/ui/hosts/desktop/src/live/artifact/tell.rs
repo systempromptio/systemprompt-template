@@ -9,10 +9,10 @@ use systemprompt_ui_sections::artifact::{
 };
 use systemprompt_ui_sections::row::RowRef;
 
-use super::port::Port;
-use super::super::{Effect, LiveApp};
 use super::super::effect::Outgoing;
 use super::super::work::WorkEffect;
+use super::super::{Effect, LiveApp};
+use super::port::Port;
 
 fn untold(app: &mut LiveApp, id: RowRef) {
     answer(

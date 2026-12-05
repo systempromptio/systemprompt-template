@@ -8249,6 +8249,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "serde_yaml_ng",
  "systemprompt",
  "systemprompt-mobile",
  "systemprompt-relay",
@@ -9010,6 +9011,9 @@ dependencies = [
  "serde_json",
  "systemprompt",
  "systemprompt-device-members",
+ "systemprompt-identifiers",
+ "systemprompt-models",
+ "systemprompt-screens",
  "thiserror 2.0.21",
 ]
 

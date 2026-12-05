@@ -1,8 +1,8 @@
 //! The models the views read beside the session: modes, suggestions, file
 //! search and pickers.
 
-use systemprompt::models::sessions::{ExecutionMode, ModeAvailability, ModeOffer, ModeUnavailable};
-use systemprompt::screens::states::{ScreenState, ScreenStates};
+use systemprompt_models::sessions::{ExecutionMode, ModeAvailability, ModeOffer, ModeUnavailable};
+use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_screens::file_search::{FileMatch, FileResults, FileSearch};
 use systemprompt_ui_screens::modes::ModePicker;
 use systemprompt_ui_screens::pickers::{PickerEntry, PickerList};

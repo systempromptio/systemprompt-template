@@ -1,7 +1,7 @@
 //! Drive rows and folders to build the screen models from.
 
 use systemprompt::drive::view::DocumentItem;
-use systemprompt::identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_ui_screens::build::drive::FolderNode;
 
 pub fn id(n: u32) -> DocumentId {

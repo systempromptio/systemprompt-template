@@ -267,7 +267,13 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             body,
         } => {
             link.runtime.spawn_blocking(move || {
-                let result = super::super::artifact::write::store_write(&s.store, &id, base_version, title, body);
+                let result = super::super::artifact::write::store_write(
+                    &s.store,
+                    &id,
+                    base_version,
+                    title,
+                    body,
+                );
                 link.post(Event::Work(WorkEvent::ArtifactWritten {
                     artifact: id,
                     result,

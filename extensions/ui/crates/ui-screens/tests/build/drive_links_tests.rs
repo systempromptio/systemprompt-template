@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use systemprompt::identifiers::AccountId;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_screens::build::drive::{DriveTarget, local_path, web_link};
 
 use super::drive_support::id;

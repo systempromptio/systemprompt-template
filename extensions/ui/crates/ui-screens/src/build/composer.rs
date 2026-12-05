@@ -5,7 +5,7 @@
 //! See <https://systemprompt.io> for licensing details.
 
 pub use crate::composer::Submission;
-use systemprompt::models::session::run::{CommandInfo, Delivery};
+use systemprompt_models::session::run::{CommandInfo, Delivery};
 
 /// A known slash command and its arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
