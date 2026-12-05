@@ -8112,7 +8112,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-artifact-wire"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8237,7 +8237,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-device-members"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -8437,7 +8437,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-harness-brand"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "dirs",
 ]
@@ -8486,7 +8486,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-messaging-wire"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "schemars",
@@ -8805,7 +8805,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-theme-decl"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "schemars",
  "serde",
@@ -8842,7 +8842,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-android"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "systemprompt-mobile",
  "systemprompt-mobile-app",
@@ -8853,7 +8853,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-components"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -8867,7 +8867,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-desktop"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "dirs",
@@ -8915,7 +8915,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-desktop-tour"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "dirs",
@@ -8940,7 +8940,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-gallery"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8953,7 +8953,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-ios"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8967,7 +8967,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-motion-audit"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8980,7 +8980,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-phone"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "serde_json",
@@ -9003,7 +9003,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-screens"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "jsonc-parser",
@@ -9019,7 +9019,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-sections"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -9030,7 +9030,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-theme"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "rune",
  "rune-kit",
@@ -9041,7 +9041,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-themegen"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde_json",
  "systemprompt-theme-decl",
@@ -9049,7 +9049,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-tour"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -9059,7 +9059,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-ui-views"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "chrono-tz",
