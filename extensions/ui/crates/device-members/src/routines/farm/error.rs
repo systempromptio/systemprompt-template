@@ -128,10 +128,6 @@ impl FarmError {
             Self::Instance(_) => "instance",
         }
     }
-
-    pub const fn is_unreachable(&self) -> bool {
-        matches!(self, Self::Unreachable { .. })
-    }
 }
 
 impl From<ClientError> for FarmError {

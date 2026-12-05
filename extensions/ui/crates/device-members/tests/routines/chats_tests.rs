@@ -5,8 +5,10 @@ use chrono::{TimeZone, Utc};
 use serde_json::json;
 use systemprompt_device_members::routines::chats::{
     ChatEventBody, ChatMessageId, ChatModels, ChatPromptRequest, ChatSseDecoder, ChatThreadId,
-    ChatsApi, ChatsError, CloudChatMessage, FakeChats, ThreadPatch, decode_replay,
+    ChatsApi, ChatsError, CloudChatMessage, ThreadPatch, decode_replay,
 };
+
+use super::fake_chats::FakeChats;
 
 fn chats() -> FakeChats {
     let models: ChatModels =

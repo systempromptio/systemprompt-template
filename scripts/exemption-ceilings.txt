@@ -24,7 +24,7 @@ extensions/ui/hosts/android/gates/lint-core-globals.allow 8
 extensions/ui/hosts/android/gates/lint-env-vars.allow 1
 extensions/ui/hosts/desktop-tour/gates/lint-core-globals.allow 3
 extensions/ui/hosts/desktop-tour/gates/lint-json-value.allow 1
-extensions/ui/hosts/desktop/gates/check-dead-pub.allow 2
+extensions/ui/hosts/desktop/gates/check-dead-pub.allow 1
 extensions/ui/hosts/desktop/gates/check-discarded-results.allow 1
 extensions/ui/hosts/desktop/gates/check-library-bans.allow 1
 extensions/ui/hosts/desktop/gates/lint-core-globals.allow 10

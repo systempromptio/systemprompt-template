@@ -6,11 +6,12 @@
 
 use serde_json::{Map, Value, json};
 
-use super::error::ChatsError;
-use super::events::ChatLogEvent;
-use super::fake_state::FakeChatsState;
-use super::ids::{ChatMessageId, ChatThreadId};
-use super::wire::{ChatPromptAccepted, ChatPromptRequest, ChatRole, CloudChatMessage};
+use systemprompt_device_members::routines::chats::{
+    ChatLogEvent, ChatMessageId, ChatPromptAccepted, ChatPromptRequest, ChatRole, ChatThreadId,
+    ChatsError, CloudChatMessage,
+};
+
+use super::state::FakeChatsState;
 
 impl FakeChatsState {
     pub(super) fn prompt(

@@ -20,7 +20,7 @@ use systemprompt::identifiers::engine::SessionId;
 use systemprompt::routines::model::{
     QuestionId as RunQuestionId, RoutineFailure, RoutineQuestion, RoutineRunState, RunId,
 };
-use tokio::sync::{broadcast, watch};
+use tokio::sync::broadcast;
 
 use super::exec_error::ExecError;
 use super::exec_remote::RemoteSessions;
@@ -115,7 +115,6 @@ pub trait RunExecutor: Send + Sync {
 pub(crate) struct ExecutionState {
     pub(super) plan_context: OnceLock<String>,
     updates: broadcast::Sender<ExecUpdate>,
-    remote: watch::Sender<Option<Arc<dyn RemoteSessions>>>,
     followers: TaskSet,
 }
 
@@ -124,7 +123,6 @@ impl Default for ExecutionState {
         Self {
             plan_context: OnceLock::new(),
             updates: broadcast::channel(UPDATES).0,
-            remote: watch::channel(None).0,
             followers: TaskSet::default(),
         }
     }
@@ -132,20 +130,18 @@ impl Default for ExecutionState {
 
 impl RoutinesHandle {
     pub fn executor(&self) -> Arc<dyn RunExecutor> {
-        Arc::new(RoutinesExecutor::new(self.clone()))
-    }
-
-    pub fn attach_remote(&self, remote: Arc<dyn RemoteSessions>) {
-        self.execution().remote.send_replace(Some(remote));
+        Arc::new(RoutinesExecutor::new(self.clone(), None, None, EXEC_POLL))
     }
 }
 
 /// The routines member's [`RunExecutor`]: the attached engine, the applied
-/// instance's farm and the attached remote sessions client.
+/// instance's farm (or the farm it is given) and the remote sessions client it
+/// is given.
 #[derive(Clone)]
 pub struct RoutinesExecutor {
     handle: RoutinesHandle,
     farm: Option<FarmClient>,
+    remote: Option<Arc<dyn RemoteSessions>>,
     poll: Duration,
 }
 
@@ -158,24 +154,18 @@ impl std::fmt::Debug for RoutinesExecutor {
 }
 
 impl RoutinesExecutor {
-    pub const fn new(handle: RoutinesHandle) -> Self {
+    pub const fn new(
+        handle: RoutinesHandle,
+        farm: Option<FarmClient>,
+        remote: Option<Arc<dyn RemoteSessions>>,
+        poll: Duration,
+    ) -> Self {
         Self {
             handle,
-            farm: None,
-            poll: EXEC_POLL,
+            farm,
+            remote,
+            poll,
         }
-    }
-
-    // Why: a farm other than the applied instance's, as a test or a host
-    // with its own transport gives it.
-    pub fn with_farm(mut self, farm: FarmClient) -> Self {
-        self.farm = Some(farm);
-        self
-    }
-
-    pub const fn with_poll(mut self, poll: Duration) -> Self {
-        self.poll = poll;
-        self
     }
 
     fn farm(&self) -> Result<FarmClient, ExecError> {
@@ -186,12 +176,7 @@ impl RoutinesExecutor {
     }
 
     fn remote(&self) -> Result<Arc<dyn RemoteSessions>, ExecError> {
-        self.handle
-            .execution()
-            .remote
-            .borrow()
-            .clone()
-            .ok_or(ExecError::Withheld)
+        self.remote.clone().ok_or(ExecError::Withheld)
     }
 
     fn followers(&self) -> &TaskSet {

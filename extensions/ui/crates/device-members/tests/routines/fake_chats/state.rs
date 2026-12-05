@@ -6,12 +6,9 @@
 
 use chrono::{DateTime, Duration, Utc};
 
-use super::error::ChatsError;
-use super::events::ChatLogEvent;
-use super::ids::{ChatMessageId, ChatThreadId};
-use super::wire::{
-    ChatChangesPage, ChatMessagesPage, ChatModels, ChatThread, ChatThreadTimes, CloudChatMessage,
-    ThreadPatch,
+use systemprompt_device_members::routines::chats::{
+    ChatChangesPage, ChatLogEvent, ChatMessageId, ChatMessagesPage, ChatModels, ChatThread,
+    ChatThreadId, ChatThreadTimes, ChatsError, CloudChatMessage, ThreadPatch,
 };
 
 const PAGE: usize = 50;

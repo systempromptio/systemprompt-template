@@ -40,11 +40,6 @@ use systemprompt_ui_components::theme::rune::{El, TextEdit};
 use super::sync::SyncAct;
 use crate::transcript::RowRef;
 
-#[must_use]
-pub fn untitled_folder(locale: Locale) -> &'static str {
-    strings::BrowserWords::UntitledFolder.text(locale)
-}
-
 // Why: the name a new document of each kind starts with, as the Drive
 // names it before the person gives it one.
 #[must_use]

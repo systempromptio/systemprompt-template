@@ -41,11 +41,6 @@ impl SyncFolder {
             Self::Unknown | Self::Unreadable => None,
         }
     }
-
-    #[must_use]
-    pub const fn can_reset(&self) -> bool {
-        matches!(self, Self::Chosen(_) | Self::Unreadable)
-    }
 }
 
 #[must_use]

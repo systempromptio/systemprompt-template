@@ -60,7 +60,6 @@ async fn an_opened_session_is_driven_until_the_desktop_stops_sharing_it() {
         ask(&mut phone, json!({"op": "open", "session_id": session})).await,
         json!({"outcome": "refused", "reason": "not_allowed"})
     );
-    assert_eq!(desk.handle.stop_sharing_all(), 0);
 
     desk.handle.revoke(&key.public.peer_id()).await.unwrap();
     let recent = desk.handle.view().recent;

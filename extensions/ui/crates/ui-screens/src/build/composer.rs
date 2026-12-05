@@ -1,5 +1,5 @@
 //! The composer's submission: a prompt or a slash command, the delivery it
-//! asks for, and where it goes once submitted.
+//! asks for, and what it is to an open session.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
@@ -49,27 +49,4 @@ pub fn slash_command(text: &str, commands: &[CommandInfo]) -> Option<(String, St
         .iter()
         .any(|command| command.name == name)
         .then(|| (name.to_owned(), arguments.to_owned()))
-}
-
-/// Where the composer's submission goes.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SubmitRoute {
-    Nothing,
-    Session(Intent),
-    NewSession(Submission),
-}
-
-#[must_use]
-pub fn submit_route(
-    submission: Submission,
-    has_session: bool,
-    commands: &[CommandInfo],
-) -> SubmitRoute {
-    if submission.is_empty() {
-        SubmitRoute::Nothing
-    } else if has_session {
-        SubmitRoute::Session(classify(submission, commands))
-    } else {
-        SubmitRoute::NewSession(submission)
-    }
 }

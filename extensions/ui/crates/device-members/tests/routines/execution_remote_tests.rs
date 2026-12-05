@@ -81,8 +81,12 @@ impl RemoteSessions for ScriptedRemote {
 fn rig(remote: &Arc<ScriptedRemote>) -> (Rig, RoutinesExecutor) {
     let rig = Rig::new();
     let attached: Arc<dyn RemoteSessions> = remote.clone();
-    rig.handle.attach_remote(attached);
-    let executor = RoutinesExecutor::new(rig.handle.clone()).with_poll(Duration::from_millis(10));
+    let executor = RoutinesExecutor::new(
+        rig.handle.clone(),
+        None,
+        Some(attached),
+        Duration::from_millis(10),
+    );
     (rig, executor)
 }
 

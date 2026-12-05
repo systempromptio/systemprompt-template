@@ -80,7 +80,7 @@ async fn a_failing_run_records_its_failure_and_plans_its_retry() {
 }
 
 #[tokio::test]
-async fn a_question_is_asked_and_answered() {
+async fn a_question_is_asked() {
     let rig = Rig::new();
     rig.create(daily(None), at(1, 9, 0)).await;
     let due = rig.handle.tick(&device(), at(2, 8, 1)).await.unwrap();
@@ -93,15 +93,6 @@ async fn a_question_is_asked_and_answered() {
     assert_eq!(question.text, "Restart the pod?");
     assert_eq!(question.choices, vec!["Yes".to_owned(), "No".to_owned()]);
     assert_eq!(asking.reason.as_deref(), Some("question"));
-    rig.handle.answer_run(&due[0].run, "Yes").await.unwrap();
-    let answered = rig.engine.answered.lock().unwrap().clone();
-    assert_eq!(
-        answered,
-        vec![(question.id.as_str().to_owned(), "Yes".to_owned())]
-    );
-    let going = rig.run(&due[0].run).await;
-    assert!(going.question.is_none());
-    assert_eq!(going.state, RoutineRunState::Running);
 }
 
 #[tokio::test]

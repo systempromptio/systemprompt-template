@@ -50,14 +50,14 @@ fn replies_gather_under_their_root_oldest_first() -> TestResult {
         comment(4, Some(9), "2026-01-04", false)?,
     ]);
     assert_eq!(threads.len(), 2);
-    assert!(threads[0].is_resolved());
+    assert!(threads[0].root.resolved_at.is_some());
     let replies: Vec<&str> = threads[0]
         .replies
         .iter()
         .map(|reply| reply.created_at.as_str())
         .collect();
     assert_eq!(replies, vec!["2026-01-02", "2026-01-03"]);
-    assert!(!threads[1].is_resolved());
+    assert!(!threads[1].root.resolved_at.is_some());
     Ok(())
 }
 

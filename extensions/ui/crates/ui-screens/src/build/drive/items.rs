@@ -28,13 +28,6 @@ pub struct CommentThread {
     pub replies: Vec<DriveComment>,
 }
 
-impl CommentThread {
-    #[must_use]
-    pub const fn is_resolved(&self) -> bool {
-        self.root.resolved_at.is_some()
-    }
-}
-
 /// Why a Drive call failed, reduced to what the screen tells the person. Only
 /// `Unreachable` is worth retrying.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

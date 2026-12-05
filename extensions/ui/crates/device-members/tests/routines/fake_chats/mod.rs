@@ -8,25 +8,25 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 
-use super::api::ChatsApi;
-use super::error::ChatsError;
-use super::events::ChatLogEvent;
-use super::fake_state::FakeChatsState;
-use super::ids::{ChatMessageId, ChatThreadId};
-use super::wire::{
-    ChatChangesPage, ChatMessagesPage, ChatModels, ChatPromptAccepted, ChatPromptRequest,
-    ChatThread, ThreadPatch,
+use systemprompt_device_members::routines::chats::{
+    ChatChangesPage, ChatLogEvent, ChatMessageId, ChatMessagesPage, ChatModels, ChatPromptAccepted,
+    ChatPromptRequest, ChatThread, ChatThreadId, ChatsApi, ChatsError, ThreadPatch,
 };
+
+use self::state::FakeChatsState;
+
+mod reply;
+mod state;
 
 /// In-memory cloud chats for one person: threads, messages and each reply's
 /// events.
 #[derive(Debug)]
-pub struct FakeChats {
+pub(crate) struct FakeChats {
     state: Mutex<FakeChatsState>,
 }
 
 impl FakeChats {
-    pub const fn new(clock: DateTime<Utc>, models: ChatModels) -> Self {
+    pub(crate) const fn new(clock: DateTime<Utc>, models: ChatModels) -> Self {
         Self {
             state: Mutex::new(FakeChatsState {
                 clock,
@@ -44,7 +44,7 @@ impl FakeChats {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn set_reply(&self, text: impl Into<String>) {
+    pub(crate) fn set_reply(&self, text: impl Into<String>) {
         self.state().reply = text.into();
     }
 }
