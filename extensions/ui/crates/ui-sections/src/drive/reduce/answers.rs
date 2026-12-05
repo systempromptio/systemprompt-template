@@ -29,7 +29,7 @@ fn extend(held: &mut Vec<Entry>, entries: Vec<Entry>) {
 // kept (the read shows it now); a later page extends it. A first page read
 // again over rows paged in after it keeps those rows drawn below it until
 // they are paged again, so a refresh never takes rows away from under the
-// person; a row the first page no longer holds is let go.
+// person; a row absent from the first page is let go.
 fn listed(s: &mut DriveState, listing: Listing, extends: bool) {
     s.failed = None;
     s.more = listing.more;

@@ -7379,7 +7379,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-artifact-wire"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -8578,7 +8578,7 @@ dependencies = [
 
 [[package]]
 name = "systemprompt-messaging-wire"
-version = "0.87.0"
+version = "0.88.0"
 dependencies = [
  "chrono",
  "schemars 1.2.2",
