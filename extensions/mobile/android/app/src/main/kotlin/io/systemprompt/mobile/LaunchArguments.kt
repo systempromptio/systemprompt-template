@@ -1,10 +1,12 @@
 package io.systemprompt.mobile
 
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile.App
 import uniffi.systemprompt_mobile.KeyTrust
 import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobileException
+import uniffi.systemprompt_mobile_app.launchSignIn
 
 /**
  * What a test or the screenshot tour starts the app with, so it signs in without typing: the instance, a
@@ -49,6 +51,16 @@ data class LaunchArguments(
             return arguments.takeIf { it != LaunchArguments() }
         }
     }
+}
+
+/**
+ * What a debug build's launch arguments ask of the process once, however often the activity is created: sign
+ * in to their instance through the shell's own steps, and trust the first manifest key when asked.
+ */
+fun AppHolder.startFrom(arguments: LaunchArguments?) {
+    val instance = arguments?.instance ?: return
+    launchSignIn(instance, arguments.pairing, arguments.pairingCode)
+    if (arguments.trustFirstKey) processScope.launch { trustFirstKey(app) }
 }
 
 /**

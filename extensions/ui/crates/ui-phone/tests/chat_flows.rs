@@ -5,7 +5,8 @@
 
 use systemprompt_models::sessions::SessionState;
 use systemprompt_scripted_instance::ScriptedInstance;
-use systemprompt_ui_phone::components::theme::rune::TextEdit;
+use systemprompt_ui_phone::PhoneState;
+use systemprompt_ui_phone::components::theme::rune::{Runtime, TextEdit};
 use systemprompt_ui_sections::conversation::ConversationIntent as I;
 use systemprompt_ui_sections::conversation::model::SessionKind;
 use systemprompt_ui_sections::row::RowRef;
@@ -31,30 +32,7 @@ async fn a_conversation_is_renamed_archived_restored_from_the_archive_and_delete
     })
     .await;
 
-    let menu = row.clone();
-    rt.update(move |s, _| s.conversation_intent(I::OpenMenu(menu)));
-    rt.frame(1.0 / 60.0);
-    assert!(
-        has(&rt, "session-rename") && has(&rt, "session-archive") && has(&rt, "session-delete")
-    );
-    tap(&mut rt, "session-rename");
-    let opened = row.clone();
-    until(&mut rt, "the rename sheet open", move |s| {
-        s.conversation.renaming.as_ref() == Some(&opened) && s.conversation.menu.is_none()
-    })
-    .await;
-    rt.update(|s, _| s.conversation.rename = TextEdit::new("Green build"));
-    rt.frame(1.0 / 60.0);
-    tap(&mut rt, "rename-save");
-    let renamed = row.clone();
-    until(&mut rt, "the new title kept", move |s| {
-        let list = &s.conversation.sessions;
-        list.changing.is_empty()
-            && list
-                .row(&renamed)
-                .is_some_and(|found| found.title == "Green build")
-    })
-    .await;
+    the_conversation_is_renamed(&mut rt, &instance, &row).await;
 
     let archive = row.clone();
     rt.update(move |s, _| s.conversation_intent(I::Archive(archive)));
@@ -94,4 +72,53 @@ async fn a_conversation_is_renamed_archived_restored_from_the_archive_and_delete
         "{:?}",
         instance.unscripted_requests()
     );
+}
+
+// Why: the press, the request reaching the instance and the answer reaching
+// the list are waited on apart, so a stall names the half that stalled.
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
+async fn the_conversation_is_renamed(
+    rt: &mut Runtime<PhoneState>,
+    instance: &ScriptedInstance,
+    row: &RowRef,
+) {
+    let menu = row.clone();
+    rt.update(move |s, _| s.conversation_intent(I::OpenMenu(menu)));
+    rt.frame(1.0 / 60.0);
+    assert!(has(rt, "session-rename") && has(rt, "session-archive") && has(rt, "session-delete"));
+    tap(rt, "session-rename");
+    let opened = row.clone();
+    until(rt, "the rename sheet open", move |s| {
+        s.conversation.renaming.as_ref() == Some(&opened) && s.conversation.menu.is_none()
+    })
+    .await;
+    rt.update(|s, _| s.conversation.rename = TextEdit::new("Green build"));
+    rt.frame(1.0 / 60.0);
+    tap(rt, "rename-save");
+    let drawn = row.clone();
+    until(rt, "the new title drawn", move |s| {
+        s.conversation.renaming.is_none()
+            && s.conversation
+                .sessions
+                .row(&drawn)
+                .is_some_and(|found| found.title == "Green build")
+    })
+    .await;
+    let title = format!("/api/v1/sessions/{}/title", row.0);
+    until(rt, "the rename sent", |_| {
+        instance.requests().iter().any(|sent| sent.path == title)
+    })
+    .await;
+    let renamed = row.clone();
+    until(rt, "the new title kept", move |s| {
+        let list = &s.conversation.sessions;
+        list.changing.is_empty()
+            && list
+                .row(&renamed)
+                .is_some_and(|found| found.title == "Green build")
+    })
+    .await;
 }
