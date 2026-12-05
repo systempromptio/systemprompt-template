@@ -2,6 +2,10 @@
 
 use super::PhoneSignInWords;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 #[must_use]
 pub(super) const fn text(key: PhoneSignInWords) -> &'static str {
     match key {

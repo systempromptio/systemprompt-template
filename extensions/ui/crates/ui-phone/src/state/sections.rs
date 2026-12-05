@@ -21,8 +21,6 @@ use super::{Intent, PhoneState};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 
-/// The client's snapshots as last heard, kept so the sections' ages and
-/// deadlines are read again as the clock moves.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Heard {
     pub inbox: Option<InboxSnapshot>,

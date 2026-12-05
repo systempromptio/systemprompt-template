@@ -22,7 +22,6 @@ use crate::state::PhoneState;
 
 pub const CREATE_KEY: &str = "page-create";
 
-/// What the plus makes on a section's root page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Create {
     Schedule,

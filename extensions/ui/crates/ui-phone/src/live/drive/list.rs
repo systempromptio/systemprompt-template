@@ -173,6 +173,7 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
             name,
         } => {
             match target {
+                // Why: discard-ok: the answer is only Kept; the folder is read again.
                 Target::Document(at) => drop(drive.rename(document(&at)?, name).await?),
                 Target::Folder(at) => {
                     let at = one_folder(&at)?;
@@ -184,6 +185,7 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
         DriveRequest::Move { ticket, target, to } => {
             let to = folder(to.as_ref())?;
             match target {
+                // Why: discard-ok: the answer is only Kept; the folder is read again.
                 Target::Document(at) => drop(drive.move_to(document(&at)?, to).await?),
                 Target::Folder(at) => {
                     let at = one_folder(&at)?;
@@ -203,6 +205,7 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
             vec![DriveAnswer::Kept(ticket)]
         },
         DriveRequest::Restore { ticket, id: at } => {
+            // Why: discard-ok: the answer is only Kept; the folder is read again.
             drop(drive.restore(document(&at)?).await?);
             vec![DriveAnswer::Kept(ticket)]
         },
