@@ -1,5 +1,7 @@
 //! Why a Notifications request did not go through, as the page names it.
 
+use std::sync::Arc;
+
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::words::NoticesSay;
@@ -28,7 +30,7 @@ impl Capability {
 }
 
 /// Why a Notifications request did not go through.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum NoticesProblem {
     #[error("this host does not serve {capability:?}")]
     Withheld { capability: Capability },
@@ -51,7 +53,30 @@ pub enum NoticesProblem {
     // Why: the instance's or the device's own sentence, shown as given.
     #[error("{0}")]
     Said(String),
+    #[error("{0}")]
+    Failed(#[source] Arc<dyn std::error::Error + Send + Sync>),
 }
+
+impl PartialEq for NoticesProblem {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Withheld { capability: a }, Self::Withheld { capability: b }) => a == b,
+            (Self::NotServed, Self::NotServed)
+            | (Self::Disabled, Self::Disabled)
+            | (Self::Unreachable, Self::Unreachable)
+            | (Self::RateLimited, Self::RateLimited)
+            | (Self::Declined, Self::Declined)
+            | (Self::HostWithheld, Self::HostWithheld)
+            | (Self::Unreadable, Self::Unreadable)
+            | (Self::Gone, Self::Gone) => true,
+            (Self::Said(a), Self::Said(b)) => a == b,
+            (Self::Failed(a), Self::Failed(b)) => std::ptr::addr_eq(Arc::as_ptr(a), Arc::as_ptr(b)),
+            _ => false,
+        }
+    }
+}
+
+impl Eq for NoticesProblem {}
 
 impl NoticesProblem {
     // Why: the reason as the page states it; a withheld capability is named.
@@ -71,6 +96,7 @@ impl NoticesProblem {
             Self::Unreadable => say(NoticesSay::Unreadable),
             Self::Gone => say(NoticesSay::Gone),
             Self::Said(words) => words.clone(),
+            Self::Failed(cause) => cause.to_string(),
         }
     }
 }
