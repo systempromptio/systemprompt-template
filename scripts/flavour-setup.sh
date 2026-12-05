@@ -191,7 +191,6 @@ if [ "$site" = true ]; then
 else
     step "Publishing the console assets"
     run "$bin" infra jobs run bundle_admin_css
-    run "$bin" infra jobs run copy_extension_assets
 fi
 echo ""
 echo "Setup of $flavour complete. Run: FLAVOUR=$flavour just start"

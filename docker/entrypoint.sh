@@ -358,9 +358,8 @@ if [ "${FLAVOUR_SITE:-true}" = true ]; then
     fi
 else
     echo "Publishing console assets for this node..."
-    # Why: one invocation boots the CLI kernel once for both jobs.
-    if ! /app/bin/systemprompt infra jobs run bundle_admin_css copy_extension_assets --sequential; then
-        echo "WARN: publishing console assets failed; the console may render unstyled on this node until bundle_admin_css and copy_extension_assets are re-run." >&2
+    if ! /app/bin/systemprompt infra jobs run bundle_admin_css; then
+        echo "WARN: publishing console assets failed; the console may render unstyled on this node until bundle_admin_css is re-run." >&2
     fi
 fi
 
