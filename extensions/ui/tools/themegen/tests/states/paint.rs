@@ -2,7 +2,7 @@
 //! translucent role composited over its ground (and a translucent ground
 //! over `surface.app`, as core's `measure` does), and the `OKLab` distance.
 
-use systemprompt_theme::{ResolvedColor, Rgba, Role, Scheme};
+use systemprompt_theme_decl::{ResolvedColor, Rgba, Role, Scheme};
 
 pub(super) fn role(name: &str) -> Result<Role, String> {
     name.parse().map_err(|e| format!("no role {name}: {e:?}"))

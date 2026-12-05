@@ -1,7 +1,7 @@
 //! The token groups the Kit has no slot for: diff and syntax colours, the
 //! extra colour roles, the layout scale and the surface shapes.
 
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     AccentRole, DiffRole, InteractionRole, RadiusStep, Role, ScrollbarRole, SelectionRole,
     ShapeName, SpaceStep, StatusRole, SyntaxRole, TextRole, Tone,
 };

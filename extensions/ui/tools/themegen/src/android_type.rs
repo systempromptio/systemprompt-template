@@ -2,7 +2,7 @@
 //! font role per text style, plus the scales they come from, and the system
 //! family to use where the theme bundles no font for a role.
 
-use systemprompt_theme::{FontRole, LeadingStep, ResolvedTheme, TypeStep, WeightStep};
+use systemprompt_theme_decl::{FontRole, LeadingStep, ResolvedTheme, TypeStep, WeightStep};
 
 use crate::android_res::{CLOSE, OPEN, dimen, num, xml_header};
 use crate::web::Stamp;

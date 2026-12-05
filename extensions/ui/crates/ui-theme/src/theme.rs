@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use rune::Family;
-use systemprompt_theme::{FontRole, ResolvedTheme, Schemes, ThemeDecl, resolve, validate};
+use systemprompt_theme_decl::{FontRole, ResolvedTheme, Schemes, ThemeDecl, resolve, validate};
 
 use crate::accent::{self, InstallOptions};
 use crate::error::ThemeError;

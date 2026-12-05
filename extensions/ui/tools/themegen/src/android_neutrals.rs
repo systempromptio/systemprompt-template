@@ -4,7 +4,7 @@
 
 use std::str::FromStr;
 
-use systemprompt_theme::{ResolvedTheme, Role};
+use systemprompt_theme_decl::{ResolvedTheme, Role};
 
 use crate::android::android_hex;
 use crate::android_res::{CLOSE, OPEN, xml_header};

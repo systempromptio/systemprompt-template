@@ -1,8 +1,8 @@
-//! Theme layer for the native UI: a brand's declaration, resolved by core's
-//! `systemprompt-theme`, turned into Rune's `Theme` and every `rune_kit::Kit`
-//! field, plus the token groups the kit has no slot for (diff and syntax
-//! colours, the chart series palette, the named springs, heading styles, the
-//! space scale, icon sizes).
+//! Theme layer for the native UI: a brand's declaration, resolved by
+//! `systemprompt-theme-decl`, turned into Rune's `Theme` and every
+//! `rune_kit::Kit` field, plus the token groups the kit has no slot for (diff
+//! and syntax colours, the chart series palette, the named springs, heading
+//! styles, the space scale, icon sizes).
 //!
 //! The two brands under `extensions/ui/themes` are embedded at build time
 //! ([`Embedded`]); a `theme.json` on disk loads at run time through the same
@@ -49,6 +49,6 @@ pub use fonts::Embedded;
 pub use phone::{AVATAR_TINTS, PhoneColors};
 pub use rune;
 pub use rune_kit;
-pub use systemprompt_theme as source;
+pub use systemprompt_theme_decl as source;
 pub use text::{TextPrefs, set_text, text};
 pub use theme::{Coverage, MONO_SLOT, UiTheme, current, install, install_with};

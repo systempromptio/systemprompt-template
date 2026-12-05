@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Display;
 
 use rune::{Color, Shadow, Spring};
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     ControlSize, Corners, ElevationLevel, FontRole, GlyphStep, LeadingStep, LoopName, RadiusStep,
     ResolvedTheme, Rgba, Role, SchemeName, ShapeName, SpaceStep, SpringName, SurfaceRole, TypeStep,
     WeightStep,

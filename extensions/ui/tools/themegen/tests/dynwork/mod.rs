@@ -6,7 +6,7 @@
 
 use std::fs;
 
-use systemprompt_theme::{ResolvedTheme, Role, SchemeName, resolve};
+use systemprompt_theme_decl::{ResolvedTheme, Role, SchemeName, resolve};
 
 use crate::support::{load_theme, themes_dir};
 

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
-use systemprompt_theme::ResolvedTheme;
+use systemprompt_theme_decl::ResolvedTheme;
 
 use crate::android_res::{snake, xml_header};
 use crate::android_type::Face;

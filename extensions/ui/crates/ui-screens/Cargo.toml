@@ -1,0 +1,45 @@
+[package]
+name = "systemprompt-ui-screens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "The screen chrome the native views read: frame, sidebar, session header, composer, pickers, modes, suggestions, file search, size class, window restore and destinations, and their builders."
+# Why: the tests build as one binary (tests/main.rs); auto-discovery would
+# also build each module file alone.
+autotests = false
+
+[lib]
+name = "systemprompt_ui_screens"
+
+[dependencies]
+# Why: core is named only through its facade. device-screens carries the
+# screen-state contract and the session read models; device-engine,
+# device-drive and device are what the builders read.
+systemprompt = { workspace = true, default-features = false, features = [
+    "core",
+    "device",
+    "device-engine",
+    "device-drive",
+    "device-screens",
+] }
+chrono = { workspace = true }
+jsonc-parser = { version = "0.34", features = ["serde"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+# Why: the sync-folder tests read the Drive member's settings and the
+# harness's settings error.
+systemprompt = { workspace = true, default-features = false, features = ["device-harness"] }
+systemprompt-device-members = { workspace = true }
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true

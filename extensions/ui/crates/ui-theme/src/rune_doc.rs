@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use systemprompt_theme::{ResolvedTheme, Role, SchemeName};
+use systemprompt_theme_decl::{ResolvedTheme, Role, SchemeName};
 
 use crate::error::ThemeError;
 use crate::reader::{PAGE, hex};

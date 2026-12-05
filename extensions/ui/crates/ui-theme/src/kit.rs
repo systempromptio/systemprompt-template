@@ -6,7 +6,7 @@
 
 use rune::{Color, Family, TextStyle};
 use rune_kit::{Elevation, Kit, Metrics, Palette, Radius, StateColors, Type, glyphs};
-use systemprompt_theme::{
+use systemprompt_theme_decl::{
     AccentRole, BorderRole, ControlRole, ElevationLevel, FontRole, GlyphStep, IconRole,
     InteractionRole, LeadingStep, RadiusStep, Role, StatusRole, SurfaceRole, TextRole, Tone,
     TypeStep, WeightStep,

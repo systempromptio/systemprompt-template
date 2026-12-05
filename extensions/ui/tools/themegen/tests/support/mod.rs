@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use systemprompt_theme::ThemeDecl;
+use systemprompt_theme_decl::ThemeDecl;
 
 pub(crate) fn themes_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../themes")

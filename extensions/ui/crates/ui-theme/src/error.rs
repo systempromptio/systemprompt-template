@@ -3,7 +3,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use systemprompt_theme::{ResolveError, Violation};
+use systemprompt_theme_decl::{ResolveError, Violation};
 
 /// A theme that cannot be read, resolved, validated or handed to Rune.
 #[derive(Debug)]

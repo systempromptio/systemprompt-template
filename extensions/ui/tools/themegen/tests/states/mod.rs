@@ -13,7 +13,9 @@
 mod known;
 mod paint;
 
-use systemprompt_theme::{ResolvedColor, Scheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
+use systemprompt_theme_decl::{
+    ResolvedColor, Scheme, SchemeName, ThemeDecl, contrast_ratio, resolve,
+};
 
 use self::known::KNOWN;
 use self::paint::{colour, ground, painted, role, step};

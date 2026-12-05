@@ -1,7 +1,7 @@
 //! Formatting tests for the web token files: header, order and the light and
 //! dark conventions.
 
-use systemprompt_theme::{CssRow, CssVar};
+use systemprompt_theme_decl::{CssRow, CssVar};
 
 use super::*;
 use crate::placement::Placement;

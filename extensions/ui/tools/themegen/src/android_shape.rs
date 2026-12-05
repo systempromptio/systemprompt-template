@@ -1,7 +1,7 @@
 //! The shape and spacing resources in dp: the radius scale, each corner set
 //! as four per-corner radii, the space scale and the control metrics.
 
-use systemprompt_theme::{Corners, RadiusStep, ResolvedTheme, SpaceStep};
+use systemprompt_theme_decl::{Corners, RadiusStep, ResolvedTheme, SpaceStep};
 
 use crate::android_res::{CLOSE, OPEN, dimen, num, snake, xml_header};
 use crate::web::Stamp;

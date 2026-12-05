@@ -3,7 +3,7 @@
 
 use std::str::FromStr;
 
-use systemprompt_theme::{ResolvedTheme, Rgba, Role, SchemeName};
+use systemprompt_theme_decl::{ResolvedTheme, Rgba, Role, SchemeName};
 
 use crate::android_pairs::{drawn_pairs, role_of};
 use crate::android_res::xml_header;
