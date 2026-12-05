@@ -1,15 +1,15 @@
-//! `copy_extension_assets` job: copies the web member's declared assets into
-//! `web/dist/`. The declaration is handed in by `WebExtension::contribute`,
-//! the same one it hands core.
+//! The publish pipeline's asset copy: copies the web member's declared assets
+//! into `web/dist/` out of turn. The scheduled `copy_extension_assets` job is
+//! core's generator member, which copies the same declaration from the
+//! admitted assets the web member hands core.
 //!
 //! Runs after the CSS and JS bundle jobs, whose output it picks up.
 
 use std::path::Path;
-use std::sync::Arc;
 
 use systemprompt::config::AppPaths;
 use systemprompt::extension::{AssetDefinition, AssetPaths};
-use systemprompt::traits::{Job, JobContext, JobResult};
+use systemprompt::traits::JobResult;
 
 use super::AssetJobError;
 
@@ -18,16 +18,9 @@ const MEMBER_ID: &str = "web";
 pub type AssetDeclaration = fn(&dyn AssetPaths) -> Vec<AssetDefinition>;
 
 #[derive(Debug, Clone, Copy)]
-pub struct CopyExtensionAssetsJob {
-    assets: AssetDeclaration,
-}
+pub struct CopyExtensionAssetsJob;
 
 impl CopyExtensionAssetsJob {
-    #[must_use]
-    pub const fn new(assets: AssetDeclaration) -> Self {
-        Self { assets }
-    }
-
     pub async fn execute_copy(
         paths: &AppPaths,
         declared: Vec<AssetDefinition>,
@@ -115,31 +108,4 @@ pub async fn copy_asset(
     );
 
     Ok(())
-}
-
-#[async_trait::async_trait]
-impl Job for CopyExtensionAssetsJob {
-    fn name(&self) -> &'static str {
-        "copy_extension_assets"
-    }
-
-    fn tags(&self) -> Vec<&'static str> {
-        vec![crate::JOB_TAG]
-    }
-
-    fn description(&self) -> &'static str {
-        "Copies extension assets (CSS, JS) to web dist directory"
-    }
-
-    fn schedule(&self) -> &'static str {
-        "0 */15 * * * *"
-    }
-
-    async fn execute(
-        &self,
-        ctx: &JobContext,
-    ) -> Result<JobResult, systemprompt::traits::ProviderError> {
-        let paths = ctx.get::<Arc<AppPaths>>()?.as_ref();
-        Ok(Self::execute_copy(paths, (self.assets)(paths)).await?)
-    }
 }

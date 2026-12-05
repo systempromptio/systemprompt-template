@@ -110,8 +110,7 @@ impl Extension for WebExtension {
         crate::admin::authz::contribute_subject_attributes(c);
         crate::admin::jobs::contribute_jobs(c);
         crate::sign_in::contribute(c);
-        c.job(systemprompt_web_shared::asset_jobs::BundleAdminCssJob)
-            .job(systemprompt_web_shared::asset_jobs::CopyExtensionAssetsJob::new(declared_assets));
+        c.job(systemprompt_web_shared::asset_jobs::BundleAdminCssJob);
         #[cfg(feature = "gateway")]
         contribute_gateway(c);
         #[cfg(feature = "mcp")]
