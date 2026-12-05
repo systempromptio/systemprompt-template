@@ -22,7 +22,6 @@ mod unavailable;
 #[cfg(feature = "agent-replies")]
 pub(crate) use responder::AgentReplies;
 
-use systemprompt::database::DbPool;
 use systemprompt::extension::DynNotificationSink;
 use systemprompt::identifiers::UserId;
 use systemprompt::models::auth::Permission;
@@ -60,17 +59,23 @@ impl std::fmt::Debug for MessagingService {
 }
 
 impl MessagingService {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "one parameter per collaborator the extension's composition root injects"
+    )]
     pub(crate) fn new(
-        db: &DbPool,
+        conversations: ConversationRepository,
+        messages: MessageRepository,
+        users: UserRepository,
         sink: Option<DynNotificationSink>,
         grants: DocumentGrants,
         agents: AgentDirectory,
         notifier: MessagingNotifier,
     ) -> Self {
         Self {
-            conversations: ConversationRepository::new(db),
-            messages: MessageRepository::new(db),
-            users: UserRepository::new(db),
+            conversations,
+            messages,
+            users,
             sink: sink.filter(|sink| sink.is_available()),
             grants,
             agents,

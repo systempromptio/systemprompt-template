@@ -1,6 +1,3 @@
-//! `artifact_propose_actions`: add or replace action buttons on a kept
-//! artifact, marked undeclared until the person confirms them.
-//!
 //! A tool action names a server and tool the operator's policy opens to
 //! artifacts; anything else is refused here with a reason before a write.
 
