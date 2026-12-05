@@ -29,7 +29,7 @@ use crate::handlers::route_set;
 use crate::mcp;
 use crate::notify::{ConversationVisibility, MessagePostedRouter};
 use crate::realtime::MessagingNotifier;
-use crate::repository::{ConversationRepository, MessageRepository};
+use crate::repository::ConversationRepository;
 use crate::service::MessagingService;
 
 const SCHEMAS: &[(&str, &str)] = &[
@@ -92,9 +92,7 @@ impl Extension for MessagingExtension {
             let config = r.get::<Arc<ConfigView>>()?;
             let notifier = MessagingNotifier::spawn(r.tasks(), db.notifications());
             let service = MessagingService::new(
-                ConversationRepository::new(&db),
-                MessageRepository::new(&db),
-                UserRepository::new(&db),
+                &db,
                 r.optional::<DynNotificationSink>(),
                 DocumentGrants::new(&config.api_internal_url),
                 AgentDirectory::new(r.get::<InstallServicesView>()?),

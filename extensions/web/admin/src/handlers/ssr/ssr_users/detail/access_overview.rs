@@ -3,7 +3,9 @@
 //! inferred from a heartbeat.
 
 use crate::env::AdminEnv;
-use crate::error::{AdminError, AdminResult};
+#[cfg(feature = "mcp")]
+use crate::error::AdminError;
+use crate::error::AdminResult;
 
 #[cfg(feature = "mcp")]
 use std::sync::Arc;

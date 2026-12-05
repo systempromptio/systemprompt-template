@@ -1,5 +1,5 @@
 //! `artifact_keep`: write a body as a new HTML document holding the kept
-//! artifact's island, under Artifacts/<project>/<conversation>.
+//! artifact's island, under `Artifacts/<project>/<conversation>`.
 
 use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;

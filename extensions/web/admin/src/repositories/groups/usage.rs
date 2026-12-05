@@ -108,6 +108,10 @@ impl GroupsRepository {
     // exclusive membership instead, so that they describe the same traffic as the
     // spend columns beside them; counting a two-group person as active in both
     // would put a number next to a cost that excludes them.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one SQL statement and the mapping of its row"
+    )]
     async fn list_group_metadata(
         &self,
         window_days: i32,

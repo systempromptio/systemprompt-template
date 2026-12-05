@@ -10,14 +10,17 @@ pub(crate) use crate::repository::attach_member_identity;
 #[cfg(feature = "gateway")]
 pub(crate) use crate::repository::usage_30d_by_scope;
 pub use crate::repository::{CoreRepositories, RepoError, display_name};
+#[cfg(feature = "mcp")]
+pub use stores::McpRepository;
 pub use stores::{
     AclRepository, AnalysisRepository, AnalyticsRepository, BridgeRepository, ConfigRepository,
-    DashboardRepository, DevicesRepository, GatewayPoliciesRepository, GatewayRoutesRepository,
-    GovernanceChainRepository, GovernanceRepository, GroupsRepository, JobsRepository,
-    LifecycleRepository, MarketplaceRepository, McpRepository, OverviewRepository,
-    PeopleUsageRepository, ProjectsRepository, ReportsRepository, RolesRepository, ScopeRepository,
-    SecretsRepository, SyncRepository, TracesRepository, UsersRepository,
+    DashboardRepository, DevicesRepository, GatewayRoutesRepository, GovernanceChainRepository,
+    GovernanceRepository, GroupsRepository, JobsRepository, LifecycleRepository,
+    MarketplaceRepository, OverviewRepository, PeopleUsageRepository, ProjectsRepository,
+    RolesRepository, ScopeRepository, SecretsRepository, SyncRepository, UsersRepository,
 };
+#[cfg(feature = "gateway")]
+pub use stores::{GatewayPoliciesRepository, ReportsRepository, TracesRepository};
 
 mod stores;
 

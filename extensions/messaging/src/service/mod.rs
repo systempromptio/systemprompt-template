@@ -22,6 +22,7 @@ mod unavailable;
 #[cfg(feature = "agent-replies")]
 pub(crate) use responder::AgentReplies;
 
+use systemprompt::database::DbPool;
 use systemprompt::extension::DynNotificationSink;
 use systemprompt::identifiers::UserId;
 use systemprompt::models::auth::Permission;
@@ -60,18 +61,16 @@ impl std::fmt::Debug for MessagingService {
 
 impl MessagingService {
     pub(crate) fn new(
-        conversations: ConversationRepository,
-        messages: MessageRepository,
-        users: UserRepository,
+        db: &DbPool,
         sink: Option<DynNotificationSink>,
         grants: DocumentGrants,
         agents: AgentDirectory,
         notifier: MessagingNotifier,
     ) -> Self {
         Self {
-            conversations,
-            messages,
-            users,
+            conversations: ConversationRepository::new(db),
+            messages: MessageRepository::new(db),
+            users: UserRepository::new(db),
             sink: sink.filter(|sink| sink.is_available()),
             grants,
             agents,

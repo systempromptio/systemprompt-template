@@ -5,7 +5,7 @@
 //! user purge and owner reassignment declarations, the notification router and
 //! resource visibility for `message.posted`, and one route set under
 //! `/api/messaging`. Realtime delivery is a Postgres `NOTIFY` on every write,
-//! fanned out on each replica by [`realtime::MessagingNotifier`] to the open
+//! fanned out on each replica by `realtime::MessagingNotifier` to the open
 //! event streams of that replica.
 
 mod agents;
