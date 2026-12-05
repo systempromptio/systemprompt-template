@@ -20,7 +20,7 @@ pub(crate) struct KpiTile {
 }
 
 impl KpiTile {
-    #[cfg(feature = "gateway")]
+    #[cfg(feature = "agents")]
     #[must_use]
     pub(crate) fn with_spark(mut self, values: &[i64]) -> Self {
         let title = format!("{} per bucket over the window", self.label);
