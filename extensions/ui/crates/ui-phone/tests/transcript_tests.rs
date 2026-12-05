@@ -46,6 +46,14 @@ fn snapshot(transcript: Vec<TranscriptItem>, messages: Vec<ChatMessage>) -> Conv
         tools: Vec::new(),
         transcript,
         held: Vec::new(),
+        questions: Vec::new(),
+        desk: Vec::new(),
+        widening: Vec::new(),
+        todos: Vec::new(),
+        reasoning: Vec::new(),
+        outputs: Vec::new(),
+        artifacts: Vec::new(),
+        context: Vec::new(),
         stream: StreamPhase::Live,
         composer: ComposerSnapshot {
             text: String::new(),
@@ -53,6 +61,7 @@ fn snapshot(transcript: Vec<TranscriptItem>, messages: Vec<ChatMessage>) -> Conv
             attachments: Vec::new(),
         },
         sent: vec![SentMessage {
+            message_id: MessageId::generate(),
             text: PROMPT.to_owned(),
             attachments: Vec::new(),
             at: now(),
