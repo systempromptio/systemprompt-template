@@ -155,6 +155,9 @@ const fn rest(key: ArtifactSay) -> &'static str {
         },
         ArtifactSay::LiveWithheldNext => "Abre este artefacto en el escritorio.",
         ArtifactSay::ActionRunning => "Ejecutando",
+        ArtifactSay::ActionChanged => {
+            "Esta acción cambió después de la pregunta. No se envió nada; elige No permitir y vuelve a pedirla."
+        },
         ArtifactSay::KeptCount => "{{n}} guardados",
         ArtifactSay::More => "Más",
         _ => "",

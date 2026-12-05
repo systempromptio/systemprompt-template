@@ -41,7 +41,7 @@ fn with_artifact() -> LiveApp {
     app
 }
 
-fn row() -> RowRef {
+pub(super) fn row() -> RowRef {
     RowRef(ART.to_owned())
 }
 
@@ -68,7 +68,7 @@ fn landed() -> Landed {
     }
 }
 
-fn kept_app() -> LiveApp {
+pub(super) fn kept_app() -> LiveApp {
     let mut app = with_artifact();
     on_event(&mut app, KeptHeard::Book(KeptBook::default()));
     on_event(
@@ -152,7 +152,7 @@ fn a_pin_is_saved_to_the_record() {
     );
 }
 
-fn tool_action() -> LiveAction {
+pub(super) fn tool_action() -> LiveAction {
     LiveAction {
         id: "close".to_owned(),
         label: "Close deal".to_owned(),
@@ -161,6 +161,7 @@ fn tool_action() -> LiveAction {
             server_name: "systemprompt.io".to_owned(),
             tool: "crm_close_deal".to_owned(),
             summary: vec![("deal".to_owned(), "42".to_owned())],
+            input: r#"{"deal":42}"#.to_owned(),
         },
     }
 }

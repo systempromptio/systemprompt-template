@@ -215,6 +215,10 @@ pub(super) fn answer(state: &mut ArtifactState, answer: ArtifactAnswer) -> Optio
             live.asking = None;
             None
         },
+        ArtifactAnswer::ActionChanged(id) => {
+            state.items.get_mut(&id)?.look.kept.live.running = None;
+            None
+        },
         ArtifactAnswer::LiveRefused { id, refusal } => {
             refuse_live(state.items.get_mut(&id)?, refusal);
             None

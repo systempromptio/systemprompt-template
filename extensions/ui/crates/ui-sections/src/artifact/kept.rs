@@ -63,6 +63,9 @@ pub enum ActionKind {
         server_name: String,
         tool: String,
         summary: Vec<(String, String)>,
+        // Why: the exact input as JSON text, the one the dock row shows and
+        // the host sends.
+        input: String,
     },
     Prompt {
         text: String,

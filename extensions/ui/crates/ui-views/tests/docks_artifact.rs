@@ -25,6 +25,7 @@ fn action() -> PendingArtifactAction {
         server_name: "systemprompt.io".to_owned(),
         tool: "crm_update_deal".to_owned(),
         summary: vec![("deal".to_owned(), "Acme".to_owned())],
+        input: r#"{"deal":"Acme"}"#.to_owned(),
         connector: false,
         sending: false,
         refused: None,

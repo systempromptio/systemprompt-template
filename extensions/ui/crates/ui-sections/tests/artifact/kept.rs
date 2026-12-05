@@ -35,6 +35,7 @@ pub(crate) fn tool_action() -> LiveAction {
             server_name: "systemprompt.io".into(),
             tool: "crm_update_deal".into(),
             summary: vec![],
+            input: "{}".into(),
         },
     }
 }

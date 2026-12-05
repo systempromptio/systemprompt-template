@@ -132,6 +132,7 @@ systemprompt_ui_components::catalogue_keys! {
         LiveWithheld,
         LiveWithheldNext,
         ActionRunning,
+        ActionChanged,
         KeptCount,
     }
 }

@@ -42,11 +42,28 @@ fn rows_of(all: &[Drawn], list: usize) -> Vec<usize> {
         .collect()
 }
 
+// Why: a list's first row held at the top edge of a clipping viewport while
+// the list's own top has scrolled above that edge is a sticky header; it
+// covers the rows scrolled beneath it by design (amended N8).
+fn pinned(all: &[Drawn], list: usize, row: usize) -> bool {
+    let top = all[row].rect[1];
+    ancestors(all, list).any(|(_, port)| {
+        port.clips
+            && (top - port.rect[1]).abs() <= TOLERANCE
+            && all[list].rect[1] + TOLERANCE < port.rect[1]
+    })
+}
+
 pub(super) fn rows(all: &[Drawn]) -> Result<(), RuleViolation> {
     for list in (0..all.len()).filter(|&i| LISTS.contains(&all[i].role.as_str())) {
         let rows = rows_of(all, list);
         for (n, &a) in rows.iter().enumerate() {
-            for &b in &rows[n + 1..] {
+            let below = if n == 0 && pinned(all, list, a) {
+                &[][..]
+            } else {
+                &rows[n + 1..]
+            };
+            for &b in below {
                 let (w, h) = overlap(all[a].rect, all[b].rect);
                 if w > TOLERANCE && h > TOLERANCE {
                     return Err(RuleViolation::new(format!(

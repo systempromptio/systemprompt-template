@@ -29,6 +29,7 @@ pub struct PendingArtifactAction {
     pub server_name: String,
     pub tool: String,
     pub summary: Vec<(String, String)>,
+    pub input: String,
     pub connector: bool,
     pub sending: bool,
     pub refused: Option<String>,

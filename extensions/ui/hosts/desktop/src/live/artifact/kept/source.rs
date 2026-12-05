@@ -114,6 +114,7 @@ pub(crate) fn actions(
                         || vec![(String::new(), shown(input))],
                         |m| m.iter().map(|(k, v)| (k.clone(), shown(v))).collect(),
                     ),
+                    input: input.to_string(),
                 },
                 ActionRun::Prompt { text } => ActionKind::Prompt { text: text.clone() },
             },

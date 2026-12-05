@@ -80,6 +80,7 @@ mod history;
 mod inbox;
 mod inline_artifacts;
 mod instance_down;
+mod kept_actions;
 mod kept_artifacts;
 mod kept_host;
 mod key_trust;

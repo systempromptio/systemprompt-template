@@ -7,10 +7,11 @@ use std::path::Path;
 use systemprompt_artifact_wire::ActionRun;
 use systemprompt_models::documents::live_pages::Capabilities;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, Asked, Body, LiveRefusal,
-    answer,
+    ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, ArtifactSay, Asked, Body,
+    LiveRefusal, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
+use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 
 use super::super::super::work::work;
@@ -206,29 +207,47 @@ fn open_in_drive(app: &mut LiveApp, id: &RowRef, document: String) {
     );
 }
 
+// Why: what runs is exactly what the dock row showed; an island that no
+// longer holds it sends nothing and the row asks again with the reason.
 fn run_action(app: &mut LiveApp, id: RowRef, document: String, action: &str) {
-    app.kept
-        .running
-        .insert(id.clone(), super::dock_call(&id, action));
-    island_step(app, id, document, |island| {
-        island
-            .actions
-            .iter()
-            .find(|a| a.id == *action)
-            .and_then(|a| match &a.run {
-                ActionRun::Tool {
-                    server,
-                    tool,
-                    input,
-                } => Some(LiveStep::Action {
-                    action: action.to_owned(),
-                    server: server.clone(),
-                    tool: tool.clone(),
-                    input: input.clone(),
-                }),
-                ActionRun::Prompt { .. } => None,
-            })
-    });
+    let call = super::dock_call(&id, action);
+    let Some((server, tool, shown)) = app
+        .dock
+        .artifact_action(&call)
+        .map(|a| (a.server.clone(), a.tool.clone(), a.input.clone()))
+    else {
+        live_refused(app, id, LiveRefusal::Withheld);
+        return;
+    };
+    let input = serde_json::from_str::<serde_json::Value>(&shown).ok();
+    let same = app
+        .kept
+        .islands
+        .get(&document)
+        .and_then(|i| i.actions.iter().find(|a| a.id == *action))
+        .is_some_and(|a| match &a.run {
+            ActionRun::Tool {
+                server: s,
+                tool: t,
+                input: held,
+            } => *s == server && *t == tool && Some(held) == input.as_ref(),
+            ActionRun::Prompt { .. } => false,
+        });
+    let (true, Some(input)) = (same, input) else {
+        let reason = ArtifactSay::ActionChanged.text(app.locale).to_owned();
+        app.dock.refuse(&call, reason);
+        app.sync_dock();
+        answer(&mut Port(app), ArtifactAnswer::ActionChanged(id));
+        return;
+    };
+    app.kept.running.insert(id.clone(), call);
+    let step = LiveStep::Action {
+        action: action.to_owned(),
+        server,
+        tool,
+        input,
+    };
+    live(app, id, document, step);
 }
 
 // Why: a landed edit of a kept artifact rewrites its kept copy.

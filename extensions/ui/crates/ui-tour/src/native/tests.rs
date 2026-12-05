@@ -200,6 +200,29 @@ fn overlapping_rows_fail_n8() {
     );
 }
 
+fn table(top: f32, head: f32) -> Vec<Drawn> {
+    vec![
+        Drawn {
+            clips: true,
+            ..d("log", None, "log", [0.0, 44.0, 300.0, 600.0])
+        },
+        d("log/table", Some(0), "table", [0.0, top, 300.0, 400.0]),
+        d("log/table/head", Some(1), "row", [0.0, head, 300.0, 44.0]),
+        d(
+            "log/table/r0",
+            Some(1),
+            "row",
+            [0.0, top + 44.0, 300.0, 44.0],
+        ),
+    ]
+}
+
+#[test]
+fn a_sticky_header_over_rows_scrolled_beneath_it_passes_n8() {
+    assert!(popups::rows(&table(-19.0, 44.0)).is_ok());
+    assert!(popups::rows(&table(100.0, 120.0)).is_err());
+}
+
 #[test]
 fn a_popup_stays_in_the_window_against_its_opener() {
     let viewport = (800.0, 600.0);

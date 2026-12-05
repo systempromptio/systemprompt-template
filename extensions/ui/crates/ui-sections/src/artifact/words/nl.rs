@@ -157,6 +157,9 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveWithheld => "Live gegevens zijn nog niet beschikbaar op dit apparaat.",
         ArtifactSay::LiveWithheldNext => "Open dit artefact op de desktop.",
         ArtifactSay::ActionRunning => "Bezig",
+        ArtifactSay::ActionChanged => {
+            "Deze actie is veranderd sinds de vraag. Er is niets verzonden; kies Niet toestaan en vraag opnieuw."
+        },
         ArtifactSay::KeptCount => "{{n}} bewaard",
         ArtifactSay::More => "Meer",
         _ => "",

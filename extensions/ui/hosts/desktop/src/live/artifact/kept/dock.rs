@@ -17,6 +17,7 @@ pub(super) fn push(app: &mut LiveApp, id: RowRef, title: String, action: &LiveAc
         server_name,
         tool,
         summary,
+        input,
     } = &action.kind
     else {
         return;
@@ -38,6 +39,7 @@ pub(super) fn push(app: &mut LiveApp, id: RowRef, title: String, action: &LiveAc
         server_name: server_name.clone(),
         tool: tool.clone(),
         summary: summary.clone(),
+        input: input.clone(),
         connector,
         sending: false,
         refused: None,

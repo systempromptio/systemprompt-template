@@ -165,6 +165,9 @@ const fn rest(key: ArtifactSay) -> &'static str {
         },
         ArtifactSay::LiveWithheldNext => "Ouvrez cet artefact sur l’ordinateur.",
         ArtifactSay::ActionRunning => "En cours",
+        ArtifactSay::ActionChanged => {
+            "Cette action a changé depuis la demande. Rien n’a été envoyé ; choisissez Ne pas autoriser et redemandez."
+        },
         ArtifactSay::KeptCount => "{{n}} conservés",
         ArtifactSay::More => "Plus",
         _ => "",

@@ -66,6 +66,7 @@ fn action() -> LiveAction {
             server_name: "systemprompt.io".to_owned(),
             tool: "crm_create_task".to_owned(),
             summary: vec![("Deal".to_owned(), "Halden Logistics".to_owned())],
+            input: r#"{"Deal":"Halden Logistics"}"#.to_owned(),
         },
     }
 }

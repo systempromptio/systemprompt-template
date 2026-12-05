@@ -141,6 +141,9 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveWithheld => "Live data is not available on this device yet.",
         ArtifactSay::LiveWithheldNext => "Open this artifact on the desktop.",
         ArtifactSay::ActionRunning => "Running",
+        ArtifactSay::ActionChanged => {
+            "This action changed since you were asked. Nothing was sent; choose Don't allow and ask again."
+        },
         ArtifactSay::KeptCount => "{{n}} kept",
         ArtifactSay::More => "More",
         _ => "",

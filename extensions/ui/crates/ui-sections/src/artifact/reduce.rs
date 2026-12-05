@@ -234,6 +234,7 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
         | ArtifactAnswer::Refreshed { .. }
         | ArtifactAnswer::Aged(_)
         | ArtifactAnswer::ActionRan { .. }
+        | ArtifactAnswer::ActionChanged(_)
         | ArtifactAnswer::LiveRefused { .. }) => {
             if let Some(request) = reduce_kept::answer(state, kept) {
                 port.request(request);
