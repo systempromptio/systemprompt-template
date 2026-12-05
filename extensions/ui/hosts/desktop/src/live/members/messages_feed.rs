@@ -1,9 +1,10 @@
-//! The messaging stream followed for the window's whole life: while an
-//! instance is signed in, its `/api/messaging/stream` is read and every
-//! frame posted; a dropped stream is opened again after a capped backoff
-//! and, once open again on the same instance, posted as a resync, since
-//! frames were missed. Signing out or switching instance ends the stream
-//! in hand; the next instance followed starts afresh.
+//! The messaging stream followed for the window's whole life.
+//!
+//! While an instance is signed in, its `/api/messaging/stream` is read and
+//! every frame posted; a dropped stream is opened again after a capped backoff
+//! and, once open again on the same instance, posted as a resync, since frames
+//! were missed. Signing out or switching instance ends the stream in hand; the
+//! next instance followed starts afresh.
 
 use std::time::{Duration, Instant};
 
@@ -35,7 +36,7 @@ fn still(handle: &MembersHandle, client: &MembersClient) -> bool {
     handle.client().is_some_and(|held| held.same(client))
 }
 
-async fn read_all<F: Fn(StreamFrame)>(
+async fn read_all<F: Fn(StreamFrame) + Sync>(
     handle: &MembersHandle,
     client: &MembersClient,
     stream: &mut EventStream,

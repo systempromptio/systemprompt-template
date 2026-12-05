@@ -1,8 +1,10 @@
-//! What this product names that core holds no default for: the host id it
-//! presents to an instance, the per-project configuration layout and the
-//! remote-control protocol its paired phones speak. The routines client's
-//! routes, plans folder, origin keys and farm are `RoutinesConfig::dynwork`
-//! in `systemprompt-device-members`, which both compositions seed.
+//! What this product names that core holds no default for.
+//!
+//! The host id it presents to an instance, the per-project configuration layout
+//! and the remote-control protocol its paired phones speak. The routines
+//! client's routes, plans folder, origin keys and farm are
+//! `RoutinesConfig::dynwork` in `systemprompt-device-members`, which both
+//! compositions seed.
 //!
 //! The window and the headless commands compose from these, so a session or a
 //! plan one writes is the other's. The phone reads the same remote-control

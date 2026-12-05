@@ -24,10 +24,11 @@ const DOCUMENT_SUBJECT: &str = "document";
 const FACT_SUBJECT: &str = "brain_fact";
 const CONVERSATION_SUBJECT: &str = "msg_conversation";
 
-/// Where opening a notification leads: the session in the centre, a
-/// document, fact or decision in the working pane, a conversation's thread in
-/// Messages, or, for a subject this window has no page for, the inbox row's
-/// own detail.
+/// Where opening a notification leads.
+///
+/// The session in the centre, a document, fact or decision in the working pane,
+/// a conversation's thread in Messages, or, for a subject this window has no
+/// page for, the inbox row's own detail.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Lead {
     Session(SessionId),

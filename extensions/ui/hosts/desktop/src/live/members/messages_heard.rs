@@ -1,8 +1,10 @@
-//! What the messaging member answered, and what its stream said, applied
-//! to the Messages state: a stream frame keeps the unread count current
-//! whether or not the page is open, and reloads the newest page of the open
-//! thread, merged by message id so edits and deletes show and the earlier
-//! pages, the scroll and the draft stay.
+//! What the messaging member answered, and what its stream said, applied to the
+//! Messages state.
+//!
+//! A stream frame keeps the unread count current whether or not the page is
+//! open, and reloads the newest page of the open thread, merged by message id
+//! so edits and deletes show and the earlier pages, the scroll and the draft
+//! stay.
 
 use systemprompt_messaging_wire::{ConversationId, ConversationView, MessageView, StreamFrame};
 use systemprompt_ui_views::business::message_problem_in;

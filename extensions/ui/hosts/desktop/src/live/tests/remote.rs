@@ -35,7 +35,7 @@ pub(super) fn desk(over: &Value) -> RemoteDeskView {
 }
 
 fn heard(app: &mut LiveApp, over: &Value) {
-    remote::on_event(app, RemoteEvent::View(desk(over)));
+    remote::on_event(app, RemoteEvent::View(Box::new(desk(over))));
 }
 
 fn remote_effects(app: &mut LiveApp) -> Vec<RemoteEffect> {

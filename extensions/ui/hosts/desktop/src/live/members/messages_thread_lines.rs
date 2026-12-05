@@ -1,6 +1,8 @@
-//! The open thread's lines from the server's messages: who wrote each, how
-//! it reads (system note, card, agent turn), the day each opens under and
-//! which follow their author closely, and how a failed call is classed.
+//! The open thread's lines from the server's messages.
+//!
+//! Who wrote each, how it reads (system note, card, agent turn), the day each
+//! opens under and which follow their author closely, and how a failed call is
+//! classed.
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_messaging_wire::{

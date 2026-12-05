@@ -1,7 +1,8 @@
-//! The Messages state as the views draw it: titles and authors named
-//! through the directory, the four rail sections by the server's class,
-//! the people and agents filtered by the search field, the browse list and
-//! the new-group form.
+//! The Messages state as the views draw it.
+//!
+//! Titles and authors named through the directory, the four rail sections by
+//! the server's class, the people and agents filtered by the search field, the
+//! browse list and the new-group form.
 
 use systemprompt_messaging_wire::{
     Access, AuthorKind, ConversationClass, ConversationKind, ConversationView, MemberKind,

@@ -1,7 +1,8 @@
-//! How a failed answer from the messaging member is held: a read that fails
-//! once content is shown keeps the content, a thread that is gone or refused
-//! says so, a failed step is said where the person is, and a failed browse
-//! keeps its list.
+//! How a failed answer from the messaging member is held.
+//!
+//! A read that fails once content is shown keeps the content, a thread that is
+//! gone or refused says so, a failed step is said where the person is, and a
+//! failed browse keeps its list.
 
 use systemprompt_messaging_wire::{ChannelSummary, ConversationId};
 use systemprompt_ui_views::business::{ThreadProblem, message_problem_in};
@@ -14,9 +15,10 @@ use super::messages_model::problem;
 
 pub(super) const fn missing(cause: &MembersError) -> Option<ThreadProblem> {
     match cause {
-        MembersError::Forbidden | MembersError::NotAMember => Some(ThreadProblem::Forbidden),
         MembersError::Answered { status: 404, .. } => Some(ThreadProblem::NotFound),
-        MembersError::Answered { status: 403, .. } => Some(ThreadProblem::Forbidden),
+        MembersError::Forbidden
+        | MembersError::NotAMember
+        | MembersError::Answered { status: 403, .. } => Some(ThreadProblem::Forbidden),
         _ => None,
     }
 }

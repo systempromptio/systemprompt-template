@@ -225,7 +225,7 @@ pub(crate) fn inbox(load: FeedLoad, session: &SessionId) -> InboxModel {
                 NoticeDay::Today,
                 Elapsed::Minutes(14),
                 true,
-                Subject::Session(id(&session.to_string())),
+                Subject::Session(id(session.as_ref())),
             ),
             n(
                 "n3",

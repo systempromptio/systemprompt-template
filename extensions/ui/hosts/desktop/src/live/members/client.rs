@@ -27,7 +27,7 @@ use super::error::{MembersError, Unread, from_answer};
 use super::messages_sse::EventStream;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
-const STREAM_TIMEOUT: Duration = Duration::from_secs(60 * 60);
+const STREAM_TIMEOUT: Duration = Duration::from_hours(1);
 const LIMIT: usize = 4 * 1024 * 1024;
 
 /// One request: its method, its path on the instance and its query.

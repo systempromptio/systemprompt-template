@@ -121,7 +121,7 @@ pub fn watch(link: &'static ServiceLink) {
     link.runtime.spawn(async move {
         let mut changes = handle.changes();
         loop {
-            deliver(link, RemoteEvent::View(handle.view()));
+            deliver(link, RemoteEvent::View(Box::new(handle.view())));
             if changes.changed().await.is_err() {
                 break;
             }

@@ -1,7 +1,8 @@
-//! Seeds for the artifacts drawn inline in the conversation: the first
-//! session with one more turn in which the agent made a table, a chart or a
-//! form, each held in the transcript's artifact section as the store would
-//! have returned it, and the header's count with its list open.
+//! Seeds for the artifacts drawn inline in the conversation.
+//!
+//! The first session with one more turn in which the agent made a table, a
+//! chart or a form, each held in the transcript's artifact section as the store
+//! would have returned it, and the header's count with its list open.
 
 use systemprompt_identifiers::ArtifactId;
 use systemprompt_models::session::{ArtifactKind, PartBody};

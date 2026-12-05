@@ -1,9 +1,10 @@
-//! The Messages presses beyond reading and sending: the new-group form
-//! (name checked as the server checks it, an agent-only conversation
-//! inviting agents only), the public groups to browse and join, leaving and
-//! adding to the open conversation, refilling an agent-only conversation's
-//! turns, a card opening its session, document or approval, and a session,
-//! document or approval shared into a conversation as a card.
+//! The Messages presses beyond reading and sending.
+//!
+//! The new-group form (name checked as the server checks it, an agent-only
+//! conversation inviting agents only), the public groups to browse and join,
+//! leaving and adding to the open conversation, refilling an agent-only
+//! conversation's turns, a card opening its session, document or approval, and
+//! a session, document or approval shared into a conversation as a card.
 
 use systemprompt_engine::store::SessionId;
 use systemprompt_identifiers::DocumentId;
@@ -47,7 +48,7 @@ pub fn begin(app: &mut LiveApp) {
     }
 }
 
-pub fn set_public(app: &mut LiveApp, public: bool) {
+pub const fn set_public(app: &mut LiveApp, public: bool) {
     if let Some(form) = app.members.messages.compose.as_mut()
         && !form.agent_only
     {
@@ -267,8 +268,8 @@ fn person_named(app: &LiveApp, name: &str) -> Option<MemberRef> {
         .map(|p| p.member)
 }
 
-pub fn open_reference(app: &mut LiveApp, reference: Reference) {
-    match &reference {
+pub fn open_reference(app: &mut LiveApp, reference: &Reference) {
+    match reference {
         Reference::Group(name) => {
             let name = name.trim_start_matches('#');
             let found = app

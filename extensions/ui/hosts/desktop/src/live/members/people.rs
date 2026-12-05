@@ -1,9 +1,10 @@
-//! The Members destination: the people and agents of the signed-in
-//! instance, read as the Messages directory is read, with a Message press per
-//! row that opens or starts the direct conversation through Messages' own
-//! calls, and a selection that starts a named group the same way. It holds
-//! only what the page edits (the search, the group's name, the selection);
-//! the directory itself is Messages' state.
+//! The Members destination: the people and agents of the signed-in instance,
+//! read as the Messages directory is read.
+//!
+//! Each row has a Message press that opens or starts the direct conversation
+//! through Messages' own calls, and a selection starts a named group the same
+//! way. It holds only what the page edits (the search, the group's name, the
+//! selection); the directory itself is Messages' state.
 
 use systemprompt_messaging_wire::MemberRef;
 use systemprompt_ui_views::business::{

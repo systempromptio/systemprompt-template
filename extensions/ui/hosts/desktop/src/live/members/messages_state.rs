@@ -1,6 +1,8 @@
-//! What the Messages destination holds between frames: the open thread with
-//! its earlier pages and problem, the new-group form, the browse list, and the
-//! conversations, directory, drafts and reads of the signed-in account.
+//! What the Messages destination holds between frames.
+//!
+//! The open thread with its earlier pages and problem, the new-group form, the
+//! browse list, and the conversations, directory, drafts and reads of the
+//! signed-in account.
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_messaging_wire::{
