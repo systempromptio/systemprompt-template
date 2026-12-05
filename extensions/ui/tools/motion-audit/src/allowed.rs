@@ -79,15 +79,15 @@ pub fn fluent() -> Fluent {
     }
 }
 
-fn secs(frames: usize) -> f64 {
+const fn secs(frames: usize) -> f64 {
     frames as f64 / HZ
 }
 
-fn on(frames: usize, token: f64) -> bool {
+const fn on(frames: usize, token: f64) -> bool {
     (secs(frames) - token).abs() <= SLACK_FRAMES / HZ
 }
 
-fn over(frames: usize, limit: f64) -> bool {
+const fn over(frames: usize, limit: f64) -> bool {
     secs(frames) > limit + SLACK_FRAMES / HZ
 }
 
