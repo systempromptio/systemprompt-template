@@ -8246,6 +8246,7 @@ dependencies = [
  "futures",
  "parking_lot 0.13.0",
  "reqwest",
+ "rustls",
  "schemars",
  "serde",
  "serde_json",
@@ -9062,8 +9063,6 @@ name = "systemprompt-ui-views"
 version = "0.88.0"
 dependencies = [
  "chrono",
- "chrono-tz",
- "croner",
  "ironcalc_base",
  "serde_json",
  "systemprompt-drive",
