@@ -20,7 +20,9 @@ pub enum Step {
 
 #[derive(Debug, Clone, Copy)]
 pub enum Walk<'a> {
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     Found(&'a Value),
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     Lost { reached: &'a Value },
 }
 
@@ -75,6 +77,7 @@ impl Path {
         &self.steps
     }
 
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     pub fn walk<'a>(&self, value: &'a Value) -> Walk<'a> {
         let mut here = value;
         for step in &self.steps {
@@ -90,6 +93,7 @@ impl Path {
         Walk::Found(here)
     }
 
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     pub fn get<'a>(&self, value: &'a Value) -> Option<&'a Value> {
         match self.walk(value) {
             Walk::Found(found) => Some(found),

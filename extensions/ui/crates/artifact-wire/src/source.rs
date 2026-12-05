@@ -8,6 +8,7 @@
 
 use serde_json::Value;
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 pub fn data_of(result: &Value) -> &Value {
     match result.get("structuredContent") {
         Some(data @ (Value::Object(_) | Value::Array(_))) => data,
@@ -15,6 +16,7 @@ pub fn data_of(result: &Value) -> &Value {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 pub fn data_owned(result: &Value) -> Value {
     let data = data_of(result);
     if !std::ptr::eq(data, result) {
@@ -23,6 +25,7 @@ pub fn data_owned(result: &Value) -> Value {
     text_json(result).unwrap_or_else(|| result.clone())
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn text_json(result: &Value) -> Option<Value> {
     result
         .get("content")?

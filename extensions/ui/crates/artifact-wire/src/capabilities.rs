@@ -69,6 +69,7 @@ pub fn capabilities(a: &KeptArtifact) -> Capabilities {
     }
 }
 
+// JSON: the live-page manifest is read by the artifact page's script.
 pub fn manifest(a: &KeptArtifact) -> Value {
     let found = capabilities(a);
     if found.servers.is_empty() {

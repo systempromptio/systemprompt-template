@@ -19,6 +19,7 @@ fn view(state: &State, _: &mut Cx<State>) -> El {
         .build(tokens(), SizeClass::Regular, state.locale)
 }
 
+// JSON: the accessibility tree as the runtime serialises it.
 fn tree_of(image: ImageState, locale: Locale) -> serde_json::Value {
     runtime(State { image, locale }, view).accessibility_json()
 }

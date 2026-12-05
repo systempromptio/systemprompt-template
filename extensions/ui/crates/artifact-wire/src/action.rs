@@ -19,6 +19,7 @@ pub enum ActionRun {
     Tool {
         server: String,
         tool: String,
+        // JSON: an MCP tool's arguments, shaped by the tool's own input schema.
         #[serde(default)]
         input: Value,
     },

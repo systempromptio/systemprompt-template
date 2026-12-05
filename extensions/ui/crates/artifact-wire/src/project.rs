@@ -29,6 +29,7 @@ struct Report {
 }
 
 impl Report {
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     fn lose(&mut self, shown: String, reached: &Value) {
         if self.missing.iter().any(|m| m.path == shown) {
             return;
@@ -44,6 +45,7 @@ impl Report {
         });
     }
 
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     fn read<'a>(&mut self, path: &Path, shown: String, value: &'a Value) -> Option<&'a Value> {
         match path.walk(value) {
             Walk::Found(found) => Some(found),
@@ -54,6 +56,7 @@ impl Report {
         }
     }
 
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     fn array<'a>(&mut self, path: &Path, value: &'a Value) -> Option<&'a Vec<Value>> {
         let found = self.read(path, path.as_str().to_owned(), value)?;
         if let Some(items) = found.as_array() {
@@ -68,6 +71,7 @@ fn inner(outer: &Path, path: &Path) -> String {
     format!("{}[].{}", outer.as_str(), path.as_str())
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 pub fn cell(value: &Value) -> Cell {
     match value {
         Value::Null => Cell::Empty,
@@ -78,6 +82,7 @@ pub fn cell(value: &Value) -> Cell {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn text(value: &Value) -> String {
     value
         .as_str()
@@ -96,6 +101,7 @@ fn numeric(found: Cell) -> Cell {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 pub fn project(result: &Value, projection: &Projection) -> Projected {
     let mut report = Report::default();
     let body = match projection {
@@ -172,6 +178,7 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn table(report: &mut Report, result: &Value, rows: &Path, columns: &[ColumnPick]) -> Option<Body> {
     let found = report.array(rows, result)?;
     let shaped = found
@@ -201,6 +208,7 @@ fn table(report: &mut Report, result: &Value, rows: &Path, columns: &[ColumnPick
     })
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn tile(report: &mut Report, result: &Value, pick: &TilePick) -> Tile {
     let value = report
         .read(&pick.value, pick.value.as_str().to_owned(), result)
@@ -221,6 +229,7 @@ fn tile(report: &mut Report, result: &Value, pick: &TilePick) -> Tile {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 pub fn project_binding(result: &Value, binding: &Binding) -> Projected {
     project(result, &binding.projection)
 }
