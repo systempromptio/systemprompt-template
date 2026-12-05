@@ -11,7 +11,7 @@ use rmcp::ErrorData as McpError;
 use serde_json::{Value, json};
 use systemprompt_artifact_wire::{KeptArtifact, decode_html, page};
 
-use super::ArtifactsToolset;
+use super::{ArtifactFault, ArtifactsToolset};
 
 const MESSAGE: &str = "Kept from a conversation";
 const HTML: &str = "text/html";
@@ -38,16 +38,16 @@ pub(super) fn fault(text: impl Into<String>) -> McpError {
     McpError::internal_error(text.into(), None)
 }
 
-pub(super) fn unfit(what: &str, error: &impl std::fmt::Display) -> McpError {
-    McpError::invalid_params(format!("{what} does not fit: {error}"), None)
+pub(super) fn unfit(what: &'static str, source: serde_json::Error) -> McpError {
+    ArtifactFault::Unfit { what, source }.into()
 }
 
-pub(super) fn fault_from(what: &str, error: &impl std::fmt::Display) -> McpError {
-    fault(format!("{what}: {error}"))
+pub(super) fn http_failed(what: &'static str, source: reqwest::Error) -> McpError {
+    ArtifactFault::Http { what, source }.into()
 }
 
-fn offline(error: &reqwest::Error) -> McpError {
-    fault(format!("the documents API could not be reached: {error}"))
+fn offline(source: reqwest::Error) -> McpError {
+    http_failed("the documents API could not be reached", source)
 }
 
 async fn refused(what: &str, response: Response) -> McpError {
@@ -72,6 +72,7 @@ pub(super) fn id_ok(id: &str) -> Result<&str, McpError> {
     ))
 }
 
+// JSON: a core Drive HTTP reply, read by JSON pointer
 fn text_at<'a>(value: &'a Value, pointer: &str) -> Option<&'a str> {
     value.pointer(pointer).and_then(Value::as_str)
 }
@@ -93,11 +94,11 @@ async fn find_folder(
         .query(&query)
         .send()
         .await
-        .map_err(|e| offline(&e))?;
+        .map_err(offline)?;
     if !response.status().is_success() {
         return Err(refused("listing folders", response).await);
     }
-    let listing: Value = response.json().await.map_err(|e| offline(&e))?;
+    let listing: Value = response.json().await.map_err(offline)?;
     Ok(listing
         .get("folders")
         .and_then(Value::as_array)
@@ -126,11 +127,11 @@ pub(super) async fn folder_path(
                 .json(&json!({"name": name, "parent_id": parent}))
                 .send()
                 .await
-                .map_err(|e| offline(&e))?;
+                .map_err(offline)?;
             if !response.status().is_success() {
                 return Err(refused("creating a folder", response).await);
             }
-            let folder: Value = response.json().await.map_err(|e| offline(&e))?;
+            let folder: Value = response.json().await.map_err(offline)?;
             text_at(&folder, "/id")
                 .map(str::to_owned)
                 .ok_or_else(|| fault("the new folder has no id"))?
@@ -185,11 +186,11 @@ pub(super) async fn create_html(
     if let Some(context) = context {
         request = request.header("x-context-id", context);
     }
-    let response = request.send().await.map_err(|e| offline(&e))?;
+    let response = request.send().await.map_err(offline)?;
     if !response.status().is_success() {
         return Err(refused("creating the document", response).await);
     }
-    let body: Value = response.json().await.map_err(|e| offline(&e))?;
+    let body: Value = response.json().await.map_err(offline)?;
     let document = text_at(&body, "/document/id")
         .or_else(|| text_at(&body, "/proposal/document_id"))
         .ok_or_else(|| fault("the new document has no id"))?;
@@ -212,7 +213,7 @@ pub(super) async fn read_html(
         .bearer_auth(bearer)
         .send()
         .await
-        .map_err(|e| offline(&e))?;
+        .map_err(offline)?;
     if !response.status().is_success() {
         return Err(refused("reading the document", response).await);
     }
@@ -222,7 +223,7 @@ pub(super) async fn read_html(
         .and_then(|v| v.to_str().ok())
         .map(|tag| tag.trim_start_matches("W/").trim_matches('"').to_owned())
         .ok_or_else(|| fault("the document answered with no revision"))?;
-    let html = response.text().await.map_err(|e| offline(&e))?;
+    let html = response.text().await.map_err(offline)?;
     Ok((html, revision))
 }
 
@@ -242,11 +243,11 @@ pub(super) async fn put_html(
         .body(html.to_owned())
         .send()
         .await
-        .map_err(|e| offline(&e))?;
+        .map_err(offline)?;
     match response.status() {
         StatusCode::CONFLICT => Ok(PutAnswer::Stale),
         status if status.is_success() => {
-            let body: Value = response.json().await.map_err(|e| offline(&e))?;
+            let body: Value = response.json().await.map_err(offline)?;
             if let Some(proposal) = text_at(&body, "/proposal/id") {
                 return Ok(PutAnswer::Proposed(proposal.to_owned()));
             }
@@ -266,10 +267,12 @@ pub(super) async fn rewrite(
 ) -> Result<Rewritten, McpError> {
     for _ in 0..2 {
         let (html, base) = read_html(t, bearer, id).await?;
-        let mut kept =
-            decode_html(&html).map_err(|e| fault(format!("{id} is not a kept artifact: {e}")))?;
+        let mut kept = decode_html(&html).map_err(|source| ArtifactFault::NotKept {
+            id: id.to_owned(),
+            source,
+        })?;
         change(&mut kept);
-        let page = page(&kept).map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+        let page = page(&kept).map_err(ArtifactFault::Invalid)?;
         match put_html(t, bearer, (id, &base), &page).await? {
             PutAnswer::Committed(revision) => {
                 return Ok(Rewritten {

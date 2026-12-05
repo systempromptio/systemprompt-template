@@ -11,7 +11,7 @@ use rmcp::ErrorData as McpError;
 use serde_json::{Value, json};
 
 use super::ArtifactsToolset;
-use super::drive::{fault, fault_from};
+use super::drive::{fault, http_failed};
 
 const PROTOCOL: &str = "2025-03-26";
 
@@ -30,6 +30,7 @@ pub(super) fn name_ok<'a>(what: &str, name: &'a str) -> Result<&'a str, McpError
     ))
 }
 
+// JSON: protocol boundary: a JSON-RPC reply from the source MCP server
 pub(super) fn reply_of(content_type: &str, text: &str) -> Option<Value> {
     if !content_type.contains("text/event-stream") {
         return serde_json::from_str(text).ok();
@@ -40,6 +41,7 @@ pub(super) fn reply_of(content_type: &str, text: &str) -> Option<Value> {
         .rfind(|value| value.get("id").is_some())
 }
 
+// JSON: protocol boundary: an MCP CallToolResult read for its error text
 pub(super) fn error_text(result: &Value) -> String {
     let texts: Vec<&str> = result
         .get("content")
@@ -62,6 +64,7 @@ struct Session<'a> {
 }
 
 impl Session<'_> {
+    // JSON: protocol boundary: a JSON-RPC request to the source MCP server
     async fn post(&mut self, payload: &Value) -> Result<Response, McpError> {
         let mut request = self
             .t
@@ -77,7 +80,7 @@ impl Session<'_> {
         let response = request
             .send()
             .await
-            .map_err(|e| fault_from("the MCP proxy could not be reached", &e))?;
+            .map_err(|e| http_failed("the MCP proxy could not be reached", e))?;
         if let Some(id) = response
             .headers()
             .get("mcp-session-id")
@@ -94,6 +97,7 @@ impl Session<'_> {
         Ok(response)
     }
 
+    // JSON: protocol boundary: a JSON-RPC request and its reply
     async fn rpc(&mut self, payload: &Value) -> Result<Value, McpError> {
         let response = self.post(payload).await?;
         let content_type = response
@@ -105,7 +109,7 @@ impl Session<'_> {
         let text = response
             .text()
             .await
-            .map_err(|e| fault_from("the MCP reply was cut off", &e))?;
+            .map_err(|e| http_failed("the MCP reply was cut off", e))?;
         let reply =
             reply_of(&content_type, &text).ok_or_else(|| fault("the MCP reply did not parse"))?;
         if let Some(error) = reply.get("error") {
@@ -137,6 +141,7 @@ impl Session<'_> {
     }
 }
 
+// JSON: protocol boundary: the source tool's own input and structured result
 pub(super) async fn source_call(
     t: &ArtifactsToolset,
     bearer: &str,

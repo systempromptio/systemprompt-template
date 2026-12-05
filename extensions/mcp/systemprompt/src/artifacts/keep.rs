@@ -5,9 +5,8 @@ use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;
 use systemprompt_artifact_wire::{Body, KeptArtifact, Provenance, page, validate};
 
-use super::drive::{self, fault};
 use super::tools::{KeepInput, KeptOutput};
-use super::{ArtifactsToolset, context_of};
+use super::{ArtifactFault, ArtifactsToolset, context_of, drive};
 
 const ROOT: &str = "Artifacts";
 const PROJECT: &str = "Chats";
@@ -38,14 +37,14 @@ pub(super) fn kept_of(input: &KeepInput, context: Option<&str>) -> Result<KeptAr
         return Err(McpError::invalid_params("give the artifact a title", None));
     }
     let body: Body =
-        serde_json::from_value(input.body.clone()).map_err(|e| drive::unfit("the body", &e))?;
+        serde_json::from_value(input.body.clone()).map_err(|e| drive::unfit("the body", e))?;
     let mut kept = KeptArtifact::new(title, body);
     kept.provenance = input.source.as_ref().map(|source| Provenance {
         session_id: context.unwrap_or_default().to_owned(),
         artifact_id: source.artifact.clone(),
         version: source.version,
     });
-    validate(&kept).map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+    validate(&kept).map_err(ArtifactFault::Invalid)?;
     Ok(kept)
 }
 
@@ -65,7 +64,7 @@ pub(super) async fn keep(
 ) -> Result<KeptOutput, McpError> {
     let context = context_of(ctx);
     let kept = kept_of(&input, context.as_deref())?;
-    let html = page(&kept).map_err(|e| fault(e.to_string()))?;
+    let html = page(&kept).map_err(ArtifactFault::Page)?;
     let (project, conversation) = places(&input, context.as_deref());
     let folder = drive::folder_path(t, bearer, &[ROOT, &project, &conversation]).await?;
     let name = format!("{}.html", clean(&kept.title, "Artifact"));

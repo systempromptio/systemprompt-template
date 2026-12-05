@@ -24,7 +24,7 @@ pub(super) fn actions_of(
     let mut out: Vec<Action> = Vec::new();
     for value in &input.actions {
         let action: Action =
-            serde_json::from_value(value.clone()).map_err(|e| drive::unfit("an action", &e))?;
+            serde_json::from_value(value.clone()).map_err(|e| drive::unfit("an action", e))?;
         if action.id.trim().is_empty() || action.label.trim().is_empty() {
             return Err(McpError::invalid_params(
                 "every action needs an id and a label",
