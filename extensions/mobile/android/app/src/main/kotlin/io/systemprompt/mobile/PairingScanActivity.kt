@@ -20,8 +20,6 @@ import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import uniffi.systemprompt_mobile_app.pairingCameraRefused
-import uniffi.systemprompt_mobile_app.pairingCodeScanned
 
 /**
  * The camera reading a pairing code: the system's camera preview, full screen, with frames decoded on the
@@ -34,7 +32,7 @@ class PairingScanActivity :
     private val registry = LifecycleRegistry(this)
     private lateinit var preview: PreviewView
     private lateinit var executor: ExecutorService
-    private var delivered = false
+    private val delivery = PairingDelivery()
 
     override val lifecycle: Lifecycle get() = registry
 
@@ -83,7 +81,7 @@ class PairingScanActivity :
     override fun onDestroy() {
         registry.currentState = Lifecycle.State.DESTROYED
         executor.shutdown()
-        deliver(null)
+        delivery.scanned(null)
         super.onDestroy()
     }
 
@@ -103,24 +101,14 @@ class PairingScanActivity :
         }, mainExecutor)
     }
 
-    /** The camera was refused: the shell is told so once, and the scan delivers nothing else. */
     private fun refused() {
-        if (!delivered) {
-            delivered = true
-            pairingCameraRefused()
-        }
+        delivery.refused()
         finish()
     }
 
     private fun finishWith(code: String?) {
-        deliver(code)
+        delivery.scanned(code)
         finish()
-    }
-
-    private fun deliver(code: String?) {
-        if (delivered) return
-        delivered = true
-        pairingCodeScanned(code)
     }
 
     private companion object {

@@ -8,10 +8,8 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.system.Os
 import dev.rune.RuneActivity
-import kotlinx.coroutines.launch
 import uniffi.systemprompt_mobile_app.browserReturned
 import uniffi.systemprompt_mobile_app.installPhoneServices
-import uniffi.systemprompt_mobile_app.launchSignIn
 import uniffi.systemprompt_mobile_app.routeOpened
 
 /**
@@ -45,7 +43,7 @@ class MainActivity : RuneActivity() {
         val arguments = readLaunchArguments { intent.getStringExtra(it) }
         arguments?.appVersion?.let { holder.reportVersion(it) }
         holder.recordSignInOptions(arguments?.managed() ?: holder.managedConfiguration())
-        if (holder.claimStart()) start(arguments)
+        if (holder.claimStart()) holder.startFrom(arguments)
         services = HostServices(this)
         installPhoneServices(services)
         super.onCreate(savedInstanceState)
@@ -71,7 +69,7 @@ class MainActivity : RuneActivity() {
         holder.attach(this)
         nativeReducedMotion(reduced)
         motion = ActivityPlatform.watchReducedMotion(this) { nativeReducedMotion(it) }
-        services.reportPushPermission()
+        services.push.report()
     }
 
     override fun onPause() {
@@ -92,7 +90,7 @@ class MainActivity : RuneActivity() {
         val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
         when (requestCode) {
             HostServices.DICTATION_PERMISSION -> services.dictationPermission(granted)
-            HostServices.PUSH_PERMISSION -> services.pushPermission(granted)
+            HostServices.PUSH_PERMISSION -> services.push.answered(granted)
         }
     }
 
@@ -104,16 +102,6 @@ class MainActivity : RuneActivity() {
         val data = intent.data?.toString()
         if (data != null && data.startsWith(holder.redirect)) browserReturned(data)
         intent.getStringExtra(EXTRA_ROUTE)?.let { routeOpened(it) }
-    }
-
-    /**
-     * What a debug build's launch arguments ask of the process once, however often the activity is created:
-     * sign in to their instance through the shell's own steps, and trust the first manifest key when asked.
-     */
-    private fun start(arguments: LaunchArguments?) {
-        val instance = arguments?.instance ?: return
-        launchSignIn(instance, arguments.pairing, arguments.pairingCode)
-        if (arguments.trustFirstKey) holder.processScope.launch { trustFirstKey(holder.app) }
     }
 
     private external fun nativeReducedMotion(reduced: Boolean)
