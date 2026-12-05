@@ -96,7 +96,7 @@ pub fn messages_page<S: 'static>(
     let (flow, body) = if wide {
         let open = detail(t, model, (edits, host), (size, false))
             .unwrap_or_else(|| none_open(t, model, send, size));
-        let rail = t.layout.sidebar_width;
+        let rail_width = t.layout.sidebar_width;
         let wide_body = row()
             .key("messages-wide")
             .w_full()
@@ -106,8 +106,8 @@ pub fn messages_page<S: 'static>(
             .child(
                 col()
                     .key("messages-leading")
-                    .w(rail)
-                    .min_w(rail)
+                    .w(rail_width)
+                    .min_w(rail_width)
                     .h_full()
                     .min_h(s.none)
                     .scroll(ScrollSpec::default())
