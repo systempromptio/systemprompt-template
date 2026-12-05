@@ -5,9 +5,6 @@
 //! engine extensions: the "Working on" prompt section, and the todo, artifact
 //! and question tools, whose todos and artifacts are kept in the engine's
 //! session store (the [`Store`] the composition root seeds).
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 

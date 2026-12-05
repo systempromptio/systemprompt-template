@@ -1,8 +1,5 @@
 //! The Drive's engine half: the agent tools, offered only while the instance
 //! enables the Drive, completed from the session's working-pane binding.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::extension::{EngineExtension, ExtensionMetadata, ExtensionTool};
 

@@ -8,9 +8,6 @@
 //! the session asks on the run until it is answered. Runs a closed app left
 //! going are recorded failed (`restart`) once the engine is attached, and a
 //! failed run plans its retry as its routine says.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::{Path, PathBuf};
 

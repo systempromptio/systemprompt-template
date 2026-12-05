@@ -1,8 +1,5 @@
 //! The four brain tools: what each takes, what it tells the model, and the
 //! service call behind it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::Deserialize;
 use serde_json::{Map, Value, json};

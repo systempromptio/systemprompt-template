@@ -6,9 +6,6 @@
 //! [`CloudChats`] over HTTP with the account's JWT. A
 //! reply is followed live with [`CloudChats::follow`] ([`ChatLogStream`]) or
 //! read back with [`ChatsApi::replay`].
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod api;
 mod client;

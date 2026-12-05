@@ -1,7 +1,4 @@
 //! [`FakeFarm`]: an in-memory farm that answers the run tools as the farm does.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};

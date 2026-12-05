@@ -6,9 +6,6 @@
 //!
 //! The composition root holds it as `dyn BackgroundService`, which is why its
 //! `run` is an `async_trait` method.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::path::PathBuf;

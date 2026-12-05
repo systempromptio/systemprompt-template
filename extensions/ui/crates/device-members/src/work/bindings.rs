@@ -1,7 +1,4 @@
 //! [`WorkBindings`]: the subject each engine session is bound to.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -1,8 +1,5 @@
 //! The identifiers of cloud chats: threads and messages, minted by the client
 //! or the instance.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 macro_rules! chat_id {
     ($(#[$meta:meta])* $name:ident) => {

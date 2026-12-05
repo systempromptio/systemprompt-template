@@ -3,9 +3,6 @@
 //! What is browsed, the folder tree as rows, the preview text built from a
 //! document's outline, links into the instance and the local folder, what the
 //! screen is pointed at, which folder the sync uses, and why a call failed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod browse;
 mod folders;

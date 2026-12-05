@@ -1,8 +1,5 @@
 //! The brain's own types reduced to the brain screen's models. The client
 //! layer may not name the members layer, so the reductions live here.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::extension::EnabledExtensions;
 

@@ -1,8 +1,5 @@
 //! The handle the shell and other extensions hold: the inbox as last fetched,
 //! its change feed, and the reader's actions on it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::Arc;

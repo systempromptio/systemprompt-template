@@ -1,8 +1,5 @@
 //! The text the brain tools answer: one line per fact, the why-view, and a
 //! failure the model can act on.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::identifiers::TopicId;
 use systemprompt::models::brain::client::FactWhy;

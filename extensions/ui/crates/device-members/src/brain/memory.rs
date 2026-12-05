@@ -1,8 +1,5 @@
 //! The facts the instance's gateway injected into each session's latest model
 //! call, read from the `x-systemprompt-memory-ids` response header.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::HashMap;
 

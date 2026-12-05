@@ -16,9 +16,6 @@
 //! controls from the instance's queue. Here the phone reaches the desktop
 //! itself, end to end encrypted through the relay; both drive the same engine
 //! calls.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub mod access;
 pub mod desk;

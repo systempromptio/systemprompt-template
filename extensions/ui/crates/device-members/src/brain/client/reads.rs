@@ -1,8 +1,5 @@
 //! Reading the brain: fact listings, one fact, its revision timeline, its
 //! why-view, a subject's facts and the open proposals.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use reqwest::Method;
 use systemprompt::device::protocol::paths;

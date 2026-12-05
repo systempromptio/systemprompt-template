@@ -1,9 +1,6 @@
 //! The `notifications` extension: one handle shared with the shell, the
 //! manifest applier that points it at the applied instance or withholds it,
 //! and the feed service.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 

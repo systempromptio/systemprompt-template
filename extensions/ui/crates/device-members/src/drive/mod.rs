@@ -7,9 +7,6 @@
 //! An instance that does not enable `drive` for this host, or no applied
 //! instance at all, leaves the handle withheld: no client, no tools offered,
 //! the sync stopped.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub mod agent;
 mod engine;

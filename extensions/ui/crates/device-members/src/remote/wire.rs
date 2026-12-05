@@ -5,9 +5,6 @@
 //! `GET /v1/events` stream of [`DeskEvent`] lines, one JSON object per line.
 //! The field names and tags are the phone model's (`systemprompt-mobile`,
 //! feature `remote`), which this crate cannot link.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
 use systemprompt::engine::store::{CallId, MessageId, PartId, SessionId};

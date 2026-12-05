@@ -7,9 +7,6 @@
 //! engine holds, decides a held permission and stops a run. It never starts,
 //! deletes, forks or reverts a session, and never reaches anything the
 //! engine does not hold for a person to answer.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::{Engine, PromptInput, Reply, RunStatus};
 use systemprompt::engine::store::{MessageId, SessionId};

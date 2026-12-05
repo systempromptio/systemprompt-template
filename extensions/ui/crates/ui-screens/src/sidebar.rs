@@ -1,9 +1,6 @@
 //! The sidebar: the open project's sessions, roots newest first with each
 //! parent's subagent children under it, grouped by day and filtered by a
 //! search, and what to show when no row is listed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use chrono::NaiveDate;
 use systemprompt_identifiers::engine::SessionId;

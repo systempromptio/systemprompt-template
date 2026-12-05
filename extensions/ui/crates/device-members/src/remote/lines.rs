@@ -3,9 +3,6 @@
 //!
 //! Sending is synchronous, so a sealed frame enters the socket's queue in the
 //! order its session sealed it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};

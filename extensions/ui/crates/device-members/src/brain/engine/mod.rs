@@ -10,9 +10,6 @@
 //! when the probe settles after the instance was applied. The call hooks send
 //! recall off when the person turned it off, and record the facts each
 //! response says the gateway injected.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod hooks;
 mod operations;

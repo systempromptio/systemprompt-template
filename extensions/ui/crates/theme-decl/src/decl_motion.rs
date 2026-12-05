@@ -13,9 +13,6 @@
 //! `validate` refuses a curve that overshoots without saying so. The scene
 //! springs (a page slide, a dock resolving) and the list stagger are groups
 //! added after the first schema, so an older file without them still reads.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

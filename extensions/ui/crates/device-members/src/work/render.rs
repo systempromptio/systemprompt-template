@@ -1,7 +1,4 @@
 //! The text of the "Working on" section, one shape per kind of subject.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::work::model::WorkContext;
 use systemprompt::engine::run::extension::PromptSection;

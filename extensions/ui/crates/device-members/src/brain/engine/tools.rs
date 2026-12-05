@@ -2,9 +2,6 @@
 //! asks the gate under `brain`, calls the [`BrainService`] and answers text
 //! the model reads. `Tool` is the engine's `dyn` contract, hence
 //! `#[async_trait]` on its impl.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::future::Future;
 use std::marker::PhantomData;

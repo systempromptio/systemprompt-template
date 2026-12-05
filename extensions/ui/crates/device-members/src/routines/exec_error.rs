@@ -1,7 +1,4 @@
 //! [`ExecError`]: why a run place refused a run or a call on it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::models::sessions::ModeUnavailable;
 

@@ -10,9 +10,6 @@
 //! disabled brain answers its error without a request, and an answer saying
 //! the brain is disabled withholds it from then on. Every change is published
 //! on one feed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod actions;
 mod probe;

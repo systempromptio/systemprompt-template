@@ -1,7 +1,4 @@
 //! [`RoutinesEngine`]: the scheduled-task tools, each waiting on the proposal desk.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::extension::{EngineExtension, ExtensionMetadata, ExtensionTool};
 use systemprompt::routines::proposals::{ProposalDesk, routine_tools};

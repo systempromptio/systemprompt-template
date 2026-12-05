@@ -2,9 +2,6 @@
 //! retract, erase, pin, unpin, field edits), resolving a dispute and deciding
 //! or replaying a proposal. Which of these an account may do is the
 //! instance's decision; a refusal is [`BrainError::Forbidden`].
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use reqwest::Method;
 use serde_json::{Map, Value};

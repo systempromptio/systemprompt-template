@@ -10,9 +10,6 @@
 //! plain integer; any other float uses the shortest decimal that reads back
 //! to the same `f64`, without an exponent. Two files that differ only in key
 //! order, whitespace or number spelling have the same digest.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use schemars::{Schema, schema_for};
 use serde_json::{Map, Number, Value};

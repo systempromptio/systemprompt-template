@@ -1,7 +1,4 @@
 //! The frontmatter of a plan's files, as the plans folder keeps them.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

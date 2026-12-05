@@ -6,9 +6,6 @@
 //! own task, so a slow prompt holds nothing else up; the answer, the events
 //! it causes and the follower's events go out under the held's lock, in the
 //! order the session seals them.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 

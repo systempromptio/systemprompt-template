@@ -4,9 +4,6 @@
 //! are written as `oklch()`, the form every value is authored in, so the
 //! generated files read like the site's own; the browser maps them into
 //! gamut itself. Zero lengths are written bare, as the site writes them.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::color::Rgba;
 use crate::css_target::ChannelForm;

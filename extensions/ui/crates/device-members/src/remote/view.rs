@@ -1,9 +1,6 @@
 //! What the desktop window shows of remote control.
 //!
 //! No key, credential or pairing secret but the QR text a window shows.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
 use systemprompt::engine::store::SessionId;

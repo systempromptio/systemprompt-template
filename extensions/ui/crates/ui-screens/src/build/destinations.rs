@@ -9,9 +9,6 @@
 //! (`None` when no manifest is synced or it has no entry for the harness) and
 //! the discovery document's `harness` section. The manifest is newer and per
 //! account, so it wins when it states anything.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub use crate::destinations::{
     DestinationAdmission, DestinationEntry, DestinationsModel, ExtensionDestination,

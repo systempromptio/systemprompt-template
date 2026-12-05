@@ -7,9 +7,6 @@
 //! [`members`] names them in registration order; a host appends them to
 //! core's own members (`systemprompt::harness::members::core_members`)
 //! before it builds the composition.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub mod brain;
 pub mod drive;

@@ -5,9 +5,6 @@
 //! paired on one account. A used token stays until its pairing has expired,
 //! so a token is single use across restarts. The log keeps 50 entries, newest
 //! first, and counts the same event of the same phone again in one entry.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};

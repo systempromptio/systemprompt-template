@@ -9,9 +9,6 @@
 //! [`BrainError::Tombstoned`] and any other `409` [`BrainError::Conflict`];
 //! `400` and `422` are [`BrainError::Invalid`]. The instance's own message is
 //! never kept.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

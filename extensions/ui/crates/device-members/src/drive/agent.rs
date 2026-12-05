@@ -6,9 +6,6 @@
 //! result for the shell. A failure is a [`DriveError`]; [`failure_text`] says
 //! it in a line the model can act on (propose instead of edit, read the outline
 //! again after a conflict).
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::identifiers::{ContextId, DocumentFolderId, DocumentId, DocumentRevisionId};
 use systemprompt::models::documents::client::{

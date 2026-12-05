@@ -6,9 +6,6 @@
 //! floor: once the pair passes the waiver is stale, and once the ratio falls
 //! under the floor it is broken. Either is reported as a violation, so the
 //! list only shrinks.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 

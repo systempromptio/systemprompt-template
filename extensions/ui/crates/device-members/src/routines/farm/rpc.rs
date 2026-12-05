@@ -1,8 +1,5 @@
 //! The JSON-RPC envelope of an MCP `tools/call`: the request body and the
 //! answer.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
 

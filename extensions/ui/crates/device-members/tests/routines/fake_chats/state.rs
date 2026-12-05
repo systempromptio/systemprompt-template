@@ -1,8 +1,5 @@
 //! The state behind [`FakeChats`](super::FakeChats): threads, messages and
 //! events, changed as the instance changes them.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use chrono::{DateTime, Duration, Utc};
 

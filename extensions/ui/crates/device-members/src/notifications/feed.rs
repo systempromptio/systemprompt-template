@@ -4,9 +4,6 @@
 //! whole page is ids the inbox already holds, the feed ends, or
 //! [`INBOX_CAPACITY`] items were fetched. A fetched item replaces the held
 //! copy with its id, so a row the instance folded in place is refreshed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use chrono::Utc;
 

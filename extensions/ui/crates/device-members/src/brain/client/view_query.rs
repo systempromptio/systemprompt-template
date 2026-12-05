@@ -1,9 +1,6 @@
 //! The filters of the read views (search, recalls, the subject graph and
 //! disputes), encoded as the instance's query parameters. Every filter left
 //! out is not sent.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::identifiers::{FactKindId, TopicId};
 use systemprompt::models::brain::views::DisputeState;

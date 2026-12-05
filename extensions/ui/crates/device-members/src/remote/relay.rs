@@ -5,9 +5,6 @@
 //! follows whichever account is applied, and tests hand it an in-memory relay.
 //! A [`RelaySocket`] is two channels: binary messages out, and binary messages
 //! or the close code in.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt::Debug;
 

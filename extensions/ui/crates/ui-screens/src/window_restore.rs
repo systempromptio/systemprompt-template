@@ -6,9 +6,6 @@
 //! back onto them, so a window saved on a display that is now gone, or at a
 //! size below the minimum (`MIN_WIDTH` by `MIN_HEIGHT` points), opens where
 //! it can be seen and used.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
 

@@ -9,9 +9,6 @@
 //! colour on every frame ground; `accent.fill` is the surface that carries
 //! `text.on_accent`, which is measured there and on the fill's hover and
 //! active states only; and `text.accent` is accent-coloured text.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::roles::{
     AccentRole, BorderRole, ControlRole, DiffRole, IconRole, Role, SelectionRole, StatusRole,

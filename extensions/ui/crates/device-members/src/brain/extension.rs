@@ -6,9 +6,6 @@
 //! The applier attaches the applied instance's client while the instance admits
 //! the extension and detaches it otherwise, so a brain the instance did not
 //! enable for this host is never reached.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 

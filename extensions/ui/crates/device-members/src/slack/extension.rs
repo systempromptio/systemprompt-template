@@ -1,8 +1,5 @@
 //! The `slack` extension: a handle over the reader's notifications and the
 //! manifest applier that admits or withholds it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::Arc;

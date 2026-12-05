@@ -15,9 +15,6 @@
 //! is measured against white at 4.5:1 in both schemes. Every group added after
 //! the first schema is optional and omitted from the canonical form when empty,
 //! so older files keep their digest.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

@@ -1,9 +1,6 @@
 //! The handle the Drive member provides: the applied
 //! instance's Drive client, withheld while no instance that enables the Drive
 //! is applied, and the local folder sync.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::Arc;

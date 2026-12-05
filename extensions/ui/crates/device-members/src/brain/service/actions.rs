@@ -2,9 +2,6 @@
 //! call: reads, governing a fact, deciding a proposal and entering a fact.
 //! Each goes through [`BrainService::call`], so it is refused without a
 //! request unless the brain is enabled, and a change bumps the feed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde_json::{Map, Value};
 use systemprompt::identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, EventOutboxId};

@@ -1,8 +1,5 @@
 //! The session header built from the engine store's session and the run
 //! status; the model itself is `crate::session_header`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub use crate::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt::engine::run::RunStatus;

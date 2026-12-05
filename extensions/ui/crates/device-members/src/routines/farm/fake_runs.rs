@@ -1,8 +1,5 @@
 //! How [`FakeFarm`](super::FakeFarm) reads a result, cancels a run and takes an
 //! answer.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::routines::model::RunId;
 

@@ -1,9 +1,6 @@
 //! [`BrainProbe`]: asks each newly attached instance whether its brain is
 //! enabled. It is a [`BackgroundService`], held as `dyn` and run by the
 //! composition root, hence `#[async_trait]` on its impl.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

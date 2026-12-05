@@ -8,9 +8,6 @@
 //! WebSocket, and nothing of the desktop's accounts or remote control itself.
 //! A path holds plain characters only, so nothing percent-encoded and no `.`
 //! segment reads as another route.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::store::{MessageId, SessionId};
 use systemprompt::remote_protocol::mux::OpenRequest;

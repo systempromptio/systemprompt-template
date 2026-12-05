@@ -9,9 +9,6 @@
 //! ([`is_slack_originated`]) and derives a [`SlackStatus`] from them alone.
 //! Everything is withheld unless the applied instance enables both `slack`
 //! and `notifications`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod extension;
 mod handle;

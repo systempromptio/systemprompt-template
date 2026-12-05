@@ -9,9 +9,6 @@
 //! [`RoutinesClock`] ticks the local clock and syncs the store with the
 //! instance; [`FarmExecutor`] starts runs of kind `farm` on the applied
 //! instance's farm.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub mod chats;
 mod clock;

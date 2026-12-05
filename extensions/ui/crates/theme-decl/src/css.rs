@@ -3,9 +3,6 @@
 //! The table is ordered by custom property name. Values that do not depend
 //! on the scheme carry the same text twice, so a generator writes either
 //! one `:root` block or a light and a dark block by formatting alone.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

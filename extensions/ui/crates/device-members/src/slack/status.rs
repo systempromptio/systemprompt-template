@@ -1,7 +1,4 @@
 //! What the desktop can say about Slack for this reader.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::notifications::FeedStatus;
 use chrono::{DateTime, Utc};

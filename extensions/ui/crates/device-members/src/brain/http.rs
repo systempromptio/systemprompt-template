@@ -6,9 +6,6 @@
 //! (the shared [`systemprompt::device::client::HttpClient`] refuses them),
 //! every answer is read up to its route's limit and refused past it, and a
 //! transport error is reported without its URL.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

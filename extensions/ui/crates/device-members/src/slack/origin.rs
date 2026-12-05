@@ -4,9 +4,6 @@
 //! notification does carry: it is Slack-originated when the first segment of
 //! its kind is `slack` (an extension kind such as `slack.message`), or when
 //! one of its subjects is a resource whose kind's first segment is `slack`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::notifications::Notification;
 

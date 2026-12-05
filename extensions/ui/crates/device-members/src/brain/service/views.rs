@@ -1,9 +1,6 @@
 //! The brain's read views from the shell: the overview, the declared kinds
 //! and topics, ranked search, recall receipts, the subject graph and
 //! disputes. Each goes through [`BrainService::call`] and changes nothing.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::identifiers::BrainRecallId;
 use systemprompt::models::brain::views::{

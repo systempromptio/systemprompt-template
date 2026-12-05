@@ -1,7 +1,4 @@
 //! A server-sent events decoder: bytes in, `(id, data)` frames out.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 /// One event of a stream: its `id:` and its joined `data:` lines.
 #[derive(Debug, Clone, PartialEq, Eq)]

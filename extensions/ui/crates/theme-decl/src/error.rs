@@ -1,7 +1,4 @@
 //! What a theme declaration can fail on when it is resolved, and where.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 

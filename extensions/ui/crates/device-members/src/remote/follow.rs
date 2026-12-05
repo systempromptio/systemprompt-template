@@ -3,9 +3,6 @@
 //! Every root session's record and run status reach every phone; messages
 //! and parts only for the sessions the phone opened. Child sessions stay on
 //! the desktop: the phone reads what they report through their parent.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::HashSet;
 use std::hash::BuildHasher;

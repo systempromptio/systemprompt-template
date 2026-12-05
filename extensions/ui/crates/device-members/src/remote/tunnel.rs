@@ -6,9 +6,6 @@
 //! replaces the phone's live one; a newer session of a phone closes the
 //! older, and a reconnect with the session's id resumes it while it is
 //! within its resume window. Presence from the relay marks phones online.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 use std::time::Duration;

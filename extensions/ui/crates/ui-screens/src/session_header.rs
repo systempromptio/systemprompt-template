@@ -1,8 +1,5 @@
 //! The session header: the open session's title, run state and change
 //! summary.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 

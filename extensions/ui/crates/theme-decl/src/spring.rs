@@ -9,9 +9,6 @@
 //! on the response envelope, capped at 120 s), with between 2 and 240
 //! intervals. These are the sample points the toolkit's own spring uses for
 //! the same easing.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::f64::consts::TAU;
 

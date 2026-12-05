@@ -6,9 +6,6 @@
 //! `SessionList::upsert` removes an archived session. `sidebar_model`'s
 //! `day_of` turns an update time into the surface's local day, so grouping
 //! follows the user's time zone.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::{HashMap, HashSet};
 

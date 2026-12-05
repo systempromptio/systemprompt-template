@@ -6,9 +6,6 @@
 //! transport error is reported without its URL. A 401 is turned into the
 //! client's refusal so `systemprompt::device::client::with_jwt` mints a fresh
 //! token and tries once more.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

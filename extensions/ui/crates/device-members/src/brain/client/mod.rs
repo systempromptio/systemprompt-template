@@ -6,9 +6,6 @@
 //! through [`with_jwt`](systemprompt::device::client::with_jwt), which mints
 //! once more and retries when the instance refuses the token. Ids go into the
 //! path as single segments; queries are built from typed values.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod query;
 mod reads;

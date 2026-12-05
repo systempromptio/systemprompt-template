@@ -1,8 +1,5 @@
 //! The Drive tools that read: search, list and read a document. A read
 //! names the document it opened with a [`DocumentEditReceipt`] as metadata.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::work::model::DocumentEditReceipt;
 use serde::Deserialize;

@@ -8,9 +8,6 @@
 //! newest first, backing off on failure, and the [`NotificationsHandle`] it
 //! provides carries the inbox, its change feed and
 //! the reader's actions: mark read, mark seen and load older items.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod client;
 mod error;

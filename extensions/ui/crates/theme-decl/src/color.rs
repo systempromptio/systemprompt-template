@@ -8,9 +8,6 @@
 //! translucent colour is composited over its ground per gamma-encoded byte.
 //! These are the rules the site's palette script used, so the bytes match it.
 //! Contrast is the WCAG 2 ratio of relative luminances.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

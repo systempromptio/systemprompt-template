@@ -1,7 +1,4 @@
 //! [`RoutinesClock`]: the local clock's tick and the store's sync with the instance.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

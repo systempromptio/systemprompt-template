@@ -11,9 +11,6 @@
 //! sessions and run status, the Drive's documents, the permission rules and
 //! the instance's extension offer; it is compiled with the crate's `build`
 //! feature, which links the engine and the Drive.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 #[cfg(feature = "build")]
 pub mod build;

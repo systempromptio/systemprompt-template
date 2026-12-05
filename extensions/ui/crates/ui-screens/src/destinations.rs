@@ -12,9 +12,6 @@
 //! person open a destination: an unstated one opens as it did before the
 //! instance could say. `DestinationsModel::unstated` is every destination
 //! unstated, what a surface shows before any instance has said anything.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 /// An extension destination of the harness.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

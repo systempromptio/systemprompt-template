@@ -1,9 +1,6 @@
 //! What the desktop knows when it answers a phone's first message: the
 //! pairing shown, the tokens already used, the paired phones and the
 //! sessions a phone may resume.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::remote_protocol::keys::PublicKey;
 use systemprompt::remote_protocol::pairing::{PairingToken, ShownPairing};

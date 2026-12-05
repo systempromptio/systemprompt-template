@@ -4,9 +4,6 @@
 //! The value never travels as a tool argument (Governance keeps every
 //! argument): one tool call asks for an upload link for a kind and a name,
 //! and the value goes in one `PUT` straight to that link.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 use std::time::Duration;

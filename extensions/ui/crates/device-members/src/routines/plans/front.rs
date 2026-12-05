@@ -1,7 +1,4 @@
 //! How a plan file's frontmatter is split from its body.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 const FENCE: &str = "---";
 

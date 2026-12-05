@@ -1,7 +1,4 @@
 //! The farm's tool shapes: what a tool takes and what it answers.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

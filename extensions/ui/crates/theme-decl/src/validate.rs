@@ -11,9 +11,6 @@
 //! no motion overshoots unless its token says it does. Role
 //! completeness and reference cycles are settled earlier, by the types and by
 //! `resolve`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 

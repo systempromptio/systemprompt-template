@@ -1,7 +1,4 @@
 //! A farm task as the routine run it is.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::routines::model::{
     BackendId, OpenFields, QuestionId, RoutineConversation, RoutineQuestion, RoutineRef,

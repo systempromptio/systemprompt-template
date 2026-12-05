@@ -7,9 +7,6 @@
 //! did not open, `refused` when the instance said no; each try after a
 //! refusal asks for a fresh token. Turning remote control off or moving to
 //! another instance closes every phone's session first.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 use std::time::Duration;

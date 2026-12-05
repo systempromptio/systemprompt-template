@@ -3,9 +3,6 @@
 //! One [`PhoneLink`] per phone: a newer session of the same phone closes the
 //! older. A link whose line ended keeps its session for ten minutes, the
 //! window a phone has to resume it; after that the sweep closes it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};

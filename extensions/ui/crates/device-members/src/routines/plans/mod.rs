@@ -8,9 +8,6 @@
 //! read; the state of a plan is never stored, [`plan_state`] derives it.
 //! Activating, pausing and cancelling change only `plan.md`'s front
 //! ([`PlanFront::activate`] and the rest).
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod contract;
 mod front;

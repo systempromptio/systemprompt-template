@@ -8,9 +8,6 @@
 //! listings into run events, and [`FakeFarm`] stands in for the farm in tests
 //! and demos. Every failure is a [`FarmError`]: refused, unpaid, revoked or
 //! unreachable.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod client;
 mod credentials;

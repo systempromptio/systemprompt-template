@@ -8,9 +8,6 @@
 //! the open maps (extras, gradients, named shadows, extra scale steps,
 //! durations); it may start with a digit so steps such as `05` or `2xs`
 //! keep the site's own spelling.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::borrow::Cow;
 use std::fmt;

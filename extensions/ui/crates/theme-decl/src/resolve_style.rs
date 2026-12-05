@@ -1,9 +1,6 @@
 //! The parts of resolution beyond the roles: a scheme's extras, gradients
 //! and named shadows, elevation, ramps, spring easings, and the range and
 //! name checks of the open scales and motion names.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::{BTreeMap, BTreeSet};
 

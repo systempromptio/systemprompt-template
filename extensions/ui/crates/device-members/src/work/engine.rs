@@ -1,7 +1,4 @@
 //! [`WorkEngine`]: the "Working on" prompt section of a bound session.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::extension::{
     EngineExtension, ExtensionMetadata, PromptContext, PromptSection,

@@ -1,9 +1,6 @@
 //! [`ProposeOp`]: the edit operations `drive_propose_edit` offers the model,
 //! a subset of the document store's [`EditOp`] vocabulary with the same
 //! wire shape (an object tagged by `op`).
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

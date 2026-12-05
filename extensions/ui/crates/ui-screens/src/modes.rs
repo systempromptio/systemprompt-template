@@ -1,9 +1,6 @@
 //! The execution mode picker: every mode with whether it can be started
 //! here, and why not when it cannot. Built from the instance's mode report,
 //! so a mode the report omits is never offered.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt_models::sessions::{ExecutionMode, ModeAvailability, ModeOffer, ModeUnavailable};
 

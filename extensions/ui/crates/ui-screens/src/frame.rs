@@ -1,8 +1,5 @@
 //! The window frame and title bar: what the root view shows in its main area,
 //! whether the sign-in gate covers it, and what the title bar offers.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::PathBuf;
 

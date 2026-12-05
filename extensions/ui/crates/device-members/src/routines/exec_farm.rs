@@ -4,9 +4,6 @@
 //! started run is a farm task launched on the applied instance's farm with
 //! the request's prompt, its parameters as the origin context the farm
 //! echoes back.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::OnceLock;

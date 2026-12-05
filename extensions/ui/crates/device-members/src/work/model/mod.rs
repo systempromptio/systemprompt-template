@@ -6,9 +6,6 @@
 //! told about it in its system prompt and its document edits default to it. A
 //! document edit answers a [`DocumentEditReceipt`] in the tool result's
 //! metadata, so a pane reacts to the proposal without reading the tool's text.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod context;
 mod receipt;

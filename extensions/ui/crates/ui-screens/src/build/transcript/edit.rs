@@ -1,8 +1,5 @@
 //! Order-keeping edits to a session's messages and their parts, and the
 //! effect each edit had.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::store::{MessageId, PartId};
 use systemprompt_models::session::{Message, MessageWithParts, Part, PartBody};

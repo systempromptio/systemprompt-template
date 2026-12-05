@@ -6,9 +6,6 @@
 //! the sealer refuses for good is lost: a new one is made and every phone
 //! pairs again. A sealer that cannot be used right now keeps the file as it
 //! is and the desktop serves no phone.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::{Path, PathBuf};
 

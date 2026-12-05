@@ -8,9 +8,6 @@
 //! ([`DeskEvent::TurnEnded`]); a retry names the message it retries
 //! ([`DeskEvent::Retrying`]); a child session going idle reports to its parent
 //! ([`DeskEvent::Reported`]).
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::{HashMap, HashSet};
 

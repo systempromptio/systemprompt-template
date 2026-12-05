@@ -1,8 +1,5 @@
 //! Answering a phone's stream: its head, its body, and event lines held
 //! back for the sessions the desktop stopped sharing.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::remote_protocol::mux::StreamHeaders;
 

@@ -1,9 +1,6 @@
 //! A plan's files read and written in place with their bodies kept as they
 //! are: `plan.md`'s front, the decisions under `decisions/` and a phase's
 //! status in its `phase.md`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fs;
 use std::path::Path;

@@ -1,8 +1,5 @@
 //! How a farm tool call travels: the [`FarmTransport`] contract and the
 //! governed HTTP transport.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};

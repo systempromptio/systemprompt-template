@@ -6,9 +6,6 @@
 //! pairing code, renames and revokes phones. The host attaches its engine and
 //! sealer once ([`RemoteDeskHandle::attach_host`]); the applied instance's
 //! relay follows sign-in.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::Path;
 use std::sync::Arc;

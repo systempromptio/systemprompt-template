@@ -1,8 +1,5 @@
 //! A local run started or stopped from the shell: "Run now" begins a manual
 //! run, a stop aborts the session and ends the run.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::routines::clock::{DueRun, start_now};
 use systemprompt::routines::model::{RoutineConversation, RoutineId, RunId};

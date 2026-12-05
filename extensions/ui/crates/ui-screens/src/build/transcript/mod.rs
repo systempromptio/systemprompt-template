@@ -4,9 +4,6 @@
 //! effect each edit had. What a tool call shows in its row is
 //! `systemprompt_models::session::transcript`, re-exported here. The
 //! edits work on the engine store's messages.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod edit;
 

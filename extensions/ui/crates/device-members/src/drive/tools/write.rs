@@ -5,9 +5,6 @@
 //! document the session is bound to in the working pane. Every answer here
 //! carries a [`DocumentEditReceipt`] as metadata naming the document it
 //! changed, so the shell can open it and read the Drive again.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::work::model::{DocumentEditReceipt, WorkContext};
 use schemars::JsonSchema;

@@ -1,7 +1,4 @@
 //! The targets a `--sp-*` custom property in the alias table may name.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

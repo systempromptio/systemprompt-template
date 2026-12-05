@@ -1,8 +1,5 @@
 //! The remote place: a run is a remote session on the instance, followed by
 //! polling its state.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 use std::time::Duration;

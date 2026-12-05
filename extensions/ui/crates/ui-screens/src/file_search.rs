@@ -1,8 +1,5 @@
 //! The file search a mention picker runs: the files that match a query, the
 //! characters of each path that matched, and whether the list was cut.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::ops::Range;
 

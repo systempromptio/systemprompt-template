@@ -4,9 +4,6 @@
 //! Every call takes a fresh enough JWT from the account's [`CredentialSource`]
 //! through [`with_jwt`], which mints once more and retries when the instance
 //! refuses the token.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::Arc;

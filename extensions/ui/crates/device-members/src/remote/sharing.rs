@@ -6,9 +6,6 @@
 //! ([`DeskEvent::SharingStopped`]) and removes the session from its list
 //! ([`DeskEvent::SessionRemoved`]); from then on that phone's session hears
 //! nothing of it and is refused every request on it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::engine::run::RunStatus;
 use systemprompt::engine::store::SessionId;

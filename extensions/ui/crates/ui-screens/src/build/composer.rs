@@ -1,8 +1,5 @@
 //! The composer's submission: a prompt or a slash command, the delivery it
 //! asks for, and what it is to an open session.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub use crate::composer::Submission;
 use systemprompt_models::session::run::{CommandInfo, Delivery};

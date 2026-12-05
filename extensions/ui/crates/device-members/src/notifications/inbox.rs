@@ -1,8 +1,5 @@
 //! The inbox as last fetched: newest first, bounded, with the unread count the
 //! instance reported and the state of the feed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::time::Duration;
 

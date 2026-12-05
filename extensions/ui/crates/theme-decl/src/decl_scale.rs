@@ -6,9 +6,6 @@
 //! extra type sizes, letter spacing, corner sets, named shadows) live in open
 //! maps beside the fixed scale, keyed by the site's own step name. A font
 //! size is a number of px or a fluid range; a toolkit reads its upper bound.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

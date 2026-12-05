@@ -7,9 +7,6 @@
 //! the other operand's colour and scales its alpha by that operand's share,
 //! which is what `color-mix` in OKLCH computes. Every number is range
 //! checked before it is used.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

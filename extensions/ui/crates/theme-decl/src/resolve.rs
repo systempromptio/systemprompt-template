@@ -7,9 +7,6 @@
 //! reads the same values for the same step names whatever the web adds
 //! beside them. Last, the css alias table is rendered once, so a name that
 //! points at nothing fails here rather than in a generator.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

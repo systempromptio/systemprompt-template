@@ -1,7 +1,4 @@
 //! [`ChatsApi`]: the cloud chats operations a view calls, over HTTP or the fake.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use async_trait::async_trait;
 

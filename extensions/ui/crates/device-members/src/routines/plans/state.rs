@@ -1,8 +1,5 @@
 //! The state of a plan from its facts, and the changes a person makes to
 //! `plan.md`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use super::{DecisionFront, DecisionStatus, PhaseStatus, PlanFront, PlanState};
 

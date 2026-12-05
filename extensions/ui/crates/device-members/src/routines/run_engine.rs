@@ -1,8 +1,5 @@
 //! [`RunEngine`]: the engine as a local routine's run reaches it, and its
 //! implementation over the harness's [`Engine`].
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::path::PathBuf;
 

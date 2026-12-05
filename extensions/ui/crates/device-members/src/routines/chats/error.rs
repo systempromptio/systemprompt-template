@@ -1,7 +1,4 @@
 //! Every way a cloud chats call fails.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt::device::client::ClientError;
 

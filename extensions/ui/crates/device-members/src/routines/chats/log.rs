@@ -1,7 +1,4 @@
 //! [`ChatLogStream`]: a followed `/log`, read one event at a time.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use super::error::ChatsError;
 use super::events::ChatLogEvent;

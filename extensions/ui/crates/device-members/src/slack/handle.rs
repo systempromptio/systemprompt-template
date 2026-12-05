@@ -1,8 +1,5 @@
 //! The handle the shell holds: Slack's status and the Slack-originated items
 //! of the reader's inbox, with a change feed.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::{Arc, OnceLock};

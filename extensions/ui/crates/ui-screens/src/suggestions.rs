@@ -1,8 +1,5 @@
 //! What an empty session offers before the first prompt: starting points the
 //! instance or the project suggests.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 

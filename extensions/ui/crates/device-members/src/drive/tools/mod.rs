@@ -9,9 +9,6 @@
 //! request it sends, so the instance spends the allow of exactly that write.
 //! `Tool` is the engine's `dyn` contract, hence `#[async_trait]` on its
 //! impl.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod lifecycle;
 mod read;

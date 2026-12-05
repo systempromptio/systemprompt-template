@@ -4,9 +4,6 @@
 //! for a fresh one and tries once more. The desktop socket is
 //! `/api/v1/relay/desktop` with the token and the desktop's peer id in
 //! `x-relay-peer`.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::Arc;
 use std::time::Duration;

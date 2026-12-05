@@ -13,9 +13,6 @@
 //! the same value. [`theme_schema`] is the JSON schema theme files are
 //! written against. The crate depends on no other workspace crate and has no
 //! features, so a generator links it and nothing else.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 mod color;
 mod css;

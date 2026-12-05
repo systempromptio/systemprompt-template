@@ -19,9 +19,6 @@
 //! It fails closed: nothing reaches the brain unless the instance admits the
 //! extension for this host and has confirmed its brain is enabled. Every
 //! credential stays in memory and goes only to the account's own origin.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 /// [`BrainClient`] over the brain routes.
 pub mod client;

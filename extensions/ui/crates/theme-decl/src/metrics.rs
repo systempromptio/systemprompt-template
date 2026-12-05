@@ -1,8 +1,5 @@
 //! The range checks on the optional metrics: scales inside (0, 1], lengths
 //! and times not negative, and a compact breakpoint below the wide one.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use crate::decl_scale::MetricsDecl;
 use crate::error::{Field, Origin, ResolveError};

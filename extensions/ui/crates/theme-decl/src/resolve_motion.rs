@@ -1,9 +1,6 @@
 //! Resolves the motion and shape groups added after the first schema: the
 //! scene springs, the list stagger and the surface shapes. Each is optional,
 //! so a declaration without one resolves to none.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::collections::BTreeMap;
 

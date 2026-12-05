@@ -1,8 +1,5 @@
 //! The kinds of document a user or the agent creates from the instance's
 //! blank templates.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::Deserialize;
 

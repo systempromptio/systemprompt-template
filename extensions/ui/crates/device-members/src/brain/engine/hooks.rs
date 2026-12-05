@@ -3,9 +3,6 @@
 //! [`MemoryObserver`] records the facts a response's
 //! `x-systemprompt-memory-ids` header names for its session. Both are held
 //! as `dyn` by the engine, hence `#[async_trait]` on their impls.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use async_trait::async_trait;
 use systemprompt::engine::run::extension::{CallAugmenter, GovernorObserver, ResponseHead};

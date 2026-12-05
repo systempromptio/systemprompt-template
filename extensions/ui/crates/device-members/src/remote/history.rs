@@ -6,9 +6,6 @@
 //! the ledger last saw, and stays across restarts until acknowledged. The
 //! recent connections keep who connected, when, and how it ended, newest
 //! first, at most [`RECENT_LENGTH`].
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
 use systemprompt::remote_wire::PeerId;

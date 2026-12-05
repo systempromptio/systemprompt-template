@@ -6,9 +6,6 @@
 //! column, the sidebar as an overlay); from `WIDE_FROM` is wide (room for a
 //! side panel). A width that is not a number is compact, the layout that fits
 //! anything.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 pub const COMPACT_BELOW: f32 = 600.0;
 

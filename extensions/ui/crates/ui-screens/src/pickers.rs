@@ -1,9 +1,6 @@
 //! A picker's list (models, agents, sessions, projects): its entries keyed by
 //! the surface's own key, the group each falls in, and what to show when it
 //! lists none.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 

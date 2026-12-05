@@ -1,9 +1,6 @@
 //! [`TaskSet`]: the background tasks a member spawns and owns. Finished tasks
 //! are pruned on each spawn; dropping the set or calling
 //! [`TaskSet::abort_all`] aborts the rest.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::sync::{Mutex, PoisonError};
 

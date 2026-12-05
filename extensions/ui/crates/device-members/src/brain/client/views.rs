@@ -1,8 +1,5 @@
 //! Reading the brain's views: the overview, the declared kinds and topics,
 //! ranked search, recall receipts, the subject graph and disputes.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use reqwest::Method;
 use systemprompt::device::protocol::paths;

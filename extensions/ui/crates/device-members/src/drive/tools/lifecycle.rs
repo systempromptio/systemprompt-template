@@ -7,9 +7,6 @@
 //! the person rather than one suggesting a proposal, which cannot rename,
 //! move or trash anything. A trashed document stays in the Drive's trash,
 //! where the person can restore it, until the instance purges it.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use serde::Deserialize;
 use serde_json::{Value, json};

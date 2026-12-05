@@ -1,8 +1,5 @@
 //! The handle the routines member provides: the desk, the store,
 //! the settings and the instance's clients.
-//!
-//! Copyright (c) systemprompt.io — Business Source License 1.1.
-//! See <https://systemprompt.io> for licensing details.
 
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
