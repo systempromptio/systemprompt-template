@@ -139,7 +139,7 @@ fn an_address_that_is_refused_or_known_is_named() {
         &mut app,
         InstancesEvent::AddressProbed {
             address: "https://delta.example".to_owned(),
-            result: ProbeResult::HarnessHostWithheld,
+            result: ProbeResult::HostWithheld,
         },
     );
     assert_eq!(app.instances.adding, Some(AddProbe::Refused));

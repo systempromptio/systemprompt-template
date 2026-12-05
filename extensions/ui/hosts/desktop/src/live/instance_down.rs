@@ -21,8 +21,8 @@ fn problem(kind: SyncFailure, address: String) -> SignInProblem {
         SyncFailure::Unreachable => SignInProblem::Unreachable { address },
         SyncFailure::Refused => SignInProblem::Refused,
         SyncFailure::Insecure => SignInProblem::Insecure,
-        SyncFailure::HarnessHostWithheld => SignInProblem::NoHarnessHost,
-        SyncFailure::HarnessNotEnabledForUser => SignInProblem::NotEnabled,
+        SyncFailure::HostWithheld => SignInProblem::NoHarnessHost,
+        SyncFailure::HostNotEnabledForUser => SignInProblem::NotEnabled,
         SyncFailure::RateLimited
         | SyncFailure::KeyChanged
         | SyncFailure::BadSignature

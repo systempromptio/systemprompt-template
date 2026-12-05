@@ -51,7 +51,7 @@ fn an_instance_with_no_bridge_discovery_does_not_serve_the_desktop_app() {
     let mut app = probing();
     app.on(Event::Probed {
         address: ADDRESS.to_owned(),
-        result: ProbeResult::HarnessHostWithheld,
+        result: ProbeResult::HostWithheld,
         offer: DestinationsModel::unstated(),
         clients: DiscoveryClients::default(),
     });

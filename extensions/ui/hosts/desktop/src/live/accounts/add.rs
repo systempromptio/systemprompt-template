@@ -56,7 +56,7 @@ pub(super) fn probed(app: &mut LiveApp, address: &str, result: ProbeResult) {
     let probe = match result {
         ProbeResult::Instance(found) => AddProbe::Reachable { host: found.host },
         ProbeResult::Malformed | ProbeResult::Unreachable => AddProbe::Unreachable,
-        ProbeResult::Unsupported | ProbeResult::HarnessHostWithheld => AddProbe::Refused,
+        ProbeResult::Unsupported | ProbeResult::HostWithheld => AddProbe::Refused,
     };
     app.instances.adding = Some(probe);
 }

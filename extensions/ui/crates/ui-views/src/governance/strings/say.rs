@@ -61,8 +61,8 @@ pub(crate) fn failure(locale: Locale, kind: SyncFailure) -> &'static str {
         SyncFailure::Invalid => W::FailInvalid,
         SyncFailure::Insecure => W::FailInsecure,
         SyncFailure::Service => W::FailService,
-        SyncFailure::HarnessHostWithheld => W::FailHostWithheld,
-        SyncFailure::HarnessNotEnabledForUser => W::FailNotEnabled,
+        SyncFailure::HostWithheld => W::FailHostWithheld,
+        SyncFailure::HostNotEnabledForUser => W::FailNotEnabled,
     };
     key.text(locale)
 }

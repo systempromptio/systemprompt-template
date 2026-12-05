@@ -42,10 +42,8 @@ pub(super) const fn failing(kind: SyncErrorKind) -> NoticesProblem {
     match kind {
         SyncErrorKind::Unreachable => NoticesProblem::Unreachable,
         SyncErrorKind::RateLimited => NoticesProblem::RateLimited,
-        SyncErrorKind::Refused | SyncErrorKind::HarnessNotEnabledForUser => {
-            NoticesProblem::Declined
-        },
-        SyncErrorKind::HarnessHostWithheld => NoticesProblem::HostWithheld,
+        SyncErrorKind::Refused | SyncErrorKind::HostNotEnabledForUser => NoticesProblem::Declined,
+        SyncErrorKind::HostWithheld => NoticesProblem::HostWithheld,
         SyncErrorKind::KeyChanged
         | SyncErrorKind::BadSignature
         | SyncErrorKind::Stale

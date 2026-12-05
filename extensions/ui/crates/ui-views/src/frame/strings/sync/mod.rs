@@ -89,8 +89,8 @@ const fn cause(kind: SyncFailure) -> SyncWords {
         SyncFailure::Invalid => SyncWords::CauseInvalid,
         SyncFailure::Insecure => SyncWords::CauseInsecure,
         SyncFailure::Service => SyncWords::CauseService,
-        SyncFailure::HarnessHostWithheld => SyncWords::CauseNoHost,
-        SyncFailure::HarnessNotEnabledForUser => SyncWords::CauseNotEnabled,
+        SyncFailure::HostWithheld => SyncWords::CauseNoHost,
+        SyncFailure::HostNotEnabledForUser => SyncWords::CauseNotEnabled,
     }
 }
 
