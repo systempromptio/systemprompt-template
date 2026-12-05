@@ -48,7 +48,7 @@ fn farm_rig() -> (Rig, Arc<FakeFarm>, RoutinesExecutor) {
     ));
     let executor = RoutinesExecutor::new(
         rig.handle.clone(),
-        Some(FarmClient::new(fake.clone())),
+        Some(FarmClient::new(Arc::clone(&fake))),
         None,
         POLL,
     );
@@ -121,7 +121,7 @@ async fn a_farm_start_carries_its_origin_and_ends_with_the_result() {
     let ExecRef::Farm(task) = run.clone() else {
         panic!("a farm task");
     };
-    let client = FarmClient::new(fake.clone());
+    let client = FarmClient::new(Arc::clone(&fake));
     let launched = client.task(&task).await.unwrap();
     let origin = launched.origin_context.unwrap();
     assert_eq!(origin["fixture_plan"], "plan-1");
@@ -162,7 +162,10 @@ async fn a_finished_farm_task_resumes_and_a_stop_cancels() {
         panic!("a farm task");
     };
     assert_ne!(child, task);
-    let read = FarmClient::new(fake.clone()).task(&child).await.unwrap();
+    let read = FarmClient::new(Arc::clone(&fake))
+        .task(&child)
+        .await
+        .unwrap();
     assert_eq!(read.prompt.as_deref(), Some("Fix the review."));
     executor.stop(&resumed).await.unwrap();
     assert!(fake.calls().contains(&"farm_cancel_task"));

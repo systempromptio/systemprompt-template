@@ -80,7 +80,7 @@ impl RemoteSessions for ScriptedRemote {
 
 fn rig(remote: &Arc<ScriptedRemote>) -> (Rig, RoutinesExecutor) {
     let rig = Rig::new();
-    let attached: Arc<dyn RemoteSessions> = remote.clone();
+    let attached: Arc<dyn RemoteSessions> = Arc::clone(remote);
     let executor = RoutinesExecutor::new(
         rig.handle.clone(),
         None,

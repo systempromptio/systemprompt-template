@@ -55,7 +55,7 @@ async fn an_opened_session_is_driven_until_the_desktop_stops_sharing_it() {
         .unwrap();
     assert_eq!(stopped["session_id"], session.as_str());
     assert_eq!(stopped["reason"], "stopped_on_desktop");
-    assert!(desk.handle.view().driving.is_empty());
+    assert_eq!(desk.handle.view().driving.len(), 0);
     assert_eq!(
         ask(&mut phone, json!({"op": "open", "session_id": session})).await,
         json!({"outcome": "refused", "reason": "not_allowed"})

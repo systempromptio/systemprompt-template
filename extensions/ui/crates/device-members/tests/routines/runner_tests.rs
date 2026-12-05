@@ -102,7 +102,7 @@ async fn an_occurrence_due_while_its_run_goes_is_skipped() {
     let due = rig.handle.tick(&device(), at(2, 8, 1)).await.unwrap();
     rig.runner.begin(rig.engine.as_ref(), &due[0]).await;
     let next = rig.handle.tick(&device(), at(3, 8, 1)).await.unwrap();
-    assert!(next.is_empty());
+    assert_eq!(next.len(), 0);
     let store = rig.handle.routines().await;
     let skipped = store
         .runs

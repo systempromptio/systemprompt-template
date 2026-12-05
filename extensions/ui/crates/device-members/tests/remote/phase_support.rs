@@ -256,7 +256,7 @@ pub(crate) fn protocol() -> RemoteProtocol {
     RemoteProtocol::new(b"fixture-relay".to_vec(), "fixture://pair#")
 }
 
-pub(crate) async fn until(done: impl Fn() -> bool) {
+pub(crate) async fn until(done: impl Fn() -> bool + Send) {
     tokio::time::timeout(WAIT, async {
         while !done() {
             tokio::time::sleep(Duration::from_millis(10)).await;

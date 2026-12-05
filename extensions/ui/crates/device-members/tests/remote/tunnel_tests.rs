@@ -45,6 +45,39 @@ pub(super) async fn ask(phone: &mut PhoneEnd, op: serde_json::Value) -> serde_js
     phone.stream(stream).json()
 }
 
+async fn asks_only_what_it_may(phone: &mut PhoneEnd, session: &str) {
+    assert_eq!(
+        ask(phone, json!({"op": "open", "session_id": session})).await,
+        json!({"outcome": "done"})
+    );
+    let unknown = json!({"op": "prompt", "session_id": "ses_0123456789abcdef", "text": "hi"});
+    let refused = ask(phone, unknown).await;
+    assert_eq!(refused["outcome"], "refused");
+    assert_eq!(
+        ask(phone, json!({"op": "stop", "session_id": session})).await,
+        json!({"outcome": "refused", "reason": "already_settled"})
+    );
+    assert_eq!(
+        ask(phone, json!({"op": "run_shell", "command": "ls"})).await,
+        json!({"outcome": "refused", "reason": "unknown_request"})
+    );
+
+    let page = phone
+        .fetch(
+            "GET",
+            &format!("/v1/sessions/{session}/messages?limit=5"),
+            None,
+        )
+        .await;
+    phone.until(|phone| phone.finished(page)).await;
+    assert_eq!(phone.stream(page).status, Some(200));
+    assert_eq!(phone.stream(page).json()["more"], false);
+
+    let terminal = phone.fetch("GET", "/api/pty", None).await;
+    phone.until(|phone| phone.finished(terminal)).await;
+    assert_eq!(phone.stream(terminal).status, Some(403));
+}
+
 #[tokio::test]
 async fn a_paired_phone_follows_the_desktop_and_asks_only_what_it_may() {
     let desk = Desk::start().await;
@@ -74,36 +107,7 @@ async fn a_paired_phone_follows_the_desktop_and_asks_only_what_it_may() {
     assert_eq!(lines[1], json!({"type": "desktop_named", "name": "Studio"}));
     assert_eq!(lines[2]["session"]["id"], session.as_str());
 
-    assert_eq!(
-        ask(&mut phone, json!({"op": "open", "session_id": session})).await,
-        json!({"outcome": "done"})
-    );
-    let unknown = json!({"op": "prompt", "session_id": "ses_0123456789abcdef", "text": "hi"});
-    let refused = ask(&mut phone, unknown).await;
-    assert_eq!(refused["outcome"], "refused");
-    assert_eq!(
-        ask(&mut phone, json!({"op": "stop", "session_id": session})).await,
-        json!({"outcome": "refused", "reason": "already_settled"})
-    );
-    assert_eq!(
-        ask(&mut phone, json!({"op": "run_shell", "command": "ls"})).await,
-        json!({"outcome": "refused", "reason": "unknown_request"})
-    );
-
-    let page = phone
-        .fetch(
-            "GET",
-            &format!("/v1/sessions/{session}/messages?limit=5"),
-            None,
-        )
-        .await;
-    phone.until(|phone| phone.finished(page)).await;
-    assert_eq!(phone.stream(page).status, Some(200));
-    assert_eq!(phone.stream(page).json()["more"], false);
-
-    let terminal = phone.fetch("GET", "/api/pty", None).await;
-    phone.until(|phone| phone.finished(terminal)).await;
-    assert_eq!(phone.stream(terminal).status, Some(403));
+    asks_only_what_it_may(&mut phone, &session).await;
 
     desk.engine
         .store()
@@ -143,7 +147,7 @@ async fn a_paired_phone_follows_the_desktop_and_asks_only_what_it_may() {
 
     desk.handle.revoke(&key.public.peer_id()).await.unwrap();
     phone.until(|phone| phone.peer.closed().is_some()).await;
-    assert!(desk.handle.view().phones.is_empty());
+    assert_eq!(desk.handle.view().phones.len(), 0);
     assert_eq!(desk.relay.revoked.lock().unwrap().as_slice(), ["device-7"]);
     assert_eq!(desk.handle.view().audit[0].event, DeskAuditEvent::Revoked);
 }

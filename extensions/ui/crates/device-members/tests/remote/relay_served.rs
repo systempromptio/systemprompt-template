@@ -4,7 +4,6 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use chrono::Utc;
 use systemprompt::identifiers::{AccessTokenId, SessionId, UserId};
 use systemprompt::models::auth::{
     AuthenticatedUser, JwtAudience, Permission, TokenAuthority, UserJwtRequest,
@@ -36,8 +35,8 @@ pub(crate) async fn serve(users: &[&str], limits: RelayLimits) -> Served {
     for name in users {
         store.add_user(&user(name));
     }
-    let signer: Arc<dyn TokenAuthority> = authority.clone();
-    let state = RelayHttpState::builder(store.clone(), store, signer, BackgroundTasks::new())
+    let signer: Arc<dyn TokenAuthority> = Arc::clone(&authority);
+    let state = RelayHttpState::builder(Arc::clone(&store), store, signer, BackgroundTasks::new())
         .limits(limits)
         .build()
         .expect("valid limits");
