@@ -174,6 +174,7 @@ fn inbox_with(o: &Observed, read: Option<bool>) -> Result<LiveApp, SceneError> {
     let mut notices = Vec::new();
     if let Some(read) = read {
         for (n, title) in NOTICES.iter().enumerate() {
+            // Why: discard-ok: a fixture index is far below u32::MAX.
             let mut one = notice(u32::try_from(n + 1).unwrap_or_default(), read || n > 4)?;
             (*title).clone_into(&mut one.title);
             notices.push(one);

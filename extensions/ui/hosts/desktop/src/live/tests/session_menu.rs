@@ -43,10 +43,10 @@ fn delete_waits_for_confirmation_and_can_be_cancelled() {
     let mut app = listed_and_open();
     app.session_action(session(2), SessionAction::Delete);
     assert_eq!(app.confirm_delete, Some(session(2)));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.cancel_delete();
     app.confirm_delete();
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.session_action(session(2), SessionAction::Delete);
     app.confirm_delete();
     assert!(app.confirm_delete.is_none());
@@ -162,10 +162,10 @@ fn the_confirmation_is_drawn_only_while_a_delete_waits() {
     let t = current().tokens(false);
     let mut layer = Vec::new();
     session_menu::delete_confirmation(&app, t, &mut layer);
-    assert!(layer.is_empty());
+    assert_eq!(layer.len(), 0);
     app.session_action(session(2), SessionAction::Delete);
     session_menu::delete_confirmation(&app, t, &mut layer);
-    assert!(!layer.is_empty());
+    assert_ne!(layer.len(), 0);
 }
 
 #[test]

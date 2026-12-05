@@ -58,7 +58,7 @@ fn the_search_narrows_the_sessions_by_title_or_agent_and_says_when_none_match() 
     assert_eq!(list.matching("  ").len(), 2, "no query keeps all");
     assert_eq!(list.matching("DOCS").len(), 1);
     assert_eq!(list.matching("builder").len(), 2, "the agent matches");
-    assert!(list.matching("zzz").is_empty());
+    assert_eq!(list.matching("zzz").len(), 0);
 
     let mut rt = run(scenes::drawer_search(), COMPACT, false);
     settle(&mut rt);

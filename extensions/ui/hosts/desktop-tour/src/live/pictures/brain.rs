@@ -47,6 +47,7 @@ const fn field_type(kind: FactFieldKind) -> &'static str {
     }
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn kind(info: &KindInfo) -> Value {
     let fields: Vec<Value> = info
         .fields
@@ -63,10 +64,12 @@ fn kind(info: &KindInfo) -> Value {
     })
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 pub(super) fn kinds() -> Value {
     Value::Array(data::kinds().iter().map(kind).collect())
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 pub(super) fn fact(n: usize, row: &FactRow) -> Value {
     let (subject_kind, subject_id) = row
         .subject

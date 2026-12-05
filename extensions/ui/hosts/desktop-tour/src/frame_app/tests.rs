@@ -219,7 +219,7 @@ fn an_approval_confirmed_leaves_for_its_record_and_the_composer_returns() {
         composer_slot(&app.talk.dock),
         ComposerSlot::Composer
     ));
-    assert!(app.talk.transcript.held.is_empty());
+    assert_eq!(app.talk.transcript.held.len(), 0);
     assert_eq!(decision(&app, &call), Some(ApprovalDecision::Allowed));
     assert!(
         app.talk
@@ -288,5 +288,5 @@ fn a_new_session_holds_nothing() {
     let mut app = seed_dock::queue();
     apply(&mut app, FrameIntent::NewSession);
     assert!(app.talk.dock.head().is_none());
-    assert!(app.talk.transcript.held.is_empty());
+    assert_eq!(app.talk.transcript.held.len(), 0);
 }

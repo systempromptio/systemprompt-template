@@ -34,6 +34,7 @@ fn routine_id(n: usize) -> String {
     format!("rtn_page_{n:02}")
 }
 
+// JSON: a scene fixture is the instance's wire payload.
 fn routine(n: usize, (name, cron, enabled): (&str, Option<&str>, bool)) -> Value {
     let schedule = cron.map(|cron| json!({ "cron": cron, "timezone": "Europe/Amsterdam" }));
     json!({

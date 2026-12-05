@@ -45,11 +45,7 @@ pub(crate) const USER: &str = "1ecce4e3-bc87-441d-b374-ea29bab88da8";
 pub(crate) const AT: &str = "2026-10-30T10:00:00Z";
 
 pub(crate) fn http() -> HttpClient {
-    HttpClient::new(
-        "sp-brain-tests/0.0.0",
-        systemprompt::identifiers::HostId::new("harness"),
-    )
-    .unwrap()
+    HttpClient::new("sp-brain-tests/0.0.0", HostId::new("harness")).unwrap()
 }
 
 pub(crate) fn fact_json(id: &str, status: &str) -> Value {

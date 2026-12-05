@@ -58,7 +58,6 @@ pub(crate) struct Fresh {
     pub stamp: Stamp,
 }
 
-/// What the window holds for kept artifacts.
 #[derive(Debug, Default)]
 pub(crate) struct KeptHost {
     pub book: KeptBook,

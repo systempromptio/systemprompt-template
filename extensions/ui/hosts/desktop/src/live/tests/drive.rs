@@ -187,7 +187,7 @@ fn the_sync_folder_is_chosen_in_the_dialog_and_saved_only_then() {
     ));
     assert!(app.drive.page.folder.choosing);
     app.on(Event::Drive(DriveEvent::FolderChosen(Ok(None))));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert!(!app.drive.page.folder.choosing);
     drive::intent(&mut app, DriveIntent::ChooseSyncFolder);
     app.take_effects();

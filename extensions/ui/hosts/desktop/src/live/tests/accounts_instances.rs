@@ -127,7 +127,7 @@ fn an_address_that_is_refused_or_known_is_named() {
         app.instances.adding,
         Some(AddProbe::Invalid(UrlProblem::Known))
     );
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     type_url(&mut app, "http://plain.example");
     assert_eq!(
         app.instances.adding,
@@ -144,7 +144,7 @@ fn an_address_that_is_refused_or_known_is_named() {
     );
     assert_eq!(app.instances.adding, Some(AddProbe::Refused));
     accounts::intent(&mut app, AccountsIntent::Connect);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn removing_the_active_one_asks_first_and_forgets_it() {
     let mut app = signed_in_two();
     accounts::intent(&mut app, AccountsIntent::AskRemove(row("acme")));
     assert_eq!(app.instances.removing, Some(row("acme")));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     accounts::intent(&mut app, AccountsIntent::ConfirmRemove);
     assert!(matches!(
         &app.take_effects()[..],

@@ -18,6 +18,7 @@ use systemprompt_ui_sections::notifications::NotificationIntent;
 use systemprompt_ui_views::conversation::ConversationWords;
 
 use super::Ctx;
+use super::connection_strip::connection;
 use super::words::ShellWords as W;
 use crate::model::Connection;
 use crate::route::Screen;

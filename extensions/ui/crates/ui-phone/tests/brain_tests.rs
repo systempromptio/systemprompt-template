@@ -163,7 +163,7 @@ fn an_erasure_is_asked_once_and_takes_the_page_with_the_fact() {
     settle(&mut rt);
     assert_eq!(rt.state.brain.over, None, "back puts the question away");
     assert_eq!(rt.state.routes.top(), &Screen::Fact("f1".to_owned()));
-    assert!(rt.state.sent.is_empty());
+    assert_eq!(rt.state.sent.len(), 0);
     tap(&mut rt, "brain-erase");
     settle(&mut rt);
     tap(&mut rt, "brain-erase-ask-confirm");

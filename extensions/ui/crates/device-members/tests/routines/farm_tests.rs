@@ -146,7 +146,7 @@ async fn a_result_waits_for_the_run_to_end() {
     assert!(client.result(&id).await.is_err());
     fake.advance(&id, FarmTaskState::Succeeded);
     let result = client.result(&id).await.expect("a result");
-    assert!(!result.result.url.is_empty());
+    assert_ne!(result.result.url, "");
 }
 
 #[tokio::test]
@@ -194,7 +194,7 @@ async fn a_watch_reports_each_change_once() {
         first.iter().map(|event| event.kind).collect::<Vec<_>>(),
         [FarmRunEventKind::Started]
     );
-    assert!(watch.poll(&client).await.expect("polled").is_empty());
+    assert_eq!(watch.poll(&client).await.expect("polled").len(), 0);
     fake.ask(&id, "Go on?", None);
     assert_eq!(
         watch.poll(&client).await.expect("polled")[0].kind,
@@ -267,7 +267,7 @@ async fn a_credential_shaped_key_never_leaves() {
         client.launch(&launch).await,
         Err(FarmError::SecretArgument)
     ));
-    assert!(fake.calls().is_empty());
+    assert_eq!(fake.calls().len(), 0);
 }
 
 #[test]

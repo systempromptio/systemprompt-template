@@ -86,7 +86,7 @@ fn a_notice_opens_on_its_own_page_marked_read_on_the_way() {
 fn a_read_notice_opens_without_a_mark() {
     let mut rt = run(inbox(), COMPACT, false);
     tap(&mut rt, "notice-n2");
-    assert!(rt.state.sent.is_empty());
+    assert_eq!(rt.state.sent.len(), 0);
     assert_eq!(rt.state.routes.top(), &Screen::Notice("n2".to_owned()));
 }
 

@@ -54,6 +54,7 @@ struct CommittedRevision {
 
 // Why: a tool that answered with an error went through the broker, yet its
 // result is no data to project.
+// JSON: an MCP tool's input and result are free-form JSON.
 pub(crate) fn checked(result: Value) -> Result<Value, Refusal> {
     if result.get("isError").and_then(Value::as_bool) == Some(true) {
         return Err(Refusal::ToolError);
@@ -69,12 +70,15 @@ impl Broker {
     }
 
     async fn answer<T: DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, Refusal> {
-        let response = request
-            .send()
-            .await
-            .map_err(|_unreached| Refusal::Offline)?;
+        let response = request.send().await.map_err(|error| {
+            tracing::debug!(%error, "the live-page broker was not reached");
+            Refusal::Offline
+        })?;
         let status = response.status();
-        let bytes = response.bytes().await.map_err(|_cut| Refusal::Offline)?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::debug!(%error, "the live-page broker's answer was cut off");
+            Refusal::Offline
+        })?;
         if status.is_client_error() || status.is_server_error() {
             return Err(serde_json::from_slice::<LivePageRefusalBody>(&bytes)
                 .map_or(Refusal::Failed, |body| Refusal::Code(body.error_key)));
@@ -138,6 +142,7 @@ impl Broker {
 
     // Why: every tool counts as a write at the pin, so a call is approved
     // and spent in one step; the result is never served from the cache.
+    // JSON: an MCP tool's input and result are free-form JSON.
     pub(crate) async fn approve_and_call(
         &self,
         document: &str,
@@ -197,9 +202,15 @@ impl Broker {
         if let Some(context) = context {
             request = request.header("x-context-id", context);
         }
-        let response = request.send().await.map_err(|_unreached| PutFault::Other)?;
+        let response = request.send().await.map_err(|error| {
+            tracing::debug!(%error, "the kept page's write was not delivered");
+            PutFault::Other
+        })?;
         let status = response.status().as_u16();
-        let bytes = response.bytes().await.map_err(|_cut| PutFault::Other)?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::debug!(%error, "the kept page's write answer was cut off");
+            PutFault::Other
+        })?;
         match status {
             200 | 201 => serde_json::from_slice::<Committed>(&bytes)
                 .map(|c| c.revision.id)

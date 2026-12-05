@@ -20,11 +20,7 @@ use tokio::sync::watch;
 use url::Url;
 
 fn http() -> HttpClient {
-    HttpClient::new(
-        "sp-routines-tests/0.0.0",
-        systemprompt::identifiers::HostId::new("harness"),
-    )
-    .unwrap()
+    HttpClient::new("sp-routines-tests/0.0.0", HostId::new("harness")).unwrap()
 }
 
 #[derive(Debug)]

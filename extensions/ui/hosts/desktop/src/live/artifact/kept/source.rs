@@ -85,6 +85,7 @@ pub(crate) fn consent(
 
 // Why: JSON text keeps a newline or a "name: value" inside a string from
 // passing for another line of the dock row.
+// JSON: an MCP tool's input and result are free-form JSON.
 fn shown(value: &Value) -> String {
     value.to_string()
 }

@@ -46,7 +46,7 @@ fn an_emptied_draft_leaves_no_entry() {
     intents::frame(&mut app, FrameIntent::SelectSession(session(1)));
     typed(&mut app, "   ");
     intents::frame(&mut app, FrameIntent::NewSession);
-    assert!(app.drafts.sessions.is_empty());
+    assert_eq!(app.drafts.sessions.len(), 0);
 }
 
 #[test]

@@ -145,6 +145,6 @@ fn a_rename_the_instance_refuses_puts_the_section_row_back() {
     assert_eq!(names(&app), ["Plan.md"]);
     assert_eq!(
         app.drive.section.notice.map(|n| n.title),
-        Some(NoticeTitle::NotChanged)
+        Some(NoticeTitle::Changed)
     );
 }

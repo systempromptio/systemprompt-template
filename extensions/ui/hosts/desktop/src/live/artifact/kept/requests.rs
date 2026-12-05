@@ -219,6 +219,7 @@ fn run_action(app: &mut LiveApp, id: RowRef, document: String, action: &str) {
         live_refused(app, id, LiveRefusal::Withheld);
         return;
     };
+    // Why: discard-ok: a shown input that is not JSON compares as none.
     let input = serde_json::from_str::<serde_json::Value>(&shown).ok();
     let same = app
         .kept

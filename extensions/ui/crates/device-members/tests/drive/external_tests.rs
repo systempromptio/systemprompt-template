@@ -132,7 +132,7 @@ async fn people_are_found_by_text_and_by_id() {
 #[tokio::test]
 async fn no_people_asked_sends_nothing() {
     let fake = FakeInstance::start(|_| FakeResponse::status(500)).await;
-    assert!(fake.drive().people(&[], None).await.unwrap().is_empty());
+    assert_eq!(fake.drive().people(&[], None).await.unwrap().len(), 0);
     assert!(fake.requests().is_empty());
 }
 

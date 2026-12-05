@@ -239,7 +239,7 @@ fn a_first_launch_opens_on_the_welcome_with_the_field_empty() {
         app.default_instance.as_deref(),
         Some("https://systemprompt.io")
     );
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

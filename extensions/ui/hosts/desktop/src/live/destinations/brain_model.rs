@@ -251,6 +251,7 @@ impl BrainState {
         };
         let disputes = match (&self.reads.disputes, &self.reads.overview) {
             (Load::Ready(listed), _) => listed.len(),
+            // Why: discard-ok: a negative dispute count badges as none.
             (_, Load::Ready(view)) => usize::try_from(view.open_disputes).unwrap_or_default(),
             _ => 0,
         };

@@ -230,7 +230,7 @@ fn an_admitted_destination_opens_without_a_toast() {
     let mut app = everything();
     intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
     assert!(drive::is_open(&app));
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
     assert_eq!(
         destinations::refusal(&app, DestinationView::Governance),
         None

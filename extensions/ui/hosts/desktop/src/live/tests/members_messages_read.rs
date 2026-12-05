@@ -125,7 +125,7 @@ fn nothing_is_marked_unread_by_the_other_or_in_a_group() {
         ConversationClass::Direct,
         vec![member("u-me", Some(4)), member("u-ben", None)],
     );
-    assert!(read_lines(unread).is_empty());
+    assert_eq!(read_lines(unread).len(), 0);
     let group = conversation(
         ConversationClass::Group,
         vec![
@@ -134,5 +134,5 @@ fn nothing_is_marked_unread_by_the_other_or_in_a_group() {
             member("u-cy", Some(4)),
         ],
     );
-    assert!(read_lines(group).is_empty());
+    assert_eq!(read_lines(group).len(), 0);
 }

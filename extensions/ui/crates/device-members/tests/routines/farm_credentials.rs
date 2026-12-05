@@ -35,7 +35,6 @@ impl FarmTransport for Cloud {
                 { "name": "ops-token", "type": "git_token" },
                 { "name": "sp-gateway", "type": "gateway_pat" }
             ] }),
-            "farm_delete_credential" => json!({}),
             "farm_request_credential_upload" => self
                 .ticket
                 .lock()
@@ -53,7 +52,7 @@ impl FarmTransport for Cloud {
 
 fn client() -> (Arc<Cloud>, FarmClient) {
     let cloud = Arc::new(Cloud::default());
-    let client = FarmClient::new(cloud.clone());
+    let client = FarmClient::new(Arc::clone(&cloud));
     (cloud, client)
 }
 
@@ -152,15 +151,11 @@ async fn an_upload_link_off_the_upload_path_is_not_followed() -> TestResult {
         ))
         .await;
     assert!(matches!(refused, Err(CredentialSaveError::Link)));
-    let asked = cloud
-        .calls
-        .lock()
-        .map(|calls| {
-            calls.iter().any(|(tool, args)| {
-                *tool == "farm_request_credential_upload" && !args.contains_key("value")
-            })
+    let asked = cloud.calls.lock().is_ok_and(|calls| {
+        calls.iter().any(|(tool, args)| {
+            *tool == "farm_request_credential_upload" && !args.contains_key("value")
         })
-        .unwrap_or_default();
+    });
     assert!(asked);
     Ok(())
 }

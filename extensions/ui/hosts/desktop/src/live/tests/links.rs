@@ -53,7 +53,7 @@ fn a_link_to_a_missing_directory_opens_nothing() {
     );
     assert_eq!(app.project, Some(PathBuf::from("/work/acme")));
     assert_eq!(app.composer.draft.text, "");
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn a_session_link_opens_it_or_waits_for_sign_in() {
         false,
     );
     assert_eq!(gated.restore, Some(session(6)));
-    assert!(gated.take_effects().is_empty());
+    assert_eq!(gated.take_effects().len(), 0);
 }
 
 fn app_signed_out() -> LiveApp {
@@ -138,7 +138,7 @@ fn a_prompt_link_is_sent_only_on_the_dev_channel() {
         false,
     );
     assert_eq!(app.composer.draft.text, "Fix the test");
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.composer.draft = TextEdit::default();
     apply(
         &mut app,
@@ -147,7 +147,7 @@ fn a_prompt_link_is_sent_only_on_the_dev_channel() {
         },
         true,
     );
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     apply(
         &mut app,
         Link::SubmitPrompt {
@@ -193,7 +193,7 @@ fn a_link_to_what_the_window_lacks_changes_nothing() {
     }
     assert!(app.open.is_none());
     assert!(!app.picker.is_open());
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 #[test]
 fn a_conversation_link_opens_its_thread_once_signed_in() {

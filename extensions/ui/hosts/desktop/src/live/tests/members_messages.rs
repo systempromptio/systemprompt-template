@@ -159,6 +159,6 @@ fn a_send_carries_the_open_document_and_clears_the_composer() {
             result: Ok(message(1)),
         },
     );
-    assert!(app.members.messages.draft.text.is_empty());
-    assert!(app.members.messages.attachments.is_empty());
+    assert_eq!(app.members.messages.draft.text.len(), 0);
+    assert_eq!(app.members.messages.attachments.len(), 0);
 }

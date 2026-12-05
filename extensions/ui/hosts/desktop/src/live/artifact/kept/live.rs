@@ -29,6 +29,7 @@ pub(crate) enum LiveStep {
         action: String,
         server: String,
         tool: String,
+        // JSON: an MCP tool's input and result are free-form JSON.
         input: Value,
     },
 }
@@ -104,6 +105,7 @@ pub(crate) async fn run(seam: &dyn KeptSeam, job: &LiveJob) -> LiveOutcome {
 }
 
 // Why: projection paths are rooted at the tool's data, not its envelope.
+// JSON: an MCP tool's input and result are free-form JSON.
 fn refreshed(result: &Value, binding: &Binding) -> LiveOutcome {
     let projected = wire::project_binding(data_of(result), binding);
     let missing = projected.missing.into_iter().map(|m| m.path).collect();

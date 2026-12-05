@@ -152,7 +152,7 @@ fn what_this_window_cannot_change_is_refused_with_its_cause() {
     }
     apply(&mut app, SettingsIntent::SetBrand(installed_brand()));
     assert_eq!(app.settings.saves.get(BRAND_KEY), SaveState::Saved);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

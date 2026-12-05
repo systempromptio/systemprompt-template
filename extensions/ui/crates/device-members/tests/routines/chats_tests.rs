@@ -66,13 +66,14 @@ async fn the_feed_lists_live_threads_then_every_change_with_tombstones() {
         .await
         .expect("a page");
     assert!(next.threads[0].deleted);
-    assert!(
+    assert_eq!(
         chats
             .changes(None, None)
             .await
             .expect("a page")
             .threads
-            .is_empty()
+            .len(),
+        0
     );
 }
 
@@ -137,11 +138,7 @@ async fn history_pages_back_from_a_message() {
 #[test]
 fn the_decoder_joins_split_frames_and_skips_heartbeats() {
     let mut decoder = ChatSseDecoder::new();
-    assert!(
-        decoder
-            .push(b": heartbeat\n\nid: 4\ndata: {\"a\"")
-            .is_empty()
-    );
+    assert_eq!(decoder.push(b": heartbeat\n\nid: 4\ndata: {\"a\"").len(), 0);
     let frames = decoder.push(b":1}\ndata: x\r\n\r\n");
     assert_eq!(frames.len(), 1);
     assert_eq!(frames[0].id.as_deref(), Some("4"));

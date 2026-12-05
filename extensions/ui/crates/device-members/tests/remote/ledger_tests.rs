@@ -34,7 +34,7 @@ fn phones_are_kept_per_account_and_survive_a_restart() {
     assert_eq!(kept[0].public_key(), Some(phone));
 
     assert!(reopened.remove(&work, &phone).unwrap().is_some());
-    assert!(reopened.phones(&work).is_empty());
+    assert_eq!(reopened.phones(&work).len(), 0);
     reopened.set_enabled(false).unwrap();
     assert!(!reopened.enabled() && reopened.confirmed());
 }

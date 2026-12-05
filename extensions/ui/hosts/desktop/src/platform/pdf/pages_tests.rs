@@ -108,10 +108,10 @@ fn stepping_stays_in_the_document_and_reuses_what_is_kept() {
     assert!(matches!(pages.shown(), PdfShown::Page { page: 2, .. }));
     let more = pages.next_page();
     assert!(more.is_empty(), "page 3 is already asked for");
-    assert!(pages.next_page().is_empty());
+    assert_eq!(pages.next_page().len(), 0);
     assert!(matches!(pages.shown(), PdfShown::Rendering { page: 3, .. }));
-    assert!(pages.previous_page().is_empty());
-    assert!(pages.go_to(0).is_empty());
+    assert_eq!(pages.previous_page().len(), 0);
+    assert_eq!(pages.go_to(0).len(), 0);
     assert!(matches!(pages.shown(), PdfShown::Page { page: 1, .. }));
 }
 
@@ -131,7 +131,7 @@ fn the_cache_is_keyed_by_revision_and_survives_a_switch_back() {
         },
         result: Err(PdfFault::Engine),
     };
-    assert!(pages.rendered(stale).is_empty());
+    assert_eq!(pages.rendered(stale).len(), 0);
     assert!(pages.open(source("r1")));
     assert!(pages.fetched(&source("r1"), vec![1]).is_empty());
     assert!(matches!(

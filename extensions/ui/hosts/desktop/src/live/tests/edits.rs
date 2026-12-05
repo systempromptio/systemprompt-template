@@ -288,7 +288,7 @@ fn the_dialogs_are_drawn_only_while_they_wait() {
     let t = current().tokens(false);
     let mut layer = Vec::new();
     edits::view::dialogs(&app, t, &mut layer);
-    assert!(layer.is_empty());
+    assert_eq!(layer.len(), 0);
     intents::transcript(&mut app, TranscriptIntent::RevertTo(RowRef(id)));
     edits::view::dialogs(&app, t, &mut layer);
     let revert_only = layer.len();

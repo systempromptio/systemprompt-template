@@ -81,7 +81,8 @@ fn reply_to(app: &mut LiveApp, row: Option<RowRef>) {
 }
 
 // Why: a press on Resolve settles an open thread and Reopen a resolved one;
-// the section toggles, so a press that no longer matches does nothing.
+// the section toggles, so a press that does not match the thread's current
+// state does nothing.
 fn settle(app: &mut LiveApp, row: RowRef, reopen: bool) {
     let resolved = app
         .drive
@@ -107,7 +108,7 @@ fn restore(app: &mut LiveApp, row: RowRef) {
         .and_then(|r| r.opened.as_ref())
         .is_some_and(|o| o.access >= Access::Edit);
     if !allowed {
-        refuse(app, NoticeTitle::NotRestored);
+        refuse(app, NoticeTitle::Restored);
         return;
     }
     dispatch(app, I::AskRestoreRevision(row));

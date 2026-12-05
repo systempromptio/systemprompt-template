@@ -178,7 +178,7 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
     } else {
         threads(held, anchors(app), &live)
     };
-    // Why: a popup whose thread is no longer listed closes; it never turns
+    // Why: a popup whose thread is not in the list closes; it never turns
     // into a new comment on that paragraph.
     let gone = ui
         .popup_thread

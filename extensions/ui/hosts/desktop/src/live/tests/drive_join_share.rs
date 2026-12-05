@@ -118,7 +118,7 @@ fn a_public_link_is_made_and_revoked_on_the_second_press() {
     share_intent(&mut app, ShareIntent::AskRevokeLink(row.clone()));
     let link = PublicLinkId::try_new(LINK.to_owned()).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(app.drive.ui.share.revoking, Some(Revoking::Link(link)));
-    assert!(requests(&mut app).is_empty());
+    assert_eq!(requests(&mut app).len(), 0);
     share_intent(&mut app, ShareIntent::RevokeLink(row));
     assert!(matches!(
         requests(&mut app).pop(),

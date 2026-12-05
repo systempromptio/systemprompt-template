@@ -183,7 +183,7 @@ fn a_saved_session_the_list_no_longer_holds_opens_home() {
     app.on(listed(vec![row(6, 20)]));
     assert!(app.restore.is_none());
     assert!(app.open.is_none());
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.on(listed(vec![row(7, 20)]));
     assert!(app.open.is_none());
 }

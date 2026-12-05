@@ -223,7 +223,7 @@ fn back_closes_the_widening_sheet_before_it_pops_the_request() {
     settle(&mut rt);
     assert!(!has(&rt, "confirm-allow"));
     assert_eq!(rt.state.routes.top(), &Screen::Approval(CallId::new("a1")));
-    assert!(rt.state.sent.is_empty());
+    assert_eq!(rt.state.sent.len(), 0);
 }
 
 #[test]
@@ -268,7 +268,7 @@ fn a_refused_decision_returns_the_card_to_pending_with_the_reason() {
     assert_eq!(find(&rt, "refused").role, "alert");
     assert!(words(&rt).contains("A policy of the instance refused this."));
     assert!(has(&rt, "allow"), "still pending, still decidable");
-    assert!(rt.state.approvals.deciding.is_empty());
+    assert_eq!(rt.state.approvals.deciding.len(), 0);
     assert_eq!(platform.haptics(), vec![HapticKind::Commit]);
 }
 

@@ -12,10 +12,8 @@ use systemprompt_models::documents::live_pages::{CallRequest, DecideRequest, Liv
 
 use super::{LiveCall, LiveHeard};
 
-/// A tool's answer as the instance relays it.
 pub(crate) type CallAnswer = Value;
 
-/// One seam call under way.
 pub(crate) type SeamFuture<'a, T> =
     Pin<Box<dyn Future<Output = Result<T, LiveProblem>> + Send + 'a>>;
 
@@ -32,7 +30,6 @@ pub enum LiveProblem {
     Failed,
 }
 
-/// The routes a live page uses, as the signed-in viewer.
 pub(crate) trait LivePageSeam: Send + Sync {
     fn permissions(&self, document: &DocumentId) -> SeamFuture<'_, LivePagePermissions>;
 

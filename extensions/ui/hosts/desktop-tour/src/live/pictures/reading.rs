@@ -72,6 +72,7 @@ fn accounts() -> AccountsSnapshot {
 }
 
 pub(super) fn session(n: usize, title: &str) -> Result<Session, SceneError> {
+    // Why: discard-ok: a fixture index is far below i64::MAX.
     let at = i64::try_from(n).unwrap_or_default();
     Ok(Session {
         id: SessionId::parse(&format!("ses_{:026x}", n + 1))?,
@@ -102,7 +103,6 @@ fn models() -> Result<Vec<ModelSpec>, SceneError> {
     .collect()
 }
 
-/// The reading every page state starts from.
 pub fn observed() -> Result<Observed, SceneError> {
     let roots = TITLES
         .iter()

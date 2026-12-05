@@ -39,7 +39,7 @@ async fn the_tool_path_cannot_obtain_the_person_session() {
     assert!(!assembled.is_provided::<PersonSessions>());
     assert!(ctx.accounts.take_person_sessions(person_ui()).is_none());
     assert!(PersonSession::take(&ctx.accounts, http(), person_ui()).is_none());
-    let cloned = Arc::new(ctx.clone());
+    let cloned = Arc::new(ctx);
     assert!(cloned.accounts.take_person_sessions(person_ui()).is_none());
 }
 

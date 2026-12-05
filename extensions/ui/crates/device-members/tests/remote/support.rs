@@ -135,7 +135,7 @@ impl RelayLink for PhoneSocket {
         self.to_desktop
             .send(RelayFrame::Message(bytes))
             .await
-            .map_err(|_| RemoteError::closed("relay:1006"))
+            .map_err(|_closed| RemoteError::closed("relay:1006"))
     }
 
     async fn receive(&mut self) -> RemoteResult<Vec<u8>> {
@@ -240,7 +240,7 @@ impl Desk {
         desk
     }
 
-    pub(crate) async fn until(&self, done: impl Fn(&Self) -> bool) {
+    pub(crate) async fn until(&self, done: impl Fn(&Self) -> bool + Send) {
         tokio::time::timeout(WAIT, async {
             while !done(self) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
@@ -322,7 +322,7 @@ impl PhoneEnd {
         }
     }
 
-    pub(crate) async fn until(&mut self, done: impl Fn(&Self) -> bool) {
+    pub(crate) async fn until(&mut self, done: impl Fn(&Self) -> bool + Send) {
         tokio::time::timeout(WAIT, async {
             while !done(self) {
                 let bytes = self.socket.receive().await.unwrap();

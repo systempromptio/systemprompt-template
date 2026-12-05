@@ -9,7 +9,6 @@
 //! (`SyncEngine::subscribe_counts`), which the Choose step shows per row.
 
 use std::collections::HashMap;
-use std::sync::Once;
 use std::time::Duration;
 
 use chrono::{DateTime, Local, Utc};
@@ -27,10 +26,8 @@ use super::run::deliver;
 // store is read again at least this often.
 const LOOK_AGAIN: Duration = Duration::from_secs(60);
 
-// Why: started with the first ledger read, once for the window's life.
 pub(super) fn follow(link: &'static ServiceLink) {
-    static STARTED: Once = Once::new();
-    STARTED.call_once(|| {
+    link.people_followed.call_once(|| {
         let s = &link.services;
         let mut accounts = s.accounts.subscribe();
         link.runtime.spawn(async move {

@@ -148,7 +148,7 @@ fn a_confirmed_delete_is_drawn_at_once_sent_and_kept() {
     });
     hear(&mut state, done);
     assert_eq!(state.scheduled.shown().len(), 2);
-    assert!(state.scheduled.optimism.is_empty());
+    assert_eq!(state.scheduled.optimism.len(), 0);
     assert_eq!(notice(&state), None);
     assert_eq!(state.routes.top(), &Screen::Schedules);
 }

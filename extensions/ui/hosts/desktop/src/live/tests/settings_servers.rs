@@ -112,7 +112,7 @@ fn a_state_change_while_the_section_is_open_reads_the_servers_again() {
     app.on(Event::Engine(vec![EngineEvent::McpChanged {
         directory: "/work/other".into(),
     }]));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

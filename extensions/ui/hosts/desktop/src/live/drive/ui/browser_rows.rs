@@ -75,9 +75,11 @@ fn modified(at: Option<DateTime<Utc>>, now: DateTime<Utc>) -> When {
 }
 
 // Why: a folder carries its owner and no access level, so only its owner
-// renames or moves it; a document is renamed from Edit and trashed or
-// handed over only by its owner. The instance has no trash for a folder.
+// gives it a new name or moves it; a document takes a new name from Edit and is
+// trashed or handed over only by its owner. The instance has no trash for a
+// folder.
 fn item(app: &LiveApp, entry: &Entry, now: DateTime<Utc>) -> BrowserItem {
+    // Why: discard-ok: a malformed entry id leaves the row without actions.
     let id = DocumentId::try_new(entry.id.0.clone()).ok();
     let folder = entry.is_folder();
     let owner = if entry.access == Level::Own {

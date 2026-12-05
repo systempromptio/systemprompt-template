@@ -61,7 +61,7 @@ fn a_send_that_failed_off_screen_is_a_toast_that_opens_its_session() {
     );
     toasts::open(&mut app, id);
     assert_eq!(app.current(), Some(&session(1)));
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn a_send_that_failed_on_the_open_session_stays_in_the_composers_place() {
         Some(DockNotice::SendFailed(f)) if f.cause.contains("stopped")
     ));
     assert_eq!(app.composer.phase, SendPhase::Idle);
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn a_toast_leaves_at_its_timeout() {
     app.toasts_due_at(deadline - 0.5);
     assert_eq!(app.toasts.queue.len(), 1);
     app.toasts_due_at(deadline);
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn an_inbox_with_nothing_new_raises_no_toast() {
     let held = NotificationsHandle::new().snapshot();
     app.on(Event::Notifications(NoticeEvent::Inbox(held.clone())));
     app.on(Event::Notifications(NoticeEvent::Inbox(held)));
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }
 
 fn conflict(path: &str) -> ConflictNotice {
@@ -162,7 +162,7 @@ fn a_drive_conflict_raises_one_toast_that_opens_the_sync_issues() {
     toasts::open(&mut app, id);
     assert!(drive::is_open(&app));
     assert!(app.drive.issues_open);
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }
 
 #[test]
@@ -172,5 +172,5 @@ fn a_drive_conflict_raises_no_toast_while_the_drive_is_open() {
     intents::frame(&mut app, FrameIntent::OpenDestination(drive::ID.to_owned()));
     assert!(drive::is_open(&app));
     app.on(synced(vec![conflict("Plan.md")]));
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
 }

@@ -59,6 +59,7 @@ pub enum BrainEffect {
     Replay(BrainProposalId),
     Edit {
         id: BrainFactId,
+        // JSON: a fact's fields are its kind's free-form field map.
         fields: Box<serde_json::Map<String, serde_json::Value>>,
     },
 }

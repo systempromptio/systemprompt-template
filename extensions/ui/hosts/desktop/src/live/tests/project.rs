@@ -47,7 +47,7 @@ fn a_send_with_no_folder_asks_for_one_and_keeps_the_draft() {
     assert_eq!(app.composer.phase, SendPhase::Idle);
     app.on(Event::ProjectChosen(Ok(None)));
     assert!(app.project.is_none());
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.on(Event::ProjectChosen(Ok(Some(here()))));
     assert_eq!(app.project, Some(here()));
     assert_eq!(app.composer.draft.text, "Explain this project");

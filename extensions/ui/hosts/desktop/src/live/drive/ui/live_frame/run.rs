@@ -1,7 +1,6 @@
 //! The live page's seam calls carried out on the tokio side, over a seam
 //! built from the signed-in account, each answer posted back to the window.
 
-use std::sync::OnceLock;
 use std::time::Duration;
 
 use systemprompt_device::client::Freshness;
@@ -16,8 +15,6 @@ use super::seam::{LiveProblem, carry};
 use super::{LiveCall, LiveHeard};
 
 const TOKEN_MARGIN: Duration = Duration::from_secs(60);
-
-static HTTP: OnceLock<reqwest::Client> = OnceLock::new();
 
 async fn seam(s: &Services) -> Result<HttpLiveSeam, LiveProblem> {
     let accounts = &s.accounts;
@@ -40,7 +37,7 @@ async fn seam(s: &Services) -> Result<HttpLiveSeam, LiveProblem> {
     Ok(HttpLiveSeam {
         base,
         token: jwt.expose().to_owned(),
-        http: HTTP.get_or_init(reqwest::Client::new).clone(),
+        http: s.http.reqwest().clone(),
     })
 }
 

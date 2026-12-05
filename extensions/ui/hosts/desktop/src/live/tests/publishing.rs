@@ -147,7 +147,7 @@ fn the_fact_reads_each_state() {
         app.record_fact().as_deref(),
         Some("Refused: this session belongs to another device")
     );
-    assert!(app.toasts.queue.is_empty());
+    assert_eq!(app.toasts.queue.len(), 0);
     assert!(
         app.detail_facts()
             .is_some_and(|facts| facts.record.is_some())

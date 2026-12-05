@@ -113,16 +113,16 @@ fn the_section_follows_the_session_binding() {
     let session = SessionId::mint(&IdClock::new());
     let other = SessionId::mint(&IdClock::new());
     let model = ModelId::new("model");
-    assert!(engine.prompt_sections(&step(&session, &model)).is_empty());
+    assert_eq!(engine.prompt_sections(&step(&session, &model)).len(), 0);
     systemprompt_device_members::work::bind_work(&shared, &session, Some(document(Some(REV))));
     let sections = engine.prompt_sections(&step(&session, &model));
     assert_eq!(sections.len(), 1);
     assert_eq!(sections[0].heading, HEADING);
     assert_eq!(HEADING, "Working on");
     assert!(sections[0].text.contains(DOC));
-    assert!(engine.prompt_sections(&step(&other, &model)).is_empty());
+    assert_eq!(engine.prompt_sections(&step(&other, &model)).len(), 0);
     extension.bindings().bind(&session, None);
-    assert!(engine.prompt_sections(&step(&session, &model)).is_empty());
+    assert_eq!(engine.prompt_sections(&step(&session, &model)).len(), 0);
 }
 
 #[test]

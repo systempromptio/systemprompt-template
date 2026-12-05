@@ -73,7 +73,7 @@ fn a_propose_receipt_reads_the_proposals_and_opens_the_document() {
             .any(|e| matches!(e, Effect::Work(WorkEffect::WatchDocument(_))))
     );
     on_change(&mut app, &Change::PartUpdated(part));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 // Why: a document the turn just made is titled at once from the tool's

@@ -130,7 +130,7 @@ fn a_mark_the_instance_takes_settles_the_row() {
 fn mark_all_with_nothing_unread_sends_nothing() {
     let mut app = signed_in();
     notifications::intent(&mut app, NotificationIntent::MarkAllRead);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 fn press(key: Key) -> KeyEvent {
@@ -219,7 +219,7 @@ fn an_opening_for_a_notice_the_feed_no_longer_holds_says_so_and_closes() {
         Some(NotificationOpening::Unknown)
     );
     notifications::intent(&mut app, NotificationIntent::RetryOpening);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     notifications::intent(&mut app, NotificationIntent::CloseOpening);
     assert_eq!(app.notifications.opening(), None);
 }

@@ -46,7 +46,7 @@ pub(super) fn relisted(app: &mut LiveApp, listed: DriveListing) {
 }
 
 fn not_changed(app: &LiveApp) -> bool {
-    let title = NoticeTitle::NotChanged.words().text(Locale::En);
+    let title = NoticeTitle::Changed.words().text(Locale::En);
     matches!(
         browser_page(app, 1.0).notice,
         Some(BrowserNotice::Told { title: ref said, .. }) if said == title
@@ -84,7 +84,7 @@ fn an_empty_name_keeps_the_field_open_and_asks_nothing() {
     app.drive.section.naming.text = "  ".to_owned();
     browser_intent(&mut app, BrowserIntent::SaveRename);
     assert_eq!(browser_page(&app, 1.0).editing, Editing::Rename(doc_row()));
-    assert!(requests(&mut app).is_empty());
+    assert_eq!(requests(&mut app).len(), 0);
     browser_intent(&mut app, BrowserIntent::CancelRename);
     assert_eq!(browser_page(&app, 1.0).editing, Editing::Idle);
 }

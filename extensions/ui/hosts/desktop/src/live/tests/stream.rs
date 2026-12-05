@@ -133,7 +133,7 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
         matches!(&taken(&mut app)[..], [read, Effect::Load(id)] if read_changes(read) && *id == session(4))
     );
     app.on(Event::Changes(vec![turn.delta("ere", 11)]));
-    assert!(taken(&mut app).is_empty());
+    assert_eq!(taken(&mut app).len(), 0);
     let read = Loaded {
         session: None,
         messages: vec![
@@ -157,7 +157,7 @@ fn a_delta_for_a_part_not_held_reads_the_session_again_at_once_and_once() {
     assert_eq!(drawn(&app), "Hello");
     app.on(Event::Changes(vec![turn.delta(" there", 11)]));
     assert_eq!(drawn(&app), "Hello there");
-    assert!(taken(&mut app).is_empty());
+    assert_eq!(taken(&mut app).len(), 0);
     // Why: the read was taken mid-run, so the finished session is read once
     // more and whatever fell around the first read is put right.
     app.on(Event::Engine(vec![EngineEvent::Status {
@@ -210,7 +210,7 @@ fn a_first_token_is_measured_from_the_reply_s_start_and_never_for_a_finished_one
     };
     let mut seen = BTreeMap::new();
     note_first_tokens(&mut seen, &[empty], started + 900);
-    assert!(seen.is_empty());
+    assert_eq!(seen.len(), 0);
     note_first_tokens(&mut seen, std::slice::from_ref(&begun), started + 1_500);
     note_first_tokens(&mut seen, std::slice::from_ref(&begun), started + 9_000);
     assert_eq!(seen.get(reply.id.as_str()), Some(&1_500));

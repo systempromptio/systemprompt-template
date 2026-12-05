@@ -7,11 +7,10 @@
 
 use chrono::{DateTime, Utc};
 use systemprompt_device_members::work::model::WorkContext;
-use systemprompt_engine::store as stored;
 use systemprompt_harness::client::screen::governance::ago;
 use systemprompt_identifiers::{ArtifactId, DocumentId};
 use systemprompt_models::documents::client::{DriveProposal, DriveProposalDetail};
-use systemprompt_models::session::Artifact;
+use systemprompt_models::session::{self as stored, Artifact};
 use systemprompt_ui_views::artifact::{
     ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, ListItem,
     Point, Series, TableColumn,

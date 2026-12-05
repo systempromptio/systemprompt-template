@@ -11,7 +11,6 @@ use super::seam::{CallAnswer, LivePageSeam, LiveProblem, SeamFuture};
 
 const ROOT: &str = "api/v1/documents/live-pages/";
 
-/// The seam as the window calls it.
 #[derive(Debug, Clone)]
 pub(crate) struct HttpLiveSeam {
     pub base: Url,
@@ -29,10 +28,10 @@ impl HttpLiveSeam {
     async fn answer<T: DeserializeOwned>(
         request: reqwest::RequestBuilder,
     ) -> Result<T, LiveProblem> {
-        let response = request
-            .send()
-            .await
-            .map_err(|_unreached| LiveProblem::Offline)?;
+        let response = request.send().await.map_err(|error| {
+            tracing::debug!(%error, "the live page's instance was not reached");
+            LiveProblem::Offline
+        })?;
         let status = response.status();
         if status.is_client_error() {
             return Err(LiveProblem::Refused);
@@ -40,10 +39,10 @@ impl HttpLiveSeam {
         if !status.is_success() {
             return Err(LiveProblem::Failed);
         }
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|_cut| LiveProblem::Offline)?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::debug!(%error, "the live page's answer was cut off");
+            LiveProblem::Offline
+        })?;
         serde_json::from_slice(&bytes).map_err(|_undecodable| LiveProblem::Failed)
     }
 
