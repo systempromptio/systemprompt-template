@@ -4,7 +4,6 @@ src/access_control_contract.rs
 src/analysis_lifecycle_distribution_contract.rs
 src/analysis_report_generation_contract.rs
 src/analysis_reports_contract.rs
-src/approvals_contract.rs
 src/connector_accounts_contract.rs
 src/dashboard_query_scaling.rs
 src/devices_contract.rs

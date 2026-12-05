@@ -4,6 +4,7 @@ extensions/cli/kit-export/gates/lint-inline-comments.allow 1
 extensions/cli/kit-export/gates/lint-json-value.allow 1
 extensions/mcp/systemprompt/gates/lint-json-value.allow 5
 extensions/mcp/systemprompt/gates/lint-repo-construction.allow 1
+extensions/messaging/gates/check-dead-pub.allow 1
 extensions/mobile/core/gates/lint-core-globals.allow 4
 extensions/ui/crates/artifact-wire/gates/check-dead-pub.allow 1
 extensions/ui/crates/artifact-wire/gates/check-duplicate-types.allow 1
@@ -24,7 +25,7 @@ extensions/ui/hosts/android/gates/lint-core-globals.allow 8
 extensions/ui/hosts/android/gates/lint-env-vars.allow 1
 extensions/ui/hosts/desktop-tour/gates/lint-core-globals.allow 3
 extensions/ui/hosts/desktop-tour/gates/lint-json-value.allow 1
-extensions/ui/hosts/desktop/gates/check-dead-pub.allow 2
+extensions/ui/hosts/desktop/gates/check-dead-pub.allow 1
 extensions/ui/hosts/desktop/gates/check-discarded-results.allow 1
 extensions/ui/hosts/desktop/gates/check-library-bans.allow 1
 extensions/ui/hosts/desktop/gates/lint-core-globals.allow 10
@@ -61,7 +62,7 @@ scripts/raw-metrics-exemptions.txt 222
 scripts/template-fields-exemptions.txt 6
 scripts/toolkit-closure-exemptions.txt 0
 tests/common/gates/lint-sqlx.allow 3
-tests/contract/admin/gates/lint-sqlx.allow 24
+tests/contract/admin/gates/lint-sqlx.allow 23
 tests/integration/admin-config/gates/lint-sqlx.allow 11
 tests/integration/admin-core/gates/lint-sqlx.allow 23
 tests/integration/schema-upgrade/gates/lint-sqlx.allow 2
