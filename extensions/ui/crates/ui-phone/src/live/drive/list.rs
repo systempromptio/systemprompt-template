@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_mobile::{DocumentList, DocumentListSnapshot, MobileError};
+use systemprompt_mobile::{DocumentList, DocumentListSnapshot, Documents, MobileError};
 use systemprompt_ui_sections::drive::model::{DriveScope, Target};
 use systemprompt_ui_sections::drive::{
     Asked, Capability, DriveAnswer, DriveProblem, DriveRequest, Ticket,
@@ -167,6 +167,13 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
             let made = drive.copy(document(&source)?, Some(name), at).await?;
             created(ticket, read::document(&made.document, &[]))
         },
+        other => return keep(&drive, other).await,
+    };
+    Ok(answers)
+}
+
+async fn keep(drive: &Documents, request: DriveRequest) -> Heard {
+    let ticket = match request {
         DriveRequest::Rename {
             ticket,
             target,
@@ -177,10 +184,11 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
                 Target::Document(at) => drop(drive.rename(document(&at)?, name).await?),
                 Target::Folder(at) => {
                     let at = one_folder(&at)?;
+                    // Why: discard-ok: the answer is only Kept; the folder is read again.
                     drop(drive.rename_folder(at, name).await?);
                 },
             }
-            vec![DriveAnswer::Kept(ticket)]
+            ticket
         },
         DriveRequest::Move { ticket, target, to } => {
             let to = folder(to.as_ref())?;
@@ -189,10 +197,11 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
                 Target::Document(at) => drop(drive.move_to(document(&at)?, to).await?),
                 Target::Folder(at) => {
                     let at = one_folder(&at)?;
+                    // Why: discard-ok: the answer is only Kept; the folder is read again.
                     drop(drive.move_folder(at, to).await?);
                 },
             }
-            vec![DriveAnswer::Kept(ticket)]
+            ticket
         },
         DriveRequest::Trash { ticket, target } => {
             match target {
@@ -202,14 +211,14 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
                     drive.delete_folder(at).await?;
                 },
             }
-            vec![DriveAnswer::Kept(ticket)]
+            ticket
         },
         DriveRequest::Restore { ticket, id: at } => {
             // Why: discard-ok: the answer is only Kept; the folder is read again.
             drop(drive.restore(document(&at)?).await?);
-            vec![DriveAnswer::Kept(ticket)]
+            ticket
         },
-        _ => Vec::new(),
+        _ => return Ok(Vec::new()),
     };
-    Ok(answers)
+    Ok(vec![DriveAnswer::Kept(ticket)])
 }
