@@ -6,7 +6,7 @@ use systemprompt_messaging_wire::paths::{
 };
 use systemprompt_messaging_wire::{
     AddMember, ChannelList, ConversationId, ConversationList, ConversationView, Directory,
-    MarkRead, MessagePage, MessageView, PostMessage, RefillTurns, UnreadCounts,
+    MarkRead, MemberRef, MessagePage, MessageView, PostMessage, RefillTurns, UnreadCounts,
 };
 
 use super::client::{Call, MembersClient};
@@ -76,6 +76,82 @@ async fn done(
     client.send(call, body).await.map(|_| ())
 }
 
+async fn conversation(client: &MembersClient, conversation: ConversationId) -> MessagesEvent {
+    let call = Call::get(
+        "GET /api/messaging/conversations/{id}",
+        at(CONVERSATION, &conversation),
+    );
+    let result = client.get::<ConversationView>(call).await;
+    MessagesEvent::Conversation {
+        id: conversation,
+        result,
+    }
+}
+
+async fn mark_read(
+    client: &MembersClient,
+    conversation: &ConversationId,
+    seq: i64,
+) -> MessagesEvent {
+    let call = Call::post(
+        "POST /api/messaging/conversations/{id}/read",
+        at(READ, conversation),
+    );
+    MessagesEvent::Marked(done(client, call, Some(&MarkRead { seq })).await)
+}
+
+async fn join(client: &MembersClient, conversation: ConversationId) -> MessagesEvent {
+    let call = Call::post(
+        "POST /api/messaging/conversations/{id}/join",
+        at(JOIN, &conversation),
+    );
+    let result = done(client, call, None::<&()>).await;
+    MessagesEvent::Joined {
+        id: conversation,
+        result,
+    }
+}
+
+async fn leave(client: &MembersClient, conversation: ConversationId, user: &str) -> MessagesEvent {
+    let call = Call::delete(
+        "DELETE /api/messaging/conversations/{id}/members/{user_id}",
+        at(MEMBER, &conversation).replace("{user_id}", &segment(user)),
+    );
+    let result = done(client, call, None::<&()>).await;
+    MessagesEvent::Left {
+        id: conversation,
+        result,
+    }
+}
+
+async fn add_member(
+    client: &MembersClient,
+    conversation: ConversationId,
+    member: MemberRef,
+) -> MessagesEvent {
+    let call = Call::post(
+        "POST /api/messaging/conversations/{id}/members",
+        at(MEMBERS, &conversation),
+    );
+    let result = done(client, call, Some(&AddMember { member })).await;
+    MessagesEvent::MemberAdded {
+        id: conversation,
+        result,
+    }
+}
+
+async fn refill(client: &MembersClient, conversation: ConversationId) -> MessagesEvent {
+    let call = Call::post(
+        "POST /api/messaging/conversations/{id}/turns",
+        at(TURNS, &conversation),
+    );
+    let result = done(client, call, Some(&RefillTurns { turns: None })).await;
+    MessagesEvent::Refilled {
+        id: conversation,
+        result,
+    }
+}
+
 pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEvent {
     match effect {
         MessagesEffect::List => MessagesEvent::Listed(list(client).await),
@@ -87,14 +163,7 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             let result = history(client, &id, None).await;
             MessagesEvent::Thread { id, result }
         },
-        MessagesEffect::Conversation(id) => {
-            let call = Call::get(
-                "GET /api/messaging/conversations/{id}",
-                at(CONVERSATION, &id),
-            );
-            let result = client.get::<ConversationView>(call).await;
-            MessagesEvent::Conversation { id, result }
-        },
+        MessagesEffect::Conversation(id) => conversation(client, id).await,
         MessagesEffect::Window(id) => {
             let result = history(client, &id, None).await;
             MessagesEvent::Window { id, result }
@@ -121,10 +190,7 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             let result = client.json(call, Some(&post)).await;
             MessagesEvent::Sent { id, result }
         },
-        MessagesEffect::MarkRead { id, seq } => {
-            let call = Call::post("POST /api/messaging/conversations/{id}/read", at(READ, &id));
-            MessagesEvent::Marked(done(client, call, Some(&MarkRead { seq })).await)
-        },
+        MessagesEffect::MarkRead { id, seq } => mark_read(client, &id, seq).await,
         MessagesEffect::Create(create) => {
             let call = Call::post(
                 "POST /api/messaging/conversations",
@@ -132,27 +198,9 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
             );
             MessagesEvent::Created(client.json(call, Some(&create)).await)
         },
-        MessagesEffect::Join(id) => {
-            let call = Call::post("POST /api/messaging/conversations/{id}/join", at(JOIN, &id));
-            let result = done(client, call, None::<&()>).await;
-            MessagesEvent::Joined { id, result }
-        },
-        MessagesEffect::Leave { id, user } => {
-            let call = Call::delete(
-                "DELETE /api/messaging/conversations/{id}/members/{user_id}",
-                at(MEMBER, &id).replace("{user_id}", &segment(user.as_str())),
-            );
-            let result = done(client, call, None::<&()>).await;
-            MessagesEvent::Left { id, result }
-        },
-        MessagesEffect::AddMember { id, member } => {
-            let call = Call::post(
-                "POST /api/messaging/conversations/{id}/members",
-                at(MEMBERS, &id),
-            );
-            let result = done(client, call, Some(&AddMember { member })).await;
-            MessagesEvent::MemberAdded { id, result }
-        },
+        MessagesEffect::Join(id) => join(client, id).await,
+        MessagesEffect::Leave { id, user } => leave(client, id, user.as_str()).await,
+        MessagesEffect::AddMember { id, member } => add_member(client, id, member).await,
         MessagesEffect::Browse => {
             let call = Call::get("GET /api/messaging/channels", format!("{BASE}{CHANNELS}"));
             let result = client
@@ -161,14 +209,7 @@ pub async fn run(client: &MembersClient, effect: MessagesEffect) -> MessagesEven
                 .map(|list| list.channels);
             MessagesEvent::Browsed(result)
         },
-        MessagesEffect::Refill(id) => {
-            let call = Call::post(
-                "POST /api/messaging/conversations/{id}/turns",
-                at(TURNS, &id),
-            );
-            let result = done(client, call, Some(&RefillTurns { turns: None })).await;
-            MessagesEvent::Refilled { id, result }
-        },
+        MessagesEffect::Refill(id) => refill(client, id).await,
     }
 }
 
