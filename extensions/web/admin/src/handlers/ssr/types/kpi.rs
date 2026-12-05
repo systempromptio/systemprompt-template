@@ -3,7 +3,9 @@
 use serde::Serialize;
 
 #[cfg(feature = "gateway")]
-use super::{SparklineView, sparkline_toned};
+use super::SparklineView;
+#[cfg(feature = "agents")]
+use super::sparkline_toned;
 
 #[derive(Debug, Default, Serialize)]
 pub(crate) struct KpiTile {
@@ -20,7 +22,7 @@ pub(crate) struct KpiTile {
 }
 
 impl KpiTile {
-    #[cfg(feature = "gateway")]
+    #[cfg(feature = "agents")]
     #[must_use]
     pub(crate) fn with_spark(mut self, values: &[i64]) -> Self {
         let title = format!("{} per bucket over the window", self.label);

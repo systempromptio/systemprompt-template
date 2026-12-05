@@ -2,6 +2,9 @@
 # This supplements the workspace lints in Cargo.toml
 # See: tests/validator/coding-standards.md
 
+# MSRV - must equal rust-version in Cargo.toml (scripts/check-msrv.sh)
+msrv = "1.96"
+
 # Avoid false positives for common patterns
 avoid-breaking-exported-api = false
 
