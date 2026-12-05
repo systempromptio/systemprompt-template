@@ -1,6 +1,8 @@
-//! Who the caller can message (only the agents their permissions reach), the
-//! public groups they can browse, and the turn budget of a conversation with
-//! agents, which only a member, its creator or its turn owner refills.
+//! Who the caller can message (only the agents their permissions reach; a
+//! person by name, username or id, or by their whole verified email
+//! address, never by a prefix of one), the public groups they can browse, and
+//! the turn budget of a conversation with agents, which only a member, its
+//! creator or its turn owner refills.
 
 use systemprompt::identifiers::UserId;
 use systemprompt::users::User;
@@ -38,7 +40,7 @@ impl MessagingService {
         let query = query.unwrap_or_default().trim();
         let people = self
             .users
-            .search_active_by_prefix(query, DIRECTORY_PAGE)
+            .search_active_people(query, DIRECTORY_PAGE)
             .await?
             .into_iter()
             .filter(|person| &person.id != user && is_active_person(person))
