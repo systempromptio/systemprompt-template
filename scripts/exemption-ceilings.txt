@@ -36,7 +36,7 @@ extensions/ui/hosts/ios/gates/lint-json-value.allow 1
 extensions/ui/hosts/ios/gates/lint-stringly-errors.allow 1
 extensions/ui/hosts/ios/gates/lint-test-seams.allow 1
 extensions/ui/tools/motion-audit/gates/check-dead-pub.allow 1
-extensions/web/admin/gates/check-dead-pub.allow 14
+extensions/web/admin/gates/check-dead-pub.allow 12
 extensions/web/admin/gates/lint-async-trait.allow 1
 extensions/web/admin/gates/lint-core-globals.allow 4
 extensions/web/admin/gates/lint-inline-comments.allow 9

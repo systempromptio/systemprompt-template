@@ -32,6 +32,7 @@ mod accounts_people;
 mod accounts_sync;
 mod appearance;
 mod approvals_drawn;
+mod artifact_edits;
 mod asks;
 mod brain;
 mod brain_instance;

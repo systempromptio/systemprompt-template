@@ -2,8 +2,6 @@
 # 2026-12). Fix one and delete its line; a line no hit uses fails the gate.
 src/activity/constructors_session.rs
 src/authz/account.rs
-src/authz/group.rs
-src/authz/project.rs
 src/gateway_safety.rs
 src/handlers/ssr/analysis/marketplace_versions/diff.rs
 src/numeric.rs
