@@ -17,7 +17,6 @@ use systemprompt_ui_sections::settings::{
 use super::Send;
 use super::words::PageWords;
 
-/// One group of a page: its rows on a card, with the words around them.
 pub(super) struct Group<'a> {
     pub key: &'a str,
     pub header: Option<&'a str>,
@@ -100,7 +99,6 @@ pub(super) fn glyph(t: &Tokens, glyph: &'static Icon, ink: Color) -> El {
         .a11y_hidden()
 }
 
-/// A choice among a group's rows: its words and whether it is the one held.
 pub(super) struct Choice<'a> {
     pub key: String,
     pub title: &'a str,

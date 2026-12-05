@@ -37,8 +37,6 @@ fn widening_callout(t: &Tokens, waiting: &WaitingRequest, (size, l): Cx) -> Opti
     )
 }
 
-/// The second confirmation of an allow that widens the sandbox: what it
-/// grants, Confirm allow and Cancel.
 pub fn widening_cards<S: 'static>(
     t: &Tokens,
     waiting: &WaitingRequest,

@@ -19,7 +19,6 @@ fn shows(doc: &WorkspaceDocument, th: &DocThread) -> bool {
     !th.resolved || doc.filter == CommentFilter::Resolved
 }
 
-/// The threads each marked paragraph holds, in the document's order.
 #[must_use]
 pub fn margin_threads(doc: &WorkspaceDocument) -> Vec<(usize, Vec<&DocThread>)> {
     if !doc.panes.marks {
@@ -34,8 +33,6 @@ pub fn margin_threads(doc: &WorkspaceDocument) -> Vec<(usize, Vec<&DocThread>)> 
     at.into_iter().collect()
 }
 
-/// Each marked paragraph's mark, which opens its first thread; marked
-/// current while one of its threads is the one selected.
 #[must_use]
 pub fn margin_marks<S: 'static>(
     t: &Tokens,

@@ -38,8 +38,6 @@ pub const FILTER_ROW_KEY: &str = "governance-filter";
 /// How a Governance card hands an intent to the host's state.
 pub type Send<S> = fn(&mut S, GovernanceIntent);
 
-/// The filters a host offers in its own picker, in order: each with the key
-/// its choice carries and its words.
 #[must_use]
 pub fn filter_choices(locale: Locale) -> [(DecisionFilter, &'static str, &'static str); 3] {
     [

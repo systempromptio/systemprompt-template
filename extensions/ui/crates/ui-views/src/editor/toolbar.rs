@@ -159,8 +159,6 @@ fn inserts(c: &EditorChrome) -> ToolGroup<EditorIntent> {
     )
 }
 
-/// What the toolbar draws beside the chrome: the width it is laid out in
-/// and the mode switch, when the host offers one.
 pub(super) struct Room<S> {
     pub width: f32,
     pub size: SizeClass,

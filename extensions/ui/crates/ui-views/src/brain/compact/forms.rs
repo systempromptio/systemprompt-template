@@ -141,7 +141,6 @@ fn form(t: &Tokens, key: &str, children: Vec<El>) -> El {
         .children(children)
 }
 
-/// The reason of a dispute or a retraction, and its Send.
 pub fn reason_form<S: 'static>(
     t: &Tokens,
     state: &BrainState,
@@ -167,7 +166,6 @@ pub fn reason_form<S: 'static>(
     form(t, "brain-reason-form", out)
 }
 
-/// The form of a new fact: its kind, what it is about and its fields.
 pub fn enter_form<S: 'static>(
     t: &Tokens,
     state: &BrainState,
@@ -213,7 +211,6 @@ pub fn enter_form<S: 'static>(
     form(t, "brain-enter-form", out)
 }
 
-/// The open fact's fields, one line each, and their Save.
 pub fn edit_form<S: 'static>(
     t: &Tokens,
     state: &BrainState,

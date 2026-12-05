@@ -65,8 +65,6 @@ pub(crate) fn skeleton_card(t: &Tokens, key: &str, label: &str, leading: Option<
         )
 }
 
-/// An empty list of a Compact page: its glyph over what it is and what
-/// fills it.
 pub(crate) struct Nothing<'a> {
     pub key: &'a str,
     pub glyph: &'static Icon,
@@ -111,7 +109,6 @@ pub(crate) const fn control(size: SizeClass) -> ButtonSize {
     }
 }
 
-/// One full-width action of a Compact page.
 pub(crate) struct Action<'a> {
     pub key: &'a str,
     pub words: &'a str,
