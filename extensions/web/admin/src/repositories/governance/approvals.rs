@@ -1,9 +1,9 @@
 //! The human-approval queue: calls the `require_approval` policy parked.
 //!
-//! `approval_requests` is core's table and core's writer opens the rows; the
-//! console is the reader and the decider. A row is a rendezvous point — the MCP
-//! server that parked the call is blocked on it — so a decision here releases a
-//! caller that is still waiting, which is why the queue leads with age.
+//! `approval_requests` is core's table: core's writer opens the rows and core's
+//! approval decider records each decision, made by the held call's owner. The
+//! console only reads it. A row is a rendezvous point — the MCP server that
+//! parked the call is blocked on it — which is why the queue leads with age.
 //!
 //! Expiry is a lapsed decision rather than a stored one: the writer never comes
 //! back to restamp a row nobody answered, so a `pending` row past `expires_at`
@@ -135,43 +135,4 @@ impl GovernanceRepository {
                 .map_or(0, |at| (Utc::now() - at).num_minutes()),
         })
     }
-
-    pub async fn update_approval_decision(
-        &self,
-        call_id: &CallId,
-        verdict: ApprovalVerdict<'_>,
-    ) -> Result<u64, RepoError> {
-        let status = match verdict.status {
-            "approved" => ApprovalStatus::Approved,
-            "allowed_for_session" => ApprovalStatus::AllowedForSession,
-            _ => ApprovalStatus::Denied,
-        };
-        let resolved = self
-            .core
-            .approvals
-            .resolve(
-                call_id,
-                &systemprompt::governance::policy::approval::ApprovalVerdict {
-                    status,
-                    approver_id: verdict.approver,
-                    approver_username: verdict.approver_username,
-                    note: verdict.note,
-                },
-            )
-            .await?;
-        Ok(u64::from(resolved.is_some()))
-    }
-}
-
-// Why: the `status = 'pending'` predicate is the concurrency control. Two
-// approvers looking at the same queue is the normal case, and the second write
-// must lose rather than overwrite the first decision — an approval that
-// silently replaced a deny would be the one bug this table exists to prevent.
-/// Who decided a held call, and what they said about it.
-#[derive(Debug, Clone, Copy)]
-pub struct ApprovalVerdict<'a> {
-    pub status: &'a str,
-    pub approver: &'a UserId,
-    pub approver_username: &'a str,
-    pub note: Option<&'a str>,
 }

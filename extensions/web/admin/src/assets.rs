@@ -93,7 +93,6 @@ fn page_js_assets(storage_js: &Path) -> Vec<AssetDefinition> {
         page_js!(&pages, "admin-demo-trace.js"),
         page_js!(&pages, "admin-demo-register.js"),
         page_js!(&pages, "admin-access-tokens.js"),
-        page_js!(&pages, "admin-approvals.js"),
         page_js!(&pages, "admin-bridge-setup.js"),
         page_js!(&pages, "admin-contexts.js"),
         page_js!(&pages, "admin-devices.js"),

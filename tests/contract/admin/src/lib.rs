@@ -34,7 +34,6 @@ mod analysis_reports_contract;
 #[cfg(test)]
 mod app;
 #[cfg(test)]
-mod approvals_contract;
 #[cfg(test)]
 mod baseline;
 #[cfg(test)]

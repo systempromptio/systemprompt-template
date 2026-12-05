@@ -29,7 +29,6 @@ pub(super) struct ApprovalRowView {
     pub(super) arguments_full: String,
     pub(super) status: String,
     pub(super) tone: &'static str,
-    pub(super) actionable: bool,
     pub(super) decided_by: String,
     pub(super) trace_url: Option<String>,
 }
@@ -58,7 +57,6 @@ pub(super) fn rows(rows: &[ApprovalRow]) -> Vec<ApprovalRowView> {
                 ),
                 status: title_case(status),
                 tone: tone_of(status),
-                actionable: r.is_actionable(),
                 decided_by: r
                     .approver_username
                     .clone()

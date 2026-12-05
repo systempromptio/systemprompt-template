@@ -5,10 +5,9 @@
 //! queue is a live waiting room, not a log, so it leads with age and the
 //! arguments the approver is actually authorising.
 //!
-//! Reading the queue is a console act; deciding one is an admin act. The page
-//! renders for a project manager and the buttons do not, which is why the
-//! decision goes through `POST /api/public/admin/approvals/{call_id}/…` on the
-//! write tier rather than through a form on this route.
+//! Reading the queue is a console act. Deciding a held call is its owner's
+//! alone, through the instance's approval routes, so the page offers no
+//! decision to anyone, administrators included.
 
 use crate::handlers::ssr::types::SelectOption;
 use std::sync::Arc;
@@ -68,7 +67,6 @@ struct ApprovalsPageContext {
     row_count: String,
     pagination: Pagination,
     statuses: Vec<SelectOption>,
-    can_decide: bool,
     base_url: &'static str,
 }
 
@@ -122,7 +120,6 @@ pub(crate) async fn approvals_page(
         row_count: format!("{total} requests"),
         pagination: pagination(page, total, shown),
         statuses: status_options(status_filter.as_deref()),
-        can_decide: user_ctx.is_admin,
         base_url: BASE_URL,
     };
 

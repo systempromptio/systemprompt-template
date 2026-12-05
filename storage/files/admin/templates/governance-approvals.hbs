@@ -32,10 +32,8 @@
       </div>
     </form>
 
-    {{#unless can_decide}}
-      {{> components/notice tone="info" title="Read only"
-          message="Deciding a held call needs the admin role. You can read the queue and see who decided what."}}
-    {{/unless}}
+    {{> components/notice tone="info" title="Read only"
+        message="A held call is decided by the person whose call it is, from their own approvals. The console reads the queue and who decided what."}}
 
     {{#> components/table caption="Held tool calls" pagination=pagination modifier="sp-t-approvals"}}
       <thead><tr>
@@ -47,7 +45,7 @@
         <th data-priority="2" class="sp-col-identity">Requested by</th>
         <th data-priority="3" class="sp-col-multiline">Arguments</th>
         <th data-priority="3" class="sp-col-text">Decided by</th>
-        <th class="sp-table__cell--actions">Decision</th>
+        <th class="sp-table__cell--actions">Trace</th>
       </tr></thead>
       <tbody>
       {{#each rows}}
@@ -61,14 +59,6 @@
           <td data-priority="3" class="sp-p-approvals__args" title="{{this.arguments_full}}"><code class="sp-code-inline">{{this.arguments}}</code></td>
           <td data-priority="3" class="sp-table__cell--muted">{{this.decided_by}}</td>
           <td class="sp-table__cell--actions">
-            {{#if this.actionable}}{{#if ../can_decide}}
-              <button type="button" class="sp-btn sp-btn--xs sp-btn--primary"
-                      data-action="approve" data-call-id="{{this.call_id}}"
-                      data-tool="{{this.tool_name}}">Approve</button>
-              <button type="button" class="sp-btn sp-btn--xs sp-btn--outline-danger"
-                      data-action="deny" data-call-id="{{this.call_id}}"
-                      data-tool="{{this.tool_name}}">Deny</button>
-            {{/if}}{{/if}}
             {{#if this.trace_url}}<a class="sp-btn sp-btn--xs sp-btn--outline" href="{{this.trace_url}}">Trace</a>{{/if}}
           </td>
         </tr>
@@ -81,8 +71,5 @@
       {{/unless}}
       </tbody>
     {{/components/table}}
-    {{/inline}}
-    {{#*inline "scripts"}}
-    <script data-cfasync="false" type="module" src="/js/pages/admin-approvals.js"></script>
     {{/inline}}
 {{/layout}}

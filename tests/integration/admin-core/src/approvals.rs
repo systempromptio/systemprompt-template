@@ -1,10 +1,10 @@
-//! Approval queue lifecycle: expiry is a read-time state and a decision is a
-//! compare-and-set, so a console never authorises an already lapsed call or
-//! overwrites another approver.
+//! Approval queue lifecycle: expiry is a read-time state, so the console never
+//! shows a lapsed call as waiting. An allowed row is seeded as an allow
+//! recorded before the decision seal (`migration_034`), which the sealed-allow
+//! CHECK admits.
 
 use chrono::{Duration, Utc};
-use systemprompt::identifiers::{CallId, UserId};
-use systemprompt_web_admin::repositories::governance::approvals::ApprovalVerdict;
+use systemprompt::identifiers::CallId;
 
 use template_test_common::TempDb;
 use template_test_common::seed::unique;
@@ -19,11 +19,15 @@ async fn seed(
     sqlx::query(
         "INSERT INTO approval_requests
              (call_id, tool_name, server_name, arguments, args_digest, requested_by,
-              rule, status, expires_at, created_at, approver_id, decided_at)
+              rule, status, expires_at, created_at, approver_id, decided_at,
+              decision_marker, allow_admits_until, decision_seal)
          VALUES ($1, 'write_file', 'test-server', '{\"path\":\"/tmp/output\"}',
                  'digest', 'requester', 'require_approval:write_file', $2, $3, $4,
                  CASE WHEN $2 IN ('approved', 'denied') THEN 'approver' END,
-                 CASE WHEN $2 <> 'pending' THEN $4 END)",
+                 CASE WHEN $2 <> 'pending' THEN $4 END,
+                 CASE WHEN $2 = 'approved' THEN 'migration_034' END,
+                 CASE WHEN $2 = 'approved' THEN $4 END,
+                 CASE WHEN $2 = 'approved' THEN 'migration_034' END)",
     )
     .bind(call.as_str())
     .bind(status)
@@ -134,62 +138,5 @@ async fn approval_filters_and_kpis_treat_lapsed_pending_rows_as_expired() {
         stats.oldest_pending_minutes >= 10,
         "the live wait age is retained"
     );
-    db.cleanup().await;
-}
-
-#[tokio::test]
-async fn first_approval_decision_wins_and_retains_its_audit_fields() {
-    let Some(db) = TempDb::create().await else {
-        return;
-    };
-    let repos = systemprompt_web_admin::repositories::AdminRepositories::new(&db.pool);
-    let call = seed(&db, "pending", Utc::now() + Duration::hours(1), Utc::now()).await;
-    let first = UserId::new(unique("approver"));
-    let second = UserId::new(unique("approver"));
-
-    assert_eq!(
-        repos
-            .governance
-            .update_approval_decision(
-                &call,
-                ApprovalVerdict {
-                    status: "approved",
-                    approver: &first,
-                    approver_username: "first approver",
-                    note: Some("safe after review"),
-                }
-            )
-            .await
-            .expect("first decision"),
-        1
-    );
-    assert_eq!(
-        repos
-            .governance
-            .update_approval_decision(
-                &call,
-                ApprovalVerdict {
-                    status: "denied",
-                    approver: &second,
-                    approver_username: "second approver",
-                    note: Some("attempted overwrite"),
-                }
-            )
-            .await
-            .expect("second decision query"),
-        0,
-        "the later decision loses its compare-and-set race"
-    );
-    let row = repos
-        .governance
-        .find_approval(&call)
-        .await
-        .expect("read decision")
-        .expect("approval row");
-    assert_eq!(row.status, "approved");
-    assert_eq!(row.approver_id.as_deref(), Some(first.as_str()));
-    assert_eq!(row.approver_username.as_deref(), Some("first approver"));
-    assert_eq!(row.decision_note.as_deref(), Some("safe after review"));
-    assert!(row.decided_at.is_some());
     db.cleanup().await;
 }

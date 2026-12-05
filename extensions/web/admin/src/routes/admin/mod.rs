@@ -171,7 +171,6 @@ fn build_admin_write_routes(write_pool: &Arc<AdminRepositories>) -> Router {
         .merge(admin_groups::group_write_routes())
         .merge(admin_groups::project_write_routes())
         .merge(build_management_write_routes())
-        .merge(build_approval_write_routes())
         .with_state(Arc::clone(write_pool))
 }
 
@@ -236,21 +235,6 @@ fn build_management_write_routes() -> Router<Arc<AdminRepositories>> {
         .route(
             "/devices/certs/{id}/expiry",
             put(handlers::devices::admin_set_cert_expiry),
-        )
-}
-
-// Why: two routes rather than one taking a verdict in the body. The verb is the
-// entire payload of an approval decision, and a route per verb means a typo
-// cannot reach a 200 — it 404s at the router before any row is touched.
-fn build_approval_write_routes() -> Router<Arc<AdminRepositories>> {
-    Router::new()
-        .route(
-            "/approvals/{call_id}/approve",
-            post(handlers::approvals::approve_handler),
-        )
-        .route(
-            "/approvals/{call_id}/deny",
-            post(handlers::approvals::deny_handler),
         )
 }
 

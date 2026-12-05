@@ -158,8 +158,6 @@ POST   /admin/gateway/policies                               anonymous=307 non-a
 POST   /admin/gateway/policies/delete                        anonymous=307 non-admin=303 admin=415
 POST   /api/public/admin/access-control/bulk-template        anonymous=401 non-admin=403 admin=422
 POST   /api/public/admin/access-control/entity/{entity_type}/{entity_id}/rules anonymous=401 non-admin=403 admin=422
-POST   /api/public/admin/approvals/{call_id}/approve         anonymous=401 non-admin=403 admin=404
-POST   /api/public/admin/approvals/{call_id}/deny            anonymous=401 non-admin=403 admin=404
 POST   /api/public/admin/connectors/{provider}/reprovision   anonymous=401 non-admin=403 admin=404
 POST   /api/public/admin/gateway/routes                      anonymous=401 non-admin=403 admin=422
 POST   /api/public/admin/gateway/routes/reorder              anonymous=401 non-admin=403 admin=422
