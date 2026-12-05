@@ -138,8 +138,7 @@ pub(super) fn action<S: 'static, I: Clone + 'static>(
     t: &Tokens,
     (key, label): (&str, &str),
     (kind, busy): (ButtonKind, bool),
-    send: fn(&mut S, I),
-    intent: I,
+    (send, intent): (fn(&mut S, I), I),
     size: SizeClass,
 ) -> El {
     ButtonProps::new(key.to_owned(), label)

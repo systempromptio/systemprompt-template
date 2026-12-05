@@ -16,8 +16,6 @@ path = "tests/views.rs"
 
 [dependencies]
 chrono = { workspace = true }
-chrono-tz = { workspace = true }
-croner = { workspace = true }
 ironcalc_base = { workspace = true }
 systemprompt-ui-components = { workspace = true }
 # Why: the sections the views draw: their state, intents and ports.

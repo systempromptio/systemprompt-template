@@ -151,6 +151,7 @@ impl CredentialSource for OwnerToken {
 }
 
 fn engine(root: &Path, model: Arc<ScriptedModel>) -> Engine {
+    crate::tls::install_crypto_provider();
     let store = Store::open_in_memory().unwrap();
     let extensions = ExtensionSet::resolve([
         todo::extension(Arc::new(StoreTodos::new(store.clone()))),
@@ -225,6 +226,7 @@ impl Desktop {
             protocol: protocol(),
         };
         handle.attach_host(&state, host).unwrap();
+        crate::tls::install_crypto_provider();
         let relay = InstanceRelay::new(
             AccountId::new("ada"),
             instance,
@@ -257,7 +259,7 @@ pub(crate) fn protocol() -> RemoteProtocol {
 }
 
 pub(crate) async fn until(done: impl Fn() -> bool + Send) {
-    tokio::time::timeout(WAIT, async {
+    tokio::time::timeout(WAIT, async move {
         while !done() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }

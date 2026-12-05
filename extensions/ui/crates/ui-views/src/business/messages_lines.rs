@@ -198,8 +198,7 @@ pub(super) fn lines<S: 'static>(
                 t,
                 ("thread-earlier", label),
                 (ButtonKind::Ghost, thread.loading_earlier),
-                send,
-                MessagesIntent::LoadEarlier,
+                (send, MessagesIntent::LoadEarlier),
                 size,
             ))
             .child(row().grow(1.0))

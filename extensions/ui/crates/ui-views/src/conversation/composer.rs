@@ -102,10 +102,6 @@ fn attachment<P: ConversationPort + 'static>(
         .label(W::RemoveAttachment.say(locale, &[("name", name)]))
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub fn composer<P: ConversationPort + 'static>(
     t: &Tokens,
     state: &ConversationState,

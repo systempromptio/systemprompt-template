@@ -103,8 +103,7 @@ fn person_row<S: 'static>(
             t,
             (add_key.as_str(), word(l, W::AddMember)),
             (ButtonKind::Ghost, false),
-            send,
-            MessagesIntent::AddMember(p.id.clone()),
+            (send, MessagesIntent::AddMember(p.id.clone())),
             size,
         ));
     }
@@ -205,16 +204,14 @@ pub(super) fn rail<S: 'static>(
             t,
             ("rail-new-group", word(l, W::NewGroup)),
             (ButtonKind::Secondary, false),
-            send,
-            MessagesIntent::NewGroup,
+            (send, MessagesIntent::NewGroup),
             size,
         ))
         .child(action(
             t,
             ("rail-browse", word(l, W::BrowseGroups)),
             (ButtonKind::Ghost, false),
-            send,
-            MessagesIntent::Browse,
+            (send, MessagesIntent::Browse),
             size,
         ));
     let state = load_state(

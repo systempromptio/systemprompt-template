@@ -20,10 +20,6 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use crate::transcript::RowRef;
 
-#[expect(
-    clippy::many_single_char_names,
-    reason = "a rectangle reads as x, y, w and h"
-)]
 fn option_row<S: 'static>(
     t: &Tokens,
     q: &PendingQuestion,

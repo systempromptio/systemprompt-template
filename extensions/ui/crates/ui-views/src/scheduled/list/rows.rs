@@ -34,9 +34,9 @@ pub fn next_words(r: &RoutineRow, l: Locale) -> String {
 pub fn last_words(r: &RoutineRow, l: Locale) -> String {
     let last = r.last.map_or_else(
         || word(l, W::NeverRan).to_owned(),
-        |x| match x.state {
-            Some(state) => run_line(l, state, x.ago),
-            None => since(l, x.ago),
+        |x| {
+            x.state
+                .map_or_else(|| since(l, x.ago), |state| run_line(l, state, x.ago))
         },
     );
     if r.failures < 2 {

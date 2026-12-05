@@ -151,6 +151,7 @@ pub(crate) fn protocol() -> RemoteProtocol {
 }
 
 pub(crate) fn engine(root: &Path, cancel: &CancellationToken) -> Engine {
+    crate::tls::install_crypto_provider();
     let governor: Arc<dyn Governor> = Governance::new(cancel, HostId::new("harness"));
     Engine::new(EngineOptions {
         paths: Paths {
@@ -241,7 +242,7 @@ impl Desk {
     }
 
     pub(crate) async fn until(&self, done: impl Fn(&Self) -> bool + Send) {
-        tokio::time::timeout(WAIT, async {
+        tokio::time::timeout(WAIT, async move {
             while !done(self) {
                 tokio::time::sleep(Duration::from_millis(5)).await;
             }
@@ -323,7 +324,7 @@ impl PhoneEnd {
     }
 
     pub(crate) async fn until(&mut self, done: impl Fn(&Self) -> bool + Send) {
-        tokio::time::timeout(WAIT, async {
+        tokio::time::timeout(WAIT, async move {
             while !done(self) {
                 let bytes = self.socket.receive().await.unwrap();
                 for back in self.channel.deliver(&mut self.peer, &bytes, now()).unwrap() {

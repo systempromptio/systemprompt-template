@@ -67,10 +67,6 @@ fn step_presses(step: &PlanStep, standing: PlanStanding) -> Vec<(&'static str, W
     out
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 fn step_row<S: 'static>(
     t: &Tokens,
     step: &PlanStep,

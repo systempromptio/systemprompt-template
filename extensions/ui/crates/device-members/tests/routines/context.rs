@@ -20,6 +20,7 @@ use tokio::sync::watch;
 use url::Url;
 
 fn http() -> HttpClient {
+    crate::tls::install_crypto_provider();
     HttpClient::new("sp-routines-tests/0.0.0", HostId::new("harness")).unwrap()
 }
 

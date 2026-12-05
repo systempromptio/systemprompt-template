@@ -90,10 +90,6 @@ fn reading<S: 'static>(
         .child(viewer::main(t, doc, (size, beside), send))
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,

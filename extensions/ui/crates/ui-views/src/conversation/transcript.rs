@@ -253,8 +253,7 @@ pub fn transcript_page<P: ConversationPort + 'static>(
     t: &Tokens,
     state: &ConversationState,
     open: &Transcript,
-    host: ConversationHost<P>,
-    look: &TranscriptLook<P>,
+    (host, look): (ConversationHost<P>, &TranscriptLook<P>),
     on_scroll: impl Fn(ScrollPos) + 'static,
 ) -> El {
     let scroll = ScrollArea::new(TRANSCRIPT_KEY)

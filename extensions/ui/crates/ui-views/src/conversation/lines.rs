@@ -59,10 +59,10 @@ pub(super) fn mine<P: ConversationPort + 'static>(
     send: Dispatch<P>,
 ) -> El {
     let sp = &t.layout.space;
-    let label = match at {
-        Some(at) => W::YouAt.say(locale, &[("at", at), ("words", words)]),
-        None => W::You.say(locale, &[("words", words)]),
-    };
+    let label = at.map_or_else(
+        || W::You.say(locale, &[("words", words)]),
+        |at| W::YouAt.say(locale, &[("at", at), ("words", words)]),
+    );
     let bubble = col()
         .key("bubble")
         .max_w(width * BUBBLE_SHARE)

@@ -45,16 +45,14 @@ fn none_open<S: 'static>(
                     t,
                     ("thread-none-new-group", word(l, W::NewGroup)),
                     (ButtonKind::Secondary, false),
-                    send,
-                    MessagesIntent::NewGroup,
+                    (send, MessagesIntent::NewGroup),
                     size,
                 ))
                 .child(action(
                     t,
                     ("thread-none-browse", word(l, W::BrowseGroups)),
                     (ButtonKind::Ghost, false),
-                    send,
-                    MessagesIntent::Browse,
+                    (send, MessagesIntent::Browse),
                     size,
                 )),
         )
@@ -98,7 +96,7 @@ pub fn messages_page<S: 'static>(
     let (flow, body) = if wide {
         let open = detail(t, model, (edits, host), (size, false))
             .unwrap_or_else(|| none_open(t, model, send, size));
-        let side = t.layout.sidebar_width;
+        let rail = t.layout.sidebar_width;
         let wide_body = row()
             .key("messages-wide")
             .w_full()
@@ -108,8 +106,8 @@ pub fn messages_page<S: 'static>(
             .child(
                 col()
                     .key("messages-leading")
-                    .w(side)
-                    .min_w(side)
+                    .w(rail)
+                    .min_w(rail)
                     .h_full()
                     .min_h(s.none)
                     .scroll(ScrollSpec::default())
@@ -142,8 +140,7 @@ pub fn messages_page<S: 'static>(
             t,
             ("messages-refresh", word(l, W::Refresh)),
             (ButtonKind::Ghost, false),
-            send,
-            MessagesIntent::Refresh,
+            (send, MessagesIntent::Refresh),
             size,
         ),
     ];

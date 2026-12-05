@@ -133,8 +133,7 @@ pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
             c.t,
             &s.conversation,
             open,
-            HOST,
-            &look,
+            (HOST, &look),
             on_scroll,
         ))
         .child(composer(c, s, false))

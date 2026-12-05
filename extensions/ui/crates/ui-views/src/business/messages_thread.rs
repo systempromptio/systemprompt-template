@@ -75,16 +75,14 @@ fn head<S: 'static>(
                 t,
                 ("thread-leave-confirm", word(l, W::Leave)),
                 (ButtonKind::Primary, false),
-                send,
-                MessagesIntent::Leave,
+                (send, MessagesIntent::Leave),
                 size,
             ),
             action(
                 t,
                 ("thread-leave-cancel", word(l, W::Cancel)),
                 (ButtonKind::Ghost, false),
-                send,
-                MessagesIntent::CancelLeave,
+                (send, MessagesIntent::CancelLeave),
                 size,
             ),
         ]
@@ -93,8 +91,7 @@ fn head<S: 'static>(
             t,
             ("thread-leave", word(l, W::Leave)),
             (ButtonKind::Ghost, false),
-            send,
-            MessagesIntent::Leave,
+            (send, MessagesIntent::Leave),
             size,
         )]
     };
@@ -102,8 +99,7 @@ fn head<S: 'static>(
         t,
         ("thread-back", word(l, W::BackToConversations)),
         (ButtonKind::Ghost, false),
-        send,
-        MessagesIntent::CloseThread,
+        (send, MessagesIntent::CloseThread),
         size,
     ));
     row()
@@ -152,8 +148,7 @@ fn missing<S: 'static>(
             t,
             ("thread-missing-back", word(l, W::BackToConversations)),
             (ButtonKind::Secondary, false),
-            send,
-            MessagesIntent::CloseThread,
+            (send, MessagesIntent::CloseThread),
             size,
         ))
 }

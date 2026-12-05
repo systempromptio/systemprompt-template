@@ -45,6 +45,7 @@ pub(crate) const USER: &str = "1ecce4e3-bc87-441d-b374-ea29bab88da8";
 pub(crate) const AT: &str = "2026-10-30T10:00:00Z";
 
 pub(crate) fn http() -> HttpClient {
+    crate::tls::install_crypto_provider();
     HttpClient::new("sp-brain-tests/0.0.0", HostId::new("harness")).unwrap()
 }
 

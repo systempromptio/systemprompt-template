@@ -45,8 +45,7 @@ pub(super) fn foot<S: 'static>(
                 t,
                 ("thread-continue", word(l, W::Continue)),
                 (ButtonKind::Secondary, false),
-                send,
-                MessagesIntent::Continue,
+                (send, MessagesIntent::Continue),
                 size,
             )
         });
@@ -80,8 +79,7 @@ pub(super) fn foot<S: 'static>(
                     t,
                     ("thread-join", word(l, W::Join)),
                     (ButtonKind::Primary, false),
-                    send,
-                    MessagesIntent::Join(thread.id.clone()),
+                    (send, MessagesIntent::Join(thread.id.clone())),
                     size,
                 )
             });

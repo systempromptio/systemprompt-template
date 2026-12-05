@@ -180,6 +180,10 @@ pub struct TurnBudget {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent flags the thread view reads one by one"
+)]
 pub struct ThreadView {
     pub id: RowRef,
     pub known: bool,
