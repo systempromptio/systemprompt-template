@@ -190,7 +190,7 @@ if [ "$site" = true ]; then
     run "$bin" infra jobs run publish_pipeline
 else
     step "Publishing the console assets"
-    run "$bin" infra jobs run bundle_admin_css
+    run "$bin" infra jobs run publish_console_assets
 fi
 echo ""
 echo "Setup of $flavour complete. Run: FLAVOUR=$flavour just start"

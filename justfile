@@ -782,15 +782,15 @@ build-all:
 # WEB ASSETS & PUBLISHING
 # ══════════════════════════════════════════════════════════════════════════════
 
-# Copy web assets to dist (CSS, JS, images); only a flavour that links the
-# generator (flavour.yaml site: true) has the job
+# Copy web assets to dist (CSS, JS, images): core's generator job where the
+# flavour links it (flavour.yaml site: true), the console's own job otherwise
 web-assets:
     #!/usr/bin/env bash
     set -euo pipefail
     if [ "$(python3 scripts/flavour.py get {{FLAVOUR}} site)" = true ]; then
         {{CLI}} infra jobs run copy_extension_assets
     else
-        echo "web-assets: flavour {{FLAVOUR}} links no generator; no extension assets to copy"
+        {{CLI}} infra jobs run publish_console_assets
     fi
 
 # Publish: compile templates, bundle CSS/JS, copy assets, prerender content
@@ -804,14 +804,16 @@ publish:
     bash scripts/ui/cargo.sh themegen
     {{CLI}} infra jobs run publish_pipeline
 
-# Build web assets only (console CSS, then templates + CSS + JS + copy to dist
-# for a flavour that links the generator)
+# Build web assets only (console CSS, then the copy to dist: core's generator
+# job where the flavour links it, the console's own job otherwise)
 web-build:
     #!/usr/bin/env bash
     set -euo pipefail
-    {{CLI}} infra jobs run bundle_admin_css
     if [ "$(python3 scripts/flavour.py get {{FLAVOUR}} site)" = true ]; then
+        {{CLI}} infra jobs run bundle_admin_css
         {{CLI}} infra jobs run copy_extension_assets
+    else
+        {{CLI}} infra jobs run publish_console_assets
     fi
 
 # ══════════════════════════════════════════════════════════════════════════════
