@@ -406,18 +406,18 @@ test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/timeout.t
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/tools-live.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/validate.test.ts	scheduled	4	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/runs-live.test.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. The automation-run session prefix that keeps OpenCode from waking the anchor is an OpenCode-only seam.
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/access.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/access/mod.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/body.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/access.tsx	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so this web Brain access view has no native counterpart.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/body.tsx	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so this web Brain document body has no native counterpart.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/brain.css	brain	5	absent	2026-12-03 owner ruling: not ported. Stylesheet for the web Brain view; its values are theme tokens in the native knowledge views.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/demo.ts	brain	5	absent	2026-12-03 owner ruling: not ported. Built-in demo data from a mockup; the native knowledge views read real spaces from core.
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/document/
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	todo	extensions/ui/hosts/desktop/src/live/knowledge/console.rs extensions/ui/hosts/desktop/src/live/knowledge/stream.rs extensions/ui/hosts/desktop/src/live/knowledge/guard.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/knowledge/
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/tree/ extensions/ui/crates/ui-views/src/knowledge/search/
-strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/knowledge/strings/ extensions/ui/crates/ui-views/src/brain/strings/
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/document.tsx	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so this web Brain document view has no native counterpart.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/index.tsx	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so the web Brain view entry has no native counterpart.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/model.ts	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so this web Brain model has no native counterpart.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/store.ts	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so the web Brain store has no native counterpart.
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/tree.tsx	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so this web Brain tree and search have no native counterpart.
+strings	dynwork-desktop@main:dynwork/packages/gui/src/views/brain/en.ts	brain	5	done	extensions/ui/crates/ui-views/src/brain/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	brain	5	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	done	extensions/ui/hosts/desktop/src/live/tests/knowledge_join.rs extensions/ui/hosts/desktop/src/live/tests/knowledge_join_access.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so the web Brain store tests have no native counterpart.
 contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	absent	2026-12-03 owner ruling: not ported. Checks CSS override hooks against OpenCode data-component/data-slot sources; the native views have no upstream DOM to restyle.
 source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	done	extensions/harness/brand/src/identity.rs extensions/harness/brand/src/channel.rs
 source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	todo	
