@@ -129,7 +129,7 @@ fn a_refused_comment_keeps_the_draft() {
     assert_eq!(fake.state.commenting.text, "Ship it");
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotCommented)
+        Some(NoticeTitle::Commented)
     );
 }
 

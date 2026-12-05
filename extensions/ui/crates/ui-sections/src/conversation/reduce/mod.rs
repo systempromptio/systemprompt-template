@@ -82,7 +82,7 @@ pub fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
         | I::CloseSelect
         | I::Retry(_)
         | I::EditResend(_)
-        | I::Revert(_) => talk::message(port, intent),
+        | I::Revert(_) => talk::message(port, &intent),
         I::DismissNotice => port.conversation().notice = None,
     }
 }

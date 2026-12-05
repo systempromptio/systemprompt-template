@@ -62,6 +62,12 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::Zone => "De tijdzone is onbekend. Kies er een uit de lijst.",
         ScheduledSay::Copy => "{{name}} (kopie)",
         ScheduledSay::NotOpened => "De pagina kon niet worden geopend",
+        other => more(other),
+    }
+}
+
+const fn more(key: ScheduledSay) -> &'static str {
+    match key {
         ScheduledSay::WithheldHere => "{{what}} is nog niet beschikbaar op dit apparaat.",
         ScheduledSay::CanEdit => "Een taak bewerken",
         ScheduledSay::CanDelete => "Een taak verwijderen",
@@ -97,5 +103,6 @@ pub(super) const fn text(key: ScheduledSay) -> &'static str {
         ScheduledSay::InstanceAnswer => {
             "De instantie antwoordde op een manier die deze app niet leest. Probeer het opnieuw."
         },
+        _ => "",
     }
 }

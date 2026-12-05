@@ -73,7 +73,7 @@ fn a_refused_reply_keeps_what_was_typed() {
     assert_eq!(fake.state.replying.text, "Agreed");
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotCommented)
+        Some(NoticeTitle::Commented)
     );
 }
 

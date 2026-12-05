@@ -85,26 +85,26 @@ impl DriveProblem {
 /// What a notice is about: the change that did not go through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NoticeTitle {
-    NotChanged,
-    NotUploaded,
-    NotOpened,
-    NotShared,
-    NotCommented,
-    NotRestored,
-    NotDownloaded,
+    Changed,
+    Uploaded,
+    Opened,
+    Shared,
+    Commented,
+    Restored,
+    Downloaded,
 }
 
 impl NoticeTitle {
     #[must_use]
     pub const fn words(self) -> DriveSay {
         match self {
-            Self::NotChanged => DriveSay::NotChanged,
-            Self::NotUploaded => DriveSay::NotUploaded,
-            Self::NotOpened => DriveSay::NotOpened,
-            Self::NotShared => DriveSay::NotShared,
-            Self::NotCommented => DriveSay::NotCommented,
-            Self::NotRestored => DriveSay::NotRestored,
-            Self::NotDownloaded => DriveSay::NotDownloaded,
+            Self::Changed => DriveSay::NotChanged,
+            Self::Uploaded => DriveSay::NotUploaded,
+            Self::Opened => DriveSay::NotOpened,
+            Self::Shared => DriveSay::NotShared,
+            Self::Commented => DriveSay::NotCommented,
+            Self::Restored => DriveSay::NotRestored,
+            Self::Downloaded => DriveSay::NotDownloaded,
         }
     }
 }
