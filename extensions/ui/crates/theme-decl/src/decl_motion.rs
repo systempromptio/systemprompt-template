@@ -55,14 +55,6 @@ pub struct Stagger {
     pub cap_ms: f64,
 }
 
-impl Stagger {
-    #[must_use]
-    pub fn delay_ms(self, index: usize) -> f64 {
-        let index = u32::try_from(index).unwrap_or(u32::MAX);
-        (self.step_ms * f64::from(index)).min(self.cap_ms)
-    }
-}
-
 /// A repeating motion with its period in seconds.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

@@ -24,7 +24,7 @@ mod transport;
 mod watch;
 mod wire;
 
-pub use client::{FarmClient, TaskListQuery, result_document};
+pub use client::{FarmClient, TaskListQuery};
 pub use credentials::{CredentialSave, CredentialSaveError, CredentialTicket, upload_credential};
 pub use error::{FarmError, FarmRefusalKind, UnreachableCause};
 pub use fake::FakeFarm;

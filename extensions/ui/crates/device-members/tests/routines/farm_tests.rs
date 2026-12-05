@@ -8,10 +8,9 @@ use chrono::{DateTime, TimeZone, Utc};
 use serde_json::json;
 use systemprompt::routines::model::{BackendId, RoutineRunState, RoutineRunTrigger};
 use systemprompt_device_members::routines::farm::{
-    FakeFarm, FarmClient, FarmError, FarmFault, FarmLaunch, FarmRefusalKind, FarmResultLink,
-    FarmRunEventKind, FarmRunPhase, FarmRunWatch, FarmTask, FarmTaskState, FarmToolUse,
-    FarmTranscriptMessage, FarmTranscriptPage, TaskListQuery, UnreachableCause, run_of,
-    transcript_of,
+    FakeFarm, FarmClient, FarmError, FarmFault, FarmLaunch, FarmRefusalKind, FarmRunEventKind,
+    FarmRunPhase, FarmRunWatch, FarmTask, FarmTaskState, FarmToolUse, FarmTranscriptMessage,
+    FarmTranscriptPage, TaskListQuery, UnreachableCause, run_of, transcript_of,
 };
 
 const ROUTINE_CONTEXT: &str = "fixture_routine";
@@ -147,24 +146,9 @@ async fn a_result_waits_for_the_run_to_end() {
     assert!(client.result(&id).await.is_err());
     fake.advance(&id, FarmTaskState::Succeeded);
     let result = client.result(&id).await.expect("a result");
-    assert!(result.result.checked_url().is_some());
+    assert!(!result.result.url.is_empty());
     client.mark_viewed(&id).await.expect("viewed");
     assert!(!client.task(&id).await.expect("read").is_unread());
-}
-
-#[test]
-fn a_result_link_is_followed_only_over_https_or_on_this_computer() {
-    let link = |url: &str| FarmResultLink {
-        url: url.to_owned(),
-    };
-    assert!(link("https://store.example/r/1").checked_url().is_some());
-    assert!(link("http://localhost:9000/r/1").checked_url().is_some());
-    assert!(link("http://store.example/r/1").checked_url().is_none());
-    assert!(
-        link("https://user:secret@store.example/r/1")
-            .checked_url()
-            .is_none()
-    );
 }
 
 #[tokio::test]

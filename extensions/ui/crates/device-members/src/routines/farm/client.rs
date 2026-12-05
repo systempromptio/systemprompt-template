@@ -13,8 +13,7 @@ use systemprompt::routines::model::RunId;
 use super::error::{FarmError, FarmRefusalKind};
 use super::transport::{FarmArguments, FarmTransport};
 use super::wire::{
-    FarmLaunch, FarmLaunched, FarmResultDocument, FarmResultLink, FarmTask, FarmTaskPage,
-    FarmTaskResult, FarmTranscriptPage,
+    FarmLaunch, FarmLaunched, FarmTask, FarmTaskPage, FarmTaskResult, FarmTranscriptPage,
 };
 
 const TRANSCRIPT_PAGE: u32 = 200;
@@ -189,31 +188,6 @@ impl FarmClient {
     ) -> Result<(), FarmError> {
         self.transport.call(tool, arguments(args)?).await.map(drop)
     }
-}
-
-pub async fn result_document(
-    http: &reqwest::Client,
-    link: &FarmResultLink,
-) -> Result<FarmResultDocument, FarmError> {
-    let url = link.checked_url().ok_or(FarmError::Protocol {
-        what: "the result link is not one this client follows",
-    })?;
-    let response = http
-        .get(url)
-        .send()
-        .await
-        .map_err(|error| FarmError::Fetch(error.without_url()))?;
-    if !response.status().is_success() {
-        return Err(FarmError::Refused {
-            code: format!("http_{}", response.status().as_u16()),
-            kind: FarmRefusalKind::Failed,
-            field: None,
-        });
-    }
-    response
-        .json()
-        .await
-        .map_err(|error| FarmError::Fetch(error.without_url()))
 }
 
 fn arguments<A: Serialize>(args: &A) -> Result<FarmArguments, FarmError> {

@@ -166,15 +166,6 @@ impl RoutinesHandle {
         self.save(&store)
     }
 
-    pub fn task_settings(&self) -> Result<TaskSettings, RoutinesHandleError> {
-        let settings = self
-            .shared
-            .settings
-            .get()
-            .ok_or(RoutinesHandleError::Detached)?;
-        Ok(settings.get()?)
-    }
-
     pub fn set_task_settings(&self, value: TaskSettings) -> Result<(), RoutinesHandleError> {
         let settings = self
             .shared

@@ -5,7 +5,6 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use url::Url;
 
 // JSON: the farm's workspace and origin context are objects it defines and
 // echoes back; this client carries them without reading them.
@@ -13,8 +12,6 @@ use serde_json::{Map, Value};
 
 use super::ids::FarmAgentId;
 use systemprompt::routines::model::RunId;
-
-const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
 /// A farm task's state as the farm names it; a state newer than this client is
 /// kept as it came.
@@ -165,17 +162,6 @@ pub struct FarmTranscriptPage {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FarmResultLink {
     pub url: String,
-}
-
-impl FarmResultLink {
-    pub fn checked_url(&self) -> Option<Url> {
-        let url = Url::parse(&self.url).ok()?;
-        if !url.username().is_empty() || url.password().is_some() {
-            return None;
-        }
-        let loopback = url.host_str().is_some_and(|host| LOOPBACK.contains(&host));
-        (url.scheme() == "https" || (url.scheme() == "http" && loopback)).then_some(url)
-    }
 }
 
 /// What `farm_get_task_result` answers: the link and the farm's summary.
