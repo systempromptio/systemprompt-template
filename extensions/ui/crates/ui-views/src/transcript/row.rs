@@ -193,6 +193,7 @@ pub(crate) fn row<S: 'static>(
     i: usize,
     size: SizeClass,
     send: Dispatch<S>,
+    write: fn(&mut S) -> &mut TranscriptState,
 ) -> El {
     let Some(entry) = state.rows.rows.get(i) else {
         return col().key(format!("gone-{i}"));
@@ -241,6 +242,16 @@ pub(crate) fn row<S: 'static>(
             _ => (col(), s.none, s.none),
         },
         RowKind::Held { call } => (held::waiting(t, (lang, call), size, send), s.xs, s.xs),
+        RowKind::Artifact {
+            id,
+            title,
+            kind,
+            version,
+        } => {
+            let part = (id.as_str(), title.as_str(), *kind, *version);
+            let block = crate::inline_artifact::row_block(t, state, part, size, (send, write));
+            (block, s.sm, s.sm)
+        },
         RowKind::Compacted => (meta::compacted(t, lang, size), s.sm, s.sm),
         RowKind::Error { message, error } => {
             let at = (lang, key, ctx.open, state.retry);

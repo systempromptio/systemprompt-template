@@ -106,6 +106,10 @@ pub fn composer(app: &mut LiveApp, intent: ComposerIntent) {
 )]
 pub fn transcript(app: &mut LiveApp, intent: TranscriptIntent) {
     pressed("transcript", &intent);
+    if let TranscriptIntent::Artifact(inline) = &intent {
+        super::artifact::dispatch_artifact(app, inline.clone());
+        return;
+    }
     let changed = app.transcript.apply(&intent);
     if let TranscriptIntent::CopyMessage(RowRef(message)) = &intent
         && changed

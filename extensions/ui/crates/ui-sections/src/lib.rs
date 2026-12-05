@@ -11,6 +11,7 @@
 //! with a stated refusal.
 
 pub mod approvals;
+pub mod artifact;
 pub mod brain;
 pub mod chrome;
 pub mod conversation;

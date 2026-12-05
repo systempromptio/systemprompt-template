@@ -10,6 +10,7 @@ pub mod accounts;
 pub mod app_commands;
 pub mod approvals;
 pub mod approvals_port;
+mod artifact;
 pub mod attachments;
 pub mod clipboard;
 pub mod cloud_models;

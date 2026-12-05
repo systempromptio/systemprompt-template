@@ -57,6 +57,7 @@ fn shown(kind: &RowKind, hasher: &mut DefaultHasher) {
             .hash(hasher),
         RowKind::Day { days_ago } => days_ago.hash(hasher),
         RowKind::Earlier { more } => more.hash(hasher),
+        RowKind::Artifact { version, title, .. } => (version, title.len()).hash(hasher),
         RowKind::Approval { .. }
         | RowKind::Held { .. }
         | RowKind::Compacted

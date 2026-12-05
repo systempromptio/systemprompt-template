@@ -73,6 +73,7 @@ fn artifact_changed(app: &mut LiveApp, artifact: &Artifact) {
         title: view.title.clone(),
     };
     app.work.hold(view);
+    super::super::artifact::mirror_hold(app, artifact);
     if fresh && running {
         open(app, subject);
     }
@@ -143,7 +144,10 @@ pub fn on_change(app: &mut LiveApp, change: &Change) {
     }
     match change {
         Change::ArtifactUpdated(artifact) => artifact_changed(app, artifact),
-        Change::ArtifactRemoved { artifact_id, .. } => app.work.forget(artifact_id.as_str()),
+        Change::ArtifactRemoved { artifact_id, .. } => {
+            app.work.forget(artifact_id.as_str());
+            super::super::artifact::mirror_forget(app, artifact_id.as_str());
+        },
         Change::PartUpdated(part) => edit_receipt(app, part),
         _ => {},
     }
@@ -242,6 +246,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
                         for artifact in &artifacts {
                             app.work.hold(convert::artifact_view(artifact));
                         }
+                        super::super::artifact::mirror_held(app, &session, &artifacts);
                     },
                     Err(cause) => {
                         tracing::warn!(%cause, "the session's artifacts could not be read");
@@ -253,6 +258,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
         WorkEvent::ArtifactRemoved { session, artifact } => {
             if app.current() == Some(&session) {
                 app.work.forget(&artifact);
+                super::super::artifact::mirror_forget(app, &artifact);
             }
         },
         WorkEvent::PersonHeld(held) => super::review::person_held(app, held),
@@ -260,6 +266,7 @@ pub fn work_event(app: &mut LiveApp, event: WorkEvent) {
             if let Some(drafted) = app.work.drafts.get_mut(&artifact) {
                 drafted.draft.set_submitting(false);
             }
+            super::super::artifact::mirror_sent(app, &artifact, result.is_ok());
             if let Err(cause) = result {
                 app.toast_failure(HostWords::FormFailed, cause.to_string(), None);
             }

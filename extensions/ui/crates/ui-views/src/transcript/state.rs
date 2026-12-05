@@ -94,6 +94,11 @@ pub struct TranscriptState {
     // `TranscriptIntent::Retry`; elsewhere the button would do nothing.
     pub retry: bool,
     pub locale: Locale,
+    // Why: the artifacts of the session and how each is looked at, owned
+    // here so the rows draw them; the text being edited in their filters
+    // and form fields sits beside them.
+    pub artifacts: systemprompt_ui_sections::artifact::ArtifactState,
+    pub artifact_edits: crate::inline_artifact::ArtifactEdits,
 }
 
 impl Default for TranscriptState {
@@ -113,6 +118,8 @@ impl Default for TranscriptState {
             copied: None,
             retry: false,
             locale: Locale::En,
+            artifacts: systemprompt_ui_sections::artifact::ArtifactState::default(),
+            artifact_edits: crate::inline_artifact::ArtifactEdits::new(),
         }
     }
 }
@@ -143,7 +150,8 @@ impl TranscriptState {
             | TranscriptIntent::LoadEarlier
             | TranscriptIntent::RetryLoad
             | TranscriptIntent::RevertTo(_)
-            | TranscriptIntent::OpenReference(_) => false,
+            | TranscriptIntent::OpenReference(_)
+            | TranscriptIntent::Artifact(_) => false,
         }
     }
 

@@ -16,6 +16,10 @@ mod kinds;
 mod parts;
 mod version;
 
+#[cfg(test)]
+#[path = "artifact_tests.rs"]
+mod artifact_tests;
+
 pub use kinds::{ReplyFigures, Row, RowKind, ToolRow};
 use parts::{figures, user};
 
@@ -236,6 +240,17 @@ fn assistant(
                     rows.push(approval_row(&call));
                 }
                 continue;
+            },
+            PartBody::Artifact {
+                artifact_id,
+                kind,
+                title,
+                version,
+            } => RowKind::Artifact {
+                id: artifact_id.as_str().to_owned(),
+                title: title.clone(),
+                kind: *kind,
+                version: *version,
             },
             PartBody::Compaction { .. } => RowKind::Compacted,
             _ => continue,

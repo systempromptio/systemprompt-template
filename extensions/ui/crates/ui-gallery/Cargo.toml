@@ -17,7 +17,9 @@ path = "src/main.rs"
 [dependencies]
 thiserror = { workspace = true }
 systemprompt-ui-components = { workspace = true }
+systemprompt-ui-sections = { workspace = true }
 systemprompt-ui-tour = { workspace = true }
+systemprompt-ui-views = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

@@ -11,12 +11,16 @@ mod dock_tests;
 mod frame;
 #[cfg(test)]
 mod frame_tests;
+mod inline;
+#[cfg(test)]
+mod inline_tests;
 mod known;
 mod pages;
 mod registry;
 mod registry_dock;
 mod registry_flow;
 mod registry_frame;
+mod registry_inline;
 mod registry_pages;
 mod registry_pages_extra;
 mod registry_pages_more;
@@ -42,6 +46,7 @@ pub fn states() -> impl Iterator<Item = &'static TourState> {
         .chain(registry_frame::STATES)
         .chain(registry_work::STATES)
         .chain(registry_talk::STATES)
+        .chain(registry_inline::STATES)
         .chain(registry_dock::STATES)
         .chain(registry_flow::STATES)
 }

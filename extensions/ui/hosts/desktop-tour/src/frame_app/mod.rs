@@ -12,6 +12,7 @@ mod open;
 pub mod parts;
 pub mod seed;
 pub mod seed_dock;
+pub mod seed_inline;
 pub mod seed_list;
 pub mod seed_sync;
 pub mod seed_talk;

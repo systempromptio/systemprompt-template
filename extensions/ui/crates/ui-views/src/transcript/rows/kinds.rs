@@ -60,6 +60,14 @@ pub enum RowKind {
     Held {
         call: String,
     },
+    // Why: an artifact the agent made or updated, by reference; its body is
+    // in the artifact section.
+    Artifact {
+        id: String,
+        title: String,
+        kind: systemprompt_models::session::ArtifactKind,
+        version: u32,
+    },
     Compacted,
     Error {
         message: String,

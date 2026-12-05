@@ -1,0 +1,117 @@
+//! The section's text, list and chart bodies as the kit's components, and a
+//! table cell in the words the table shows.
+
+use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
+use systemprompt_ui_components::data_list::{DataItem, DataList};
+use systemprompt_ui_components::empty_state::EmptyState;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::markdown::Markdown;
+use systemprompt_ui_components::table;
+use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune::El;
+use systemprompt_ui_sections::artifact::{ArtifactSay, Body, BodyKind, Plot, Series, Value};
+
+use super::strings::InlineWords as W;
+
+// Why: a table and a form draw through their own modules; this draws the
+// three kinds that need no state of their own.
+pub(super) fn body<S: 'static>(
+    t: &Tokens,
+    locale: Locale,
+    (key, title): (String, &str),
+    body: &Body,
+) -> El {
+    let empty = ArtifactSay::Empty.text(locale);
+    match body {
+        Body::Text { markdown } if !markdown.trim().is_empty() => {
+            Markdown::new(key, markdown.clone())
+                .label(title.to_owned())
+                .selectable(true)
+                .view(t, |_: &mut S, _| {})
+        },
+        Body::List { items } => DataList::new(key, title.to_owned())
+            .items(
+                items
+                    .iter()
+                    .map(|i| DataItem {
+                        title: i.title.clone(),
+                        detail: i.detail.clone(),
+                        done: i.done,
+                    })
+                    .collect(),
+            )
+            .marks(W::Done.text(locale), W::NotDone.text(locale))
+            .empty(empty)
+            .build(t),
+        Body::Chart {
+            plot,
+            x_label,
+            y_label,
+            series,
+        } => Chart::new(key, title.to_owned(), chart_kind(*plot))
+            .series(series.iter().map(line).collect())
+            .x_label(x_label.clone())
+            .y_label(y_label.clone())
+            .empty(empty)
+            .build(t),
+        Body::Text { .. } | Body::Table { .. } | Body::Form { .. } => {
+            EmptyState::new(key, empty).build(t)
+        },
+    }
+}
+
+#[must_use]
+pub(super) fn cell(locale: Locale, value: &Value) -> String {
+    match value {
+        Value::Text(words) => words.clone(),
+        Value::Number(n) => table::figure(*n),
+        Value::Bool(true) => W::Yes.text(locale).to_owned(),
+        Value::Bool(false) => W::No.text(locale).to_owned(),
+        Value::Empty => String::new(),
+    }
+}
+
+// Why: a form field's text as it is typed: a figure in its plain form so
+// it reads back as the person entered it.
+#[must_use]
+pub(super) fn typed(value: &Value) -> String {
+    match value {
+        Value::Text(words) => words.clone(),
+        Value::Number(n) => format!("{n}"),
+        Value::Bool(b) => b.to_string(),
+        Value::Empty => String::new(),
+    }
+}
+
+#[must_use]
+pub(super) const fn kind_word(kind: BodyKind) -> ArtifactSay {
+    match kind {
+        BodyKind::Text => ArtifactSay::KindText,
+        BodyKind::Table => ArtifactSay::KindTable,
+        BodyKind::List => ArtifactSay::KindList,
+        BodyKind::Chart => ArtifactSay::KindChart,
+        BodyKind::Form => ArtifactSay::KindForm,
+    }
+}
+
+const fn chart_kind(plot: Plot) -> chart::ChartKind {
+    match plot {
+        Plot::Bar => chart::ChartKind::Bar,
+        Plot::Line => chart::ChartKind::Line,
+        Plot::Pie => chart::ChartKind::Pie,
+    }
+}
+
+fn line(s: &Series) -> ChartSeries {
+    ChartSeries {
+        name: s.name.clone(),
+        points: s
+            .points
+            .iter()
+            .map(|p| ChartPoint {
+                label: p.label.clone(),
+                value: p.value,
+            })
+            .collect(),
+    }
+}

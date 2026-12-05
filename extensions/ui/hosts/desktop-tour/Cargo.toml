@@ -17,6 +17,7 @@ path = "src/main.rs"
 
 [dependencies]
 systemprompt-ui-desktop = { path = "../desktop" }
+systemprompt-ui-sections = { workspace = true }
 systemprompt-ui-tour = { workspace = true }
 systemprompt-ui-views = { workspace = true }
 thiserror = { workspace = true }
