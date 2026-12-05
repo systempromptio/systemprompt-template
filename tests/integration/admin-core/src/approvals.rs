@@ -97,7 +97,7 @@ async fn approval_filters_and_kpis_treat_lapsed_pending_rows_as_expired() {
     assert_eq!(pending_total, 1);
     assert_eq!(pending_rows.len(), 1);
     assert_eq!(pending_rows[0].call_id, pending);
-    assert!(pending_rows[0].is_actionable());
+    assert_eq!(pending_rows[0].effective_status(), "pending");
 
     let (expired_rows, expired_total) = repos
         .governance
@@ -108,7 +108,11 @@ async fn approval_filters_and_kpis_treat_lapsed_pending_rows_as_expired() {
     let expired_ids: Vec<_> = expired_rows.iter().map(|row| row.call_id.clone()).collect();
     assert!(expired_ids.contains(&lapsed));
     assert!(expired_ids.contains(&explicit_expired));
-    assert!(expired_rows.iter().all(|row| !row.is_actionable()));
+    assert!(
+        expired_rows
+            .iter()
+            .all(|row| row.effective_status() == "expired")
+    );
 
     let (approved_rows, approved_total) = repos
         .governance
