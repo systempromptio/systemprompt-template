@@ -10,7 +10,8 @@ name: UI
 #                          every feature but the desktop host's webview, which
 #                          links webkit2gtk and, as in the Harness workflow's
 #                          Linux build, is not built there), the headless tree
-#                          test, the desktop host built and launched for a few
+#                          test, the desktop tour's tests apart under the tour
+#                          profile, the desktop host built and launched for a few
 #                          seconds, then stopped (Linux under Xvfb)
 #   Linux, snapshot        in the pinned headless image
 #                          (extensions/ui/tools/headless) on Mesa's software
@@ -124,9 +125,17 @@ jobs:
           bash scripts/ui/cargo.sh check --features \
             systemprompt-messaging-wire/schema,systemprompt-messaging-wire/sqlx,systemprompt-messaging-wire/generate,systemprompt-ui-screens/build,systemprompt-ui-desktop/channel-canary,systemprompt-ui-desktop/channel-dev
         timeout-minutes: 45
+      # The desktop tour's tests draw every frame state through the whole Rune
+      # layout; in a debug build that one target ran 18 to 22 minutes of the
+      # step, so it runs apart, built with the tour profile the state tour
+      # already uses (optimised, debug assertions and overflow checks on).
       - name: Tests (the headless element-tree test among them)
-        run: bash scripts/ui/cargo.sh test
+        run: bash scripts/ui/cargo.sh test --exclude systemprompt-ui-desktop-tour
         timeout-minutes: 75
+      - name: Desktop tour tests (tour profile)
+        working-directory: extensions/ui
+        run: cargo test --locked --profile tour -p systemprompt-ui-desktop-tour
+        timeout-minutes: 60
       - name: Build the desktop host
         working-directory: extensions/ui
         run: cargo build --locked -p systemprompt-ui-desktop

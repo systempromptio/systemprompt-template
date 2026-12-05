@@ -79,7 +79,7 @@ impl Budgets {
 
 // Why: a measured number rounded up to the next quarter millisecond, so the
 // frozen budget sits just above what the hosted runner did.
-fn up(ms: f64) -> f64 {
+const fn up(ms: f64) -> f64 {
     (ms * 4.0).ceil() / 4.0
 }
 
