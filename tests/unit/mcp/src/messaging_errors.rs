@@ -27,15 +27,51 @@ async fn a_conversation_the_caller_is_not_in_is_not_found() {
 #[tokio::test]
 async fn each_client_error_has_its_status_and_key() {
     let cases = [
-        (MessagingError::MessageNotFound, StatusCode::NOT_FOUND, "message_not_found"),
-        (MessagingError::NotAuthor, StatusCode::FORBIDDEN, "not_author"),
-        (MessagingError::NotCreator, StatusCode::FORBIDDEN, "not_creator"),
-        (MessagingError::NotAChannel, StatusCode::CONFLICT, "not_a_channel"),
-        (MessagingError::ChannelExists, StatusCode::CONFLICT, "channel_exists"),
-        (MessagingError::Invalid("bad"), StatusCode::BAD_REQUEST, "invalid_params"),
-        (MessagingError::UnknownMember("nobody".to_owned()), StatusCode::BAD_REQUEST, "invalid_params"),
-        (MessagingError::NoBearer, StatusCode::UNAUTHORIZED, "step_up_required"),
-        (MessagingError::StepUpRequired, StatusCode::UNAUTHORIZED, "step_up_required"),
+        (
+            MessagingError::MessageNotFound,
+            StatusCode::NOT_FOUND,
+            "message_not_found",
+        ),
+        (
+            MessagingError::NotAuthor,
+            StatusCode::FORBIDDEN,
+            "not_author",
+        ),
+        (
+            MessagingError::NotCreator,
+            StatusCode::FORBIDDEN,
+            "not_creator",
+        ),
+        (
+            MessagingError::NotAChannel,
+            StatusCode::CONFLICT,
+            "not_a_channel",
+        ),
+        (
+            MessagingError::ChannelExists,
+            StatusCode::CONFLICT,
+            "channel_exists",
+        ),
+        (
+            MessagingError::Invalid("bad"),
+            StatusCode::BAD_REQUEST,
+            "invalid_params",
+        ),
+        (
+            MessagingError::UnknownMember("nobody".to_owned()),
+            StatusCode::BAD_REQUEST,
+            "invalid_params",
+        ),
+        (
+            MessagingError::NoBearer,
+            StatusCode::UNAUTHORIZED,
+            "step_up_required",
+        ),
+        (
+            MessagingError::StepUpRequired,
+            StatusCode::UNAUTHORIZED,
+            "step_up_required",
+        ),
     ];
     for (error, expected_status, expected_key) in cases {
         let message = error.to_string();

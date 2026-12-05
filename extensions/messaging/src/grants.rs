@@ -42,7 +42,11 @@ impl DocumentGrants {
         document: &DocumentId,
         members: &[UserId],
     ) -> Result<(), MessagingError> {
-        let url = format!("{}/api/v1/documents/{}/grants", self.api_base, document.as_str());
+        let url = format!(
+            "{}/api/v1/documents/{}/grants",
+            self.api_base,
+            document.as_str()
+        );
         for member in members {
             let response = self
                 .http

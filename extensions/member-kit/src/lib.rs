@@ -1,4 +1,6 @@
-//! Scaffolding the site members share: id newtypes, error mapping, the optional notifier, the team feed seam, shared runtime state and the MCP toolset shell.
+//! Scaffolding the site members share: id newtypes, error mapping, the optional
+//! notifier, the team feed seam, shared runtime state and the MCP toolset
+//! shell.
 
 mod error;
 mod feed;

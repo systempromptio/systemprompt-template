@@ -1,4 +1,5 @@
-//! `member_id!`: a newtype-`String` identifier that is a bare string on the wire and in its column.
+//! `member_id!`: a newtype-`String` identifier that is a bare string on the
+//! wire and in its column.
 
 #[macro_export]
 macro_rules! member_id {

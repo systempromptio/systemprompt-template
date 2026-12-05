@@ -1,4 +1,5 @@
-//! `member_toolset!`: the `McpToolset` impl of a member toolset, its tool list and its dispatch by tool name.
+//! `member_toolset!`: the `McpToolset` impl of a member toolset, its tool list
+//! and its dispatch by tool name.
 
 #[macro_export]
 macro_rules! member_toolset {

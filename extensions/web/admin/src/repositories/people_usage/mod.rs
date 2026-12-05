@@ -72,7 +72,10 @@ pub struct DailyRequests {
 
 impl PeopleUsageRepository {
     #[cfg(feature = "gateway")]
-    pub async fn get_scope_usage(&self, q: &ScopeQuery<'_>) -> Result<ScopeUsageRow, crate::repositories::RepoError> {
+    pub async fn get_scope_usage(
+        &self,
+        q: &ScopeQuery<'_>,
+    ) -> Result<ScopeUsageRow, crate::repositories::RepoError> {
         let people = self.core.person_ids(None).await?;
         let row = crate::scoped_query!(
         r#"SELECT COUNT(r.id)::BIGINT AS "requests!",
