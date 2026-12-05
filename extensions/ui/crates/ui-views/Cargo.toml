@@ -23,6 +23,11 @@ systemprompt-ui-components = { workspace = true }
 # Why: the sections the views draw: their state, intents and ports.
 systemprompt-ui-sections = { workspace = true }
 systemprompt-screens = { workspace = true }
+# Why: the chrome models (frame, sidebar, header, destinations); without the
+# builders, so the views still build for the phone.
+systemprompt-ui-screens = { workspace = true }
+# Why: the session read models the views draw (rules, run, transcript, diff, time).
+systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-identifiers = { workspace = true }
 systemprompt-drive = { workspace = true, features = ["collab"] }
 

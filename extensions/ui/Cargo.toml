@@ -39,6 +39,7 @@
 [workspace]
 members = [
     "crates/messaging-wire",
+    "crates/device-members",
     "crates/theme-decl",
     "crates/ui-screens",
     "crates/ui-theme",
@@ -170,6 +171,7 @@ unused_lifetimes = "warn"
 single_use_lifetimes = "warn"
 
 [workspace.dependencies]
+systemprompt-device-members = { path = "crates/device-members" }
 systemprompt-theme-decl = { path = "crates/theme-decl" }
 systemprompt-ui-screens = { path = "crates/ui-screens" }
 systemprompt-ui-theme = { path = "crates/ui-theme" }
@@ -180,10 +182,15 @@ systemprompt-ui-tour = { path = "crates/ui-tour" }
 systemprompt-ui-phone = { path = "crates/ui-phone" }
 
 # Core, on the rev scripts/core-pin.sh pins for this workspace (its UI group).
-# The view crates take the client-screens slice only: the models are plain
-# structs. The desktop host adds `composition` in its own manifest, since it
-# runs the engine and the harness client behind the window.
-systemprompt-harness = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false, features = ["client-screens"] }
+# The desktop hosts take the client slice (the brain and governance screen
+# models) and add `composition` in their own manifests, since they run the
+# engine and the harness client behind the window; the desktop also adds
+# `client-instances` for its instance ledger.
+systemprompt-harness = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false, features = ["client"] }
+# The facade, for the crates that name core only through it (device-members,
+# ui-screens): each takes the device slices it reads, on the same rev as the
+# per-crate entries, so both resolve to one copy of each core crate.
+systemprompt = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }
 systemprompt-engine = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }
 systemprompt-device = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }
 systemprompt-drive = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false }

@@ -14,22 +14,32 @@ autotests = false
 [lib]
 name = "systemprompt_ui_screens"
 
+[features]
+# Why: the builders (`build`) read the engine store, the Drive and the device
+# client, which do not build for the phone targets; the models alone link no
+# engine, so ui-views and the phone take the crate without this feature and
+# the desktop hosts turn it on.
+build = [
+    "systemprompt/device",
+    "systemprompt/device-engine",
+    "systemprompt/device-drive",
+    "dep:jsonc-parser",
+    "dep:serde_json",
+    "dep:thiserror",
+]
+
 [dependencies]
 # Why: core is named only through its facade. device-screens carries the
-# screen-state contract and the session read models; device-engine,
-# device-drive and device are what the builders read.
+# screen-state contract and the session read models.
 systemprompt = { workspace = true, default-features = false, features = [
     "core",
-    "device",
-    "device-engine",
-    "device-drive",
     "device-screens",
 ] }
 chrono = { workspace = true }
-jsonc-parser = { version = "0.34", features = ["serde"] }
+jsonc-parser = { version = "0.34", features = ["serde"], optional = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
-thiserror = { workspace = true }
+serde_json = { workspace = true, optional = true }
+thiserror = { workspace = true, optional = true }
 
 [dev-dependencies]
 # Why: the sync-folder tests read the Drive member's settings and the
@@ -40,6 +50,7 @@ systemprompt-device-members = { workspace = true }
 [[test]]
 name = "main"
 path = "tests/main.rs"
+required-features = ["build"]
 
 [lints]
 workspace = true

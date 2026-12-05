@@ -3,7 +3,7 @@
 //! [`PlansDesk`] holds the panel's and the dock's models; a press answers with
 //! [`PlansEffect`]s that [`carry`] runs against the plan folders under the
 //! conversation's working folder
-//! ([`PLANS_DIR`](crate::live::product::PLANS_DIR)). Approving a draft
+//! (`RoutinesConfig::dynwork().plans_dir`). Approving a draft
 //! activates its `plan.md` front; pause, resume and cancel change it the same
 //! way. A phase's state is read from its `phase.md` front, and its
 //! decisions from `decisions/`; an answer from the dock or a phase marked
@@ -37,7 +37,7 @@ pub enum PlanChange {
     },
     Phase {
         id: String,
-        status: systemprompt_routines::plans::PhaseStatus,
+        status: systemprompt_device_members::routines::plans::PhaseStatus,
     },
 }
 

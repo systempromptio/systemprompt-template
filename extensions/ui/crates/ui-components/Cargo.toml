@@ -8,7 +8,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-systemprompt-screens = { workspace = true }
+# Why: the size-class breakpoints the layout reads.
+systemprompt-ui-screens = { workspace = true }
+# Why: `Ago`, the relative time the locale words.
+systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-ui-theme = { workspace = true }
 # Why: the date-time input's zone names and the hours a DST change skips.
 chrono = { workspace = true }

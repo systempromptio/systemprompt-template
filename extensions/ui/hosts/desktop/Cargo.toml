@@ -30,11 +30,17 @@ channel-dev = ["systemprompt-harness-brand/channel-dev"]
 systemprompt-ui-views = { workspace = true }
 # Why: the sections whose ports this host serves (Scheduled first).
 systemprompt-ui-sections = { workspace = true }
-systemprompt-harness = { workspace = true, features = ["composition", "client-screens"] }
+systemprompt-harness = { workspace = true, features = ["composition", "client-instances"] }
+# Why: the product members this window composes (Drive, Brain, notifications,
+# work, routines, remote) and the routines configuration it seeds.
+systemprompt-device-members = { workspace = true }
+# Why: the screen chrome and its builders over the engine store and the Drive.
+systemprompt-ui-screens = { workspace = true, features = ["build"] }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }
 systemprompt-traits = { workspace = true }
-systemprompt-models = { workspace = true }
+# Why: the session read models the window shows (messages, parts, rules, runs).
+systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-identifiers = { workspace = true }
 # Why: the Drive client's read view and its sync status, named by the Drive destination.
 systemprompt-drive = { workspace = true, features = ["collab"] }

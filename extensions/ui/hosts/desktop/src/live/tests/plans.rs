@@ -4,13 +4,12 @@
 use std::fs;
 use std::path::PathBuf;
 
-use systemprompt_harness::members::routines::{read_plan_front, write_plan_front};
-use systemprompt_routines::plans::{PlanFront, PlanLevel};
+use systemprompt_device_members::routines::config::RoutinesConfig;
+use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
+use systemprompt_device_members::routines::{read_plan_front, write_plan_front};
 use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::plans::{PlanStanding, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;
-
-use crate::live::product::PLANS_DIR;
 
 use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};
 
@@ -32,7 +31,9 @@ fn write(path: PathBuf, text: &str) {
 
 fn work() -> (Work, PathBuf) {
     let root = std::env::temp_dir().join(format!("plans-{}", uuid::Uuid::new_v4()));
-    let dir = root.join(PLANS_DIR).join("2026-12-release");
+    let dir = root
+        .join(RoutinesConfig::dynwork().plans_dir)
+        .join("2026-12-release");
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     let front = PlanFront {
         id: "2026-12-release".to_owned(),

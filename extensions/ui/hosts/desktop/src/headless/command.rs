@@ -10,7 +10,8 @@
 //! The composition matches the live app's (`live/services.rs`): the same
 //! data root and file names (core's `DataRoot` keeps `data/sessions.db` and
 //! `state/accounts.json`, as `LivePaths` does), the same sealer, host id,
-//! layout and routines configuration (`live::product`), and the same
+//! layout (`live::product`) and routines configuration
+//! (`RoutinesConfig::dynwork`), and the same
 //! extensions the window links (`live::services::WIRED`).
 
 use std::ffi::OsString;
@@ -18,6 +19,7 @@ use std::io::BufReader;
 use std::sync::Arc;
 use std::time::Duration;
 
+use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_harness::command::{ExitStatus, HeadlessHost, MemorySettings, Streams};
 use systemprompt_harness::contract::Dependencies;
 use systemprompt_harness::extension::{HostInfo, SettingsAccess};
@@ -50,7 +52,7 @@ pub fn host(
             version: identity.version(),
         },
         layout: product::layout(identity),
-        seeds: Dependencies::new().with(product::routines_config()),
+        seeds: Dependencies::new().with(RoutinesConfig::dynwork()),
         device_name: identity.device_label(&systemprompt_device::accounts::computer_name()),
         data_root: paths.root.clone(),
         home: paths.home.clone(),

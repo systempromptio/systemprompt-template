@@ -16,7 +16,13 @@ use systemprompt_device::accounts::{
     Accounts, AccountsConfig, AccountsError, Browser, BrowserError, FileAccountStore, computer_name,
 };
 use systemprompt_device::client::{HttpClient, HttpClientError};
-use systemprompt_device::protocol::ids::InstallId;
+use systemprompt_device_members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
+use systemprompt_device_members::drive::{DriveExtension, DriveHandle};
+use systemprompt_device_members::notifications::{NotificationsExtension, NotificationsHandle};
+use systemprompt_device_members::remote::{RemoteDeskExtension, RemoteDeskHandle};
+use systemprompt_device_members::routines::config::RoutinesConfig;
+use systemprompt_device_members::routines::{RoutinesExtension, RoutinesHandle};
+use systemprompt_device_members::work::{WorkBindings, WorkExtension};
 use systemprompt_engine::config::Layout;
 use systemprompt_engine::llm::{HttpTransport, TransportError};
 use systemprompt_engine::mcp::ClientInfo;
@@ -31,15 +37,10 @@ use systemprompt_harness::extension::{
     SpContext, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
-use systemprompt_harness::members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
-use systemprompt_harness::members::drive::{DriveExtension, DriveHandle};
-use systemprompt_harness::members::notifications::{NotificationsExtension, NotificationsHandle};
-use systemprompt_harness::members::remote::{RemoteDeskExtension, RemoteDeskHandle};
-use systemprompt_harness::members::routines::{RoutinesExtension, RoutinesHandle};
-use systemprompt_harness::members::work::{WorkBindings, WorkExtension};
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine, SyncError};
 use systemprompt_harness_brand::Identity;
+use systemprompt_identifiers::InstallId;
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use url::Url;
 
@@ -224,7 +225,7 @@ impl Services {
         let seed = Dependencies::new()
             .with(Arc::clone(&governance))
             .with(store.clone())
-            .with(product::routines_config());
+            .with(RoutinesConfig::dynwork());
         let mut resolved = extensions
             .assemble(&context, seed)
             .map_err(StartError::Assembly)?;

@@ -20,11 +20,14 @@ systemprompt-ui-desktop = { path = "../desktop" }
 systemprompt-ui-tour = { workspace = true }
 systemprompt-ui-views = { workspace = true }
 thiserror = { workspace = true }
-systemprompt-harness = { workspace = true, features = ["composition", "client-screens"] }
+systemprompt-harness = { workspace = true, features = ["composition"] }
+# Why: the brain and notification members' read models the tour's pictures seed.
+systemprompt-device-members = { workspace = true }
+systemprompt-ui-screens = { workspace = true, features = ["build"] }
 systemprompt-harness-brand = { workspace = true }
 systemprompt-engine = { workspace = true }
 systemprompt-device = { workspace = true }
-systemprompt-models = { workspace = true }
+systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-identifiers = { workspace = true }
 chrono = { workspace = true }
 dirs = { workspace = true }

@@ -6,14 +6,16 @@
 //! restore and the extension destinations) are plain data: ids, enums, counts
 //! and instance data, never a sentence and never a toolkit handle. Each
 //! declares its screen states through core's
-//! `systemprompt::screens::states::ScreenStates`. [`build`] holds the pure
+//! `systemprompt::screens::states::ScreenStates`. `build` holds the pure
 //! functions that build them from what core publishes: the engine store's
 //! sessions and run status, the Drive's documents, the permission rules and
-//! the instance's extension offer.
+//! the instance's extension offer; it is compiled with the crate's `build`
+//! feature, which links the engine and the Drive.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
+#[cfg(feature = "build")]
 pub mod build;
 pub mod composer;
 pub mod destinations;

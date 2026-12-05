@@ -5,15 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Utc;
-use systemprompt_harness::members::routines::{
+use systemprompt_device_members::routines::config::RoutinesConfig;
+use systemprompt_device_members::routines::plans::{
+    DecisionHow, PhaseStatus, PlanChangeError, PlanFront, split_front,
+};
+use systemprompt_device_members::routines::{
     DecisionAnswer, DecisionFile, PlanFileError, answer_decision, read_decisions, read_plan_front,
     set_phase_status, write_plan_front,
 };
-use systemprompt_routines::plans::{
-    DecisionHow, PhaseStatus, PlanChangeError, PlanFront, split_front,
-};
-
-use crate::live::product::PLANS_DIR;
 
 use super::{PlanChange, PlansEffect, PlansEvent};
 
@@ -118,7 +117,7 @@ pub(super) fn read_plan(dir: &Path) -> Result<PlanRead, PlansFault> {
 // Why: a folder that holds no readable plan is skipped, not a failure of
 // the list.
 pub fn list_plans(work: &Path) -> Vec<PlanRead> {
-    folders(&work.join(PLANS_DIR))
+    folders(&work.join(RoutinesConfig::dynwork().plans_dir))
         .iter()
         .filter_map(|dir| read_plan(dir).ok())
         .collect()

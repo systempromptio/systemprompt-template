@@ -26,6 +26,8 @@ systemprompt-ui-views = { workspace = true }
 # Why: the sections whose ports the phone serves (Scheduled first): their
 # state, intents and reducers, the same ones the desktop serves.
 systemprompt-screens = { workspace = true }
+# Why: the sidebar's day buckets the chat list folds to.
+systemprompt-ui-screens = { workspace = true }
 # Why: not the workspace entry, which turns on client-screens; that slice
 # links the engine, which does not build for the phone targets.
 systemprompt-harness = { version = "0.88.0", git = "https://github.com/systempromptio/systemprompt-core", rev = "c87189b3acb073c90d2b3b542023bd9acd4639fe", default-features = false, features = ["client"] }
