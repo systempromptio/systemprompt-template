@@ -4,15 +4,15 @@ use systemprompt::drive::view::DocumentItem;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_ui_screens::build::drive::FolderNode;
 
-pub fn id(n: u32) -> DocumentId {
+pub(super) fn id(n: u32) -> DocumentId {
     DocumentId::new(format!("00000000-0000-4000-8000-{n:012}"))
 }
 
-pub fn folder_id(n: u32) -> DocumentFolderId {
+pub(super) fn folder_id(n: u32) -> DocumentFolderId {
     DocumentFolderId::new(format!("10000000-0000-4000-8000-{n:012}"))
 }
 
-pub fn item(n: u32, name: &str, updated: &str, size: Option<u64>) -> DocumentItem {
+pub(super) fn item(n: u32, name: &str, updated: &str, size: Option<u64>) -> DocumentItem {
     DocumentItem {
         id: id(n),
         name: name.to_owned(),
@@ -25,7 +25,7 @@ pub fn item(n: u32, name: &str, updated: &str, size: Option<u64>) -> DocumentIte
     }
 }
 
-pub fn node(n: u32, name: &str, children: Vec<FolderNode>) -> FolderNode {
+pub(super) fn node(n: u32, name: &str, children: Vec<FolderNode>) -> FolderNode {
     FolderNode {
         id: folder_id(n),
         name: name.to_owned(),

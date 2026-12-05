@@ -97,7 +97,7 @@ fn the_mark_sits_in_its_blocks_row_right_of_the_words() {
         "the margin {column:?} stays inside the row {row:?}"
     );
     assert!(
-        rect(&rt, &margin_key(0))[0] == column[0],
+        (rect(&rt, &margin_key(0))[0] - column[0]).abs() < f32::EPSILON,
         "every block's margin is one column"
     );
 }

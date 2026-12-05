@@ -19,7 +19,7 @@ fn peer(block: u64, caret: usize, name: &str) -> PeerMark {
         block: BlockKey(block),
         cell: 0,
         caret,
-        selection: (caret > 2).then(|| 0..caret),
+        selection: (caret > 2).then_some(0..caret),
         name: name.to_owned(),
         tint: name.to_lowercase(),
     }

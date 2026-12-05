@@ -44,14 +44,14 @@ fn a_known_group_and_person_are_found_with_their_ranges() {
 
 #[test]
 fn an_unknown_name_is_not_a_reference() {
-    assert!(found("see #general and @bob").is_empty());
-    assert!(found("issue #42 is open").is_empty());
+    assert_eq!(found("see #general and @bob").len(), 0);
+    assert_eq!(found("issue #42 is open").len(), 0);
 }
 
 #[test]
 fn a_number_is_a_reference_only_when_a_group_has_that_name() {
     assert_eq!(found("room #123 now"), vec![group("123")]);
-    assert!(found("room #1234 now").is_empty());
+    assert_eq!(found("room #1234 now").len(), 0);
 }
 
 #[test]
@@ -82,24 +82,27 @@ fn punctuation_after_a_token_ends_it() {
 
 #[test]
 fn a_longer_word_is_not_a_reference() {
-    assert!(found("#salesforce and @adam").is_empty());
+    assert_eq!(found("#salesforce and @adam").len(), 0);
 }
 
 #[test]
 fn an_email_address_is_not_a_mention() {
-    assert!(found("write to ada@scout.io or x@ada").is_empty());
+    assert_eq!(found("write to ada@scout.io or x@ada").len(), 0);
 }
 
 #[test]
 fn a_url_hides_its_fragment_and_its_at() {
-    assert!(found("https://example.com/#sales and https://x.io/@ada").is_empty());
-    assert!(found("www.example.com/page#sales").is_empty());
+    assert_eq!(
+        found("https://example.com/#sales and https://x.io/@ada").len(),
+        0
+    );
+    assert_eq!(found("www.example.com/page#sales").len(), 0);
 }
 
 #[test]
 fn code_spans_hide_references() {
-    assert!(found("run `grep #sales` now").is_empty());
-    assert!(found("```\n@ada #sales\n```").is_empty());
+    assert_eq!(found("run `grep #sales` now").len(), 0);
+    assert_eq!(found("```\n@ada #sales\n```").len(), 0);
     assert_eq!(found("`code` then #sales"), vec![group("sales")]);
 }
 
@@ -141,7 +144,7 @@ fn the_known_lists_set_by_the_host_are_read() {
     });
     assert_eq!(references_known("#ops").len(), 1);
     set_known(KnownReferences::default());
-    assert!(references_known("#ops").is_empty());
+    assert_eq!(references_known("#ops").len(), 0);
 }
 
 #[test]

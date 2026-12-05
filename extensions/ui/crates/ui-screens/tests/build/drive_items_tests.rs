@@ -57,7 +57,7 @@ fn replies_gather_under_their_root_oldest_first() -> TestResult {
         .map(|reply| reply.created_at.as_str())
         .collect();
     assert_eq!(replies, vec!["2026-01-02", "2026-01-03"]);
-    assert!(!threads[1].root.resolved_at.is_some());
+    assert!(threads[1].root.resolved_at.is_none());
     Ok(())
 }
 
