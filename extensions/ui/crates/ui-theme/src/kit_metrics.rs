@@ -6,7 +6,7 @@ use rune_kit::{
     KeybindMetrics, Kit, MenuMetrics, Metrics, PopupRowMetrics, ProgressMetrics, SegmentedMetrics,
     SelectMetrics, TextAreaMetrics,
 };
-use systemprompt_theme::{ControlRole, ControlSize, GlyphStep, RadiusStep, Role, SpaceStep};
+use systemprompt_theme_decl::{ControlRole, ControlSize, GlyphStep, RadiusStep, Role, SpaceStep};
 
 use crate::fixed::{CONTROL_RADIUS, DESKTOP_ROW_MAX};
 use crate::kit_groups::desktop_row;

@@ -3,7 +3,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use systemprompt_theme::{ResolveError, UnknownRole};
+use systemprompt_theme_decl::{ResolveError, UnknownRole};
 
 #[derive(Debug)]
 pub(crate) enum Error {

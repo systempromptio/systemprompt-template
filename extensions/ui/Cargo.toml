@@ -39,6 +39,8 @@
 [workspace]
 members = [
     "crates/messaging-wire",
+    "crates/theme-decl",
+    "crates/ui-screens",
     "crates/ui-theme",
     "crates/ui-components",
     "crates/ui-sections",
@@ -168,6 +170,8 @@ unused_lifetimes = "warn"
 single_use_lifetimes = "warn"
 
 [workspace.dependencies]
+systemprompt-theme-decl = { path = "crates/theme-decl" }
+systemprompt-ui-screens = { path = "crates/ui-screens" }
 systemprompt-ui-theme = { path = "crates/ui-theme" }
 systemprompt-ui-components = { path = "crates/ui-components" }
 systemprompt-ui-sections = { path = "crates/ui-sections" }

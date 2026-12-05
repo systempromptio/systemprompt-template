@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_theme::{CssRow, Oklch, Rgba, css_table, resolve};
+use systemprompt_theme_decl::{CssRow, Oklch, Rgba, css_table, resolve};
 
 use crate::support::{
     SiteTokens, declarations, is_layout_constant, load_theme, read, template_token_files,

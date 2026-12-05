@@ -1,7 +1,7 @@
 # Theme sources
 
-One declaration per brand, `<brand>/theme.json`, read by core's theme
-types (`ThemeDecl`, crate `systemprompt-theme`). Colours are OKLCH; every
+One declaration per brand, `<brand>/theme.json`, read by the theme
+types (`ThemeDecl`, crate `systemprompt-theme-decl`). Colours are OKLCH; every
 role is set in both the light and the dark scheme. `themegen` (wave 2)
 turns these files into the web, Android and iOS token files.
 

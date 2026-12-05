@@ -2,7 +2,7 @@
 //! pair\n//! meets its contrast or is waived by the theme.\n
 use std::path::Path;
 
-use systemprompt_theme::{ResolvedTheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
+use systemprompt_theme_decl::{ResolvedTheme, SchemeName, ThemeDecl, contrast_ratio, resolve};
 
 use super::*;
 use crate::android_pairs::{drawn_pairs, role_of};
@@ -98,7 +98,7 @@ fn android_hex_is_upper_case_with_alpha_first() {
     assert!(half.ends_with(&solid[1..]), "{half}");
 }
 
-fn waiver(theme: &ResolvedTheme, fg: &str, bg: &str) -> systemprompt_theme::Waiver {
+fn waiver(theme: &ResolvedTheme, fg: &str, bg: &str) -> systemprompt_theme_decl::Waiver {
     let mut waiver = theme.waivers[0].clone();
     waiver.scheme = SchemeName::Light;
     waiver.fg = fg.parse().expect("a role");

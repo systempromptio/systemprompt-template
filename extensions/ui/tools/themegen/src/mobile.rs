@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::str::FromStr;
 
-use systemprompt_theme::{ResolvedTheme, Rgba, Role};
+use systemprompt_theme_decl::{ResolvedTheme, Rgba, Role};
 
 use crate::android::{colours_xml, digest_xml, waivers_xml};
 use crate::android_fonts::font_files;

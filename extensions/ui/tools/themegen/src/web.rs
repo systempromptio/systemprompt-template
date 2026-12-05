@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_theme::CssRow;
+use systemprompt_theme_decl::CssRow;
 
 use crate::placement::Placement;
 

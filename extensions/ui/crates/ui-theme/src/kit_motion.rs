@@ -2,7 +2,7 @@
 //! durations and curves from `fixed`, the theme's springs and pulse.
 
 use rune::{Anim, Easing, Spring};
-use systemprompt_theme::{LoopName, SpringName};
+use systemprompt_theme_decl::{LoopName, SpringName};
 
 use crate::ext::Motion;
 use crate::fixed::{

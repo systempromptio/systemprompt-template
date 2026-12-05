@@ -11,7 +11,7 @@ use std::sync::{Mutex, OnceLock, PoisonError, RwLock};
 
 use rune::Color;
 use serde::Deserialize;
-use systemprompt_theme::Schemes;
+use systemprompt_theme_decl::Schemes;
 
 use crate::colour_set::SET;
 use crate::error::ThemeError;

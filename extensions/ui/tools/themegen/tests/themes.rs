@@ -12,7 +12,7 @@ mod support;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use systemprompt_theme::{ThemeDecl, resolve, validate};
+use systemprompt_theme_decl::{ThemeDecl, resolve, validate};
 
 use crate::support::themes_dir;
 

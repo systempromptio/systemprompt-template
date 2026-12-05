@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use systemprompt_theme::{ResolvedTheme, ThemeDecl, css_table, resolve, theme_schema};
+use systemprompt_theme_decl::{ResolvedTheme, ThemeDecl, css_table, resolve, theme_schema};
 
 use crate::args::Args;
 use crate::error::Error;

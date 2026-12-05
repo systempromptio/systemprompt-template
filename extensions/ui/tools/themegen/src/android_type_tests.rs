@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use systemprompt_theme::{ResolvedTheme, ThemeDecl, resolve};
+use systemprompt_theme_decl::{ResolvedTheme, ThemeDecl, resolve};
 
 use super::*;
 use crate::android_fonts::font_files;
