@@ -45,8 +45,6 @@ fn total(shape: &[Vec<Slot>], gone: &[(usize, usize)], p: &Pitch) -> f32 {
     sum
 }
 
-/// The `(group, entry)` indices that move to the More menu so the rest fit
-/// in `room`, low priority entries taken from the end first.
 #[must_use]
 pub fn hidden(
     shape: &[Vec<Slot>],
@@ -106,7 +104,6 @@ impl<I: Clone + 'static> ToolbarProps<I> {
             .collect()
     }
 
-    /// The entries the More menu takes at the width given to `fit`.
     #[must_use]
     pub fn overflow(&self, t: &Tokens) -> Vec<(usize, usize)> {
         let Some((width, size)) = self.fit else {

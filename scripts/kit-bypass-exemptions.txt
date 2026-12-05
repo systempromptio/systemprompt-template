@@ -2,15 +2,6 @@
 # line of that kind in that file (a line repeated n times allows n). The list
 # only shrinks: an entry past its offenders fails the gate. Regenerate with
 # scripts/check-kit-bypass.sh --seed only to drop entries, never to add.
-extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/approvals/card.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-phone/src/view/library/document.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/runs/detail.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/runs/detail.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/approvals/view.rs:colour: predates the kit shell; move it onto the component

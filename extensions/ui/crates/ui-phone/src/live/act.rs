@@ -101,16 +101,8 @@ async fn sign_in(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> 
     }
 }
 
-async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
+async fn approvals(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
     match intent {
-        intent @ (Intent::SubmitAddress(_)
-        | Intent::ChooseBrowser
-        | Intent::ChoosePairing
-        | Intent::PairingCode(_)
-        | Intent::BrowserReturned(_)
-        | Intent::SignInBack
-        | Intent::TrustKey) => sign_in(inner, intent).await,
-        Intent::Refresh(screen) => refresh(inner, &screen).await,
         Intent::OpenApproval(call) => surface(inner, |s| s.approvals.as_ref())?.open(call).await,
         Intent::CloseApproval => {
             surface(inner, |s| s.approvals.as_ref())?
@@ -130,6 +122,23 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             surface(inner, |s| s.approvals.as_ref())?
                 .decide(call, decision)
                 .await
+        },
+        _ => Ok(()),
+    }
+}
+
+async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
+    match intent {
+        intent @ (Intent::SubmitAddress(_)
+        | Intent::ChooseBrowser
+        | Intent::ChoosePairing
+        | Intent::PairingCode(_)
+        | Intent::BrowserReturned(_)
+        | Intent::SignInBack
+        | Intent::TrustKey) => sign_in(inner, intent).await,
+        Intent::Refresh(screen) => refresh(inner, &screen).await,
+        intent @ (Intent::OpenApproval(_) | Intent::CloseApproval | Intent::Decide { .. }) => {
+            approvals(inner, intent).await
         },
         Intent::OpenRun(context) => open_run(inner, context).await,
         Intent::CloseRun => {

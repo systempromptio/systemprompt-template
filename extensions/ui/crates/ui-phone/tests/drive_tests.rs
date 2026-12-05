@@ -43,7 +43,7 @@ fn asks(state: &mut PhoneState) -> Vec<DriveRequest> {
 // A signed-in phone on a device with a picker, a clipboard and a web pane.
 fn equipped() -> (PhoneState, Arc<MemoryPlatform>) {
     systemprompt_ui_phone::entry::install_theme();
-    let platform = Arc::new(MemoryPlatform::with_files());
+    let platform = Arc::new(MemoryPlatform::new(true));
     let mut state = PhoneState::offline(COMPACT, Arc::<MemoryPlatform>::clone(&platform)).at(now());
     state.admitted = systemprompt_ui_phone::model::Admitted::ALL;
     state.go(Destination::Documents);

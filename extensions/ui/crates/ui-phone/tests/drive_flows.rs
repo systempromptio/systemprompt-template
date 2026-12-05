@@ -74,7 +74,7 @@ fn detail(id: &str, name: &str, n: u8) -> DriveDetail {
     reason = "the test drives its runtime on one thread"
 )]
 async fn entered(instance: &ScriptedInstance) -> Runtime<PhoneState> {
-    let (mut rt, platform) = phone_on(instance, Arc::new(MemoryPlatform::with_files()));
+    let (mut rt, platform) = phone_on(instance, Arc::new(MemoryPlatform::new(true)));
     sign_in(&mut rt, &platform, instance).await;
     rt.update(|s, _| {
         s.go(Destination::Documents);

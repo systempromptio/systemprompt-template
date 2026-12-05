@@ -5,6 +5,8 @@
 //! a comment, and the two line separators JavaScript treats as line ends are
 //! written as escapes.
 
+use std::sync::Arc;
+
 use crate::error::WireError;
 use crate::page::page;
 use crate::validate::validate;
@@ -12,7 +14,7 @@ use crate::{ISLAND_ID, KeptArtifact};
 
 pub fn island(a: &KeptArtifact) -> Result<String, WireError> {
     validate(a)?;
-    let json = serde_json::to_string(a).map_err(|e| WireError::BadJson(e.to_string()))?;
+    let json = serde_json::to_string(a).map_err(|e| WireError::BadJson(Arc::new(e)))?;
     Ok(format!(
         "<script type=\"application/json\" id=\"{ISLAND_ID}\">{}</script>",
         escape(&json)
@@ -52,14 +54,14 @@ pub fn decode_html(html: &str) -> Result<KeptArtifact, WireError> {
     let start = at + html[at..].find('>').ok_or(WireError::NoIsland)? + 1;
     let end = start + html[start..].find("</script").ok_or(WireError::NoIsland)?;
     let raw: serde_json::Value =
-        serde_json::from_str(&html[start..end]).map_err(|e| WireError::BadJson(e.to_string()))?;
+        serde_json::from_str(&html[start..end]).map_err(|e| WireError::BadJson(Arc::new(e)))?;
     if let Some(format) = raw.get("format").and_then(serde_json::Value::as_str)
         && format != crate::FORMAT
     {
         return Err(WireError::WrongFormat(format.to_owned()));
     }
     let artifact: KeptArtifact =
-        serde_json::from_value(raw).map_err(|e| WireError::BadJson(e.to_string()))?;
+        serde_json::from_value(raw).map_err(|e| WireError::BadJson(Arc::new(e)))?;
     validate(&artifact)?;
     Ok(artifact)
 }
