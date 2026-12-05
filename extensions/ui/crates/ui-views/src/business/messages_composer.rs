@@ -43,8 +43,7 @@ pub(super) fn composer<S: 'static>(
             t,
             ("message-attach-open", word(l, W::AttachOpen)),
             (ButtonKind::Ghost, thread.sending),
-            send,
-            MessagesIntent::AttachOpenDocument,
+            (send, MessagesIntent::AttachOpenDocument),
             size,
         ));
     }
@@ -57,8 +56,7 @@ pub(super) fn composer<S: 'static>(
         t,
         ("message-send", label),
         (ButtonKind::Primary, thread.sending),
-        send,
-        MessagesIntent::Send,
+        (send, MessagesIntent::Send),
         size,
     ));
     col()

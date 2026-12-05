@@ -46,7 +46,7 @@ fn message_button<S: 'static>(
         .size(ButtonSize::Small)
         .disabled(opening.is_some())
         .view(t, move |s: &mut S| {
-            send(s, MembersIntent::Message(id.clone()))
+            send(s, MembersIntent::Message(id.clone()));
         })
         .min_h(touch_height(t, size))
         .label(say(l, W::MessageNamed, &[("name", m.name.as_str())]))
@@ -75,7 +75,7 @@ fn member_row<S: 'static>(
         .child(
             check
                 .view(t, move |s: &mut S| {
-                    send(s, MembersIntent::ToggleSelect(id.clone()))
+                    send(s, MembersIntent::ToggleSelect(id.clone()));
                 })
                 .grow(1.0)
                 .shrink()
@@ -137,16 +137,14 @@ fn group_bar<S: 'static>(
                     t,
                     ("members-clear", word(l, W::ClearSelection)),
                     (ButtonKind::Ghost, false),
-                    send,
-                    MembersIntent::ClearSelection,
+                    (send, MembersIntent::ClearSelection),
                     size,
                 ))
                 .child(action(
                     t,
                     ("members-start-group", word(l, W::StartGroup)),
                     (ButtonKind::Primary, false),
-                    send,
-                    MembersIntent::CreateGroup,
+                    (send, MembersIntent::CreateGroup),
                     size,
                 )),
         )
@@ -219,8 +217,7 @@ pub fn members_page<S: 'static>(
         t,
         ("members-refresh", word(l, W::Refresh)),
         (ButtonKind::Ghost, false),
-        send,
-        MembersIntent::Refresh,
+        (send, MembersIntent::Refresh),
         size,
     )];
     page(

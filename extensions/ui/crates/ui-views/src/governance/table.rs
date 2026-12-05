@@ -79,10 +79,6 @@ fn head(t: &Tokens, (size, l): Cx, wide: bool) -> El {
         .child(fixed(name("when", W::ColWhen), WHEN_COLUMN))
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 fn line<S: 'static>(
     t: &Tokens,
     decision: &GovernorDecision,

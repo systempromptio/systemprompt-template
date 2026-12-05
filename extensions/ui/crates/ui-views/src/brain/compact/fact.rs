@@ -164,7 +164,24 @@ fn acts<S: 'static>(
     host: Section<S>,
 ) -> El {
     let waiting = state.acting.is_some() || state.saving.is_some();
-    let mut buttons: Vec<El> = fact
+    let quiet = ButtonKind::Secondary;
+    let fixed = [
+        action(
+            t,
+            ("brain-edit-fields", W::EditFields.text(l), quiet),
+            (false, waiting, size),
+            host,
+            BrainIntent::EditFields,
+        ),
+        action(
+            t,
+            ("brain-erase", W::Erase.text(l), ButtonKind::Danger),
+            (false, waiting, size),
+            host,
+            BrainIntent::AskErase,
+        ),
+    ];
+    let mut buttons = fact
         .acts
         .iter()
         .map(|act| {
@@ -172,25 +189,9 @@ fn acts<S: 'static>(
             let busy = state.acting == Some(*act);
             action(t, look, (busy, waiting, size), host, BrainIntent::Act(*act))
         })
-        .collect();
-    let quiet = ButtonKind::Secondary;
-    buttons.push(action(
-        t,
-        ("brain-edit-fields", W::EditFields.text(l), quiet),
-        (false, waiting, size),
-        host,
-        BrainIntent::EditFields,
-    ));
-    buttons.push(action(
-        t,
-        ("brain-erase", W::Erase.text(l), ButtonKind::Danger),
-        (false, waiting, size),
-        host,
-        BrainIntent::AskErase,
-    ));
+        .chain(fixed);
     let gap = t.layout.space.sm;
     let mut pairs = Vec::new();
-    let mut buttons = buttons.into_iter();
     while let Some(first) = buttons.next() {
         let pair = row().w_full().gap(gap).child(first.grow(1.0));
         pairs.push(pair.children(buttons.next().map(|second| second.grow(1.0))));

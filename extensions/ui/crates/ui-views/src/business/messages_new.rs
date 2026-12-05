@@ -42,7 +42,7 @@ fn invitee<S: 'static>(
         .child(
             check
                 .view(t, move |s: &mut S| {
-                    send(s, MessagesIntent::ToggleInvite(id.clone()))
+                    send(s, MessagesIntent::ToggleInvite(id.clone()));
                 })
                 .grow(1.0)
                 .shrink()
@@ -67,14 +67,18 @@ pub(super) fn new_group<S: 'static>(
     let agent_only = form.agent_only;
     let field =
         TextFieldProps::new("new-group-name", word(l, W::GroupName)).view(t, name, host.name);
-    let visibility = SwitchProps::new("new-group-public", word(l, W::Public), public)
-        .view(t, move |s: &mut S| {
-            send(s, MessagesIntent::SetVisibility(!public))
-        });
-    let agents = SwitchProps::new("new-group-agent-only", word(l, W::AgentOnly), agent_only)
-        .view(t, move |s: &mut S| {
-            send(s, MessagesIntent::SetAgentOnly(!agent_only))
-        });
+    let visibility = SwitchProps::new("new-group-public", word(l, W::Public), public).view(
+        t,
+        move |s: &mut S| {
+            send(s, MessagesIntent::SetVisibility(!public));
+        },
+    );
+    let agents = SwitchProps::new("new-group-agent-only", word(l, W::AgentOnly), agent_only).view(
+        t,
+        move |s: &mut S| {
+            send(s, MessagesIntent::SetAgentOnly(!agent_only));
+        },
+    );
     let prompt = agent_only.then(|| {
         TextFieldProps::new("new-group-opening", word(l, W::OpeningMessage))
             .hint(word(l, W::OpeningHint))
@@ -104,16 +108,14 @@ pub(super) fn new_group<S: 'static>(
             t,
             ("new-group-cancel", word(l, W::Cancel)),
             (ButtonKind::Ghost, form.busy),
-            send,
-            MessagesIntent::CancelNew,
+            (send, MessagesIntent::CancelNew),
             size,
         ))
         .child(action(
             t,
             ("new-group-create", word(l, W::Create)),
             (ButtonKind::Primary, form.busy),
-            send,
-            MessagesIntent::CreateGroup,
+            (send, MessagesIntent::CreateGroup),
             size,
         ));
     col()

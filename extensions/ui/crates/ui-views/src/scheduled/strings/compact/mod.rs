@@ -54,8 +54,7 @@ const fn compact(key: ScheduledWords) -> Option<CompactWords> {
 
 #[must_use]
 pub fn word_at(locale: Locale, size: SizeClass, key: ScheduledWords) -> &'static str {
-    match compact(key).filter(|_| size.is_compact()) {
-        Some(words) => words.text(locale),
-        None => key.text(locale),
-    }
+    compact(key)
+        .filter(|_| size.is_compact())
+        .map_or_else(|| key.text(locale), |words| words.text(locale))
 }

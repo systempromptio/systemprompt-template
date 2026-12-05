@@ -124,7 +124,7 @@ fn card(t: &Tokens, key: String) -> El {
         .radius(t.kit.radius.md)
 }
 
-fn strong(t: &Tokens) -> TextStyle {
+const fn strong(t: &Tokens) -> TextStyle {
     TextStyle {
         weight: t.headings.title.weight,
         ..t.kit.ty.body
@@ -134,21 +134,21 @@ fn strong(t: &Tokens) -> TextStyle {
 fn step(t: &Tokens, (locale, size): (Locale, SizeClass), at: usize, step: &PlanStep) -> El {
     let p = &t.phone;
     let sp = &t.layout.space;
-    let side = t.icons.md;
+    let glyph = t.icons.md;
     let (said, ink) = match step.standing {
         StepStanding::Done => (W::StepDone, p.text_tertiary),
         StepStanding::Active => (W::StepActive, p.text),
         StepStanding::Pending => (W::StepPending, p.text_body),
     };
     let tick = match step.standing {
-        StepStanding::Done => icon(&kit_glyphs::CHECK, side).color(p.signal),
+        StepStanding::Done => icon(&kit_glyphs::CHECK, glyph).color(p.signal),
         StepStanding::Active => el()
-            .size(side, side)
+            .size(glyph, glyph)
             .radius(t.layout.radius_full)
             .border(t.layout.hairline, p.signal)
             .fill(p.selected_row),
         StepStanding::Pending => el()
-            .size(side, side)
+            .size(glyph, glyph)
             .radius(t.layout.radius_full)
             .border(t.layout.hairline, p.hairline),
     };

@@ -68,10 +68,6 @@ pub(super) fn name<P: DrivePort + 'static>(
 
 // Why: the folder offered is named, with the way up while there is one;
 // its folders open on a press and the destination is confirmed below them.
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 pub(super) fn picker<P: DrivePort + 'static>(
     t: &Tokens,
     state: &DriveState,

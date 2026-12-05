@@ -47,10 +47,6 @@ pub(super) fn invites<S: 'static>(
     section
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "one element tree or match, read top to bottom"
-)]
 fn line<S: 'static>(
     t: &Tokens,
     panel: &SharePanel,

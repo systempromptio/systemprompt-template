@@ -33,8 +33,7 @@ fn group<S: 'static>(
             t,
             (join_key.as_str(), word(l, W::Join)),
             (ButtonKind::Secondary, false),
-            send,
-            MessagesIntent::Join(g.id.clone()),
+            (send, MessagesIntent::Join(g.id.clone())),
             size,
         )
     };
@@ -91,8 +90,7 @@ pub(super) fn browse<S: 'static>(
             t,
             ("browse-close", word(l, W::Cancel)),
             (ButtonKind::Ghost, false),
-            send,
-            MessagesIntent::CloseBrowse,
+            (send, MessagesIntent::CloseBrowse),
             size,
         ));
     col()
