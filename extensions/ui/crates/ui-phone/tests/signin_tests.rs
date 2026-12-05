@@ -5,6 +5,7 @@
 use systemprompt_ui_phone::components::theme::rune::TextEdit;
 use systemprompt_ui_phone::model::{Camera, SignInProblem, SignInStage};
 use systemprompt_ui_phone::{Effect, Intent};
+use systemprompt_ui_tour::probe::{by_name, field, has_state, node};
 
 use crate::support::{
     COMPACT, REGULAR, assert_labelled, assert_touch, find, has, phone, run, settle, tap, words,
@@ -122,6 +123,60 @@ fn a_refused_address_is_drawn_on_the_address_step() {
     let rt = run(state, COMPACT, false);
     assert!(words(&rt).contains("No instance answers at that address"));
     assert!(has(&rt, "address"));
+}
+
+#[test]
+fn a_refused_sign_in_step_says_why_to_a_reader_and_keeps_its_button() {
+    let unreachable = "The instance could not be reached. Check the address and try again.";
+    let unissued = "That code was never issued. Check it and try again.";
+    let steps = [
+        (
+            SignInStage::Address {
+                checking: false,
+                problem: Some(unreachable.to_owned()),
+            },
+            unreachable,
+            "continue",
+        ),
+        (
+            SignInStage::Pairing {
+                checking: false,
+                problem: Some(unissued.to_owned()),
+            },
+            unissued,
+            "pair",
+        ),
+        (
+            SignInStage::Managed {
+                address: "https://acme.example".to_owned(),
+                checking: false,
+                problem: Some(unreachable.to_owned()),
+            },
+            unreachable,
+            "continue",
+        ),
+    ];
+    for size in [COMPACT, REGULAR] {
+        for (stage, why, action) in steps.clone() {
+            let (mut state, _) = phone(size);
+            state.signin = stage.clone();
+            let rt = run(state, size, false);
+            let tree = rt.accessibility_json();
+            let reason = by_name(&tree, why)
+                .unwrap_or_else(|| panic!("{stage:?}: no node says {why:?} in {tree:#}"));
+            assert_eq!(field(reason, "role"), Some("alert"), "{stage:?}");
+            let button = node(&tree, action);
+            assert!(
+                matches!(field(button, "role"), Some("button" | "default-button")),
+                "{stage:?}: {action} is not a button"
+            );
+            assert!(
+                field(button, "name").is_some_and(|n| !n.is_empty()),
+                "{stage:?}: {action} has no name"
+            );
+            assert!(!has_state(button, "disabled"), "{stage:?}");
+        }
+    }
 }
 
 #[test]

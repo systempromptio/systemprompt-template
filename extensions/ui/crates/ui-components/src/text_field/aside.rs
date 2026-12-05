@@ -4,7 +4,7 @@
 //! height, which a picker beside a field shares.
 
 use systemprompt_ui_theme::Tokens;
-use systemprompt_ui_theme::rune::{El, icon, row, text};
+use systemprompt_ui_theme::rune::{El, LiveRegion, icon, row, text};
 use systemprompt_ui_theme::rune_kit::Field;
 
 use crate::glyphs::TRIANGLE_ALERT;
@@ -21,7 +21,9 @@ pub fn height(t: &Tokens) -> f32 {
 
 // Why: rune-kit's suffix is muted text alone, so an error is not handed to
 // it: the line is appended after the control here and the group keeps the
-// error as its description, as the suffix would have set it.
+// error as its description, as the suffix would have set it. A description
+// alone is not a node a phone's reader lists, so the line is an alert of
+// its own, labelled with the error and announced when it appears.
 pub(super) fn field(
     t: &Tokens,
     label: &str,
@@ -47,14 +49,17 @@ fn error_line(t: &Tokens, error: String) -> El {
     let ink = t.kit.c.danger.fg;
     row()
         .key("suffix")
+        .role("alert")
+        .label(error.clone())
+        .live_region(LiveRegion::Assertive)
         .w_full()
         .gap(t.layout.space.xxs)
         .items_start()
-        .a11y_hidden()
         .child(
             icon(&TRIANGLE_ALERT, t.icons.sm)
                 .key("error-glyph")
-                .color(ink),
+                .color(ink)
+                .a11y_hidden(),
         )
         .child(
             text(error)
@@ -64,6 +69,7 @@ fn error_line(t: &Tokens, error: String) -> El {
                 .wrap()
                 .grow(1.0)
                 .shrink()
-                .min_w(t.layout.space.none),
+                .min_w(t.layout.space.none)
+                .a11y_hidden(),
         )
 }

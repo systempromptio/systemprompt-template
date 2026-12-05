@@ -24,6 +24,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::RemoveAttachment => "{{name}} verwijderen",
         BizWords::Unread => "{{count}} ongelezen",
         BizWords::Edited => "bewerkt",
+        BizWords::Read => "Gelezen",
         BizWords::MessageDeleted => "Bericht verwijderd",
         BizWords::You => "Jij",
         BizWords::Attachment => "Document {{name}}",

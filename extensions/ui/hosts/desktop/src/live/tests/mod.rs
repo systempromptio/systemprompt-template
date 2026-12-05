@@ -86,6 +86,7 @@ mod links;
 mod locale;
 mod look;
 mod members_messages;
+mod members_messages_read;
 mod members_messages_refs;
 mod members_messages_slack;
 mod members_people;

@@ -98,6 +98,7 @@ pub struct PhoneState {
     pub(crate) heard: sections::Heard,
     pub drive: systemprompt_ui_sections::drive::DriveState,
     pub(crate) drive_picking: Option<drive::Picking>,
+    pub(crate) drive_typed: Option<drive::Typed>,
     pub governance: systemprompt_ui_sections::governance::GovernanceState,
     // Why: the Brain as its section holds it; this phone is its host.
     pub brain: systemprompt_ui_sections::brain::BrainState,
@@ -179,6 +180,7 @@ impl PhoneState {
                 ..Default::default()
             },
             drive_picking: None,
+            drive_typed: None,
             governance: systemprompt_ui_sections::governance::GovernanceState::default(),
             brain: systemprompt_ui_sections::brain::BrainState {
                 chrome: systemprompt_ui_sections::chrome::PageChrome::Host,

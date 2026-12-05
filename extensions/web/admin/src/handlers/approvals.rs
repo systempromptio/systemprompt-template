@@ -42,13 +42,30 @@ pub(crate) struct DecisionResponse {
     pub decided_by: String,
 }
 
+// Why: an approval written here would skip core's decider (policy, input
+// binding, resume), so until core offers an admin decide path an admin may
+// only deny.
 pub(crate) async fn approve_handler(
-    user_ctx: Extension<UserContext>,
-    repos: State<Arc<AdminRepositories>>,
-    call_id: Path<CallId>,
-    query: Query<DecideQuery>,
+    Extension(user_ctx): Extension<UserContext>,
+    State(repos): State<Arc<AdminRepositories>>,
+    Path(call_id): Path<CallId>,
 ) -> AdminResult<Response> {
-    decide(user_ctx, repos, call_id, query, "approved").await
+    user_ctx.require_admin()?;
+
+    let row = repos
+        .governance
+        .find_approval(&call_id)
+        .await?
+        .ok_or_else(|| AdminError::NotFound(format!("No approval request {call_id}")))?;
+    if row.effective_status() != "pending" {
+        return Err(AdminError::Conflict(format!(
+            "Request {call_id} is already {}",
+            row.effective_status()
+        )));
+    }
+    Err(AdminError::Forbidden(format!(
+        "Only the owner of request {call_id} can approve it; an admin can deny it"
+    )))
 }
 
 pub(crate) async fn deny_handler(

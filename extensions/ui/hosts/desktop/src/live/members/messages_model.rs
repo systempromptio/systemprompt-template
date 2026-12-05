@@ -19,7 +19,7 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::messages::{MessagesState, OpenThread};
 use super::messages_names::{DirectoryEntry, Names, directory_people, member_row, same_member};
 pub use super::messages_thread_lines::problem;
-use super::messages_thread_lines::{lines, mine};
+use super::messages_thread_lines::{lines, mark_read, mine};
 
 const fn rail_class(class: ConversationClass) -> RailClass {
     match class {
@@ -94,6 +94,10 @@ impl MessagesState {
             .or(t.view.as_ref());
         let member = shown.is_some_and(|c| c.access == Access::Member);
         let first = t.messages.iter().map(|m| m.seq).min();
+        let mut messages = lines(names, locale, &t.messages, knows);
+        if let Some(c) = shown {
+            mark_read(names, c, t, &mut messages);
+        }
         Some(ThreadView {
             id: RowRef(t.id.to_string()),
             known: shown.is_some(),
@@ -112,7 +116,7 @@ impl MessagesState {
             }),
             thinking: shown.is_some_and(|c| thinking(names, c, t)),
             load: t.load.clone(),
-            messages: lines(names, locale, &t.messages, knows),
+            messages,
             attachments: self
                 .attachments
                 .iter()

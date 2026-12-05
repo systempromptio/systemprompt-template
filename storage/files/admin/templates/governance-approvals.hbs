@@ -62,9 +62,6 @@
           <td data-priority="3" class="sp-table__cell--muted">{{this.decided_by}}</td>
           <td class="sp-table__cell--actions">
             {{#if this.actionable}}{{#if ../can_decide}}
-              <button type="button" class="sp-btn sp-btn--xs sp-btn--primary"
-                      data-action="approve" data-call-id="{{this.call_id}}"
-                      data-tool="{{this.tool_name}}">Approve</button>
               <button type="button" class="sp-btn sp-btn--xs sp-btn--outline-danger"
                       data-action="deny" data-call-id="{{this.call_id}}"
                       data-tool="{{this.tool_name}}">Deny</button>

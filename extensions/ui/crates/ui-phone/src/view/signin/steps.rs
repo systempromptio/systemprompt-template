@@ -3,11 +3,12 @@
 //! camera's reason, scan and refusal.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::indicators::Spinner;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::rune::{El, InputMode, Tx};
+use systemprompt_ui_components::theme::rune::{El, InputMode, LiveRegion, Tx};
 
 use super::words::PhoneSignInWords as W;
 use super::{Step, action, back, button, words};
@@ -15,22 +16,30 @@ use crate::model::{Camera, SignInStage};
 use crate::state::{Intent, PhoneState};
 use crate::view::{Ctx, control};
 
+// Why: a busy button with no glyph lays its spinner over its words and
+// hides them; with a glyph the spinner takes the glyph's slot and the words
+// stay, so a person waiting reads what the phone is doing.
+fn labelled_while_busy(props: ButtonProps, busy: bool) -> ButtonProps {
+    if busy {
+        props.glyph(&glyphs::REFRESH)
+    } else {
+        props
+    }
+}
+
 fn primary(
     c: &Ctx<'_>,
     (key, label): (&str, &str),
     checking: bool,
     press: fn(&mut PhoneState),
 ) -> El {
-    action(
-        c,
-        ButtonProps::new(key, label)
-            .size(control(c.size))
-            .kind(ButtonKind::Primary)
-            .default_action()
-            .busy(checking)
-            .disabled(checking)
-            .view(c.t, press),
-    )
+    let props = ButtonProps::new(key, label)
+        .size(control(c.size))
+        .kind(ButtonKind::Primary)
+        .default_action()
+        .busy(checking)
+        .disabled(checking);
+    action(c, labelled_while_busy(props, checking).view(c.t, press))
 }
 
 fn address(c: &Ctx<'_>, s: &PhoneState, checking: bool, problem: Option<&String>) -> Step {
@@ -72,7 +81,9 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
                 why.clone(),
             )
             .size_class(c.size)
-            .build(c.t),
+            .build(c.t)
+            .label(why.clone())
+            .live_region(LiveRegion::Assertive),
         );
     }
     let locked = address.to_owned();
@@ -81,15 +92,18 @@ fn managed(c: &Ctx<'_>, address: &str, checking: bool, problem: Option<&String>)
         body,
         actions: vec![action(
             c,
-            ButtonProps::new("continue", W::Continue.text(c.locale))
-                .size(control(c.size))
-                .kind(ButtonKind::Primary)
-                .default_action()
-                .busy(checking)
-                .disabled(checking)
-                .view(c.t, move |s: &mut PhoneState| {
-                    s.send(Intent::SubmitAddress(locked.clone()));
-                }),
+            labelled_while_busy(
+                ButtonProps::new("continue", W::Continue.text(c.locale))
+                    .size(control(c.size))
+                    .kind(ButtonKind::Primary)
+                    .default_action()
+                    .busy(checking)
+                    .disabled(checking),
+                checking,
+            )
+            .view(c.t, move |s: &mut PhoneState| {
+                s.send(Intent::SubmitAddress(locked.clone()));
+            }),
         )],
     }
 }
