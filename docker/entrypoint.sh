@@ -358,8 +358,8 @@ if [ "${FLAVOUR_SITE:-true}" = true ]; then
     fi
 else
     echo "Publishing console assets for this node..."
-    if ! /app/bin/systemprompt infra jobs run bundle_admin_css; then
-        echo "WARN: publishing console assets failed; the console may render unstyled on this node until bundle_admin_css is re-run." >&2
+    if ! /app/bin/systemprompt infra jobs run publish_console_assets; then
+        echo "WARN: publishing console assets failed; the console may render unstyled on this node until publish_console_assets is re-run." >&2
     fi
 fi
 
