@@ -18,7 +18,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::Conversations => "Conversations",
         BizWords::NoMessages => "Aucun message dans cette conversation pour l'instant.",
         BizWords::PickConversation => "Choisissez une conversation.",
-        BizWords::ComposerLabel => "Message",
+        BizWords::ComposerLabel | BizWords::MessageAction => "Message",
         BizWords::Sending => "Envoi",
         BizWords::AttachOpen => "Joindre le document ouvert",
         BizWords::RemoveAttachment => "Retirer {{name}}",
@@ -85,7 +85,6 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::OpeningHint => "Les agents partent de ce message.",
         BizWords::Members => "Membres",
         BizWords::SearchMembers => "Rechercher des membres",
-        BizWords::MessageAction => "Message",
         BizWords::MessageNamed => "Écrire à {{name}}",
         BizWords::MembersDenied => "Votre compte ne peut pas voir les membres de cette instance.",
         BizWords::MembersOffline => {

@@ -1,7 +1,8 @@
-//! The destinations a team works in beside the conversation: Messages (the
-//! team's conversations: groups, direct messages, agent threads, and the open
-//! thread) and Members (the people and agents of the instance, with the way
-//! to message them).
+//! The destinations a team works in beside the conversation.
+//!
+//! Messages (the team's conversations: groups, direct messages, agent threads,
+//! and the open thread) and Members (the people and agents of the instance,
+//! with the way to message them).
 //!
 //! Each is drawn in the working pane from a plain model the host fills; a
 //! press never changes state here, it hands the host an intent through the

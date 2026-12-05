@@ -416,7 +416,7 @@ fn a_folder_scope_offers_the_way_up() {
 #[test]
 fn every_intent_has_a_key_or_a_palette_entry_in_every_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert!(!browser_bindings(locale).is_empty());
+        assert_ne!(browser_bindings(locale).len(), 0);
     }
 }
 

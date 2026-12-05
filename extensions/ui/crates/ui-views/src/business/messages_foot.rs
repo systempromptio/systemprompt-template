@@ -14,6 +14,10 @@ use super::strings::{BizWords as W, say, word};
 use super::{MessagesHost, MessagesIntent, ThreadAccess, ThreadView};
 use crate::governance::muted_line;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub(super) fn foot<S: 'static>(
     t: &Tokens,
     (thread, l): (&ThreadView, Locale),

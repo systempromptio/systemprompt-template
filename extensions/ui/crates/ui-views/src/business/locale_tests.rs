@@ -266,8 +266,8 @@ fn the_thread_speaks_each_language() {
             label(held(locale), thread, "thread-thinking"),
             say(locale, W::AgentThinking, &[("name", "g")])
         );
-        assert!(!label(held(locale), thread, "message-m-agent").is_empty());
-        assert!(!label(held(locale), thread, "message-m-card").is_empty());
+        assert_ne!(label(held(locale), thread, "message-m-agent").len(), 0);
+        assert_ne!(label(held(locale), thread, "message-m-card").len(), 0);
     }
 }
 

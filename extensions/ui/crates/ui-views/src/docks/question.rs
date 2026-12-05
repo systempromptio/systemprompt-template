@@ -31,7 +31,7 @@ fn option_row<S: 'static>(
     size: SizeClass,
     host: DockHost<S>,
 ) -> El {
-    let k = &t.kit;
+    let kit = &t.kit;
     let s = &t.layout.space;
     let Some(question) = q.current() else {
         return el();
@@ -58,7 +58,7 @@ fn option_row<S: 'static>(
         && q.chosen
             .get(q.at)
             .is_none_or(std::collections::BTreeSet::is_empty);
-    let mut r = row()
+    let mut entry = row()
         .key(row_ref.0.clone())
         .role(if single { "radio" } else { "checkbox" })
         .label(option.label.clone())
@@ -73,8 +73,8 @@ fn option_row<S: 'static>(
         .py(s.xs)
         .gap(s.sm)
         .center_y()
-        .radius(k.radius.md)
-        .hover_fill(k.c.hover)
+        .radius(kit.radius.md)
+        .hover_fill(kit.c.hover)
         .on_press(move |state: &mut S| {
             send(state, DockIntent::ToggleOption(row_ref.clone()));
             if single {
@@ -82,13 +82,13 @@ fn option_row<S: 'static>(
             }
         });
     if i < 9 && !size.is_compact() {
-        r = r.shortcut_hint((i + 1).to_string());
+        entry = entry.shortcut_hint((i + 1).to_string());
     }
-    r = r.child(copy);
+    entry = entry.child(copy);
     if picked {
-        r = r.fill(t.colors.interaction_selected);
+        entry = entry.fill(t.colors.interaction_selected);
     }
-    r
+    entry
 }
 
 fn own_answer<S: 'static>(t: &Tokens, l: Locale, q: &PendingQuestion, host: DockHost<S>) -> El {

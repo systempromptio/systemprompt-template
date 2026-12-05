@@ -45,6 +45,10 @@ fn section(t: &Tokens, key: &str, title: &str, count: usize, rows: Vec<El>) -> E
         .children(rows)
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn due_row<S: 'static>(
     t: &Tokens,
     page: &BrainPage,

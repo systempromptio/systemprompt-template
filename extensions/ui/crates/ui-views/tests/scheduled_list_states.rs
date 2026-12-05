@@ -163,6 +163,6 @@ fn the_list_speaks_each_language() {
         app.list.search = "nothing like this".to_owned();
         let rt = run(app, view, REGULAR, false);
         assert_eq!(find(&rt, "scheduled-empty").label.unwrap_or_default(), none);
-        assert!(!scheduled_list_bindings(locale).is_empty());
+        assert_ne!(scheduled_list_bindings(locale).len(), 0);
     }
 }

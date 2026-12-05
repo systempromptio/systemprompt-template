@@ -40,6 +40,10 @@ pub(super) const fn problem_word(problem: MessageProblem) -> W {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn head<S: 'static>(
     t: &Tokens,
     (thread, l): (&ThreadView, Locale),

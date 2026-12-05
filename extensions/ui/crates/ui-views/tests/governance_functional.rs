@@ -61,7 +61,7 @@ fn governance_page_has_its_title_and_main_region() {
     let title = find(&rt, &format!("{GOVERNANCE_KEY}-title"));
     assert_eq!(title.role, "heading");
     assert_eq!(title.level, Some(1));
-    assert!(!title.label.unwrap_or_default().is_empty());
+    assert_ne!(title.label.unwrap_or_default().len(), 0);
     assert!(has(&rt, &format!("{GOVERNANCE_KEY}-column")));
     assert_eq!(find(&rt, "governance-find").role, "toolbar");
 }

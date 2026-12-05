@@ -170,6 +170,10 @@ fn act<S: 'static>(
     )
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 fn body<S: 'static>(
     t: &'static Tokens,
     page: &DrivePage,

@@ -103,7 +103,7 @@ fn empty_sections_and_the_delete_confirm() {
         "Aún no hay cambios."
     );
     assert!(has(&rt, &format!("{DELETE_DIALOG_KEY}-dialog")));
-    assert!(!scheduled_detail_bindings(Locale::Es).is_empty());
+    assert_ne!(scheduled_detail_bindings(Locale::Es).len(), 0);
 }
 
 // Why: the way back sits at the page's leading edge above the title, the

@@ -1,8 +1,9 @@
-//! The composer over the section's draft: the capsule that grows with its
-//! text, the agent a new conversation starts with (a press opens the
-//! picker), Stop in Send's place while a reply streams, and a mention and
-//! an attach control only where the host serves them. Under it, what an
-//! empty conversation offers to start from.
+//! The composer over the section's draft.
+//!
+//! It draws the capsule that grows with its text, the agent a new conversation
+//! starts with (a press opens the picker), Stop in Send's place while a reply
+//! streams, and a mention and an attach control only where the host serves
+//! them. Under it, what an empty conversation offers to start from.
 
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::composer::{Composer, ComposerActions, SendState};
@@ -101,6 +102,10 @@ fn attachment<P: ConversationPort + 'static>(
         .label(W::RemoveAttachment.say(locale, &[("name", name)]))
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one element tree or match, read top to bottom"
+)]
 pub fn composer<P: ConversationPort + 'static>(
     t: &Tokens,
     state: &ConversationState,

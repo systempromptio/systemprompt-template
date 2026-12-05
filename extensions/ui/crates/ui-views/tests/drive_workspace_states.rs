@@ -259,7 +259,7 @@ fn the_bar_icons_open_the_drawer_on_their_tab_and_the_name_opens_its_menu() {
 #[test]
 fn every_language_binds_every_intent() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert!(!workspace_bindings(locale).is_empty());
+        assert_ne!(workspace_bindings(locale).len(), 0);
     }
 }
 
