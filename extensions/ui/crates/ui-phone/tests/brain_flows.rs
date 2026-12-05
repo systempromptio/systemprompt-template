@@ -57,6 +57,10 @@ async fn the_facts_are_listed_opened_changed_entered_and_erased() {
     );
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn the_first_fact_is_opened_and_pinned(
     rt: &mut Runtime<PhoneState>,
     instance: &ScriptedInstance,
@@ -94,6 +98,10 @@ async fn the_first_fact_is_opened_and_pinned(
     .await;
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn the_fact_is_erased_and_another_entered(
     rt: &mut Runtime<PhoneState>,
     instance: &ScriptedInstance,
@@ -128,6 +136,10 @@ async fn the_fact_is_erased_and_another_entered(
     );
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn a_proposal_is_approved(rt: &mut Runtime<PhoneState>) {
     rt.update(|s, _| s.brain_intent(BrainIntent::Tab(BrainTab::Review)));
     settle(rt);

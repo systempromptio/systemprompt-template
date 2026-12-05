@@ -194,6 +194,10 @@ async fn a_folder_is_made_and_an_uploaded_file_is_opened_read_and_commented_on()
     assert!(stray.is_empty(), "{stray:?}");
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn a_folder_is_made(rt: &mut Runtime<PhoneState>) {
     rt.update(|s, _| {
         s.drive_intent(DriveIntent::AskNewFolder);
@@ -211,6 +215,10 @@ async fn a_folder_is_made(rt: &mut Runtime<PhoneState>) {
     );
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn a_file_is_uploaded(rt: &mut Runtime<PhoneState>, instance: &ScriptedInstance) {
     rt.update(|s, _| {
         s.drive_intent(DriveIntent::Upload);
@@ -238,6 +246,10 @@ async fn a_file_is_uploaded(rt: &mut Runtime<PhoneState>, instance: &ScriptedIns
     );
 }
 
+#[expect(
+    clippy::future_not_send,
+    reason = "the test drives its runtime on one thread"
+)]
 async fn the_upload_is_read_and_commented_on(rt: &mut Runtime<PhoneState>) {
     let uploaded = rt
         .state
