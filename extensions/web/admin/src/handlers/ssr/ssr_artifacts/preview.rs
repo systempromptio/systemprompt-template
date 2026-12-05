@@ -92,8 +92,8 @@ fn json_preview(body: &serde_json::Value) -> String {
         .replace('>', "&gt;");
     format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>Artifact</title>\
-         <style>body{{margin:0;padding:16px;font:13px/1.5 ui-monospace,monospace;\
-         background:#0b0e14;color:#e6e6e6}}pre{{white-space:pre-wrap;word-break:break-word}}</style>\
+         <style>:root{{color-scheme:light dark}}body{{margin:0;padding:16px;\
+         font:13px/1.5 ui-monospace,monospace}}pre{{white-space:pre-wrap;word-break:break-word}}</style>\
          </head><body><pre>{escaped}</pre></body></html>"
     )
 }
