@@ -15,22 +15,22 @@
 use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
-use systemprompt_engine::run::{EngineEvent, ErrorKind, RunStatus};
-use systemprompt_identifiers::engine::SessionId;
-use systemprompt_models::session::run::QuestionAsk;
-use systemprompt_routines::clock::DueRun;
-use systemprompt_routines::model::{
+use systemprompt::engine::run::{EngineEvent, ErrorKind, RunStatus};
+use systemprompt::harness::extension::{BackgroundService, CancellationToken};
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt::models::session::run::QuestionAsk;
+use systemprompt::routines::clock::DueRun;
+use systemprompt::routines::model::{
     QuestionId as RunQuestionId, RoutineConversation, RoutineFailure, RoutineFailureCode,
     RoutineQuestion, RunId,
 };
-use systemprompt_routines::store::{
+use systemprompt::routines::store::{
     FOLDER, RunEnd, ask_run, begin_run, end_run, run_agent, run_of_session, run_prompt, settle_runs,
 };
 use tokio::sync::broadcast::error::RecvError;
 
 use super::handle::RoutinesHandle;
 use super::run_engine::{RunEngine, RunStart};
-use crate::extension::{BackgroundService, CancellationToken};
 
 pub const LOCAL_SERVER: &str = "local";
 const FOLDER_OPTION: &str = "folder";
@@ -194,7 +194,7 @@ impl RoutinesRunner {
     }
 
     pub async fn settle(&self, engine: &dyn RunEngine, started: i64) {
-        let live = |run: &systemprompt_routines::store::StoredRun| matches!(&run.conversation, Some(RoutineConversation::Session { session, .. }) if engine.going(session));
+        let live = |run: &systemprompt::routines::store::StoredRun| matches!(&run.conversation, Some(RoutineConversation::Session { session, .. }) if engine.going(session));
         let settled = self
             .handle
             .update(|store| settle_runs(store, started, now_ms(), live))

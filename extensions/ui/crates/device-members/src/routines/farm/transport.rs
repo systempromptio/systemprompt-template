@@ -10,10 +10,10 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, RETRY_AFTER};
-use systemprompt_device::client::{ClientError, CredentialSource, HttpClient, SpClient, with_jwt};
-use systemprompt_device::protocol::Jwt;
-use systemprompt_device::protocol::origin::resolve_instance_path;
-use systemprompt_identifiers::McpServerId;
+use systemprompt::device::client::{ClientError, CredentialSource, HttpClient, SpClient, with_jwt};
+use systemprompt::device::protocol::Jwt;
+use systemprompt::device::protocol::origin::resolve_instance_path;
+use systemprompt::identifiers::McpServerId;
 use url::Url;
 
 use super::error::{FarmError, FarmRefusalKind, UnreachableCause};
@@ -125,7 +125,7 @@ impl GovernedFarm {
         let endpoint = "POST /api/v1/mcp/{server}/mcp";
         let unreachable = |error: reqwest::Error| ClientError::Unreachable {
             endpoint,
-            cause: systemprompt_device::client::TransportFailure::Request(error.without_url()),
+            cause: systemprompt::device::client::TransportFailure::Request(error.without_url()),
         };
         let response = self
             .http

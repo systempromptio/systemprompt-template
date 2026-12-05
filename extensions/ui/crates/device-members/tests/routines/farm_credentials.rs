@@ -5,14 +5,14 @@ use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use serde_json::{Map, Value, json};
-use systemprompt_routines::credentials::SecretValue;
-use systemprompt_routines::farm::{
+use systemprompt::routines::credentials::SecretValue;
+use systemprompt::routines::model::RoutineCredentialKind;
+use systemprompt_device_members::routines::farm::{
     CredentialSave, CredentialSaveError, CredentialTicket, FarmArguments, FarmClient, FarmError,
     FarmTransport,
 };
-use systemprompt_routines::model::RoutineCredentialKind;
 
-use crate::fixtures::TestResult;
+use super::TestResult;
 
 #[derive(Default)]
 struct Cloud {

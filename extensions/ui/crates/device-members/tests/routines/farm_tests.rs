@@ -6,13 +6,13 @@ use std::sync::Arc;
 
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::json;
-use systemprompt_routines::farm::{
+use systemprompt::routines::model::{BackendId, RoutineRunState, RoutineRunTrigger};
+use systemprompt_device_members::routines::farm::{
     FakeFarm, FarmClient, FarmError, FarmFault, FarmLaunch, FarmRefusalKind, FarmResultLink,
     FarmRunEventKind, FarmRunPhase, FarmRunWatch, FarmTask, FarmTaskState, FarmToolUse,
     FarmTranscriptMessage, FarmTranscriptPage, TaskListQuery, UnreachableCause, run_of,
     transcript_of,
 };
-use systemprompt_routines::model::{BackendId, RoutineRunState, RoutineRunTrigger};
 
 const ROUTINE_CONTEXT: &str = "fixture_routine";
 

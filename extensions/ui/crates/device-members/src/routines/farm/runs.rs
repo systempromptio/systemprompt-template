@@ -4,7 +4,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use crate::model::{
+use systemprompt::routines::model::{
     BackendId, OpenFields, QuestionId, RoutineConversation, RoutineQuestion, RoutineRef,
     RoutineRun, RoutineRunState, RoutineRunTrigger, RoutineTranscript, RoutineUsage, RunRef,
 };
@@ -107,7 +107,7 @@ fn linked_routine(
         .as_str()?;
     Some(RoutineRef {
         backend: backend.clone(),
-        id: crate::model::RoutineId::try_new(id).ok()?,
+        id: systemprompt::routines::model::RoutineId::try_new(id).ok()?,
     })
 }
 

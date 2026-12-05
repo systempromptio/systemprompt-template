@@ -47,9 +47,9 @@ impl ChatLogStream {
                 Ok(None) => return None,
                 Err(error) => {
                     return Some(Err(ChatsError::Instance(
-                        systemprompt_device::client::ClientError::Unreachable {
+                        systemprompt::device::client::ClientError::Unreachable {
                             endpoint: "chats log",
-                            cause: systemprompt_device::client::TransportFailure::Request(
+                            cause: systemprompt::device::client::TransportFailure::Request(
                                 error.without_url(),
                             ),
                         },

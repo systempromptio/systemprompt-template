@@ -12,15 +12,15 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use systemprompt::routines::credentials::{
+    CredentialField, CredentialProblem, MANAGED_NAME, MANAGED_TYPE, SecretValue,
+    credential_problems,
+};
+use systemprompt::routines::model::{RoutineCredential, RoutineCredentialKind};
 use url::Url;
 
 use super::client::FarmClient;
 use super::error::FarmError;
-use crate::credentials::{
-    CredentialField, CredentialProblem, MANAGED_NAME, MANAGED_TYPE, SecretValue,
-    credential_problems,
-};
-use crate::model::{RoutineCredential, RoutineCredentialKind};
 
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(30);
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];

@@ -4,6 +4,7 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
+
 // JSON: an event's data is the OpenCode event body for its type; the client
 // keeps it as it came and reads the types it knows through `ChatEventBody`.
 use serde_json::{Map, Value};

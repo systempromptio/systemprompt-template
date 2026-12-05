@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use systemprompt_device::client::ClientError;
+use systemprompt::device::client::ClientError;
 
 use super::wire::FarmFault;
 

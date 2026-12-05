@@ -5,6 +5,7 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+
 // JSON: a message is an OpenCode document the instance stores and serves
 // without interpreting it; this client reads its id and role and keeps the
 // rest.

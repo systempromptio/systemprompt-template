@@ -10,6 +10,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use systemprompt::routines::model::RunId;
 
 use super::error::FarmError;
 use super::transport::{FarmArguments, FarmTransport, carries_secret};
@@ -17,7 +18,6 @@ use super::wire::{
     FarmFault, FarmLaunch, FarmLaunched, FarmQuestion, FarmTask, FarmTaskPage, FarmTaskState,
     FarmTranscriptMessage, FarmTranscriptPage,
 };
-use crate::model::RunId;
 
 /// An in-memory farm: launched tasks, their transcripts, and refusals set by a
 /// test.

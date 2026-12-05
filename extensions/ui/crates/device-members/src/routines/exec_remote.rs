@@ -8,17 +8,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_identifiers::{AgentName, ContextId, MessageId};
-use systemprompt_models::sessions::{
+use systemprompt::identifiers::{AgentName, ContextId, MessageId};
+use systemprompt::models::sessions::{
     ClientControl, ExecutionMode, ModeAvailability, ModeAvailabilityReport, ModeUnavailable,
     SessionState, StartRemoteSessionRequest, StartRemoteSessionResponse, WorkspaceSource,
 };
-use systemprompt_routines::model::{RoutineFailure, RoutineFailureCode, RoutineRunState};
+use systemprompt::routines::model::{RoutineFailure, RoutineFailureCode, RoutineRunState};
 use tokio::sync::broadcast;
 
 use super::exec_error::ExecError;
 use super::execution::{ExecRef, ExecStart, ExecUpdate};
-use crate::members::task_set::TaskSet;
+use crate::task_set::TaskSet;
 
 /// Why a remote sessions call did not go through; the client's failure is its
 /// source.
@@ -169,9 +169,9 @@ pub(super) async fn cancel(
 
 #[cfg(feature = "client")]
 #[async_trait]
-impl RemoteSessions for systemprompt_client::PhoneClient {
+impl RemoteSessions for systemprompt::client::PhoneClient {
     async fn modes(&self) -> Result<ModeAvailabilityReport, RemoteCallError> {
-        self.session_modes(systemprompt_models::sessions::ClientSurface::Desktop)
+        self.session_modes(systemprompt::models::sessions::ClientSurface::Desktop)
             .await
             .map_err(RemoteCallError::new)
     }

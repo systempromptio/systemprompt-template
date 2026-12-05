@@ -4,11 +4,12 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
+use systemprompt::routines::model::RunId;
+
 use super::error::FarmError;
 use super::fake::{FakeAnswerArgs, FakeFarmState, encode, fault};
 use super::transport::FarmArguments;
 use super::wire::{FarmResultLink, FarmRunPhase, FarmTaskResult, FarmTaskState};
-use crate::model::RunId;
 
 impl FakeFarmState {
     pub(super) fn result(&self, task: &RunId) -> Result<FarmArguments, FarmError> {

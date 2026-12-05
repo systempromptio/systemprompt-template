@@ -2,12 +2,12 @@
 //! facts, and the person's changes.
 
 use serde_json::json;
-use systemprompt_routines::plans::{
+use systemprompt_device_members::routines::plans::{
     DecisionFront, PhaseFront, PhaseStatus, PlanChangeError, PlanFacts, PlanFront, PlanState,
     plan_state, split_front,
 };
 
-use crate::fixtures::TestResult;
+use super::TestResult;
 
 fn front(activated: bool) -> Result<PlanFront, serde_json::Error> {
     let mut value = json!({

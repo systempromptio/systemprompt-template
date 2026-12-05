@@ -8,24 +8,23 @@ use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
-use super::execution::ExecutionState;
-use super::run_engine::RunEngine;
-
-use systemprompt_device::protocol::ids::AccountId;
-use systemprompt_routines::RoutinesError;
-use systemprompt_routines::chats::CloudChats;
-use systemprompt_routines::clock::{DueRun, tick};
-use systemprompt_routines::farm::FarmClient;
-use systemprompt_routines::model::{DeviceId, RoutineId, SyncAccountId};
-use systemprompt_routines::proposals::ProposalDesk;
-use systemprompt_routines::settings::TaskSettings;
-use systemprompt_routines::store::{
+use systemprompt::device::protocol::ids::AccountId;
+use systemprompt::harness::extension::{ExtensionSettings, SettingsError};
+use systemprompt::routines::RoutinesError;
+use systemprompt::routines::clock::{DueRun, tick};
+use systemprompt::routines::model::{DeviceId, RoutineId, SyncAccountId};
+use systemprompt::routines::proposals::ProposalDesk;
+use systemprompt::routines::settings::TaskSettings;
+use systemprompt::routines::store::{
     FileStorage, LocalEdit, RoutineStorage, StoredRoutines, SyncDevice, SyncPass, SyncReport,
     apply_edit, sync_pass,
 };
 use tokio::sync::{Mutex, broadcast, watch};
 
-use crate::extension::{ExtensionSettings, SettingsError};
+use super::execution::ExecutionState;
+use super::run_engine::RunEngine;
+use crate::routines::chats::CloudChats;
+use crate::routines::farm::FarmClient;
 
 const DUE: usize = 32;
 
@@ -54,7 +53,7 @@ pub struct RoutinesTarget {
     pub account: AccountId,
     pub farm: FarmClient,
     pub chats: CloudChats,
-    pub sync: systemprompt_routines::store::GovernedSync,
+    pub sync: systemprompt::routines::store::GovernedSync,
 }
 
 /// Routines as the shell and the clock reach them. Cheap to clone; every clone

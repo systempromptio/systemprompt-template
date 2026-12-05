@@ -6,11 +6,11 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, Duration, Utc};
+use systemprompt::routines::model::RunId;
 
 use super::client::{FarmClient, TaskListQuery};
 use super::error::FarmError;
 use super::wire::{FarmRunPhase, FarmTask};
-use crate::model::RunId;
 
 const LOOKBACK_SECONDS: i64 = 30;
 const PAGE: u32 = 100;

@@ -7,10 +7,10 @@
 use std::path::PathBuf;
 
 use async_trait::async_trait;
-use systemprompt_engine::run::{Engine, EngineEvent, PromptInput, RunStatus};
-use systemprompt_identifiers::engine::{QuestionId, SessionId};
-use systemprompt_models::session::run::Delivery;
-use systemprompt_models::session::{PartBody, Role};
+use systemprompt::engine::run::{Engine, EngineEvent, PromptInput, RunStatus};
+use systemprompt::identifiers::engine::{QuestionId, SessionId};
+use systemprompt::models::session::run::Delivery;
+use systemprompt::models::session::{PartBody, Role};
 use tokio::sync::broadcast;
 
 /// What a run's session is opened with.
@@ -51,7 +51,8 @@ impl RunEngine for Engine {
     }
 
     async fn begin(&self, start: RunStart) -> Result<String, RunStartError> {
-        let failed = |error: systemprompt_engine::run::EngineError| RunStartError(error.describe());
+        let failed =
+            |error: systemprompt::engine::run::EngineError| RunStartError(error.describe());
         let session = self.create(&start.directory).await.map_err(failed)?;
         let input = PromptInput {
             session_id: session.id.clone(),

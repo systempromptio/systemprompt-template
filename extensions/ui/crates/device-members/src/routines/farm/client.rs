@@ -8,6 +8,7 @@ use std::sync::Arc;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use systemprompt::routines::model::RunId;
 
 use super::error::{FarmError, FarmRefusalKind};
 use super::transport::{FarmArguments, FarmTransport};
@@ -15,7 +16,6 @@ use super::wire::{
     FarmLaunch, FarmLaunched, FarmResultDocument, FarmResultLink, FarmTask, FarmTaskPage,
     FarmTaskResult, FarmTranscriptPage,
 };
-use crate::model::RunId;
 
 const TRANSCRIPT_PAGE: u32 = 200;
 

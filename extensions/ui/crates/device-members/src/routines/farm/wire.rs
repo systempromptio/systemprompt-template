@@ -6,12 +6,13 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use url::Url;
+
 // JSON: the farm's workspace and origin context are objects it defines and
 // echoes back; this client carries them without reading them.
 use serde_json::{Map, Value};
 
 use super::ids::FarmAgentId;
-use crate::model::RunId;
+use systemprompt::routines::model::RunId;
 
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 

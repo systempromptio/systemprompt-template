@@ -6,13 +6,13 @@
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_device::accounts::Accounts;
-use systemprompt_routines::clock::NAP;
-use systemprompt_routines::model::DeviceId;
-use systemprompt_routines::store::{POLL_MS, RETRY_MS, SyncDevice};
+use systemprompt::device::accounts::Accounts;
+use systemprompt::harness::extension::{BackgroundService, CancellationToken};
+use systemprompt::routines::clock::NAP;
+use systemprompt::routines::model::DeviceId;
+use systemprompt::routines::store::{POLL_MS, RETRY_MS, SyncDevice};
 
 use super::handle::RoutinesHandle;
-use crate::extension::{BackgroundService, CancellationToken};
 
 /// Ticks the local clock every minute and syncs the store with the applied
 /// instance every few minutes.

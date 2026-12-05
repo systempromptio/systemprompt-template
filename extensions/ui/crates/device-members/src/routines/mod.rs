@@ -4,7 +4,7 @@
 //! desk the chat tools wait on, the local store kept beside the composition's
 //! other state, the task settings, and the farm, cloud chat and sync clients
 //! of the applied instance, reached through the routes of the
-//! [`RoutinesConfig`] the composition root seeds (core holds no default). The
+//! [`RoutinesConfig`] the composition root seeds. The
 //! engine half offers the scheduled-task tools over the desk;
 //! [`RoutinesClock`] ticks the local clock and syncs the store with the
 //! instance; [`FarmExecutor`] starts runs of kind `farm` on the applied
@@ -13,34 +13,38 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
+pub mod chats;
 mod clock;
+pub mod config;
 mod engine;
 mod exec_error;
 mod exec_farm;
 mod exec_local;
 mod exec_remote;
 mod execution;
+pub mod farm;
 mod handle;
-mod plans;
+mod plan_files;
+pub mod plans;
 mod run_engine;
 mod runner;
 mod runs;
 
 use std::sync::Arc;
 
-use systemprompt_device::client::HttpClient;
-use systemprompt_routines::RoutinesConfig;
-use systemprompt_routines::chats::CloudChats;
-use systemprompt_routines::farm::{FarmClient, GovernedFarm};
-use systemprompt_routines::store::{FileStorage, GovernedSync};
-
-use crate::contract::{
+use systemprompt::device::client::HttpClient;
+use systemprompt::harness::contract::{
     BackgroundServicesSlot, DeviceContributions, EngineExtensionsSlot, ManifestAppliersSlot,
     RunExecutorsSlot, SpExtension,
 };
-use crate::extension::{
+use systemprompt::harness::extension::{
     AppliedInstance, ApplyError, ExtensionId, ExtensionMetadata, ManifestApplier, extension_id,
 };
+use systemprompt::routines::store::{FileStorage, GovernedSync};
+
+use crate::routines::chats::CloudChats;
+use crate::routines::config::RoutinesConfig;
+use crate::routines::farm::{FarmClient, GovernedFarm};
 
 pub use clock::RoutinesClock;
 pub use engine::{PERMISSION, RoutinesEngine};
@@ -51,13 +55,13 @@ pub use execution::{
     EXEC_POLL, ExecOrigin, ExecRef, ExecStart, ExecUpdate, RoutinesExecutor, RunExecutor, RunPlace,
 };
 pub use handle::{RoutinesHandle, RoutinesHandleError, RoutinesTarget};
-pub use plans::{
+pub use plan_files::{
     DecisionAnswer, DecisionFile, PlanFileError, answer_decision, read_decisions, read_plan_front,
     set_phase_status, write_plan_front,
 };
 pub use run_engine::{RunEngine, RunStart, RunStartError};
 pub use runner::{LOCAL_SERVER, RoutinesRunner};
-pub use systemprompt_routines as contract;
+pub use systemprompt::routines as contract;
 
 /// Scheduled tasks as an instance-side extension.
 #[derive(Debug, Default)]
@@ -118,7 +122,7 @@ impl SpExtension for RoutinesExtension {
                 ctx.paths.engine.home.clone(),
             )));
         let farm = FarmExecutor::new(self.handle.clone());
-        let kind = crate::contract::RunExecutor::kind(&farm).clone();
+        let kind = systemprompt::harness::contract::RunExecutor::kind(&farm).clone();
         c.slot::<RunExecutorsSlot>().executor(kind, Arc::new(farm));
     }
 }

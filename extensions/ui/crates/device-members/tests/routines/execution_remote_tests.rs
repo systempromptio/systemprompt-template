@@ -6,16 +6,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_harness::members::routines::contract::model::{QuestionId, RoutineRunState};
-use systemprompt_harness::members::routines::{
-    ExecError, ExecRef, ExecUpdate, RemoteCallError, RemoteSessions, RoutinesExecutor, RunExecutor,
-    RunPlace,
-};
-use systemprompt_identifiers::ContextId;
-use systemprompt_models::sessions::{
+use systemprompt::identifiers::ContextId;
+use systemprompt::models::sessions::{
     ClientControl, ClientSurface, ExecutionMode, ModeAvailability, ModeAvailabilityReport,
     ModeOffer, ModeUnavailable, RemoteIsolation, SessionState, StartRemoteSessionRequest,
     StartRemoteSessionResponse,
+};
+use systemprompt::routines::model::{QuestionId, RoutineRunState};
+use systemprompt_device_members::routines::{
+    ExecError, ExecRef, ExecUpdate, RemoteCallError, RemoteSessions, RoutinesExecutor, RunExecutor,
+    RunPlace,
 };
 
 use super::execution_tests::{next, start_at};

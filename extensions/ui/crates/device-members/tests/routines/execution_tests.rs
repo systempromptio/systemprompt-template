@@ -8,11 +8,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{TimeZone, Utc};
-use systemprompt_harness::members::routines::contract::farm::{
-    FakeFarm, FarmClient, FarmTaskState,
-};
-use systemprompt_harness::members::routines::contract::model::{QuestionId, RoutineRunState};
-use systemprompt_harness::members::routines::{
+use systemprompt::routines::model::{QuestionId, RoutineRunState};
+use systemprompt_device_members::routines::farm::{FakeFarm, FarmClient, FarmTaskState};
+use systemprompt_device_members::routines::{
     ExecError, ExecOrigin, ExecRef, ExecStart, ExecUpdate, RoutinesExecutor, RoutinesExtension,
     RunEngine, RunExecutor, RunPlace,
 };
@@ -190,9 +188,7 @@ async fn each_place_without_its_means_refuses_with_its_reason() {
         Err(ExecError::Withheld)
     ));
     let question = QuestionId::try_new("q-1").unwrap();
-    let farm = ExecRef::Farm(
-        systemprompt_harness::members::routines::contract::model::RunId::try_new("task-1").unwrap(),
-    );
+    let farm = ExecRef::Farm(systemprompt::routines::model::RunId::try_new("task-1").unwrap());
     assert!(matches!(
         executor.answer(&farm, &question, "yes").await,
         Err(ExecError::Withheld)
@@ -205,7 +201,7 @@ async fn a_resume_naming_another_place_is_refused() {
     let executor = rig.handle.executor();
     let mut start = start_at(RunPlace::Local);
     start.resume = Some(ExecRef::Farm(
-        systemprompt_harness::members::routines::contract::model::RunId::try_new("task-1").unwrap(),
+        systemprompt::routines::model::RunId::try_new("task-1").unwrap(),
     ));
     assert!(matches!(
         executor.start(start).await,

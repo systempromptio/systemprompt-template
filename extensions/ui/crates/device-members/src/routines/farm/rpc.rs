@@ -5,6 +5,7 @@
 //! See <https://systemprompt.io> for licensing details.
 
 use serde::{Deserialize, Serialize};
+
 // JSON: a tool's arguments and structured answer are objects whose shape the
 // tool owns; the client types them at its own edge (`FarmClient`).
 use serde_json::{Map, Value};

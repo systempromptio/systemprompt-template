@@ -3,11 +3,9 @@
 //! its question, and an occurrence that comes due while it runs is skipped.
 
 use chrono::{TimeZone, Utc};
-use systemprompt_harness::members::routines::contract::clock::MINUTE;
-use systemprompt_harness::members::routines::contract::model::{
-    RoutineConversation, RoutineRunState, RoutineRunTrigger,
-};
-use systemprompt_harness::members::routines::contract::store::RESTART;
+use systemprompt::routines::clock::MINUTE;
+use systemprompt::routines::model::{RoutineConversation, RoutineRunState, RoutineRunTrigger};
+use systemprompt::routines::store::RESTART;
 
 use super::support::{Rig, daily, device};
 

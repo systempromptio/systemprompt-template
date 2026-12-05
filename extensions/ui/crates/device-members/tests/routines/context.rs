@@ -2,27 +2,27 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Map, Value};
-use systemprompt_device::accounts::{
+use systemprompt::device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
 };
-use systemprompt_device::client::HttpClient;
-use systemprompt_device::protocol::ids::InstallId;
-use systemprompt_engine::config::{Layout, Paths};
-use systemprompt_harness::contract::{Dependencies, SpExtension, SpExtensions};
-use systemprompt_harness::extension::{
+use systemprompt::device::client::HttpClient;
+use systemprompt::device::protocol::ids::InstallId;
+use systemprompt::engine::config::{Layout, Paths};
+use systemprompt::harness::contract::{Dependencies, SpExtension, SpExtensions};
+use systemprompt::harness::extension::{
     Enablement, ExtensionId, HostInfo, SettingsAccess, SpContext, SpPaths,
 };
-use systemprompt_harness::members::routines::RoutinesExtension;
-use systemprompt_harness::members::routines::contract::RoutinesConfig;
-use systemprompt_harness::members::routines::contract::farm::{FarmConfig, FarmRetryPolicy};
-use systemprompt_identifiers::{HostId, McpServerId};
+use systemprompt::identifiers::{HostId, McpServerId};
+use systemprompt_device_members::routines::RoutinesExtension;
+use systemprompt_device_members::routines::config::RoutinesConfig;
+use systemprompt_device_members::routines::farm::{FarmConfig, FarmRetryPolicy};
 use tokio::sync::watch;
 use url::Url;
 
 fn http() -> HttpClient {
     HttpClient::new(
         "sp-routines-tests/0.0.0",
-        systemprompt_identifiers::HostId::new("harness"),
+        systemprompt::identifiers::HostId::new("harness"),
     )
     .unwrap()
 }
@@ -84,7 +84,7 @@ pub(crate) fn provide(extension: &Arc<RoutinesExtension>, ctx: &SpContext) -> De
 pub(crate) fn context(root: &Path) -> SpContext {
     let accounts = Accounts::open(AccountsConfig {
         http: http(),
-        sealer: Arc::new(systemprompt_device::secure::MemorySealer::for_tests()),
+        sealer: Arc::new(systemprompt::device::secure::MemorySealer::for_tests()),
         store: Arc::new(FileAccountStore::new(root.join("accounts.json"))),
         product: "Harness Tests".to_owned(),
         install_id: InstallId::new("install-1"),

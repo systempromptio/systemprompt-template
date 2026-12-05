@@ -4,9 +4,9 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_routines::clock::{DueRun, start_now};
-use systemprompt_routines::model::{RoutineConversation, RoutineId, RunId};
-use systemprompt_routines::store::{RunEnd, ask_run, end_run};
+use systemprompt::routines::clock::{DueRun, start_now};
+use systemprompt::routines::model::{RoutineConversation, RoutineId, RunId};
+use systemprompt::routines::store::{RunEnd, ask_run, end_run};
 
 use super::handle::{RoutinesHandle, RoutinesHandleError};
 

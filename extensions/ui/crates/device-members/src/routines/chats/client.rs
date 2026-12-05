@@ -11,11 +11,11 @@ use reqwest::Method;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, IF_MATCH};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use systemprompt_device::client::{
+use systemprompt::device::client::{
     ClientError, CredentialSource, HttpClient, SpClient, TransportFailure, with_jwt,
 };
-use systemprompt_device::protocol::Jwt;
-use systemprompt_device::protocol::origin::resolve_instance_path;
+use systemprompt::device::protocol::Jwt;
+use systemprompt::device::protocol::origin::resolve_instance_path;
 use url::Url;
 
 use super::error::ChatsError;

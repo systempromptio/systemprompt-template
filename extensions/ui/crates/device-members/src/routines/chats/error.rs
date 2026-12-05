@@ -3,7 +3,7 @@
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
 
-use systemprompt_device::client::ClientError;
+use systemprompt::device::client::ClientError;
 
 use super::wire::{ChatFault, ChatThread};
 

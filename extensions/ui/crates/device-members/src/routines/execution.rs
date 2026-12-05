@@ -1,9 +1,10 @@
 //! [`RunExecutor`]: one way to start, follow, answer and stop a run, here on
 //! the engine, in the farm, or as a remote session on the instance.
 //!
-//! [`RoutinesExecutor`] is core's implementation, reached through
-//! [`RoutinesHandle::executor`]. Nothing starts on its own: a place is used
-//! only when a caller starts a run there, and each place says why it cannot.
+//! [`RoutinesExecutor`] is the routines member's implementation, reached
+//! through [`RoutinesHandle::executor`]. Nothing starts on its own: a place is
+//! used only when a caller starts a run there, and each place says why it
+//! cannot.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.
@@ -14,10 +15,9 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use systemprompt_identifiers::ContextId;
-use systemprompt_identifiers::engine::SessionId;
-use systemprompt_routines::farm::FarmClient;
-use systemprompt_routines::model::{
+use systemprompt::identifiers::ContextId;
+use systemprompt::identifiers::engine::SessionId;
+use systemprompt::routines::model::{
     QuestionId as RunQuestionId, RoutineFailure, RoutineQuestion, RoutineRunState, RunId,
 };
 use tokio::sync::{broadcast, watch};
@@ -26,7 +26,8 @@ use super::exec_error::ExecError;
 use super::exec_remote::RemoteSessions;
 use super::handle::RoutinesHandle;
 use super::{exec_farm, exec_local, exec_remote};
-use crate::members::task_set::TaskSet;
+use crate::routines::farm::FarmClient;
+use crate::task_set::TaskSet;
 
 const UPDATES: usize = 64;
 pub const EXEC_POLL: Duration = Duration::from_secs(5);
@@ -139,8 +140,8 @@ impl RoutinesHandle {
     }
 }
 
-/// Core's [`RunExecutor`]: the attached engine, the applied instance's farm
-/// and the attached remote sessions client.
+/// The routines member's [`RunExecutor`]: the attached engine, the applied
+/// instance's farm and the attached remote sessions client.
 #[derive(Clone)]
 pub struct RoutinesExecutor {
     handle: RoutinesHandle,

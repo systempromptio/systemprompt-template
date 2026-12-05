@@ -15,11 +15,9 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::Utc;
 use serde_json::{Map, Value};
-use systemprompt_identifiers::engine::RunExecutorKind;
-use systemprompt_routines::farm::{
-    FarmAgentId, FarmClient, FarmLaunch, FarmRunEventKind, FarmRunPhase, FarmRunWatch, FarmTask,
-};
-use systemprompt_routines::model::{
+use systemprompt::harness::contract::{RunExecutor, RunExecutorError, RunHandle, RunRequest};
+use systemprompt::identifiers::engine::RunExecutorKind;
+use systemprompt::routines::model::{
     QuestionId as RunQuestionId, RoutineFailure, RoutineFailureCode, RoutineQuestion,
     RoutineRunState, RunId,
 };
@@ -28,8 +26,10 @@ use tokio::sync::broadcast;
 use super::exec_error::ExecError;
 use super::execution::{ExecOrigin, ExecRef, ExecStart, ExecUpdate};
 use super::handle::RoutinesHandle;
-use crate::contract::{RunExecutor, RunExecutorError, RunHandle, RunRequest};
-use crate::members::task_set::TaskSet;
+use crate::routines::farm::{
+    FarmAgentId, FarmClient, FarmLaunch, FarmRunEventKind, FarmRunPhase, FarmRunWatch, FarmTask,
+};
+use crate::task_set::TaskSet;
 
 const QUESTION_PREFIX: &str = "q-";
 

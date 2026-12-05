@@ -3,7 +3,7 @@
 
 use chrono::{TimeZone, Utc};
 use serde_json::json;
-use systemprompt_routines::chats::{
+use systemprompt_device_members::routines::chats::{
     ChatEventBody, ChatMessageId, ChatModels, ChatPromptRequest, ChatSseDecoder, ChatThreadId,
     ChatsApi, ChatsError, CloudChatMessage, FakeChats, ThreadPatch, decode_replay,
 };
