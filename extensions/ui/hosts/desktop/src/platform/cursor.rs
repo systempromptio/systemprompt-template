@@ -100,11 +100,13 @@ mod tests {
 
     #[test]
     fn xcursor_path_overrides_every_other_directory() {
-        let env = |key: &str| (key == "XCURSOR_PATH").then(|| "/a:/b".to_owned());
-        assert_eq!(
-            search_path(&env),
-            [PathBuf::from("/a"), PathBuf::from("/b")]
-        );
+        let dirs = [PathBuf::from("/a"), PathBuf::from("/b")];
+        let joined = std::env::join_paths(&dirs)
+            .expect("joinable paths")
+            .into_string()
+            .expect("utf-8 paths");
+        let env = |key: &str| (key == "XCURSOR_PATH").then(|| joined.clone());
+        assert_eq!(search_path(&env), dirs);
     }
 
     #[test]
