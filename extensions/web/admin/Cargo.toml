@@ -13,7 +13,7 @@ publish = false
 semver = "1"
 # Foundation
 systemprompt-web-shared = { workspace = true }
-systemprompt = { workspace = true, features = ["api", "security", "config", "loader", "ai", "analytics", "content", "events", "mcp-servers", "marketplace"] }
+systemprompt = { workspace = true, features = ["api", "security", "config", "loader", "ai", "analytics", "events", "mcp-servers", "marketplace"] }
 
 # Database
 sqlx = { workspace = true }
@@ -73,7 +73,7 @@ async-trait = { workspace = true }
 gateway = ["systemprompt/ai"]
 mcp = ["gateway", "systemprompt/mcp-servers", "systemprompt/marketplace"]
 agents = ["mcp", "systemprompt/agents"]
-content = []
+content = ["systemprompt/content"]
 
 [lints]
 workspace = true
