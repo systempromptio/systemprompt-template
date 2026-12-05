@@ -102,7 +102,11 @@ fn pairing_code(c: &Ctx<'_>, s: &PhoneState, problem: Option<&String>) -> El {
             c.t,
             &s.pairing,
             |s: &mut PhoneState| &mut s.pairing,
-            |input| input.on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_pairing()),
+            |input| {
+                input
+                    .input_mode(InputMode::Url)
+                    .on_submit(|s: &mut PhoneState, _: &mut Tx| s.submit_pairing())
+            },
         )
 }
 
