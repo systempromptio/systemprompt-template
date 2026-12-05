@@ -193,7 +193,7 @@ fn with_no_session_open_the_page_reads_for_none_and_asks_for_nothing() {
         &mut app,
         GovernanceIntent::AskForAccess(RowRef("d1".to_owned())),
     );
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

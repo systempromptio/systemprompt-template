@@ -181,7 +181,7 @@ fn a_search_that_is_not_a_filter_says_why_in_place_until_cleared() {
     let mut app = admitted_and_ready();
     app.brain.search = TextEdit::new(":");
     brain::intent(&mut app, BrainIntent::Search);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert!(
         app.brain
             .model(true, chrono::Utc::now())

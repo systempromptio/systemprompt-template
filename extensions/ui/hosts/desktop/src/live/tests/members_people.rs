@@ -188,7 +188,7 @@ fn the_selection_starts_a_named_group_through_messages() {
                 && *visibility == Visibility::Private
                 && members.len() == 2
     )));
-    assert!(app.members.people.chosen.is_empty());
+    assert_eq!(app.members.people.chosen.len(), 0);
 }
 
 #[test]
@@ -205,7 +205,7 @@ fn a_bad_group_name_starts_nothing_and_is_said() {
         .group_name
         .replace_text("not a valid name!");
     people::intent(&mut app, MembersIntent::CreateGroup);
-    assert!(effects(&mut app).is_empty());
+    assert_eq!(effects(&mut app).len(), 0);
     assert!(model(&app).group.bad_name);
     people::intent(&mut app, MembersIntent::ClearSelection);
     assert!(!model(&app).group.bad_name && model(&app).group.chosen == 0);

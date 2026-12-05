@@ -78,6 +78,6 @@ fn a_check_downloads_the_served_release_and_the_next_run_finds_it_ready() {
         checking(&mut relaunched);
         relaunched.on(Event::Update(UpdateEvent::Checked(Ok(next))));
         assert!(relaunched.update.phase.can_restart());
-        assert!(update_effects(&mut relaunched).is_empty());
+        assert_eq!(update_effects(&mut relaunched).len(), 0);
     });
 }

@@ -89,7 +89,7 @@ fn a_created_document_opens_in_the_pane_and_the_list_is_read_again() {
             .any(|e| matches!(e, Effect::Drive(DriveEffect::Folders)))
     );
     on_change(&mut app, &Change::PartUpdated(made));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

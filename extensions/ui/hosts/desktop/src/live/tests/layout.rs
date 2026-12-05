@@ -48,7 +48,7 @@ fn a_width_is_written_and_comes_back_on_a_relaunch() {
 fn the_same_choice_writes_nothing_and_a_failed_write_is_put_back() {
     let mut app = on_a_session();
     set_pref(&mut app, Pref::Timeline(TimelineWidth::Comfortable));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     set_pref(&mut app, Pref::Timeline(TimelineWidth::Focused));
     app.take_effects();
     app.on(Event::PrefsSaved(Err(failed("the disk is full"))));
@@ -74,7 +74,7 @@ fn a_settings_change_reaches_the_frame_and_the_reading() {
 fn a_choice_this_window_does_not_apply_is_refused_not_saved() {
     let mut app = on_a_session();
     set_pref(&mut app, Pref::FontSize(2));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert!(matches!(
         app.settings.saves.get("font-size"),
         SaveState::Refused { .. }

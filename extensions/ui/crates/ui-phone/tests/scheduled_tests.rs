@@ -132,7 +132,7 @@ fn a_refused_change_is_put_back_felt_and_said_in_the_instances_words() {
             fault: FeatureFault::PolicyDenied,
         },
     );
-    assert!(state.scheduled.optimism.is_empty());
+    assert_eq!(state.scheduled.optimism.len(), 0);
     assert_eq!(
         notice(&state),
         Some((

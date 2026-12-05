@@ -174,7 +174,7 @@ fn with_the_automatic_download_off_a_found_update_waits_as_available() {
     checking(&mut app);
     app.on(found(None));
     assert!(app.update.phase.can_install(), "{:?}", app.update.phase);
-    assert!(update_effects(&mut app).is_empty());
+    assert_eq!(update_effects(&mut app).len(), 0);
 }
 
 #[test]
@@ -260,7 +260,7 @@ fn a_build_that_cannot_update_itself_never_checks() {
         &mut app,
         systemprompt_ui_views::frame::FrameIntent::CheckForUpdates,
     );
-    assert!(update_effects(&mut app).is_empty());
+    assert_eq!(update_effects(&mut app).len(), 0);
     assert_eq!(app.toasts.queue.len(), 1, "a manual check says why not");
 }
 

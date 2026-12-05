@@ -82,7 +82,7 @@ fn a_rule_is_added_through_a_save_and_the_draft_clears_when_it_lands() {
     let mut app = opened();
     apply(&mut app, SettingsIntent::AddRule);
     assert!(app.settings.draft.tried);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     app.settings.draft.permission = TextEdit::new("webfetch");
     app.settings.draft.pattern = TextEdit::new("*");
     apply(&mut app, SettingsIntent::AddRule);
@@ -150,7 +150,7 @@ fn a_rule_set_elsewhere_is_listed_and_refused_with_why() {
             cause: RulesFailure::Elsewhere.to_string()
         }
     );
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
 }
 
 #[test]

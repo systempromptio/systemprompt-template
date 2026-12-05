@@ -127,7 +127,7 @@ fn a_typed_reason_reaches_the_engine_with_the_denial() {
 fn always_is_sent_only_once_the_widening_is_confirmed() {
     let mut app = with_asks(vec![asking(&session(8), 1, &["git *"])]);
     intents::dock(&mut app, DockIntent::Widen(call(1)));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert_eq!(head_phase(&app), Some(ApprovalPhase::Widening));
     intents::dock(&mut app, DockIntent::ConfirmWiden(call(1)));
     assert!(matches!(
@@ -281,7 +281,7 @@ fn the_waiting_line_brings_its_request_forward_and_focuses_it() {
 fn an_answer_to_a_request_the_dock_does_not_hold_sends_nothing() {
     let mut app = with_asks(vec![asking(&session(8), 1, &[])]);
     intents::dock(&mut app, DockIntent::Approve(call(9)));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert_eq!(head_phase(&app), Some(ApprovalPhase::Asking));
 }
 
@@ -291,5 +291,5 @@ fn opening_another_session_clears_the_dock() {
     intents::dock(&mut app, DockIntent::Approve(call(1)));
     intents::frame(&mut app, FrameIntent::SelectSession(session(9)));
     assert!(app.dock.head().is_none());
-    assert!(app.transcript.held.is_empty());
+    assert_eq!(app.transcript.held.len(), 0);
 }

@@ -35,7 +35,7 @@ fn an_empty_field_takes_the_brand_default_and_without_one_asks() {
     assert!(matches!(&effects[..], [Effect::Probe(url)] if url == "https://systemprompt.io"));
     let mut plain = app(AccountsSnapshot::default());
     plain.default_instance = None;
-    assert!(submitted(&mut plain).is_empty());
+    assert_eq!(submitted(&mut plain).len(), 0);
     assert!(matches!(
         plain.gate.as_ref().map(|g| &g.stage),
         Some(SignInStage::Instance {
@@ -65,7 +65,7 @@ fn an_instance_that_serves_no_harness_is_named_before_any_credential() {
         Some(SignInStage::Problem(SignInProblem::NoHarnessHost))
     );
     gate::apply(&mut app, SignInIntent::OpenBrowser);
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     gate::apply(&mut app, SignInIntent::Retry);
     assert!(matches!(
         app.gate.as_ref().map(|g| &g.stage),
@@ -225,7 +225,7 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     app.on(Event::Discovered(drive));
     assert_eq!(ids(&app), ["drive", "scheduled", "settings"]);
     app.on(Event::Accounts(account(AccountStatus::SignedOut)));
-    assert!(app.destinations().is_empty());
+    assert_eq!(app.destinations().len(), 0);
 }
 
 fn row(n: u64, parent: Option<SessionId>) -> Session {

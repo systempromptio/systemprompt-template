@@ -86,7 +86,7 @@ fn an_island_replaced_after_the_ask_sends_nothing_and_the_row_asks_again() {
         .islands
         .insert("doc-1".to_owned(), island(json!({ "deal": 43 })));
     intents::dock(&mut app, DockIntent::Approve(RowRef(call.clone())));
-    assert!(sent(&mut app).is_empty());
+    assert_eq!(sent(&mut app).len(), 0);
     let entry = app.dock.artifact_action(&call).cloned();
     assert!(entry.as_ref().is_some_and(|e| !e.sending));
     assert!(entry.and_then(|e| e.refused).is_some_and(|r| !r.is_empty()));
@@ -112,7 +112,7 @@ fn a_run_that_lands_asks_for_no_refresh() {
             outcome: LiveOutcome::Ran("close".to_owned()),
         },
     );
-    assert!(sent(&mut app).is_empty());
+    assert_eq!(sent(&mut app).len(), 0);
     assert!(app.dock.artifact_action(&call).is_none());
 }
 

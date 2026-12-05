@@ -82,7 +82,7 @@ fn a_rename_from_the_bars_menu_is_drawn_at_once_sent_and_settled_by_the_instance
         conversation: context(3),
     };
     rt.update(|s, _| apply(s, Update::History(history("Green build", Some(renamed)))));
-    assert!(rt.state.conversation.sessions.changing.is_empty());
+    assert_eq!(rt.state.conversation.sessions.changing.len(), 0);
     assert_eq!(title(&rt.state), Some("Green build"));
 }
 
@@ -95,7 +95,7 @@ fn a_refused_rename_puts_the_title_back_and_says_why() {
     };
     let before = "Fix flaky reconnect in the event stream";
     rt.update(|s, _| apply(s, Update::History(history(before, Some(refused)))));
-    assert!(rt.state.conversation.sessions.changing.is_empty());
+    assert_eq!(rt.state.conversation.sessions.changing.len(), 0);
     assert_eq!(title(&rt.state), Some(before));
     let said = rt.state.announcements.last().cloned().unwrap_or_default();
     assert!(said.contains("Sign in again"), "{said}");

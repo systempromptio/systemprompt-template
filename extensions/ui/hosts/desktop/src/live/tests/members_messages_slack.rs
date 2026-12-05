@@ -265,7 +265,7 @@ fn a_group_is_created_from_the_form() {
     messages::intent(&mut app, MessagesIntent::NewGroup);
     app.members.messages.group_name.replace_text("Not Valid!");
     messages::intent(&mut app, MessagesIntent::CreateGroup);
-    assert!(effects(&mut app).is_empty());
+    assert_eq!(effects(&mut app).len(), 0);
     assert!(
         app.members
             .messages
@@ -509,14 +509,14 @@ fn signing_out_or_switching_account_forgets_the_messages() {
         vec![message("d1", 1, "u-ada", AuthorKind::User, "hi")],
     );
     app.signed_out(Ok(()));
-    assert!(app.members.messages.conversations.is_empty());
+    assert_eq!(app.members.messages.conversations.len(), 0);
     assert!(app.members.messages.directory.is_none());
     assert!(app.members.messages.open.is_none());
-    assert!(messages::known_references(&app).people.is_empty());
+    assert_eq!(messages::known_references(&app).people.len(), 0);
     let mut app = ready(vec![ada_dm()]);
     app.members.messages.owner = Some("another account".to_owned());
     messages::follow_account(&mut app);
-    assert!(app.members.messages.conversations.is_empty());
+    assert_eq!(app.members.messages.conversations.len(), 0);
     heard(
         &mut app,
         MessagesEvent::Stream(StreamFrame::Ready { unread: 0 }),
@@ -633,7 +633,7 @@ fn continue_waits_for_the_right_to_refill() {
             .is_some_and(|t| t.can_refill)
     );
     messages::intent(&mut app, MessagesIntent::Continue);
-    assert!(effects(&mut app).is_empty());
+    assert_eq!(effects(&mut app).len(), 0);
 }
 
 #[test]
@@ -719,7 +719,7 @@ fn leaving_a_private_group_asks_and_needs_my_id() {
     let mut app = ready(vec![group]);
     open_thread(&mut app, "g3", Vec::new());
     messages::intent(&mut app, MessagesIntent::Leave);
-    assert!(effects(&mut app).is_empty());
+    assert_eq!(effects(&mut app).len(), 0);
     assert!(
         app.members
             .messages

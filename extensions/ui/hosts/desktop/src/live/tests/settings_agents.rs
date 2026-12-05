@@ -161,7 +161,7 @@ fn a_refused_save_puts_the_default_back_and_says_why() {
 fn a_subagent_is_refused_as_the_default_with_why() {
     let mut app = opened();
     apply(&mut app, SettingsIntent::SetDefaultAgent(id("explore")));
-    assert!(app.take_effects().is_empty());
+    assert_eq!(app.take_effects().len(), 0);
     assert_eq!(
         app.settings.saves.get(AGENT_KEY),
         SaveState::Refused {

@@ -65,5 +65,5 @@ fn an_open_menu_is_drawn_into_the_frame_s_layer() {
     let mut layer = Vec::new();
     let drawn = parts(&app, t, SizeClass::Compact, shell, &mut layer);
     assert!(drawn.pane.is_none(), "the pane is closed");
-    assert!(!layer.is_empty());
+    assert_ne!(layer.len(), 0);
 }

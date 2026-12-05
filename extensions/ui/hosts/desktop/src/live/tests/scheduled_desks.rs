@@ -54,7 +54,7 @@ fn the_runs_panel_opens_from_the_list_and_starts_polling_once() {
         [RunsEffect::Poll]
     ));
     desks::show_runs(&mut app, None);
-    assert!(runs_effects(&mut app).is_empty());
+    assert_eq!(runs_effects(&mut app).len(), 0);
     draws(app, "scheduled-runs-page");
 }
 

@@ -91,7 +91,7 @@ fn the_rows_draw_with_touch_targets_and_a_folder_opens_with_a_way_back() {
     );
     assert!(has(&rt, "drive-up"));
     assert!(rt.state.back(), "back goes up a folder");
-    assert!(rt.state.drive.trail.is_empty());
+    assert_eq!(rt.state.drive.trail.len(), 0);
     assert!(!rt.state.back(), "at the top there is nowhere back");
 }
 
@@ -168,7 +168,7 @@ fn an_upload_on_a_device_with_no_picker_is_refused_with_what_is_missing() {
     let mut state = drive();
     drop(calls(&mut state));
     state.drive_intent(DriveIntent::Upload);
-    assert!(calls(&mut state).is_empty());
+    assert_eq!(calls(&mut state).len(), 0);
     let notice = state.drive.notice.expect("a refusal is said");
     assert_eq!(
         notice.problem,
@@ -214,7 +214,7 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
     drop(calls(&mut state));
     state.drive_intent(DriveIntent::Upload);
     state.file_picked(None);
-    assert!(calls(&mut state).is_empty());
+    assert_eq!(calls(&mut state).len(), 0);
     assert!(!state.drive.is_uploading());
     state.file_picked(None);
     assert!(
