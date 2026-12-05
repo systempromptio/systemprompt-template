@@ -12,8 +12,8 @@
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::text_field::TextFieldProps;
-use systemprompt_ui_components::theme::current;
-use systemprompt_ui_components::theme::rune::{Cx, El, TextEdit, col, spacer, text};
+use systemprompt_ui_components::theme::rune::{AppSpec, Cx, El, TextEdit, col, spacer, text};
+use systemprompt_ui_components::theme::{UiTheme, current};
 
 pub const TITLE: &str = "Enterprise Demo";
 pub const SIZE: (f32, f32) = (402.0, 874.0);
@@ -82,21 +82,24 @@ pub fn view(s: &State, cx: &mut Cx<State>) -> El {
         .child(echo)
 }
 
+pub fn spec(theme: &'static UiTheme) -> AppSpec<State> {
+    AppSpec::<State> {
+        fonts: theme.fonts(),
+        families: theme.families(),
+        ..AppSpec::new(TITLE, SIZE, State::default, view)
+    }
+}
+
 #[cfg(target_vendor = "apple")]
 #[unsafe(no_mangle)]
 pub(crate) unsafe extern "C" fn sp_ui_spike_create(
     config: *const crate::abi::SpHostConfig,
 ) -> *mut crate::abi::SpHost {
-    use systemprompt_ui_components::theme::rune::AppSpec;
-    use systemprompt_ui_components::theme::{Embedded, UiTheme, install};
+    use systemprompt_ui_components::theme::{Embedded, install};
 
     let theme = UiTheme::embedded(Embedded::Systemprompt);
     install(theme);
-    let spec = AppSpec::<State> {
-        fonts: theme.fonts(),
-        families: theme.families(),
-        ..AppSpec::new(TITLE, SIZE, State::default, view)
-    };
+    let app = spec(theme);
     // SAFETY: the caller upholds `abi::create`'s contract.
-    unsafe { crate::abi::create(config, &spec, State::default(), None) }
+    unsafe { crate::abi::create(config, &app, State::default(), None) }
 }
