@@ -81,12 +81,9 @@ pub fn attach(state: &mut PhoneState, tx: &mut Tx) -> bool {
 
 // Why: the waker of the activity drawing now; the one a destroyed activity
 // left would wake nothing.
-#[expect(
-    clippy::significant_drop_in_scrutinee,
-    reason = "the waker is cloned out before the lock drops"
-)]
 fn wake_with(client: &Client) {
-    if let Some(waker) = locked(&WAKER).clone() {
+    let waker = locked(&WAKER).clone();
+    if let Some(waker) = waker {
         client.set_waker(waker);
     }
 }

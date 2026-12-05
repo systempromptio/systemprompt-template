@@ -1,5 +1,6 @@
-//! The host's runtime half driven headless: the spike view on a plain
-//! `Runtime` with the same touch, text, focus and accessibility calls the C
+//! The host's runtime half driven headless.
+//!
+//! The spike view runs on a plain `Runtime` with the same touch, text, focus and accessibility calls the C
 //! ABI makes, so they are checked on every target without a GPU.
 
 use systemprompt_ui_components::theme::rune::{Env, Runtime, TouchPhase};

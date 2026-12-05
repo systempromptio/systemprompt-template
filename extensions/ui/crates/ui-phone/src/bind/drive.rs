@@ -85,7 +85,7 @@ const fn fault(fault: &FeatureFault) -> DriveProblem {
 // Why: a failed call as the section says it: the network apart (the phone
 // may be offline), every refusal of the instance by its kind.
 #[must_use]
-pub fn problem(error: &MobileError) -> DriveProblem {
+pub const fn problem(error: &MobileError) -> DriveProblem {
     let instance = match error {
         MobileError::Network => return DriveProblem::Unreachable,
         MobileError::Faulted { fault: held } => return fault(held),
@@ -104,7 +104,7 @@ pub fn problem(error: &MobileError) -> DriveProblem {
 // Why: a listing that failed outright has no rows to show; one gone stale
 // still shows what it held.
 #[must_use]
-pub fn failed(phase: &FeaturePhase) -> Option<DriveProblem> {
+pub const fn failed(phase: &FeaturePhase) -> Option<DriveProblem> {
     match phase {
         FeaturePhase::Error { fault: held } => Some(fault(held)),
         _ => None,
