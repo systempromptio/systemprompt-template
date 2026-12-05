@@ -16,8 +16,9 @@ pub mod view;
 
 use std::num::NonZeroUsize;
 
-use systemprompt_engine::store::{DiffSummary, MessageId, SessionId};
+use systemprompt_engine::store::{MessageId, SessionId};
 use systemprompt_engine::workspace::FileDiff;
+use systemprompt_models::session::DiffSummary;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::{ChangedFile, DiffPage};
 

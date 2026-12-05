@@ -2,7 +2,7 @@
 //! revert and its way back, and the rename; and the command table's names
 //! for the session menu and the confirmations it opens.
 
-use systemprompt_screens::diff::LineKind;
+use systemprompt_models::session::diff::LineKind;
 use systemprompt_ui_components::locale::Plural;
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};

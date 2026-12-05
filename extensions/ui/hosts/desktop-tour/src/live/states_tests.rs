@@ -6,12 +6,12 @@
 //! and every state keeps the native rules in the brand's cells.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_harness::client::screen::governance::Ruling;
 use systemprompt_ui_desktop::live::destinations::notice_rows::{Lead, lead};
 use systemprompt_ui_desktop::live::destinations::{governance, unread_count};
 use systemprompt_ui_desktop::live::effect::Listed;
 use systemprompt_ui_desktop::live::{LiveApp, Page, work};
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
@@ -193,7 +193,7 @@ fn an_approval_notice_about_a_held_decision_leads_to_it() {
         .decisions
         .first()
         .map_or_else(|| panic!("a decision was read"), |d| d.id.0.clone());
-    let notice: systemprompt_harness::members::notifications::Notification =
+    let notice: systemprompt_device_members::notifications::Notification =
         serde_json::from_value(serde_json::json!({
             "id": "00000000-0000-4000-8000-000000000009",
             "recipient": "8b1d6f0e-2c4a-4f7e-9a51-3d2e6c7b9f10",

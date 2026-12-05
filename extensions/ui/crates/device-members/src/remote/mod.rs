@@ -11,10 +11,11 @@
 //! nothing else ([`access`], [`desk`]). [`RemoteDeskHandle`] is what the
 //! member provides to the window.
 //!
-//! This is not [`systemprompt::harness::device_sessions`]: that publishes a host's sessions
-//! to the instance for the web, and applies the owner's controls from the
-//! instance's queue. Here the phone reaches the desktop itself, end to end
-//! encrypted through the relay; both drive the same engine calls.
+//! This is not [`systemprompt::harness::device_sessions`]: that publishes a
+//! host's sessions to the instance for the web, and applies the owner's
+//! controls from the instance's queue. Here the phone reaches the desktop
+//! itself, end to end encrypted through the relay; both drive the same engine
+//! calls.
 //!
 //! Copyright (c) systemprompt.io — Business Source License 1.1.
 //! See <https://systemprompt.io> for licensing details.

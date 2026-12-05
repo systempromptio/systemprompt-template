@@ -5,15 +5,16 @@
 //! bar in the brand's cells.
 
 use systemprompt_device::accounts::AccountsSnapshot;
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView};
-use systemprompt_engine::run::ModelSpec;
-use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
+use systemprompt_engine::store::{ProjectId, SessionId};
 use systemprompt_harness::client::screen::brain::Availability;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_identifiers::AccountId;
+use systemprompt_models::session::run::ModelSpec;
+use systemprompt_models::session::{DiffSummary, JsonMap, Session};
 use systemprompt_ui_desktop::live::LiveApp;
 use systemprompt_ui_desktop::live::destinations::brain;
 use systemprompt_ui_desktop::live::effect::Listed;
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_tour::cell::{Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 

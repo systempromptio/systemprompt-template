@@ -1,7 +1,7 @@
 //! The chips along the composer's top: each attached file, and the model
 //! chip that opens the model picker. Adding or removing one is instant.
 
-use systemprompt_screens::run::AttachmentInput;
+use systemprompt_models::session::run::AttachmentInput;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};

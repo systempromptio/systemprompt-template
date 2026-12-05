@@ -1,10 +1,10 @@
 //! The Home page drawn in each language.
 
-use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
+use systemprompt_ui_screens::sidebar::{EmptyList, SidebarModel};
 
 use super::{HomeParts, home_page};
 use crate::frame::{FrameIntent, TitleBarStatus};

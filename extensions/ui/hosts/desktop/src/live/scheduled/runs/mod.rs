@@ -4,7 +4,7 @@
 //! by run; a press hands it an intent and it answers with [`RunsEffect`]s that
 //! [`RunsService`] carries out against the instance's farm client. Live status
 //! comes from polling: each [`RunsEffect::Poll`] runs one
-//! [`FarmRunWatch::poll`](systemprompt_routines::farm::FarmRunWatch::poll) and
+//! [`FarmRunWatch::poll`](systemprompt_device_members::routines::farm::FarmRunWatch::poll) and
 //! the desk asks for the next one after [`POLL_LIVE`] while a run is live,
 //! [`POLL_IDLE`] otherwise. A run's question is answered through the farm's
 //! answer call, Stop cancels it, Run again launches its prompt again and a
@@ -21,7 +21,9 @@ mod service;
 use std::sync::Arc;
 use std::time::Duration;
 
-use systemprompt_routines::farm::{FarmError, FarmRunEvent, FarmTask, FarmTranscriptMessage};
+use systemprompt_device_members::routines::farm::{
+    FarmError, FarmRunEvent, FarmTask, FarmTranscriptMessage,
+};
 use systemprompt_routines::model::RunId;
 use systemprompt_ui_views::scheduled::runs::RunAction;
 

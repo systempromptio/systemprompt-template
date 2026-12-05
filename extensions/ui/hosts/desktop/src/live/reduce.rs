@@ -6,8 +6,8 @@
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
-use systemprompt_engine::run::ModelSpec;
 use systemprompt_engine::store::Change;
+use systemprompt_models::session::run::ModelSpec;
 use systemprompt_ui_views::signin::SignInStage;
 use systemprompt_ui_views::transcript::Load;
 
@@ -94,7 +94,7 @@ impl LiveApp {
 
     fn on_discovered(
         &mut self,
-        offer: systemprompt_harness::client::screen::destinations::DestinationsModel,
+        offer: systemprompt_ui_screens::build::destinations::DestinationsModel,
     ) {
         self.admissions.offer = offer;
         self.follow_admissions();

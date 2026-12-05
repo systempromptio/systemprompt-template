@@ -21,7 +21,7 @@ pub use bindings::{run_view_bindings_in, runs_panel_bindings_in};
 pub use panel::{RUNS_PANEL_KEY, runs_panel};
 pub use viewer::{RUN_VIEW_KEY, RunViewHost, run_viewer};
 
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_components::locale::Locale;
 
 use crate::governance::PageLoad;

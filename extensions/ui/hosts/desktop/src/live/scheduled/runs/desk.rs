@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
-use systemprompt_routines::farm::{FarmRunEventKind, FarmTask};
+use systemprompt_device_members::routines::farm::{FarmRunEventKind, FarmTask};
 use systemprompt_routines::model::RunId;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -231,7 +231,10 @@ impl RunsDesk {
     fn read_answered(
         &mut self,
         id: &RunId,
-        result: Result<RunRead, std::sync::Arc<systemprompt_routines::farm::FarmError>>,
+        result: Result<
+            RunRead,
+            std::sync::Arc<systemprompt_device_members::routines::farm::FarmError>,
+        >,
         now: DateTime<Utc>,
     ) {
         if self.open.as_ref() != Some(id) {
@@ -256,7 +259,10 @@ impl RunsDesk {
         &mut self,
         task: &RunId,
         action: RunAction,
-        result: Result<Option<RunId>, std::sync::Arc<systemprompt_routines::farm::FarmError>>,
+        result: Result<
+            Option<RunId>,
+            std::sync::Arc<systemprompt_device_members::routines::farm::FarmError>,
+        >,
     ) -> Vec<RunsEffect> {
         self.view.busy = None;
         match result {

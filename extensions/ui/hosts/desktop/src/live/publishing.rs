@@ -10,10 +10,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::run::publish::{PublishRefusal, PublishState};
 use systemprompt_engine::store::SessionId;
+use systemprompt_identifiers::AccountId;
 
 use super::{Effect, LiveApp};
 

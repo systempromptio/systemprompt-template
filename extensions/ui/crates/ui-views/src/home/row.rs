@@ -5,12 +5,12 @@
 //! lists' own. A press opens the session in its tab; the session
 //! menu opens from its trigger on hover or focus, or a secondary press.
 
-use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, el, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::{RowNotice, SessionEntry};
 
 use super::Listing;
 use crate::frame::strings::{self, FrameWords};

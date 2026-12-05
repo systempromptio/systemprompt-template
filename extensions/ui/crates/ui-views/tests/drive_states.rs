@@ -3,8 +3,8 @@
 // frame; the tree's semantics; the skeleton standing where the rows land;
 // and every state core's ScreenState names drawn.
 
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_screens::states::{ScreenState, ScreenStates};
+use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_views::drive::{
     DRIVE_KEY, DrivePage, DriveRead, PreviewBody, SYNC_KEY, TREE_KEY, entry_key,
 };

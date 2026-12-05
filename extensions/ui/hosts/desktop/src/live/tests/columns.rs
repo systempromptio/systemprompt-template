@@ -7,9 +7,9 @@
 //! side by the fit and gives it back on widening, and a resize is saved.
 
 use systemprompt_device::view::AccountStatus;
+use systemprompt_device_members::work::model::WorkContext;
 use systemprompt_harness::client::screen::governance::SyncLine;
 use systemprompt_models::documents::client::DriveListing;
-use systemprompt_models::work::WorkContext;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::col;
 use systemprompt_ui_views::drive::DriveIntent;

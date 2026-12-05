@@ -8,12 +8,12 @@ use systemprompt_harness::client::instances::{
     InstanceHealth, LapseReason, LapseRecord, reconnect_failure,
 };
 use systemprompt_harness::client::screen::governance::SyncFailure;
-use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_ui_screens::build::sidebar::SessionList;
 
 use super::super::{Admissions, Effect, LiveApp, Page};
 use super::model::{ended, expiry_until};
 use super::{InstancesEffect, InstancesEvent, add, choose};
-use systemprompt_device::protocol::ids::AccountId;
+use systemprompt_identifiers::AccountId;
 
 // Why: the sessions, the models, the destinations and the open conversation
 // were read from the instance left behind; each is read again from the one

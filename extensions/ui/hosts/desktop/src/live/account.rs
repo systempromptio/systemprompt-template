@@ -4,7 +4,7 @@
 //! what belonged to that account is cleared from the window, which the accounts
 //! feed then returns to the sign-in gate.
 
-use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_ui_screens::build::sidebar::SessionList;
 use systemprompt_ui_views::settings::SettingsSection;
 
 use super::error::LiveError;

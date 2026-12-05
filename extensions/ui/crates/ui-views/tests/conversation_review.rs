@@ -4,7 +4,8 @@
 // the way back down clear of the text, the loading shape that the content
 // fills, and the labels a phone reads out.
 
-use systemprompt_screens::governance::{Ago, SyncFailure, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{SyncFailure, SyncLine};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Runtime};
 use systemprompt_ui_views::composer::SendPhase;

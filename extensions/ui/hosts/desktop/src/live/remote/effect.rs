@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_harness::members::remote::{RemoteDeskError, RemoteDeskView};
+use systemprompt_device_members::remote::{RemoteDeskError, RemoteDeskView};
 use systemprompt_ui_views::transcript::RowRef;
 
 /// A call on core's remote member; a phone is named by its peer id's hex.

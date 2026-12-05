@@ -1,12 +1,12 @@
 //! One day of the session list: its label, which sticks while its rows
 //! scroll under it, and its rows set in from the panel's edges.
 
-use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Shadow, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::DayBucket;
 
 use super::super::{SizeClass, strings};
 use super::leaf_inset;

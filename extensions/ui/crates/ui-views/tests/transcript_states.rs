@@ -2,7 +2,7 @@
 // Regular and Wide: roles and labels on every pressable, nothing moving on
 // the first frame, and the words each state owes the reader.
 
-use systemprompt_screens::store::MessageErrorKind;
+use systemprompt_models::session::MessageErrorKind;
 use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome, ApprovalPhase, Load};
 
 use crate::conv::{

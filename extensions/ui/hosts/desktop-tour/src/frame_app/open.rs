@@ -2,7 +2,7 @@
 //! `OpenSessions` model; a close or a step lands on its neighbour, or Home
 //! when none is left.
 
-use systemprompt_harness::client::screen::frame::MainArea;
+use systemprompt_ui_screens::frame::MainArea;
 use systemprompt_ui_views::frame::{FrameIntent, Landing, OpenSession};
 
 use super::{Conversation, FrameApp, apply};

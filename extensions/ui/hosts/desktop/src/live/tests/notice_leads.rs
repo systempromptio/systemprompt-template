@@ -5,7 +5,7 @@
 //! not offer raising its reason and opening nothing, and the inbox's key
 //! table holding only what this host draws.
 
-use systemprompt_harness::members::notifications::{Notification, NotificationsHandle};
+use systemprompt_device_members::notifications::{Notification, NotificationsHandle};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::notifications::{

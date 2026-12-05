@@ -4,9 +4,9 @@
 
 use systemprompt_device::accounts::ProbeResult;
 use systemprompt_device::view::{SyncCounts, SyncStatus};
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::{DesktopClient, DiscoveryClients};
 use systemprompt_models::devices::{AppIdentifier, DevicePlatform};
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage};
 
@@ -68,7 +68,7 @@ fn the_organization_is_the_signed_in_accounts() {
 fn the_choose_step_counts_what_the_active_instance_synced() {
     let mut app = signed_in_two();
     app.sync = Some(SyncStatus::Synced {
-        account: systemprompt_device::protocol::ids::AccountId::new("acme"),
+        account: systemprompt_identifiers::AccountId::new("acme"),
         at: chrono::Utc::now(),
         counts: SyncCounts {
             skills: 4,

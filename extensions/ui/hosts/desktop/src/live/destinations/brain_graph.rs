@@ -1,8 +1,8 @@
 //! The Graph tab's controls: what to read of core's subject graph, which
 //! subject is open beside it, and what the searches mark.
 
+use systemprompt_device_members::brain::GraphQuery;
 use systemprompt_harness::client::screen::brain::{FactFilter, Load};
-use systemprompt_harness::members::brain::GraphQuery;
 use systemprompt_identifiers::{FactKindId, TopicId};
 use systemprompt_models::brain::SubjectKey;
 use systemprompt_ui_views::brain::BrainIntent;

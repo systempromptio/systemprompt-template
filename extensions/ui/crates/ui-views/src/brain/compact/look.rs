@@ -2,7 +2,7 @@
 //! age, and the words for what changed it and what may be done to it.
 
 use chrono::{DateTime, Utc};
-use systemprompt_screens::governance::ago;
+use systemprompt_models::session::time::ago;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::locale::{Catalogue, Locale};

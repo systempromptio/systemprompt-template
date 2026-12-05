@@ -18,9 +18,9 @@ mod model;
 mod people;
 mod run;
 
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_harness::client::instances::{InstanceLedger, InstanceObservations};
 use systemprompt_harness::sync::AccountCounts;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::accounts::{
     AccountsIntent, AddProbe, InstancesEdits, InstancesHost, RenameProblem, SignInOutcome as Ended,
 };

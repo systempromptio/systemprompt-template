@@ -4,8 +4,8 @@
 //! the picker's intents, each answered on the state at once and carried to the
 //! services as an effect where the engine must act.
 
-use systemprompt_engine::store::Message;
 use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_models::session::Message;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerHost, ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::{DockHost, DockIntent, NoticeKind};

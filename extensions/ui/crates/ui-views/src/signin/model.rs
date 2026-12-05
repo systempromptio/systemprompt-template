@@ -4,7 +4,7 @@
 //! reduction is total: every core step and fault lands on one stage, and a
 //! fault the person cannot act on lands on `Unexpected` with a way back.
 
-use systemprompt_screens::phase::Phase;
+use systemprompt_models::session::phase::Phase;
 use systemprompt_screens::sign_in::{SignInFaultKind, SignInStepKind, SignInView};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;

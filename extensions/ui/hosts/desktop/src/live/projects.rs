@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use systemprompt_harness::client::screen::frame::ProjectEntry;
+use systemprompt_ui_screens::frame::ProjectEntry;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::pickers::{PickerItem, PickerKind, PickerList, project_items};
 

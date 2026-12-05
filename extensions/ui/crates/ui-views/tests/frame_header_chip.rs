@@ -2,7 +2,7 @@
 // danger tint, its words in its tooltip; where the centre is tight the chip
 // gives way to the dot and the title keeps its words.
 
-use systemprompt_screens::session_header::HeaderState;
+use systemprompt_ui_screens::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::rune::Runtime;
 
 use crate::common::{BRAND, Host, find, header_view, run};

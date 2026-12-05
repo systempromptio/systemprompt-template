@@ -3,8 +3,8 @@
 //! no people search is sent and a refused link is told in place; while
 //! sharing is allowed, typing in the invite field reads the people.
 
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_models::documents::client::DrivePerson;
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::share::{ShareIntent, ShareOffer};
 

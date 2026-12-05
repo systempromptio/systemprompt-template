@@ -28,15 +28,13 @@ use std::path::PathBuf;
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
-use systemprompt_engine::run::{
-    CallId, EngineEvent, ModelSpec, PermissionAsk, PermissionId, RunStatus,
-};
-use systemprompt_engine::store::{
-    AssistantMessage, Change, IdClock, MessageId, Part, PartBody, Session, SessionId, UserMessage,
-};
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId, RunStatus};
+use systemprompt_engine::store::{Change, IdClock, MessageId, SessionId};
+use systemprompt_models::session::run::ModelSpec;
+use systemprompt_models::session::{AssistantMessage, Part, PartBody, Session, UserMessage};
 use systemprompt_ui_desktop::live::effect::{Listed, Loaded};
 use systemprompt_ui_desktop::live::{Event, LiveApp, Start, intents};
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_tour::cell::{Cell, Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::composer::ComposerIntent;

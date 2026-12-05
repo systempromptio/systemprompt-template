@@ -6,11 +6,11 @@
 
 use chrono::Utc;
 use systemprompt_device::accounts::{AccountsSnapshot, PendingKeyOffer};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{
     AccountStatus, KeyFingerprint, KeyOffer, SyncErrorKind, SyncStatus,
 };
 use systemprompt_harness::client::screen::governance::Fix;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage, SyncHold};
 

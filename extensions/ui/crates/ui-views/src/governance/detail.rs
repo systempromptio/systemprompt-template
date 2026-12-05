@@ -6,7 +6,7 @@
 //! pushed page at Compact. An instance that does not admit governance gets
 //! one line saying why in place of the detail.
 
-use systemprompt_screens::config::Rule;
+use systemprompt_models::session::rules::Rule;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;

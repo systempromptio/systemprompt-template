@@ -1,7 +1,7 @@
 //! A plan read from its folder as the panel's summary and detail.
 
-use systemprompt_harness::members::routines::DecisionFile;
-use systemprompt_routines::plans::{
+use systemprompt_device_members::routines::DecisionFile;
+use systemprompt_device_members::routines::plans::{
     DecisionFront, DecisionStatus, PhaseStatus, PlanFacts, PlanLevel, PlanState, plan_state,
 };
 use systemprompt_ui_views::plans::{

@@ -5,7 +5,7 @@
 //! A message with no text copies nothing. The transcript's Copy on a message
 //! reaches it through `TranscriptIntent::CopyMessage`.
 
-use systemprompt_engine::store::PartBody;
+use systemprompt_models::session::PartBody;
 
 use super::LiveApp;
 

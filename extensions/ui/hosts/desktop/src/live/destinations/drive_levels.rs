@@ -7,11 +7,9 @@
 use std::collections::{HashMap, HashSet};
 
 use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::drive::{
-    DriveLoad, FolderNode, folder_tree, sort_documents,
-};
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_models::documents::client::DriveFolder;
+use systemprompt_ui_screens::build::drive::{DriveLoad, FolderNode, folder_tree, sort_documents};
 
 use super::super::{Effect, LiveApp};
 use super::drive::{DriveEffect, DriveProblem, DriveState};

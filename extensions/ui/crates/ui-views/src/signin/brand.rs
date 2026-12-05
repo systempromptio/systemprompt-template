@@ -5,7 +5,6 @@
 //! harness.
 
 use super::strings::SignInWords as W;
-use systemprompt_screens::size_class::COMPACT_BELOW;
 use systemprompt_ui_components::effects::Extras;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -14,6 +13,7 @@ use systemprompt_ui_components::surface::wordmark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography;
+use systemprompt_ui_screens::size_class::COMPACT_BELOW;
 
 use super::{strings, wash};
 use crate::frame::title_bar_height;

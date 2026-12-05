@@ -4,11 +4,11 @@
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_device::view::SyncErrorKind;
+use systemprompt_device_members::notifications::{FeedStatus, Notification, NotificationId};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{Ago, ago};
-use systemprompt_harness::client::screen::sidebar::{DayBucket, SessionList, bucket};
-use systemprompt_harness::members::notifications::{FeedStatus, Notification, NotificationId};
 use systemprompt_identifiers::{BrainFactId, DocumentId};
+use systemprompt_ui_screens::build::sidebar::{DayBucket, SessionList, bucket};
 use systemprompt_ui_sections::notifications::{Feed, FeedStanding, NoticesProblem};
 use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::frame::work::DestinationView;

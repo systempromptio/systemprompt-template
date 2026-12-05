@@ -12,12 +12,12 @@
 //! panel token; nothing else in the frame moves. Core models no window
 //! geometry: restoring size and position is the host's.
 
-use systemprompt_screens::frame::{FrameModel, MainArea};
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::motion::still;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, KeyEvent, Tx, col};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea};
 
 use super::commands::{chord_intent, work_chord};
 use super::drawer::{self, Compact, DrawerAccess};

@@ -3,8 +3,8 @@
 
 use chrono::Utc;
 use systemprompt_drive::client::PublicLinkRequest;
-use systemprompt_harness::client::screen::drive::web_link;
 use systemprompt_identifiers::{DocumentId, DocumentInviteId, PublicLinkId};
+use systemprompt_ui_screens::build::drive::web_link;
 use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::drive::share::{Revoking, ShareIntent};
 use systemprompt_ui_views::frame::FrameIntent;

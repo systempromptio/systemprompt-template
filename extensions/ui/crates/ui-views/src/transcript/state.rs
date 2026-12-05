@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_components::locale::Locale;
 
 use super::approval_model::ApprovalRecord;

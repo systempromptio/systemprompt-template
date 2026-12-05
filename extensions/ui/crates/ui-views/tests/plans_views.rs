@@ -4,8 +4,8 @@
 // phases with the presses their status allows; the dock's decision with
 // its options, own answer, Send and Later; the words in each language.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;

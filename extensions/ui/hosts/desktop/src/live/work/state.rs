@@ -13,9 +13,9 @@
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
+use systemprompt_device_members::work::model::WorkContext;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::window_restore::SidebarRestore;
-use systemprompt_models::work::WorkContext;
+use systemprompt_ui_screens::window_restore::SidebarRestore;
 use systemprompt_ui_views::artifact::{ArtifactBody, ArtifactView, FormDraft, FormField};
 use systemprompt_ui_views::drive::ProposalCard;
 use systemprompt_ui_views::frame::work::{

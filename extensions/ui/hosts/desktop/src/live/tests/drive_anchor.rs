@@ -2,7 +2,7 @@
 //! one only the live editor's blocks hold, resolves to its paragraph and
 //! quote; a node neither holds is gone.
 
-use systemprompt_harness::client::screen::drive::AnchorChoice;
+use systemprompt_ui_screens::build::drive::AnchorChoice;
 use systemprompt_ui_sections::drive::model::Comment;
 use systemprompt_ui_views::transcript::RowRef;
 

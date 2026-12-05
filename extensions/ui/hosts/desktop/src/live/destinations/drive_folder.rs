@@ -8,9 +8,9 @@
 use std::path::{Path, PathBuf};
 
 use rune::FileDialogResult;
+use systemprompt_device_members::drive::DriveSettings;
 use systemprompt_drive::{DriveStatus, SyncPhase};
 use systemprompt_harness::extension::ExtensionSettings;
-use systemprompt_harness::members::drive::DriveSettings;
 use systemprompt_ui_views::drive::{SyncFolder, SyncIssue, SyncProgress};
 use systemprompt_ui_views::transcript::RowRef;
 

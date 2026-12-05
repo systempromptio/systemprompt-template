@@ -3,17 +3,17 @@
 //! for reads and links, and the local folder sync.
 
 use chrono::Utc;
+use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_drive::{ListQuery, ReadView};
-use systemprompt_harness::client::screen::drive::{
-    DriveFailure, DriveLoad, PreviewText, comment_threads, web_link,
-};
 use systemprompt_harness::extension::ExtensionSettings;
-use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_models::documents::client::DriveScope;
+use systemprompt_ui_screens::build::drive::{
+    DriveFailure, DriveLoad, PreviewText, comment_threads, web_link,
+};
 
 use super::super::{Event, LiveApp};
 use super::drive::{DriveEffect, DriveEvent, DriveProblem, PreviewRead};

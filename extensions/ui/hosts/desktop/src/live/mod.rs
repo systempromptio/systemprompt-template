@@ -92,10 +92,11 @@ use std::path::PathBuf;
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::SyncStatus;
-use systemprompt_engine::run::{ModelSpec, RunStatus};
+use systemprompt_engine::run::RunStatus;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::sidebar::SessionList;
-use systemprompt_harness::client::screen::window_restore::WindowRestore;
+use systemprompt_models::session::run::ModelSpec;
+use systemprompt_ui_screens::build::sidebar::SessionList;
+use systemprompt_ui_screens::window_restore::WindowRestore;
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::palette::PaletteState;

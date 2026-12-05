@@ -22,7 +22,6 @@ mod row;
 mod side;
 mod strings;
 
-use systemprompt_screens::sidebar::{EmptyList, SidebarModel};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::glyphs;
@@ -31,6 +30,7 @@ use systemprompt_ui_components::page::{self, Page, Place};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::{EmptyList, SidebarModel};
 
 use crate::composer::INPUT_KEY;
 use crate::frame::{

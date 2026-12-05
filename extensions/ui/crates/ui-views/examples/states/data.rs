@@ -1,10 +1,11 @@
 //! The sample data every scene draws from: an account on a governed
 //! instance, its rules and decisions, a day of notifications and the build.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::destinations::DestinationAdmission;
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{InstanceName, SyncLine};
+use systemprompt_ui_screens::destinations::DestinationAdmission;
 use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::governance::{
     AppliedRule, GovernanceDetail, GovernorDecision, LastDecision, LiveLine, PageLoad,

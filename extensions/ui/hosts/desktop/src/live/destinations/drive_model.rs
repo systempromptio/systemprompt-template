@@ -7,11 +7,9 @@
 use chrono::{DateTime, Local, Utc};
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_drive::{DriveStatus, SyncPhase};
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
-use systemprompt_harness::client::screen::drive::{
-    DriveFailure, DriveLoad, FolderNode, folder_rows,
-};
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
+use systemprompt_ui_screens::build::drive::{DriveFailure, DriveLoad, FolderNode, folder_rows};
 use systemprompt_ui_views::drive::{
     Crumb, DriveEntry, DrivePage, DriveRead, EntryKind, EntrySync, When,
 };

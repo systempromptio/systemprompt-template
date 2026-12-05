@@ -23,8 +23,8 @@
 
 use systemprompt_device::accounts::{Accounts, AccountsSnapshot};
 use systemprompt_device::client::{HttpClient, PersonUiClient};
+use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_drive::client::DriveClient;
-use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_harness::person::PersonSession;
 use systemprompt_identifiers::ClientId;
 use tokio::sync::watch;

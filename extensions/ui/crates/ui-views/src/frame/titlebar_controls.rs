@@ -3,13 +3,13 @@
 //! the working pane's (`work::sidebar_toggle`, `work::pane_toggle`).
 
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_ui_components::button::ButtonSize;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::frame::TitleBarModel;
 
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, tip};
 

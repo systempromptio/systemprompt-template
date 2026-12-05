@@ -1,7 +1,8 @@
 //! The sync line's words: how long ago, what stopped it and the fix it
 //! offers, one table per language.
 
-use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{Fix, InstanceName, SyncFailure, SyncLine};
 
 use super::FrameWords;
 

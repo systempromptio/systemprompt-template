@@ -9,9 +9,11 @@
 use std::time::Duration;
 
 use systemprompt_device::accounts::Accounts;
-use systemprompt_harness::members::routines::{RoutinesHandle, RoutinesHandleError};
+use systemprompt_device_members::routines::farm::{
+    CredentialSave, CredentialSaveError, FarmError, FarmLaunch,
+};
+use systemprompt_device_members::routines::{RoutinesHandle, RoutinesHandleError};
 use systemprompt_routines::RoutinesError;
-use systemprompt_routines::farm::{CredentialSave, CredentialSaveError, FarmError, FarmLaunch};
 use systemprompt_routines::model::{DeviceId, RoutineCredential, RoutineId};
 use systemprompt_routines::store::{LocalEdit, StoredRoutines, SyncDevice};
 

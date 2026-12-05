@@ -7,7 +7,7 @@ use std::path::Path;
 use systemprompt_device::client::SpClient;
 use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::{SessionId, StoreError};
-use systemprompt_harness::client::screen::destinations::{DestinationsModel, destinations_model};
+use systemprompt_ui_screens::build::destinations::{DestinationsModel, destinations_model};
 
 use super::effect::{Listed, Loaded};
 use super::error::LiveError;

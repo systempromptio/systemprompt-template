@@ -1,9 +1,10 @@
 //! The governance sentences, built from the catalogue in the asked language.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
-use systemprompt_screens::governance::{Ago, Fix, InstanceName, SyncFailure, SyncLine};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{Fix, InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 use super::GovernanceWords as W;
 use crate::governance::{LastDecision, PolicySource};

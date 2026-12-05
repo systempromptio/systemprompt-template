@@ -1,7 +1,7 @@
 // A destination the instance does not admit stays in the sidebar's foot,
 // muted and not pressable, and says why (native bar N11).
 
-use systemprompt_screens::destinations::{
+use systemprompt_ui_screens::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass, admission_reason};

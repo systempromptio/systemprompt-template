@@ -6,12 +6,12 @@ use std::time::{Duration, Instant};
 
 use systemprompt_drive::UploadProgress;
 use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_models::documents::client::{
     DriveCreated, DriveDetail, DriveDocument, DriveListing, DriveScope,
 };
+use systemprompt_ui_screens::build::drive::DriveFailure;
 
 use super::super::destinations::drive::DriveProblem;
 use super::super::drive::actions::{

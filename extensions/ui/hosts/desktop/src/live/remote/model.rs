@@ -1,8 +1,8 @@
 //! The Remote control page's model, read from the handle's view and the
 //! window's own asks, with the times said in the app's language.
 
-use systemprompt_harness::members::remote::ledger::DeskAuditEvent;
-use systemprompt_harness::members::remote::{
+use systemprompt_device_members::remote::ledger::DeskAuditEvent;
+use systemprompt_device_members::remote::{
     DeskFailure, DeskPhone, DeskStatus, RemoteDeskView, ShownQr,
 };
 use systemprompt_ui_views::components::locale::{Elapsed, Locale, ago};

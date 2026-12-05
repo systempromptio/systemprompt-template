@@ -2,7 +2,7 @@
 //! when admitted, its page's state read from the extension's feed, and a
 //! refused mark drawn refused with a retry.
 
-use systemprompt_harness::members::notifications::NotificationsHandle;
+use systemprompt_device_members::notifications::NotificationsHandle;
 use systemprompt_ui_sections::notifications::{Opened, Retry, Stay};
 use systemprompt_ui_views::brain::brain_bindings;
 use systemprompt_ui_views::components::theme::rune::edit::Mods;

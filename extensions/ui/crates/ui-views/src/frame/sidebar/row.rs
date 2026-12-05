@@ -7,13 +7,13 @@ use crate::frame::strings::FrameWords;
 use std::f32::consts::FRAC_PI_2;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use systemprompt_screens::sidebar::{RowNotice, SessionEntry};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::{RowNotice, SessionEntry};
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::nav;

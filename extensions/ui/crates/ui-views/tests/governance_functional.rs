@@ -1,5 +1,5 @@
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_tour::probe::{has_state, keyed_node};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, Runtime, TextEdit};
 use systemprompt_ui_views::frame::SizeClass;

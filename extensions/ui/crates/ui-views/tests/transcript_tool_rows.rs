@@ -2,7 +2,7 @@
 // that does not change, and an MCP call reads as the title its server gave
 // with the server beside it, never as the model-facing id.
 
-use systemprompt_screens::store::{JsonMap, PartBody, ToolState};
+use systemprompt_models::session::{JsonMap, PartBody, ToolState};
 
 use crate::conv::fixture::{Convo, NOW, Reply, done, obj, pending, running, text, tool};
 use crate::conv::{BRAND, DESKTOP, SessionHost, find, has, run_at};

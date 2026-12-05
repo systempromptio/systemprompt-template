@@ -8,9 +8,9 @@
 
 use std::collections::HashMap;
 
-use systemprompt_engine::config::Action;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{DecisionRecord, Ruling};
+use systemprompt_models::session::rules::Action;
 use systemprompt_ui_sections::governance::{
     DecisionRow, GovernanceRead as Rows, Outcome, RuleLine, RuleSource,
 };

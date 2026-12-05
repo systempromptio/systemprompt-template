@@ -17,8 +17,7 @@ use async_trait::async_trait;
 use systemprompt::device::accounts::Accounts;
 use systemprompt::device::client::HttpClient;
 use systemprompt::harness::extension::{BackgroundService, CancellationToken, ExtensionSettings};
-use systemprompt::identifiers::AccountId;
-use systemprompt::identifiers::DriveDeviceId;
+use systemprompt::identifiers::{AccountId, DriveDeviceId};
 
 use super::handle::{DriveHandle, Target};
 use super::settings::DriveSettings;

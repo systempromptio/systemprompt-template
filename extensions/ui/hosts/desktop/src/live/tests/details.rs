@@ -3,7 +3,8 @@
 //! change summary opens them, and their facts are read from the session.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_engine::store::{AssistantMessage, Change, IdClock, UserMessage};
+use systemprompt_engine::store::{Change, IdClock};
+use systemprompt_models::session::{AssistantMessage, UserMessage};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 

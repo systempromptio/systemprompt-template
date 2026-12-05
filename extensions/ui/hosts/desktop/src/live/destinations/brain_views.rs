@@ -1,8 +1,8 @@
 //! The Brain's read views: asked for when the page opens or the feed moves,
 //! and settled as each answer arrives.
 
+use systemprompt_device_members::brain::GraphQuery;
 use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
-use systemprompt_harness::members::brain::GraphQuery;
 use systemprompt_models::brain::client::FactPage;
 use systemprompt_models::brain::views::RecallPage;
 use systemprompt_ui_views::brain::{BrainTab, RecallAudience};

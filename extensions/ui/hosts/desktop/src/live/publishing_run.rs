@@ -12,7 +12,6 @@ use std::path::PathBuf;
 
 use systemprompt_device::accounts::Accounts;
 use systemprompt_device::client::{ClientError, with_jwt};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_engine::config::{Layout, Loaded, Paths};
 use systemprompt_engine::prompt::DEFAULT_AGENT;
 use systemprompt_engine::run::{Engine, EngineError};
@@ -20,8 +19,8 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_harness::device_sessions::{
     DeviceSessionError, DeviceSessions, DeviceSessionsParts, LocalSession, SessionPublishing,
 };
-use systemprompt_identifiers::AgentName;
 use systemprompt_identifiers::error::IdValidationError;
+use systemprompt_identifiers::{AccountId, AgentName};
 use systemprompt_models::sessions::ExecutionMode;
 use systemprompt_traits::CancellationToken;
 use tokio::sync::Mutex;

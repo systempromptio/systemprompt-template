@@ -4,7 +4,8 @@
 //! relaunch through the saved prefs.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_engine::run::{EngineEvent, ModelSpec};
+use systemprompt_engine::run::EngineEvent;
+use systemprompt_models::session::run::ModelSpec;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::pickers::{PickerIntent, PickerKind, PickerList};

@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use systemprompt_harness::members::notifications::{Inbox, Notification};
+use systemprompt_device_members::notifications::{Inbox, Notification};
 use systemprompt_models::notifications::NotificationPage;
 
 const WHEN: &str = "2026-01-01T00:00:00Z";

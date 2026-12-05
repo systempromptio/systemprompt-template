@@ -3,9 +3,9 @@
 //! and switching, which reads every per-instance part again.
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView, SignInOutcome};
 use systemprompt_harness::client::instances::InstanceLedger;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::accounts::{AccountsIntent, AddProbe, UrlProblem};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::transcript::RowRef;

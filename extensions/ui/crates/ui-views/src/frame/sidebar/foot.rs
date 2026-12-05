@@ -8,11 +8,11 @@
 
 use crate::frame::strings::FrameWords;
 use systemprompt_screens::brain::Availability;
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::{leaf_inset, nav};

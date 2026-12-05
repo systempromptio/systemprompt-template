@@ -10,9 +10,9 @@ use systemprompt_device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore,
 };
 use systemprompt_device::client::HttpClient;
-use systemprompt_device::protocol::ids::InstallId;
 use systemprompt_device::secure::MemorySealer;
-use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_identifiers::InstallId;
 use url::Url;
 
 use super::super::person::{PersonDrive, person_ui_client};

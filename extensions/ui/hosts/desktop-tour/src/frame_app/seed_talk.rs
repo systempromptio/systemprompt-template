@@ -3,9 +3,9 @@
 
 use std::path::PathBuf;
 
-use systemprompt_engine::run::AttachmentInput;
-use systemprompt_engine::store::{JsonMap, PartBody};
-use systemprompt_harness::client::screen::session_header::{HeaderState, RunPhase};
+use systemprompt_models::session::run::AttachmentInput;
+use systemprompt_models::session::{JsonMap, PartBody};
+use systemprompt_ui_screens::build::session_header::{HeaderState, RunPhase};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::docks::{Attempt, DockIntent, DockNotice, DockRequest};

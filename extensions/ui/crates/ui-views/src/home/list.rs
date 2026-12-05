@@ -2,12 +2,12 @@
 //! top-level sessions only, in one list inside the sessions card; the page
 //! scrolls it.
 
-use systemprompt_screens::sidebar::{DayBucket, SidebarRow};
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::{DayBucket, SidebarRow};
 
 use super::strings::HomeWords;
 use super::{Listing, row};

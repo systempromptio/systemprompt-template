@@ -15,8 +15,7 @@ use systemprompt::harness::extension::{
     AppliedInstance, Enablement, ExtensionId, HostInfo, SettingsAccess, SpContext, SpPaths,
 };
 use systemprompt::harness::projection::{Applied, Counts, Gateway};
-use systemprompt::identifiers::HostId;
-use systemprompt::identifiers::{AccountId, InstallId, InstanceKey};
+use systemprompt::identifiers::{AccountId, HostId, InstallId, InstanceKey};
 use systemprompt::models::session::permission::PermissionRequest;
 use tokio::sync::watch;
 use url::Url;

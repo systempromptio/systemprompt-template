@@ -1,7 +1,7 @@
 //! What a person does to one fact, sent to the service one change at a time.
 
+use systemprompt_device_members::brain::BrainService;
 use systemprompt_harness::client::screen::brain::BrainFailure;
-use systemprompt_harness::members::brain::BrainService;
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId};
 use systemprompt_ui_views::brain::{BrainIntent, BrainLayout, BrainTab, DisputeReason, FactAction};
 use systemprompt_ui_views::transcript::RowRef;

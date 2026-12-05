@@ -1,7 +1,7 @@
 //! Each Drive request carried out on the applied instance's Drive client, as
 //! the person when their session is held.
 
-use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
+use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 
 use super::answer::DriveAnswer;
 use super::request::DriveRequest;

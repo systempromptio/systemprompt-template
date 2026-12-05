@@ -19,8 +19,9 @@ mod scenes;
 
 use frame_state::{CLASS, WIDTH};
 use scenes::{BrainDemo, Mode, SCENES};
-use systemprompt_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{InstanceName, SyncLine};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
 use systemprompt_ui_views::brain::{BrainHost, BrainIntent, brain_page, fact_detail};
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El, col};
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current, install};

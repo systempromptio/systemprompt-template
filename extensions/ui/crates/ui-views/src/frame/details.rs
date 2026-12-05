@@ -8,8 +8,8 @@
 //! one muted line inside its card.
 
 use crate::frame::strings::FrameWords;
+use systemprompt_models::session::transcript::{TodoLine, TodoProgress};
 use systemprompt_screens::governance::SyncLine;
-use systemprompt_screens::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::page::divided;

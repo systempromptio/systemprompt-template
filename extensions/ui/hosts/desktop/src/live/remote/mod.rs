@@ -14,7 +14,7 @@ mod model;
 mod run;
 mod words;
 
-use systemprompt_harness::members::remote::RemoteDeskView;
+use systemprompt_device_members::remote::RemoteDeskView;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::remote::{LiveShare, RevokeAsk};
 use systemprompt_ui_views::transcript::RowRef;

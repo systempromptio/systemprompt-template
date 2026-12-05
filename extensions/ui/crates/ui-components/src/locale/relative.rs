@@ -1,7 +1,7 @@
 //! How long ago something happened and which day it was, said in the app's
 //! language rather than the system's ("hace 2 minutos", not "2 minutes ago").
 
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 
 use super::catalogue::Catalogue;
 use super::strings::LocaleWords;

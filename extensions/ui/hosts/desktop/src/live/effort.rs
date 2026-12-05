@@ -7,8 +7,8 @@
 
 use std::collections::HashMap;
 
-use systemprompt_engine::llm::EffortLevel;
 use systemprompt_engine::store::SessionId;
+use systemprompt_models::session::run::EffortLevel;
 use systemprompt_ui_views::components::theme::rune::Key;
 use systemprompt_ui_views::composer::ComposerState;
 

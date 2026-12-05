@@ -1,7 +1,7 @@
 //! A project with enough sessions to fill the sidebar: seventeen over
 //! today, yesterday and the week before, for the density rules.
 
-use systemprompt_harness::client::screen::sidebar::DayBucket;
+use systemprompt_ui_screens::build::sidebar::DayBucket;
 
 use super::FrameApp;
 use super::seed::{known, listed};

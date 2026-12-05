@@ -4,8 +4,8 @@
 //! token total when the model reports one.
 
 use std::collections::BTreeMap;
-use systemprompt_screens::composer::Submission;
-use systemprompt_screens::run::{AttachmentInput, EffortLevel};
+use systemprompt_models::session::run::{AttachmentInput, EffortLevel};
+use systemprompt_ui_screens::composer::Submission;
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
@@ -69,7 +69,7 @@ impl ComposerState {
     // Why: the submission core's composer model classifies and routes; the
     // draft is cleared only once the host says the send was accepted.
     #[must_use]
-    pub fn submission(&self, delivery: systemprompt_screens::run::Delivery) -> Submission {
+    pub fn submission(&self, delivery: systemprompt_models::session::run::Delivery) -> Submission {
         Submission {
             text: self.draft.text.clone(),
             attachments: self.attachments.clone(),

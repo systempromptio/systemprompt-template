@@ -46,7 +46,7 @@ pub mod notifications;
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use systemprompt_harness::client::screen::destinations::{
+use systemprompt_ui_screens::build::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
 use systemprompt_ui_views::brain::brain_bindings;

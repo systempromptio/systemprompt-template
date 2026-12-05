@@ -18,7 +18,7 @@
 //! Settings is a whole page beside the sidebar. At Compact the sidebar is a
 //! drawer and the pane a pushed page over the conversation.
 
-use systemprompt_harness::client::screen::frame::TitleBarModel;
+use systemprompt_ui_screens::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::frame::{

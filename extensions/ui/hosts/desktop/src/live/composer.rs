@@ -13,10 +13,11 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
-use systemprompt_engine::llm::EffortLevel;
-use systemprompt_engine::run::{AttachmentInput, CommandInfo, CommandInput, PromptInput};
-use systemprompt_engine::store::{Message, SessionId};
-use systemprompt_harness::client::screen::composer::{CommandCall, Intent, Submission, classify};
+use systemprompt_engine::run::{CommandInput, PromptInput};
+use systemprompt_engine::store::SessionId;
+use systemprompt_models::session::Message;
+use systemprompt_models::session::run::{AttachmentInput, CommandInfo, EffortLevel};
+use systemprompt_ui_screens::build::composer::{CommandCall, Intent, Submission, classify};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{
     AttachmentDetail, INPUT_KEY, Refusal, Trigger, attachment_name, trigger, with_command,

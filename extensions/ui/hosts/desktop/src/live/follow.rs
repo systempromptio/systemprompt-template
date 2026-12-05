@@ -3,7 +3,7 @@
 //! going, and a started session taking its tab.
 
 use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::Session;
+use systemprompt_models::session::Session;
 use systemprompt_ui_views::composer::SendPhase;
 
 use super::{LiveApp, OpenSession, Page};

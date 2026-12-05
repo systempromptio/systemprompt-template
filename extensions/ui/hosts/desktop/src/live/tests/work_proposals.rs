@@ -3,9 +3,10 @@
 //! the browser's.
 
 use serde_json::Value;
-use systemprompt_engine::store::{CallId, Change, IdClock, MessageId, Part, PartBody, ToolState};
+use systemprompt_device_members::work::model::DocumentEditReceipt;
+use systemprompt_engine::store::{CallId, Change, IdClock, MessageId};
 use systemprompt_identifiers::{DocumentId, DocumentProposalId, DocumentRevisionId};
-use systemprompt_models::work::DocumentEditReceipt;
+use systemprompt_models::session::{Part, PartBody, ToolState};
 use systemprompt_ui_views::frame::work::WorkSubject;
 
 use super::super::Effect;

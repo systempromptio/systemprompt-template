@@ -103,8 +103,8 @@ pub(crate) use sidebar::{destination_row, empty_line, failed_line};
 pub(crate) use status::account;
 pub use window::{FrameEvents, FrameParts, frame};
 
+use systemprompt_models::session::SessionId;
 use systemprompt_screens::governance::Fix;
-use systemprompt_screens::store::SessionId;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 

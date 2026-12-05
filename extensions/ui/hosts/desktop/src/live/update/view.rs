@@ -4,7 +4,7 @@
 //! with the status control and its flyout, Settings' Updates access, and the
 //! What's New dialog.
 
-use systemprompt_harness::client::screen::frame::TitleBarModel;
+use systemprompt_ui_screens::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col, row};
 use systemprompt_ui_views::frame::work::{ColumnDrag, Fit};

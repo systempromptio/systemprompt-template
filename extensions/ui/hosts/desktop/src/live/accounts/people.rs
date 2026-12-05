@@ -13,8 +13,8 @@ use std::sync::Once;
 use std::time::Duration;
 
 use chrono::{DateTime, Local, Utc};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_harness::client::instances::{LapseReason, LapseRecord, PersonSession};
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::settings::ActingAs;
 

@@ -26,7 +26,7 @@ pub use bindings::{plan_dock_bindings_in, plans_panel_bindings_in};
 pub use dock::{PLAN_DOCK_KEY, PlanDockHost, plan_dock};
 pub use panel::{PLANS_PANEL_KEY, plans_panel};
 
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 use systemprompt_ui_components::locale::Locale;
 
 use crate::governance::PageLoad;

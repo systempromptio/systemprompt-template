@@ -3,7 +3,6 @@
 
 use systemprompt_drive::client::{DriveClient, InviteRequest, PublicLinkRequest};
 use systemprompt_drive::error::DriveError;
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{
     ContextId, DocumentCommentId, DocumentId, DocumentInviteId, DocumentRevisionId, PublicLinkId,
     UserId,
@@ -11,6 +10,7 @@ use systemprompt_identifiers::{
 use systemprompt_models::documents::client::{
     CommentRequest, DriveAnchor, ShareRequest, ThumbnailSize,
 };
+use systemprompt_ui_screens::build::drive::DriveFailure;
 
 use super::answer::DriveAnswer;
 use super::optimism::OpTicket;

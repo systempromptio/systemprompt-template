@@ -9,10 +9,10 @@
 use std::path::PathBuf;
 
 use chrono::Utc;
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{SyncCounts, SyncStatus};
-use systemprompt_harness::client::screen::drive::DriveFailure;
+use systemprompt_identifiers::AccountId;
 use systemprompt_models::documents::client::{DriveCreated, DriveListing};
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::drive::browser::{BrowserIntent, UploadState};

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use systemprompt_screens::store::{AssistantMessage, MessageWithParts, PartBody};
+use systemprompt_models::session::{AssistantMessage, MessageWithParts, PartBody};
 
 use super::{ReplyFigures, Row, RowKind};
 

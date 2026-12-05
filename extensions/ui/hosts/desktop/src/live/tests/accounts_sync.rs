@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{SyncCounts, SyncStatus};
 use systemprompt_harness::client::instances::InstanceLedger;
+use systemprompt_identifiers::AccountId;
 use systemprompt_models::bridge::clients::{DesktopClient, DiscoveryClients};
 use systemprompt_models::devices::{AppIdentifier, DevicePlatform};
 use systemprompt_ui_views::signin::{SignInIntent, SignInStage};

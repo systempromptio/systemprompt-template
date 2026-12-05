@@ -6,9 +6,9 @@
 //! (the credential may not review, so the card falls back to the browser),
 //! in conflict, or failed.
 
+use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
-use systemprompt_harness::members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_identifiers::{DocumentId, DocumentProposalId, UserId};
 use systemprompt_models::documents::client::{DrivePerson, DriveProposalDetail};
 use systemprompt_ui_views::drive::{ProposalCard, ProposalState};

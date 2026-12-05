@@ -11,7 +11,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use systemprompt_engine::config::{Layout, Paths, update_global_setting};
-use systemprompt_harness::client::screen::settings::{
+use systemprompt_ui_screens::build::settings::{
     Entry, FileRules, RuleEdit, add_edit, parse_file, remove_edit, to_json,
 };
 use systemprompt_ui_views::components::theme::rune::TextEdit;

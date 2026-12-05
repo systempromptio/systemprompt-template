@@ -6,17 +6,16 @@
 use chrono::Utc;
 use serde_json::json;
 use systemprompt_engine::run::{CallId, EngineEvent, RunStatus};
-use systemprompt_engine::store::{
-    AssistantMessage, CallId as PartCallId, Change, IdClock, Part, PartBody, ToolState, UserMessage,
-};
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
+use systemprompt_engine::store::{CallId as PartCallId, Change, IdClock};
 use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, Ruling, SyncLine,
 };
+use systemprompt_models::session::{AssistantMessage, Part, PartBody, ToolState, UserMessage};
 use systemprompt_ui_desktop::live::destinations::governance::{GovernanceEvent, GovernanceRead};
 use systemprompt_ui_desktop::live::destinations::{drive, governance};
 use systemprompt_ui_desktop::live::effect::Loaded;
 use systemprompt_ui_desktop::live::{Event, LiveApp, intents, work};
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkSubject};
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine};

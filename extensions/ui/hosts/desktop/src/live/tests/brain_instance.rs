@@ -11,9 +11,9 @@ use systemprompt_device::client::{
     CredentialError, CredentialSource, Freshness, HttpClient, SpClient,
 };
 use systemprompt_device::protocol::Jwt;
+use systemprompt_device_members::brain::{BrainClient, BrainProbe, BrainService, BrainStatus};
 use systemprompt_harness::client::screen::brain::Availability;
 use systemprompt_harness::extension::{BackgroundService, CancellationToken};
-use systemprompt_harness::members::brain::{BrainClient, BrainProbe, BrainService, BrainStatus};
 use systemprompt_models::brain::ProposalStatus;
 use systemprompt_scripted_instance::{ScriptedInstance, ScriptedInstanceBuilder};
 use systemprompt_ui_views::brain::BrainIntent;

@@ -5,7 +5,7 @@
 //! does not link, and there is no model for the model list or the build's
 //! provenance, so the host reduces those to the rows below.
 
-use systemprompt_screens::config::{Action, Rule};
+use systemprompt_models::session::rules::{Action, Rule};
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
 pub use systemprompt_ui_sections::settings::{AboutFacts, ModelChoice};

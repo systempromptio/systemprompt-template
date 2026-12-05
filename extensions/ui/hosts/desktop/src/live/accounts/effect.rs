@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use systemprompt_device::accounts::ProbeResult;
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SignInOutcome;
 use systemprompt_harness::client::instances::InstanceLedger;
 use systemprompt_harness::sync::AccountCounts;
+use systemprompt_identifiers::AccountId;
 use systemprompt_models::bridge::clients::DiscoveryClients;
 
 use super::super::error::LiveError;

@@ -2,7 +2,7 @@
 //! with.
 
 use chrono::{Duration, Utc};
-use systemprompt_harness::members::brain::{BrainService, DisputeQuery, RecallsQuery, SearchQuery};
+use systemprompt_device_members::brain::{BrainService, DisputeQuery, RecallsQuery, SearchQuery};
 use systemprompt_models::brain::client::ReplayRequest;
 use systemprompt_models::brain::views::DisputeState;
 

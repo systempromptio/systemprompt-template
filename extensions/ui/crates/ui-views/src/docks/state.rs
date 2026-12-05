@@ -5,7 +5,7 @@
 //! answers raised since the host last took them. The docks are the only
 //! owner of a pending request; the transcript only ever holds records.
 
-use systemprompt_screens::tools::PermissionRequest;
+use systemprompt_models::session::permission::PermissionRequest;
 use systemprompt_ui_components::drawer::DrawerState;
 use systemprompt_ui_components::theme::rune::TextEdit;
 

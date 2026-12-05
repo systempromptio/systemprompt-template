@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::run::AttachmentInput;
+use systemprompt_models::session::run::AttachmentInput;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::composer::{
     AttachmentDetail, AttachmentKind, ComposerIntent, INPUT_KEY, Refusal, Trigger, trigger,

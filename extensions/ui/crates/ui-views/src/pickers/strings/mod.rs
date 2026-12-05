@@ -1,8 +1,8 @@
 //! Every word the pickers show, one table per language, so the view bodies
 //! hold none.
 
-use systemprompt_screens::sidebar::DayBucket;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_screens::sidebar::DayBucket;
 
 use super::PickerKind;
 

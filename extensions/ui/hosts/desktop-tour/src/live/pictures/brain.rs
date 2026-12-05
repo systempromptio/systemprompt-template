@@ -2,7 +2,7 @@
 //! open in the working pane over them.
 
 use serde_json::{Value, json};
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_desktop::live::destinations::brain::{self, BrainEffect, BrainEvent};
 use systemprompt_ui_desktop::live::{Effect, Event, LiveApp, work};
 use systemprompt_ui_views::brain::fixtures::data;

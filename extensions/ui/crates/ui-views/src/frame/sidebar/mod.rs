@@ -29,12 +29,12 @@ pub(crate) use empty::{empty as empty_line, failed as failed_line};
 pub(crate) use foot::destination as destination_row;
 
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::surface::{self, Material};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col};
 use systemprompt_ui_components::theme::rune_kit::{ScrollBar, ScrollBarStyle};
+use systemprompt_ui_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::account_menu::{AccountMenu, account_with_menu};
 use super::status::account;

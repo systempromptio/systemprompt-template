@@ -4,8 +4,9 @@
 //! the composer, and a copy takes the message's own text only.
 
 use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::{
-    AssistantMessage, IdClock, Message, MessageWithParts, Part, PartBody, UserMessage,
+use systemprompt_engine::store::IdClock;
+use systemprompt_models::session::{
+    AssistantMessage, Message, MessageWithParts, Part, PartBody, UserMessage,
 };
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::composer::SendPhase;

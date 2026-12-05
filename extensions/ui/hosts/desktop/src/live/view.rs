@@ -4,11 +4,11 @@
 //! picker, the palette and the dialogs over it; the host draws nothing itself.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
-use systemprompt_harness::client::screen::frame::{FrameModel, Route};
 use systemprompt_harness::client::screen::governance::{
     Inputs, InstanceModel, SyncLine, instances,
 };
-use systemprompt_harness::client::screen::sidebar::{SidebarInput, SidebarModel, sidebar_model};
+use systemprompt_ui_screens::build::sidebar::{SidebarInput, SidebarModel, sidebar_model};
+use systemprompt_ui_screens::frame::{FrameModel, Route};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::motion::still_root;
 use systemprompt_ui_views::components::text_field::TextFieldProps;

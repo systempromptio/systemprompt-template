@@ -86,7 +86,7 @@ pub struct DriveSession {
     dropped: Option<DropUpload>,
     sharing: Option<share::ShareRead>,
     previewing: Option<DocumentId>,
-    anchors: Vec<systemprompt_harness::client::screen::drive::AnchorChoice>,
+    anchors: Vec<systemprompt_ui_screens::build::drive::AnchorChoice>,
 }
 
 impl DrivePort for LiveApp {
@@ -136,7 +136,7 @@ const fn forbidden() -> Problem {
 }
 
 pub(crate) const fn problem(problem: DriveProblem) -> Problem {
-    use systemprompt_harness::client::screen::drive::DriveFailure as F;
+    use systemprompt_ui_screens::build::drive::DriveFailure as F;
     match problem {
         DriveProblem::Withheld => Problem::Unreachable,
         DriveProblem::NoOpener | DriveProblem::Unsaved => {

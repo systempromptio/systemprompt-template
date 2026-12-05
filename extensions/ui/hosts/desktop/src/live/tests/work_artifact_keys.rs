@@ -4,8 +4,9 @@
 //! cannot take passes on.
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{
-    Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, Change, FieldKind, FormField,
+use systemprompt_engine::store::Change;
+use systemprompt_models::session::{
+    Artifact, ArtifactBody, ArtifactId, Cell as StoredCell, FieldKind, FormField,
 };
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;

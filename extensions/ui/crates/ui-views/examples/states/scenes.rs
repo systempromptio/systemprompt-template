@@ -10,8 +10,7 @@ use systemprompt_ui_views::composer::ComposerState;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::work::ColumnDrag;
 use systemprompt_ui_views::governance::{GovernanceDetail, PageLoad};
-use systemprompt_ui_views::notifications::FeedLoad;
-use systemprompt_ui_views::notifications::InboxModel;
+use systemprompt_ui_views::notifications::{FeedLoad, InboxModel};
 use systemprompt_ui_views::settings::{
     RuleDraft, SaveBook, SaveState, SettingsSection, ThemeChoice,
 };

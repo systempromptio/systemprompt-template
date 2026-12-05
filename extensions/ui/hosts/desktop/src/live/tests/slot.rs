@@ -4,7 +4,8 @@
 //! Edit draft gives the composer back with the text, while Retry sends the
 //! draft again and the notice goes once the send is taken.
 
-use systemprompt_engine::run::{AttachmentInput, CallId, EngineEvent, PermissionAsk, PermissionId};
+use systemprompt_engine::run::{CallId, EngineEvent, PermissionAsk, PermissionId};
+use systemprompt_models::session::run::AttachmentInput;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_tour::{Capture, Script};
 use systemprompt_ui_views::components::theme::rune::TextEdit;

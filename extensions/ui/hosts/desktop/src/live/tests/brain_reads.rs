@@ -3,8 +3,8 @@
 //! the subject graph, disputes resolved, and a refused read kept as refused.
 
 use chrono::Utc;
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::{BrainFailure, Load};
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_models::brain::client::DisputeOutcome;
 use systemprompt_ui_views::brain::{BrainIntent, BrainTab, RecallAudience, Resolution};
 use systemprompt_ui_views::components::graph::GraphIntent;

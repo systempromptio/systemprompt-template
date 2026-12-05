@@ -10,8 +10,8 @@ use systemprompt_ui_views::plans::{
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use systemprompt_harness::members::routines::DecisionFile;
-use systemprompt_routines::plans::{DecisionStatus, PhaseStatus};
+use systemprompt_device_members::routines::DecisionFile;
+use systemprompt_device_members::routines::plans::{DecisionStatus, PhaseStatus};
 use systemprompt_ui_views::plans::PlanAnswerState;
 
 use super::files::PlanRead;

@@ -1,7 +1,7 @@
-use systemprompt_screens::sidebar::{
+use systemprompt_models::session::{IdClock, SessionId};
+use systemprompt_ui_screens::sidebar::{
     DayBucket, EmptyList, RowNotice, SessionEntry, SidebarModel, SidebarRow,
 };
-use systemprompt_screens::store::{IdClock, SessionId};
 use systemprompt_ui_tour::probe::{has_state, keyed_node};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Key, Runtime};

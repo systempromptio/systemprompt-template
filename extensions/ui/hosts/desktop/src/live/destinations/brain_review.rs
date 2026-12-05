@@ -1,8 +1,8 @@
 //! The Brain's tab intents: kinds, topics, recalls, disputes and proposal
 //! replays.
 
+use systemprompt_device_members::brain::BrainFeed;
 use systemprompt_harness::client::screen::brain::{FactListing, Load, ProposalInbox};
-use systemprompt_harness::members::brain::BrainFeed;
 use systemprompt_identifiers::{BrainDisputeId, BrainRecallId};
 use systemprompt_models::brain::WithheldReason;
 use systemprompt_models::brain::client::{DisputeOutcome, FactWhy, ResolveRequest};

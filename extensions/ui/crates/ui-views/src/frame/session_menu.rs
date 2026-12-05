@@ -7,7 +7,7 @@
 
 use crate::frame::edit_strings::EditWords;
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};

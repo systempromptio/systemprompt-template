@@ -6,7 +6,7 @@
 //! the conversation is bound), or the empty session with the composer centred,
 //! and the working pane on the right, shared out by the fit rule.
 
-use systemprompt_harness::client::screen::frame::MainArea;
+use systemprompt_ui_screens::frame::MainArea;
 use systemprompt_ui_views::components::environment::{self, Environment};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::text_field::TextFieldProps;

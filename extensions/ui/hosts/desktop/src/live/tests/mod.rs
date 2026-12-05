@@ -147,14 +147,14 @@ mod work_review;
 mod zoom;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult, ProbedInstance};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView, SignInOutcome};
 use systemprompt_engine::run::{
     CallId, EngineEvent, PermissionAsk, PermissionId, Reply, RunStatus,
 };
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_identifiers::AccountId;
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::composer::{ComposerIntent, SendPhase};
 use systemprompt_ui_views::docks::DockIntent;

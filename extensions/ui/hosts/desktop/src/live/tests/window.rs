@@ -6,9 +6,8 @@
 //! the system (NF-23).
 
 use systemprompt_engine::run::{EngineEvent, RunStatus};
-use systemprompt_engine::store::{
-    AssistantMessage, Change, IdClock, MessageId, Part, PartBody, UserMessage,
-};
+use systemprompt_engine::store::{Change, IdClock, MessageId};
+use systemprompt_models::session::{AssistantMessage, Part, PartBody, UserMessage};
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_tour::{Capture, Script, native};
 

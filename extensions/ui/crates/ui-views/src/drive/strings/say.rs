@@ -1,8 +1,8 @@
 //! The Drive's sentences built from its catalogue: counts, sizes, times
 //! and the lines that carry a name or a path.
 
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
+use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
 use super::DriveWords as W;
 use crate::drive::model::{DriveEntry, DriveSort, EntryKind, EntrySync};

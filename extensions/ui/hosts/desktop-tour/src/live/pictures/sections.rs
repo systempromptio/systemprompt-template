@@ -5,7 +5,6 @@
 
 use chrono::Utc;
 use systemprompt_engine::run::{CallId, RunStatus};
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, Ruling, SyncLine,
 };
@@ -15,6 +14,7 @@ use systemprompt_ui_desktop::live::destinations::governance::{
 use systemprompt_ui_desktop::live::destinations::notifications::{self, NoticeEvent};
 use systemprompt_ui_desktop::live::effect::{Listed, Loaded};
 use systemprompt_ui_desktop::live::{Event, LiveApp, intents, work};
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine};

@@ -3,8 +3,8 @@
 //! settles Saved or refused with its cause, a rule set elsewhere refused with
 //! why, and a write that lands read again for Settings and Governance.
 
-use systemprompt_engine::config::{Action, Rule};
-use systemprompt_harness::client::screen::settings::{Entry, FileRules};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_ui_screens::build::settings::{Entry, FileRules};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::governance::PolicySource;

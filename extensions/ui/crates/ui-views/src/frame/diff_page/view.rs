@@ -8,7 +8,7 @@ use crate::frame::edit_strings::EditWords;
 use std::borrow::Cow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use systemprompt_screens::diff::{DiffLine, LineKind};
+use systemprompt_models::session::diff::{DiffLine, LineKind};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::theme::Tokens;

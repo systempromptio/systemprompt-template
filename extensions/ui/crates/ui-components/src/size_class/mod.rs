@@ -6,7 +6,7 @@ use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which
 // the harness screens and these views both lay out by.
-use systemprompt_screens::size_class::{COMPACT_BELOW, WIDE_FROM};
+use systemprompt_ui_screens::size_class::{COMPACT_BELOW, WIDE_FROM};
 
 /// Compact rows and controls meet the touch minimum; Regular and Wide use
 /// the dense desktop row. Every height comes from `Tokens::density`.

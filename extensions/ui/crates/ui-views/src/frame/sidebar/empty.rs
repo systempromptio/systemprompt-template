@@ -4,13 +4,13 @@
 //! search stay where they always are: the button above and the palette.
 
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::sidebar::EmptyList;
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::sidebar::EmptyList;
 
 use super::super::titlebar::{control_size, sized};
 use super::super::{Dispatch, FrameIntent, SizeClass, strings, tip};

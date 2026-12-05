@@ -3,7 +3,7 @@
 //! setting in the drawn window, and Settings > Appearance draws no font
 //! size, which this window cannot apply.
 
-use systemprompt_engine::run::Delivery;
+use systemprompt_models::session::run::Delivery;
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_views::components::environment;

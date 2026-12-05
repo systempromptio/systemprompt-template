@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_ui_screens::build::sidebar::SessionList;
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;

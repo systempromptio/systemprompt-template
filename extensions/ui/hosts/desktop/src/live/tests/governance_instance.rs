@@ -6,14 +6,14 @@
 use chrono::{TimeDelta, Utc};
 use systemprompt_device::client::{HttpClient, SpClient};
 use systemprompt_device::protocol::names::native_session_id;
-use systemprompt_engine::config::Action;
 use systemprompt_engine::run::CallId;
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::governance::{DecisionRecord, PolicySource, Ruling};
 use systemprompt_harness::governance::{instance_call_id, instance_decisions};
 use systemprompt_identifiers::{McpToolName, TraceId};
 use systemprompt_models::bridge::governance_decisions::{DecisionVerdict, GovernanceDecisionView};
+use systemprompt_models::session::rules::Action;
 use systemprompt_scripted_instance::ScriptedInstance;
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
 use systemprompt_ui_views::frame::FrameIntent;
 
 use super::super::destinations::governance::{self, GovernanceEvent, GovernanceRead, ID, merged};

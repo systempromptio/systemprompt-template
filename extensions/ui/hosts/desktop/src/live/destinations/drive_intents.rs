@@ -6,9 +6,9 @@
 
 use chrono::Utc;
 use systemprompt_drive::view::DocumentItem;
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
-use systemprompt_harness::client::screen::drive::{FolderNode, local_path};
 use systemprompt_identifiers::DocumentFolderId;
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
+use systemprompt_ui_screens::build::drive::{FolderNode, local_path};
 use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};

@@ -2,9 +2,9 @@
 //! the person's session.
 
 use chrono::{TimeDelta, Utc};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SignInOutcome;
 use systemprompt_harness::client::instances::{LapseReason, LapseRecord, PersonSession};
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::accounts::{AccountsIntent, LapseCause};
 use systemprompt_ui_views::transcript::RowRef;
 

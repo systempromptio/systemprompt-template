@@ -4,10 +4,10 @@
 
 use std::path::Path;
 
-use systemprompt_harness::client::screen::settings::{FileRules, parse_file};
 use systemprompt_ui_desktop::live::LiveApp;
 use systemprompt_ui_desktop::live::rules::{HeldRules, ListedRule};
 use systemprompt_ui_desktop::live::settings_agents::HeldCatalog;
+use systemprompt_ui_screens::build::settings::{FileRules, parse_file};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::governance::PolicySource;
 use systemprompt_ui_views::settings::{

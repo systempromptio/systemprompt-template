@@ -4,14 +4,14 @@
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::view::AccountStatus;
-use systemprompt_engine::run::{
-    CallId, EngineEvent, Question, QuestionAsk, QuestionId, QuestionOption, RunStatus,
-};
-use systemprompt_engine::store::{DiffSummary, JsonMap, ProjectId, Session, SessionId};
-use systemprompt_harness::client::screen::destinations::{
+use systemprompt_engine::run::{CallId, EngineEvent, QuestionId, RunStatus};
+use systemprompt_engine::store::{ProjectId, SessionId};
+use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::session::run::{Question, QuestionAsk, QuestionOption};
+use systemprompt_models::session::{DiffSummary, JsonMap, Session};
+use systemprompt_ui_screens::build::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
-use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{DockIntent, DockRequest, option_ref};
 use systemprompt_ui_views::frame::FrameIntent;

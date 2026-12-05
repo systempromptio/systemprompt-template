@@ -12,7 +12,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use systemprompt_harness::client::screen::window_restore::{
+use systemprompt_ui_screens::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
 use systemprompt_ui_views::components::locale::Locale;

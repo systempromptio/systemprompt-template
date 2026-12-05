@@ -19,8 +19,8 @@ mod signin;
 #[cfg(test)]
 mod tests;
 
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::Availability;
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_desktop::live::destinations::brain::{BrainEvent, admitted};
 use systemprompt_ui_desktop::live::{Event, LiveApp, Start};
 

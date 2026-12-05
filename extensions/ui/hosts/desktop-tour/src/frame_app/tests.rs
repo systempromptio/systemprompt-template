@@ -1,10 +1,10 @@
 //! The frame reducer and seeds, checked without drawing: each intent moves
 //! the state the way the harness would.
 
-use systemprompt_harness::client::screen::frame::MainArea;
 use systemprompt_harness::client::screen::governance::{Fix, SyncLine};
-use systemprompt_harness::client::screen::session_header::HeaderState;
-use systemprompt_harness::client::screen::sidebar::{EmptyList, SidebarModel, SidebarRow};
+use systemprompt_ui_screens::build::session_header::HeaderState;
+use systemprompt_ui_screens::build::sidebar::{EmptyList, SidebarModel, SidebarRow};
+use systemprompt_ui_screens::frame::MainArea;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{Side, WorkIntent, WorkSubject};

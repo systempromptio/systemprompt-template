@@ -8,7 +8,7 @@ use systemprompt_mobile::{
     AgentDirectorySnapshot, AgentProfile, ChatHistorySnapshot, ConversationChange,
     ConversationStatus,
 };
-use systemprompt_screens::sidebar::{DayBucket, bucket};
+use systemprompt_ui_screens::sidebar::{DayBucket, bucket};
 use systemprompt_ui_sections::conversation::model::{
     AgentChoice, Day, SessionKind, SessionRow, SessionStanding,
 };
@@ -48,7 +48,7 @@ const fn tone(tone: Tone) -> SessionStanding {
     }
 }
 
-// Why: core's sidebar buckets (`systemprompt_screens::sidebar`) folded to
+// Why: core's sidebar buckets (`systemprompt_ui_screens::sidebar`) folded to
 // the three a phone's drawer has room for.
 fn day(now: DateTime<Utc>, at: DateTime<Utc>) -> Day {
     match bucket(now.date_naive(), at.date_naive()) {

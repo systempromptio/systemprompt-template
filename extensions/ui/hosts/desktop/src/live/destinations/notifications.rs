@@ -15,10 +15,8 @@
 //! read and says this window offers nothing for it to lead to.
 
 use chrono::{DateTime, Utc};
-use systemprompt_harness::client::screen::destinations::{DestinationAdmission, NotAdmittedReason};
-use systemprompt_harness::members::notifications::{
-    FeedStatus, Inbox, Notification, NotificationId,
-};
+use systemprompt_device_members::notifications::{FeedStatus, Inbox, Notification, NotificationId};
+use systemprompt_ui_screens::build::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::frame::{Destination, admission_reason_in};

@@ -4,8 +4,8 @@
 //! window's workspace, a link is copied with the account's address, and a
 //! new document or folder starts with the name the Drive gives one.
 
-use systemprompt_harness::client::screen::drive::web_link;
 use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_screens::build::drive::web_link;
 use systemprompt_ui_sections::drive::model::DocKind;
 use systemprompt_ui_sections::drive::{DriveIntent, Ticket, dispatch};
 use systemprompt_ui_views::components::multiselect::Pick;

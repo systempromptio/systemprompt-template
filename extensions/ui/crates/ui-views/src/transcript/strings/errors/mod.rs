@@ -1,7 +1,7 @@
 //! What a reply's error and a failed send say, one table per language, so the
 //! view bodies hold none.
 
-use systemprompt_screens::store::MessageErrorKind;
+use systemprompt_models::session::MessageErrorKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 mod en;

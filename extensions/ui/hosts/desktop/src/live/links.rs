@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::sidebar::SessionList;
+use systemprompt_ui_screens::build::sidebar::SessionList;
 use systemprompt_ui_views::components::theme::rune::{TextEdit, Tx};
 use systemprompt_ui_views::composer::ComposerIntent;
 use systemprompt_ui_views::frame::FrameIntent;

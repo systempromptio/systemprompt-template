@@ -4,8 +4,8 @@
 //! inside the same workspace bar; the palette offers the document's own
 //! commands only while it is in front; the save state is drawn once.
 
-use systemprompt_harness::client::screen::drive::PreviewText;
 use systemprompt_models::documents::client::{DriveComment, DriveRevision};
+use systemprompt_ui_screens::build::drive::PreviewText;
 use systemprompt_ui_sections::drive::NoticeTitle;
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;

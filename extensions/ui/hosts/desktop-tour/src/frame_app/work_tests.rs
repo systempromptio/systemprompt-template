@@ -3,7 +3,7 @@
 //! does, the fit floats or docks the pane by the window's width, and the
 //! open sessions follow selection, close and the tab chords.
 
-use systemprompt_harness::client::screen::frame::MainArea;
+use systemprompt_ui_screens::frame::MainArea;
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{PANE_MAX, SIDEBAR_MIN, Shown, WorkIntent, WorkSubject};

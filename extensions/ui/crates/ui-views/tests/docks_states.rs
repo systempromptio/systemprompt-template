@@ -6,7 +6,7 @@
 // of a reverted session; and the notices, replaced in place, with No
 // connection lowered to one line over the composer so drafting goes on.
 
-use systemprompt_screens::run::Question;
+use systemprompt_models::session::run::Question;
 use systemprompt_ui_views::components::dock_frame::FRAME_KEY;
 use systemprompt_ui_views::components::theme::rune::{Haptic, TextEdit};
 use systemprompt_ui_views::docks::{

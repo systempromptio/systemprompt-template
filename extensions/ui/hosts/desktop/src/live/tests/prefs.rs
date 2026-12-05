@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_harness::client::screen::window_restore::{MIN_HEIGHT, MIN_WIDTH, Rect};
+use systemprompt_ui_screens::window_restore::{MIN_HEIGHT, MIN_WIDTH, Rect};
 use systemprompt_ui_views::frame::work::WorkIntent;
 use systemprompt_ui_views::frame::{FrameIntent, LayoutPrefs, TimelineWidth};
 use systemprompt_ui_views::pickers::PickerIntent;

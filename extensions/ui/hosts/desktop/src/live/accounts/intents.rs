@@ -1,7 +1,7 @@
 //! Every instances intent, each to a ledger call or a host action.
 
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_harness::client::instances::{ListStep, RenameError, instance_name};
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::accounts::{AccountsIntent, RenameProblem};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::transcript::RowRef;

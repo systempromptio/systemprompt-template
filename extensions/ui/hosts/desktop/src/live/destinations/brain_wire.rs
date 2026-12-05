@@ -1,7 +1,7 @@
 //! What the Brain destination asks of the service and what it hears back.
 
+use systemprompt_device_members::brain::{BrainFeed, GraphQuery};
 use systemprompt_harness::client::screen::brain::{BrainFailure, FactFilter};
-use systemprompt_harness::members::brain::{BrainFeed, GraphQuery};
 use systemprompt_identifiers::{BrainDisputeId, BrainFactId, BrainProposalId, BrainRecallId};
 use systemprompt_models::brain::client::{FactWhy, ResolveRequest};
 use systemprompt_models::brain::replay::ReplayReport;

@@ -29,12 +29,10 @@ mod work_view;
 use std::cell::Cell;
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{HeaderState, SessionHeader};
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, SessionEntry, SidebarModel, SidebarRow,
-};
+use systemprompt_ui_screens::build::session_header::{HeaderState, SessionHeader};
+use systemprompt_ui_screens::build::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme, current};

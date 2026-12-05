@@ -2,8 +2,8 @@
 //! working pane as the sidebar opens them, a Brain switched off, and the
 //! menu bar's View menu cascading from the sidebar's app menu.
 
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::Availability;
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_ui_desktop::live::destinations::brain::BrainEvent;
 use systemprompt_ui_desktop::live::destinations::{brain, governance};
 use systemprompt_ui_desktop::live::{Event, LiveApp, intents, work};

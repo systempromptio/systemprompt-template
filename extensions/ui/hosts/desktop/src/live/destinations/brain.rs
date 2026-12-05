@@ -4,13 +4,10 @@
 use std::collections::BTreeMap;
 
 use chrono::Utc;
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::{
     Availability, BrainFailure, FactDetail, FactListing, Load, ProposalInbox,
 };
-use systemprompt_harness::client::screen::destinations::{
-    DestinationAdmission, ExtensionDestination,
-};
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_identifiers::{BrainFactId, BrainProposalId, BrainRecallId, UserId};
 use systemprompt_models::brain::client::FactPage;
 use systemprompt_models::brain::replay::ReplayReport;
@@ -19,6 +16,7 @@ use systemprompt_models::brain::views::{
     RecallSummary, TopicView,
 };
 use systemprompt_models::brain::{BrainFact, SubjectKey};
+use systemprompt_ui_screens::build::destinations::{DestinationAdmission, ExtensionDestination};
 use systemprompt_ui_views::brain::{
     BrainLayout, BrainTab, FactAction, FactForm, FieldsForm, GraphPanel, RecallAudience, Resolving,
     WhyBody,

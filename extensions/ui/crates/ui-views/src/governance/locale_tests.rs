@@ -5,8 +5,8 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::{Embedded, Tokens, UiTheme};
 
-use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::governance::{InstanceName, SyncLine};
+use systemprompt_ui_screens::destinations::DestinationAdmission;
 
 use super::{GovernanceDetail, GovernanceIntent, LiveLine, PageLoad, PolicySource, detail};
 

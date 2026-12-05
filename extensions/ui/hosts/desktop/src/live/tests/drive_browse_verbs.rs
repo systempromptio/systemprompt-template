@@ -3,9 +3,9 @@
 //! move through the picker, what a person's access offers, a refusal told in
 //! words, the owners named, Load more, and the sync's presses.
 
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{DriveListing, DrivePerson};
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_sections::drive::{DriveIntent, DriveSheet, NoticeTitle, dispatch};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::drive::browser::{Access, BrowserIntent, BrowserNotice, Editing, Owner};

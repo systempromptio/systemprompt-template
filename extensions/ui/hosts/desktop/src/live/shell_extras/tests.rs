@@ -4,10 +4,10 @@
 use std::io::Cursor;
 
 use image::{ImageFormat, RgbaImage};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, AccountView};
 use systemprompt_drive::client::DriveThumbnail;
 use systemprompt_harness::client::instances::InstanceLedger;
+use systemprompt_identifiers::AccountId;
 use systemprompt_identifiers::engine::ProjectId;
 use systemprompt_models::documents::client::ThumbnailSize;
 use systemprompt_ui_views::frame::projects::{ProjectOrderIntent, SidebarProject};

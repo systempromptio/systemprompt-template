@@ -7,9 +7,9 @@
 use std::sync::Arc;
 
 use systemprompt_device::accounts::ProbeResult;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_models::bridge::instance::WindowStatus;
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_views::signin::{AddressProblem, SignInProblem, SignInStage};
 use systemprompt_update::UpdateError;
 

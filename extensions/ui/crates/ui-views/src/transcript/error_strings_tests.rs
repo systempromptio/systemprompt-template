@@ -2,7 +2,7 @@
 //! governance out of reach (retryable, no administrator), a rule's denial
 //! names the rule, and the composer's line never repeats the detail.
 
-use systemprompt_screens::store::{MessageError, MessageErrorKind};
+use systemprompt_models::session::{MessageError, MessageErrorKind};
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 

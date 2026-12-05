@@ -14,10 +14,10 @@ mod state;
 
 use scenes::{FrameExample, SCENES, c_apply, frame_apply, t_apply};
 use state::{CLASS, WIDTH};
-use systemprompt_screens::destinations::{DestinationAdmission, NotAdmittedReason};
-use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
 use systemprompt_screens::governance::InstanceName;
-use systemprompt_screens::session_header::HeaderState;
+use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_ui_screens::session_header::HeaderState;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::{App, AppSpec, Cx, El};
 use systemprompt_ui_views::components::theme::rune_kit::{TextInput, glyphs};

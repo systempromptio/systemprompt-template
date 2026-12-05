@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_harness::members::remote::RemoteDeskHandle;
+use systemprompt_device_members::remote::RemoteDeskHandle;
 use systemprompt_ui_views::remote::{PairingPanel, RelayState, RemoteIntent, RemoteNotOffered};
 use systemprompt_ui_views::transcript::RowRef;
 use tokio::runtime::{Builder, Runtime};

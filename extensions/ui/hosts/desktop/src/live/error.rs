@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use rune::FileDialogError;
 use systemprompt_device::accounts::AccountsError;
+use systemprompt_device_members::notifications::NotificationsError;
 use systemprompt_engine::run::EngineError;
 use systemprompt_engine::store::StoreError;
-use systemprompt_harness::members::notifications::NotificationsError;
 
 /// A failed live operation, cheap to clone so an event can carry it.
 #[derive(Debug, Clone, thiserror::Error)]

@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
-use systemprompt_routines::farm::FarmTask;
+use systemprompt_device_members::routines::farm::FarmTask;
 use systemprompt_routines::model::{RoutineId, RunId};
 use systemprompt_routines::store::StoredRoutines;
 use systemprompt_ui_views::governance::PageLoad;

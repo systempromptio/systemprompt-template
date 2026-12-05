@@ -9,11 +9,11 @@
 
 use crate::frame::nav_strings::NavWords;
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::frame::TitleBarModel;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::surface::brand_mark;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
+use systemprompt_ui_screens::frame::TitleBarModel;
 
 use super::app_menu::{AppMenu, app_menu};
 use super::layers::HeaderLayers;

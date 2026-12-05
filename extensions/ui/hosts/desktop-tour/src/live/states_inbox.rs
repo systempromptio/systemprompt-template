@@ -4,7 +4,7 @@
 
 use chrono::{DateTime, Utc};
 use serde_json::json;
-use systemprompt_harness::members::notifications::{Inbox, Notification};
+use systemprompt_device_members::notifications::{Inbox, Notification};
 use systemprompt_models::notifications::NotificationPage;
 use systemprompt_ui_desktop::live::destinations::notifications::{self, NoticeEvent};
 use systemprompt_ui_desktop::live::{Event, LiveApp, work};

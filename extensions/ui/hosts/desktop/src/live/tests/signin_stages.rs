@@ -3,8 +3,8 @@
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::view::{SignInOutcome, SyncCounts, SyncStatus};
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{SignInIntent, SignInProblem, SignInStage};
 use systemprompt_ui_views::transcript::RowRef;
@@ -64,7 +64,7 @@ fn two_instances_choose_and_finish() {
     on_event(&mut app, InstancesEvent::Chosen(Ok(())));
     app.on(Event::Accounts(two("beta")));
     app.on(Event::Sync(SyncStatus::Synced {
-        account: systemprompt_device::protocol::ids::AccountId::new("beta"),
+        account: systemprompt_identifiers::AccountId::new("beta"),
         at: chrono::Utc::now(),
         counts: SyncCounts::default(),
     }));

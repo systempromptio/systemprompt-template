@@ -3,7 +3,7 @@
 //! as lines. Long output wraps, or scrolls sideways where the reader turned
 //! wrapping off.
 
-use systemprompt_screens::transcript::{TodoLine, TodoProgress};
+use systemprompt_models::session::transcript::{TodoLine, TodoProgress};
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::code::CodeBlock;
 use systemprompt_ui_components::size_class::SizeClass;

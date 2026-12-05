@@ -8,11 +8,14 @@
 
 pub(crate) mod fixture;
 
-use systemprompt_screens::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_screens::governance::{Ago, SyncLine};
-use systemprompt_screens::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
-use systemprompt_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
-use systemprompt_screens::store::{IdClock, SessionId};
+use systemprompt_models::session::time::Ago;
+use systemprompt_models::session::{IdClock, SessionId};
+use systemprompt_screens::governance::SyncLine;
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, TitleBarModel};
+use systemprompt_ui_screens::session_header::{
+    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+};
+use systemprompt_ui_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};

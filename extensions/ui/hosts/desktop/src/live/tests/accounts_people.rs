@@ -5,8 +5,8 @@
 use std::collections::HashMap;
 
 use chrono::{DateTime, TimeDelta, Utc};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::SignInOutcome;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::accounts::{AccountsIntent, LapseCause};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::settings::SettingsIntent;

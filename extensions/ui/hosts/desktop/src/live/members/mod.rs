@@ -30,7 +30,7 @@ pub mod messages_thread_lines;
 pub mod people;
 pub mod view;
 
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::Destination;
 use systemprompt_ui_views::frame::work::DestinationView;

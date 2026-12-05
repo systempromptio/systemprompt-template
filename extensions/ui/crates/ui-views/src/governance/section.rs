@@ -4,9 +4,9 @@
 //! admission, the live line, the clock and the session the window is on).
 
 use chrono::{DateTime, Utc};
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::destinations::DestinationAdmission;
-use systemprompt_screens::governance::ago;
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::ago;
+use systemprompt_ui_screens::destinations::DestinationAdmission;
 use systemprompt_ui_sections::governance::{
     DecisionRow, GovernanceLoad, GovernanceState, Outcome, RuleLine, RuleSource,
 };

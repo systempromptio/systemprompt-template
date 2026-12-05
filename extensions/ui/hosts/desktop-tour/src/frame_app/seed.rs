@@ -6,16 +6,12 @@
 use std::path::PathBuf;
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::frame::{
-    FrameModel, MainArea, ProjectEntry, TitleBarModel,
-};
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
-use systemprompt_harness::client::screen::session_header::{
+use systemprompt_ui_screens::build::session_header::{
     ChangeSummary, HeaderState, RunPhase, SessionHeader,
 };
-use systemprompt_harness::client::screen::sidebar::{
-    DayBucket, EmptyList, SessionEntry, SidebarModel,
-};
+use systemprompt_ui_screens::build::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel};
+use systemprompt_ui_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;

@@ -6,8 +6,8 @@
 //! only the last read names sits beside the block that opens as its line did.
 
 use systemprompt_drive::collab::rich::LiveBlockKind;
-use systemprompt_harness::client::screen::drive::{AnchorChoice, PreviewText};
 use systemprompt_models::documents::client::DriveComment;
+use systemprompt_ui_screens::build::drive::{AnchorChoice, PreviewText};
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::drive::workspace::{CommentPopup, WorkspaceDocument, WorkspaceIntent};
 use systemprompt_ui_views::transcript::RowRef;

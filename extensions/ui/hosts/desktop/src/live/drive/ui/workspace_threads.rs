@@ -4,8 +4,8 @@
 //! drawer lists and the revisions History offers.
 
 use chrono::{DateTime, Local, Utc};
-use systemprompt_harness::client::screen::drive::AnchorChoice;
 use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_screens::build::drive::AnchorChoice;
 use systemprompt_ui_sections::drive::model::{Comment, CommentFilter as Filter};
 use systemprompt_ui_sections::drive::{DriveSay, Reader};
 use systemprompt_ui_views::components::locale::Catalogue;

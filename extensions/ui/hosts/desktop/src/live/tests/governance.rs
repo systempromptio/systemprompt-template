@@ -3,12 +3,12 @@
 //! Retry, and its page loading, empty, failed and stale as the reads answer.
 
 use chrono::Utc;
-use systemprompt_engine::config::{Action, Rule};
 use systemprompt_engine::run::CallId;
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
 use systemprompt_harness::client::screen::governance::{
     DecisionRecord, InstanceName, PolicySource, Ruling, SyncLine,
 };
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::governance::{self as views, GovernanceIntent, LiveLine, PageLoad};
@@ -325,11 +325,10 @@ fn a_denied_call_is_listed_with_its_rule() {
 
 fn tool_change(
     call: &str,
-    state: systemprompt_engine::store::ToolState,
+    state: systemprompt_models::session::ToolState,
 ) -> systemprompt_engine::store::Change {
-    use systemprompt_engine::store::{
-        CallId as PartCallId, Change, IdClock, Part, PartBody, UserMessage,
-    };
+    use systemprompt_engine::store::{CallId as PartCallId, Change, IdClock};
+    use systemprompt_models::session::{Part, PartBody, UserMessage};
     let clock = IdClock::new();
     let message = UserMessage::new(&clock, session(1), "build", "scripted-model");
     let body = PartBody::Tool {
@@ -349,7 +348,7 @@ fn reads(app: &mut super::super::LiveApp) -> usize {
 
 #[test]
 fn a_decided_call_reads_the_open_page_once() {
-    use systemprompt_engine::store::ToolState;
+    use systemprompt_models::session::ToolState;
     let input = || serde_json::json!({ "command": "ls" });
     let running = || ToolState::Running {
         input: input(),

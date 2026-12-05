@@ -5,7 +5,7 @@
 //! secondary press opens its session menu where the host wires one.
 
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::motion;

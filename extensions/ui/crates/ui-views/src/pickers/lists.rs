@@ -4,10 +4,10 @@
 
 use std::path::PathBuf;
 
-use systemprompt_screens::frame::ProjectEntry;
-use systemprompt_screens::run::{CommandInfo, ModelProvider, ModelSpec, Protocol};
-use systemprompt_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
+use systemprompt_models::session::run::{CommandInfo, ModelProtocolId, ModelProvider, ModelSpec};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_screens::frame::ProjectEntry;
+use systemprompt_ui_screens::sidebar::{DayBucket, SidebarModel, SidebarRow};
 
 use super::PickerItem;
 use super::strings::{self, PickWords};
@@ -28,12 +28,14 @@ fn provider(l: Locale, p: Option<&ModelProvider>) -> String {
     )
 }
 
-fn protocol(l: Locale, p: Protocol) -> &'static str {
-    match p {
-        Protocol::Messages => PickWords::Messages,
-        Protocol::ChatCompletions => PickWords::ChatCompletions,
+// Why: the instance names a model's wire protocol by its slug; the two the
+// engine speaks have words, and any other is shown as the instance names it.
+fn protocol(l: Locale, p: &ModelProtocolId) -> String {
+    match p.as_str() {
+        "messages" => PickWords::Messages.text(l).to_owned(),
+        "chat_completions" => PickWords::ChatCompletions.text(l).to_owned(),
+        other => other.to_owned(),
     }
-    .text(l)
 }
 
 #[must_use]
@@ -87,7 +89,7 @@ pub fn model_items_in(
             if let Some(size) = tokens(l, m.max_output) {
                 item = item.fact(PickWords::Output.text(l), size);
             }
-            item = item.fact(PickWords::Protocol.text(l), protocol(l, m.protocol));
+            item = item.fact(PickWords::Protocol.text(l), protocol(l, &m.protocol));
             item.fact(
                 PickWords::Reads.text(l),
                 strings::reads(l, m.supports.images, m.supports.reasoning),
@@ -233,14 +235,14 @@ pub fn command_items_in(l: Locale, commands: &[CommandInfo], recent: &[String]) 
 
 #[cfg(test)]
 mod tests {
-    use systemprompt_screens::run::{EffortLevel, ModelSpec, Protocol, Supports};
+    use systemprompt_models::session::run::{EffortLevel, ModelProtocolId, ModelSpec, Supports};
     use systemprompt_ui_components::locale::Locale;
 
     fn model(id: &str, effort: &[&str]) -> ModelSpec {
         ModelSpec {
             id: id.to_owned(),
             name: id.to_owned(),
-            protocol: Protocol::Messages,
+            protocol: ModelProtocolId::new("messages"),
             context_window: 0,
             max_output: 0,
             supports: Supports::default(),

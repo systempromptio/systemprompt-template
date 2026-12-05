@@ -3,7 +3,7 @@
 //! refused is told in place, and what is typed in the invite field asks the
 //! directory for people.
 
-use systemprompt_harness::client::screen::drive::DriveFailure;
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_views::components::mention_field::{MentionState, typing};
 use systemprompt_ui_views::drive::share::ShareOffer;
 

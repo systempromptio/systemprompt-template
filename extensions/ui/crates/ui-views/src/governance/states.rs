@@ -17,7 +17,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{Color, El, LiveRegion, col, row};
 use systemprompt_ui_components::typography::{self, TextRole};
 
-use systemprompt_screens::governance::Ago;
+use systemprompt_models::session::time::Ago;
 
 use super::PolicyRefusal;
 use super::strings::{self, GovernanceWords as W};

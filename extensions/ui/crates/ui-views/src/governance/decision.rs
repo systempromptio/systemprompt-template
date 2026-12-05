@@ -4,7 +4,7 @@
 //! and, on a denial, why in a sentence and Ask for access where the host can
 //! send it. It holds up from the pane's narrowest width: every value wraps.
 
-use systemprompt_screens::config::Action;
+use systemprompt_models::session::rules::Action;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::page::{Page, Place, fact_row, section_card};

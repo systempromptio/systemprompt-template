@@ -2,8 +2,9 @@
 // the intents a press sent. Opening and going back change the section as
 // the real host does through the route.
 
-use systemprompt_screens::config::{Action, Rule};
-use systemprompt_screens::governance::{Ago, InstanceName, SyncLine};
+use systemprompt_models::session::rules::{Action, Rule};
+use systemprompt_models::session::time::Ago;
+use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_views::components::theme::rune::{Cx, El, TextEdit};
 use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::frame::SizeClass;

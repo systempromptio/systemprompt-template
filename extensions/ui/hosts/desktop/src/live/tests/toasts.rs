@@ -4,9 +4,9 @@
 //! nothing new raises none, and a Drive sync conflict raises one toast when
 //! it first appears.
 
+use systemprompt_device_members::notifications::NotificationsHandle;
 use systemprompt_drive::DriveStatus;
 use systemprompt_drive::sync::ConflictNotice;
-use systemprompt_harness::members::notifications::NotificationsHandle;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::composer::SendPhase;
 use systemprompt_ui_views::docks::{DockNotice, NoticeKind};

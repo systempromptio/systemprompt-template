@@ -2,7 +2,7 @@
 //! to the limit, and a landed sync asks again at once; a stated offer stops
 //! the retries.
 
-use systemprompt_harness::client::screen::destinations::{DestinationAdmission, DestinationsModel};
+use systemprompt_ui_screens::build::destinations::{DestinationAdmission, DestinationsModel};
 
 use super::super::destinations::PROBE_LIMIT;
 use super::super::listing::probe_wait;

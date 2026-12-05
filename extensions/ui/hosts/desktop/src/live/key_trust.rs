@@ -8,8 +8,8 @@
 //! fingerprints side by side. Only the fingerprint shown is ever pinned.
 
 use systemprompt_device::accounts::AccountsSnapshot;
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::KeyOffer;
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::signin::{SignInStage, SyncHold};
 
 use super::error::LiveError;

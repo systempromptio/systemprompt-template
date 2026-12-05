@@ -14,14 +14,12 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
-use systemprompt_engine::config::Rule;
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::destinations::{
-    DestinationAdmission, ExtensionDestination,
-};
 use systemprompt_harness::client::screen::governance::{
     self as screen, DecisionRecord, InstanceName, SyncLine,
 };
+use systemprompt_models::session::rules::Rule;
+use systemprompt_ui_screens::build::destinations::{DestinationAdmission, ExtensionDestination};
 use systemprompt_ui_sections::governance as section;
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::frame::Destination;

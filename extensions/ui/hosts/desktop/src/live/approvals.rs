@@ -8,7 +8,7 @@
 //! phase; nothing else is kept.
 
 use systemprompt_engine::run::Reply;
-use systemprompt_engine::tools::PermissionRequest;
+use systemprompt_models::session::permission::PermissionRequest;
 use systemprompt_ui_views::docks::DockRequest;
 use systemprompt_ui_views::transcript::{ApprovalDecision, ApprovalOutcome, ApprovalPhase};
 

@@ -2,7 +2,7 @@
 //! stages, the queue of three, a question, the notices and the review of a
 //! reverted session, each in the docks the live host draws.
 
-use systemprompt_harness::client::screen::session_header::HeaderState;
+use systemprompt_ui_screens::build::session_header::HeaderState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::docks::{DockIntent, DockNotice, PendingReview, SendFailure};
 

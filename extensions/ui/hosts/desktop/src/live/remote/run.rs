@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use systemprompt_device::accounts::computer_name;
 use systemprompt_device::secure::platform_sealer;
-use systemprompt_engine::run::Engine;
-use systemprompt_harness::extension::SpContext;
-use systemprompt_harness::members::remote::{
+use systemprompt_device_members::remote::{
     DeskPhone, RemoteDeskError, RemoteDeskExtension, RemoteDeskHandle, RemoteDeskHost,
 };
+use systemprompt_engine::run::Engine;
+use systemprompt_harness::extension::SpContext;
 use systemprompt_harness_brand::Identity;
 use systemprompt_ui_views::components::theme::rune::Tx;
 use systemprompt_ui_views::transcript::RowRef;

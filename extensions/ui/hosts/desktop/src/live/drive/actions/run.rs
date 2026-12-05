@@ -1,6 +1,6 @@
 //! The Drive's client calls as the window's runner carries them out.
 
-use systemprompt_harness::members::drive::DriveHandle;
+use systemprompt_device_members::drive::DriveHandle;
 
 use super::{DriveAnswer, DriveRequest, DriveUploadJob, call, upload};
 use crate::live::Event;

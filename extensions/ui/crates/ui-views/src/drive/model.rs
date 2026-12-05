@@ -5,9 +5,9 @@
 //! `folder_rows` flattens it, with the documents of each open folder under
 //! it, the path, the read's state, the sync and the open preview.
 
-use systemprompt_screens::destinations::DestinationAdmission;
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_screens::destinations::DestinationAdmission;
 
 use crate::transcript::RowRef;
 

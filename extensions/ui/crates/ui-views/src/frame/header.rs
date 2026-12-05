@@ -8,8 +8,7 @@
 //! fill of its own.
 
 use crate::frame::strings::FrameWords;
-use systemprompt_screens::session_header::{HeaderState, RunPhase, SessionHeader};
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::indicators::StatusDot;
@@ -17,6 +16,7 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row, text};
 use systemprompt_ui_components::typography::TextRole;
+use systemprompt_ui_screens::session_header::{HeaderState, RunPhase, SessionHeader};
 
 use super::work::{WorkIntent, WorkSubject};
 use super::{Dispatch, FrameIntent, SizeClass, hit_target, strings};

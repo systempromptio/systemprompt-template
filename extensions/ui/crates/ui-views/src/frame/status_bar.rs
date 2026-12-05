@@ -24,7 +24,7 @@ use super::{
     Dispatch, FrameIntent, SizeClass, TitleBarStatus, hit_target, strings, tip,
     update_strings as words,
 };
-use systemprompt_screens::frame::TitleBarModel;
+use systemprompt_ui_screens::frame::TitleBarModel;
 
 pub(crate) const FLYOUT_KEY: &str = "status-flyout";
 const PILL_KEY: &str = "update-pill";

@@ -3,10 +3,10 @@
 //! when admitted, read once the service confirms it is enabled, and a
 //! decision drawn in flight and settled by the instance's answer.
 
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::{
     Availability, BrainFailure, Decision, DecisionOutcome, Load,
 };
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
 use systemprompt_models::brain::BrainProposal;
 use systemprompt_ui_views::brain::{BrainIntent, BrainLayout, BrainLink, FactAction};
 use systemprompt_ui_views::components::theme::rune::TextEdit;

@@ -9,15 +9,17 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{KeyFingerprint, SignInOutcome, SyncStatus};
 use systemprompt_engine::run::{
-    EngineEvent, ModelSpec, PermissionAsk, PermissionId, QuestionAsk, QuestionId, Reply, RunStatus,
+    EngineEvent, PermissionAsk, PermissionId, QuestionId, Reply, RunStatus,
 };
-use systemprompt_engine::store::{Change, MessageWithParts, Session, SessionId};
-use systemprompt_harness::client::screen::composer::Submission;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_engine::store::{Change, SessionId};
+use systemprompt_identifiers::AccountId;
 use systemprompt_models::bridge::clients::DiscoveryClients;
+use systemprompt_models::session::run::{ModelSpec, QuestionAsk};
+use systemprompt_models::session::{MessageWithParts, Session};
+use systemprompt_ui_screens::build::composer::Submission;
+use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_update::UpdateError;
 
 use super::attachments::{ComposerEffect, ComposerEvent};
@@ -60,7 +62,7 @@ pub struct Listed {
 pub struct Outgoing {
     pub submission: Submission,
     pub model: Option<String>,
-    pub effort: Option<systemprompt_engine::llm::EffortLevel>,
+    pub effort: Option<systemprompt_models::session::run::EffortLevel>,
 }
 
 #[derive(Debug, Clone)]

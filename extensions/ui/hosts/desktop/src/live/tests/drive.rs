@@ -4,9 +4,9 @@
 //! centre and closed back to the list, the sync folder chosen and cleared,
 //! and the page following the admission.
 
-use systemprompt_harness::client::screen::destinations::DestinationAdmission;
-use systemprompt_harness::client::screen::drive::DriveFailure;
 use systemprompt_models::documents::client::DriveListing;
+use systemprompt_ui_screens::build::destinations::DestinationAdmission;
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_views::drive::{DriveIntent, DriveRead};
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;

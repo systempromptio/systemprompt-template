@@ -7,14 +7,14 @@
 //! demand fed through the live reducer.
 
 use serde_json::{Value, json};
-use systemprompt_harness::client::screen::drive::PreviewText;
-use systemprompt_harness::members::brain::{BrainFeed, BrainStatus};
+use systemprompt_device_members::brain::{BrainFeed, BrainStatus};
 use systemprompt_models::brain::BrainProposal;
 use systemprompt_models::documents::client::{DriveFolder, DriveListing};
 use systemprompt_ui_desktop::live::destinations::brain::BrainEvent;
 use systemprompt_ui_desktop::live::destinations::drive::{DriveEvent, DriveProblem, PreviewRead};
 use systemprompt_ui_desktop::live::destinations::{brain, drive};
 use systemprompt_ui_desktop::live::{Event, LiveApp, work};
+use systemprompt_ui_screens::build::drive::PreviewText;
 use systemprompt_ui_views::brain::BrainIntent;
 use systemprompt_ui_views::drive::DriveIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent};

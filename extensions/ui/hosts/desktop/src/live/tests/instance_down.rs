@@ -5,8 +5,8 @@
 //! limit leaves the window as it is.
 
 use chrono::Utc;
-use systemprompt_device::protocol::ids::AccountId;
 use systemprompt_device::view::{AccountStatus, SyncCounts, SyncErrorKind, SyncStatus};
+use systemprompt_identifiers::AccountId;
 use systemprompt_ui_views::signin::{SignInIntent, SignInProblem, SignInStage};
 
 use super::super::{Effect, Event, LiveApp, gate};

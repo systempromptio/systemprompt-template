@@ -5,9 +5,9 @@
 //! answer comments and replies; who else has it open is named from the
 //! live edit session.
 
-use systemprompt_harness::client::screen::drive::AnchorChoice;
 use systemprompt_identifiers::{DocumentCommentId, DocumentId};
 use systemprompt_models::documents::client::{DriveAnchor, DriveComment, DriveRevision};
+use systemprompt_ui_screens::build::drive::AnchorChoice;
 use systemprompt_ui_sections::drive::model::{Comment, DocKind, EntryKind, Revision};
 use systemprompt_ui_sections::drive::{
     Asked, Body, Capability, DriveAnswer as Answer, DriveProblem as Problem, answer, open_document,

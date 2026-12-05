@@ -5,7 +5,7 @@
 //! folder and Quit.
 
 use systemprompt_engine::store::SessionId;
-use systemprompt_harness::client::screen::sidebar::{SidebarModel, SidebarRow};
+use systemprompt_ui_screens::build::sidebar::{SidebarModel, SidebarRow};
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, session_items};
 use systemprompt_ui_views::settings::SettingsSection;
 

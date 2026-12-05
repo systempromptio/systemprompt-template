@@ -7,8 +7,8 @@
 //! extension's handle.
 
 use chrono::{Local, Utc};
+use systemprompt_device_members::notifications::{Notification, NotificationsHandle};
 use systemprompt_harness::client::screen::brain::FactDetail;
-use systemprompt_harness::members::notifications::{Notification, NotificationsHandle};
 use systemprompt_identifiers::BrainFactId;
 use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_sections::notifications::{

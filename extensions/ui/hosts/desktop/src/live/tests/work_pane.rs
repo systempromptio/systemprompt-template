@@ -5,7 +5,7 @@
 //! and a switch of session moves the binding to the new one.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_models::work::WorkContext;
+use systemprompt_device_members::work::model::WorkContext;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{DestinationView, Side, WorkIntent, WorkSubject};
 

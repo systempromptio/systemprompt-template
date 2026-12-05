@@ -6,11 +6,11 @@
 use std::path::PathBuf;
 
 use systemprompt_engine::run::RunStatus;
-use systemprompt_engine::store::{
-    Change, DiffSummary, IdClock, Message, MessageWithParts, Part, PartBody, RevertMarker, Session,
-    UserMessage,
-};
+use systemprompt_engine::store::{Change, IdClock};
 use systemprompt_engine::workspace::{FileDiff, FileStatus};
+use systemprompt_models::session::{
+    DiffSummary, Message, MessageWithParts, Part, PartBody, RevertMarker, Session, UserMessage,
+};
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::work::WorkSubject;

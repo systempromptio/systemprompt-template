@@ -208,7 +208,7 @@ fn size_class_is_the_kits() {
 // agree on every width: Wide from 1200 pt.
 #[test]
 fn wide_starts_at_cores_1200() {
-    use systemprompt_screens::size_class as core;
+    use systemprompt_ui_screens::size_class as core;
     for width in [599.0, 600.0, 1199.0, 1200.0, 1600.0] {
         let ours = SizeClass::from_width(width);
         let theirs = core::SizeClass::from_width(width);

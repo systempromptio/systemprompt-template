@@ -1,7 +1,7 @@
 //! The browser for a person with nothing of their own yet (a first folder is
 //! theirs to name), and what a press of Trash does with a folder in it.
 
-use systemprompt_harness::client::screen::drive::DriveFailure;
+use systemprompt_ui_screens::build::drive::DriveFailure;
 use systemprompt_ui_sections::drive::NoticeTitle;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::drive::browser::{BrowserIntent, BrowserNotice, Owner};

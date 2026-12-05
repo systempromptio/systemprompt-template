@@ -2,7 +2,7 @@
 //! walks them, and those closed lately, most recent last, for Reopen. A
 //! reduction returns where the view goes; the host shows it.
 
-use systemprompt_screens::store::SessionId;
+use systemprompt_models::session::SessionId;
 
 const CLOSED_CAP: usize = 20;
 

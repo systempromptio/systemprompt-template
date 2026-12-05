@@ -1,9 +1,9 @@
 //! The Brain page's presses and how the destination hears the service.
 
+use systemprompt_device_members::brain::{BrainError, BrainFeed, BrainStatus};
 use systemprompt_harness::client::screen::brain::{
     BrainFailure, Decision, FactDetail, FactFilter, Load,
 };
-use systemprompt_harness::members::brain::{BrainError, BrainFeed, BrainStatus};
 use systemprompt_ui_views::brain::BrainIntent;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};

@@ -5,8 +5,9 @@ use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use systemprompt_engine::run::EngineEvent;
-use systemprompt_engine::store::{Change, MessageWithParts, PartBody};
-use systemprompt_harness::client::screen::transcript::ModelEffect;
+use systemprompt_engine::store::Change;
+use systemprompt_models::session::{MessageWithParts, PartBody};
+use systemprompt_ui_screens::build::transcript::ModelEffect;
 use systemprompt_ui_views::transcript::{Load, RowKind, Source, TranscriptRows};
 
 use super::{Effect, LiveApp};

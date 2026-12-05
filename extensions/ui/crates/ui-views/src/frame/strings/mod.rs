@@ -3,8 +3,8 @@
 
 mod sync;
 
-use systemprompt_screens::sidebar::{DayBucket, EmptyList};
 use systemprompt_ui_components::locale::Plural;
+use systemprompt_ui_screens::sidebar::{DayBucket, EmptyList};
 
 pub(crate) use sync::{fix, instance, sync};
 

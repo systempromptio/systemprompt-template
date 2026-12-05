@@ -18,15 +18,13 @@ use std::path::PathBuf;
 use chrono::{DateTime, Utc};
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_drive::{DriveStatus, ListQuery};
-use systemprompt_harness::client::screen::destinations::{
-    DestinationAdmission, ExtensionDestination,
-};
-use systemprompt_harness::client::screen::drive::{
-    Browse, CommentThread, DriveFailure, PreviewText, SortKey,
-};
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{
     DriveDetail, DriveFolder, DriveListing, DriveRevision,
+};
+use systemprompt_ui_screens::build::destinations::{DestinationAdmission, ExtensionDestination};
+use systemprompt_ui_screens::build::drive::{
+    Browse, CommentThread, DriveFailure, PreviewText, SortKey,
 };
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::rune_kit::glyphs;
