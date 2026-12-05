@@ -2,17 +2,14 @@
 //! toggle at a root, back on a pushed page, both icon-only with no box
 //! around them; the title in one truncated line; a screen's own action as a
 //! trailing icon (the inbox's mark all as read, a section's plus); a trailing
-//! connection dot; a hairline under it only while content is scrolled beneath)
-//! and the one connection strip, in the warning tone while it retries and the
-//! danger tone while offline.
+//! connection dot; a hairline under it only while content is scrolled
+//! beneath).
 
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::layout::hairline;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::notice::CONNECTION_STRIP_KEY;
 use systemprompt_ui_components::theme::rune::{El, col, el, row, text};
 use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as kit_shell};
-use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_components::{glyphs, motion};
 use systemprompt_ui_sections::conversation::naming::heading;
 use systemprompt_ui_sections::conversation::transcript::Transcript;
@@ -22,7 +19,6 @@ use systemprompt_ui_views::conversation::ConversationWords;
 
 use super::Ctx;
 use super::words::ShellWords as W;
-use crate::clock::relative;
 use crate::model::Connection;
 use crate::route::Screen;
 use crate::state::PhoneState;
@@ -255,59 +251,4 @@ pub(super) fn header(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
                 .live_opacity(&s.scrolled)
                 .a11y_hidden(),
         )
-}
-
-pub(super) fn strip(c: &Ctx<'_>, connection: &Connection) -> Option<El> {
-    let k = &c.t.kit.c;
-    let (message, tone) = match connection {
-        Connection::Online => return None,
-        Connection::Reconnecting { attempt } => {
-            let attempt = attempt.to_string();
-            (
-                W::ReconnectingTry.say(c.locale, &[("attempt", &attempt)]),
-                k.warning,
-            )
-        },
-        Connection::Offline => (W::OfflineWaits.text(c.locale).to_owned(), k.danger),
-        Connection::Stale { since, why } => (
-            W::ShownFrom.say(
-                c.locale,
-                &[("when", &relative(c.now, *since)), ("why", why)],
-            ),
-            k.warning,
-        ),
-    };
-    let sp = &c.t.layout.space;
-    Some(
-        row()
-            .key(CONNECTION_STRIP_KEY)
-            .role("status")
-            .label(message.clone())
-            .w_full()
-            .px(sp.md)
-            .py(sp.xs)
-            .center_y()
-            .fill(tone.bg)
-            .border_sides([sp.none, sp.none, hairline(c.t), sp.none], tone.border)
-            .child(
-                role(c.t, c.size, TextRole::BodyStrong, message)
-                    .key("message")
-                    .color(tone.fg)
-                    .truncate()
-                    .a11y_hidden(),
-            ),
-    )
-}
-
-pub(super) fn connection<'a>(s: &'a PhoneState, screen: &Screen) -> &'a Connection {
-    let own = match screen {
-        Screen::Run(_) => &s.run.connection,
-        Screen::Chat => &s.chat_connection,
-        _ => &Connection::Online,
-    };
-    if *own == Connection::Online {
-        &s.connection
-    } else {
-        own
-    }
 }

@@ -16,7 +16,8 @@ use systemprompt_ui_components::theme::rune::{
     Anim, Drag, El, Phase, SwipeEdge, Transition, Tx, col, row,
 };
 
-use super::chrome::{TOGGLE_KEY, connection, header, strip};
+use super::chrome::{TOGGLE_KEY, header};
+use super::connection_strip::{connection, strip};
 use super::words::ShellWords as W;
 use super::{Ctx, chat, nav, preferences, signin, stack};
 use crate::platform::HapticKind;

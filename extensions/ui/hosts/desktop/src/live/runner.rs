@@ -6,14 +6,13 @@
 //! thread and wakes the window. Feeds are drained in batches at most once a
 //! frame, so a streaming reply costs one update per frame, not one per token.
 
-use std::sync::atomic::{AtomicU8, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
+use std::sync::atomic::AtomicU8;
 use std::time::Duration;
 
 use rune::FileDialogOptions;
 
 use super::error::LiveError;
-use super::launch::LaunchError;
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::DOCK_FOCUS;
@@ -22,6 +21,7 @@ use tokio::runtime::Handle;
 use super::composer::deliver;
 use super::destinations::{brain, drive, governance, notifications};
 use super::listing::{discover, list, load, rediscover};
+pub use super::runner_link::{connect, link, settle};
 use super::services::Services;
 use super::{Effect, Event, LiveApp, rules, settings_agents, settings_servers, sync_wait};
 use crate::platform::keep_awake::Hold;
@@ -38,51 +38,7 @@ pub struct ServiceLink {
     pub(super) runtime: Handle,
     pub(super) handle: AppHandle<LiveApp>,
     pub(super) hold: Mutex<Hold>,
-    applied: AtomicU8,
-}
-
-static LINK: OnceLock<ServiceLink> = OnceLock::new();
-
-pub fn connect(
-    services: Services,
-    runtime: Handle,
-    handle: AppHandle<LiveApp>,
-    applied: u8,
-) -> Result<&'static ServiceLink, LaunchError> {
-    let link = ServiceLink {
-        services,
-        runtime,
-        handle,
-        hold: Mutex::new(Hold::default()),
-        applied: AtomicU8::new(applied),
-    };
-    if LINK.set(link).is_err() {
-        return Err(LaunchError::Twice);
-    }
-    LINK.get().ok_or(LaunchError::Twice)
-}
-
-#[must_use]
-pub fn link() -> Option<&'static ServiceLink> {
-    LINK.get()
-}
-
-// Why: run after every handler and every arrival, so an effect never waits
-// for the next input.
-pub fn settle(app: &mut LiveApp) {
-    super::drive::edit::flush(app);
-    super::drive::ui::follow_desks(app);
-    super::drive::ui::follow_share(app);
-    super::shell_extras::follow_hero(app);
-    let effects = app.take_effects();
-    if let Some(link) = link() {
-        let applied = link.applied.load(Ordering::Relaxed);
-        let now = crate::platform::appearance::follow(&link.handle, applied, app.settings.theme);
-        link.applied.store(now, Ordering::Relaxed);
-        for effect in effects {
-            link.run(effect);
-        }
-    }
+    pub(super) applied: AtomicU8,
 }
 
 impl ServiceLink {

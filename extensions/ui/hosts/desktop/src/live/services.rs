@@ -13,9 +13,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use systemprompt_device::accounts::{
-    Accounts, AccountsConfig, AccountsError, Browser, BrowserError, FileAccountStore, computer_name,
+    Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore, computer_name,
 };
-use systemprompt_device::client::{HttpClient, HttpClientError};
+use systemprompt_device::client::HttpClient;
 use systemprompt_device_members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
 use systemprompt_device_members::drive::{DriveExtension, DriveHandle};
 use systemprompt_device_members::notifications::{NotificationsExtension, NotificationsHandle};
@@ -24,13 +24,13 @@ use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_device_members::routines::{RoutinesExtension, RoutinesHandle};
 use systemprompt_device_members::work::{WorkBindings, WorkExtension};
 use systemprompt_engine::config::Layout;
-use systemprompt_engine::llm::{HttpTransport, TransportError};
+use systemprompt_engine::llm::HttpTransport;
 use systemprompt_engine::mcp::ClientInfo;
 use systemprompt_engine::run::extension::ExtensionSet;
-use systemprompt_engine::run::{Engine, EngineError, EngineOptions, Governor};
-use systemprompt_engine::store::{Store, StoreError};
+use systemprompt_engine::run::{Engine, EngineOptions, Governor};
+use systemprompt_engine::store::Store;
 use systemprompt_harness::contract::{
-    Dependencies, DeviceSlotError, EngineExtensions, SpExtensionRegistration, SpExtensions,
+    Dependencies, EngineExtensions, SpExtensionRegistration, SpExtensions,
 };
 use systemprompt_harness::extension::{
     Enablement, ExtensionError, ExtensionSettings, HostInfo, ManifestAppliers, SettingsAccess,
@@ -38,7 +38,7 @@ use systemprompt_harness::extension::{
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
 use systemprompt_harness::projection::Applier;
-use systemprompt_harness::sync::{SyncDeps, SyncEngine, SyncError};
+use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
 use systemprompt_identifiers::InstallId;
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
@@ -52,6 +52,7 @@ use super::paths::LivePaths;
 use super::person::PersonDrive;
 use super::product::{self, HOST};
 use super::publishing_run::DevicePublishing;
+use super::start_error::StartError;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
@@ -76,34 +77,6 @@ impl Browser for SystemBrowser {
     fn open(&self, url: &Url) -> Result<(), BrowserError> {
         open::that_detached(url.as_str()).map_err(BrowserError)
     }
-}
-
-/// Why startup stopped, named for the person reading the terminal.
-#[derive(Debug, thiserror::Error)]
-pub enum StartError {
-    #[error("the data directory {path} could not be created: {source}")]
-    Directories {
-        path: String,
-        source: std::io::Error,
-    },
-    #[error("the session store could not be opened: {0}")]
-    Store(#[source] StoreError),
-    #[error("the instance HTTP client could not be built: {0}")]
-    Http(#[source] HttpClientError),
-    #[error("the saved accounts could not be opened: {0}")]
-    Accounts(#[source] AccountsError),
-    #[error("the model HTTP client could not be built: {0}")]
-    Transport(#[source] TransportError),
-    #[error("the linked extensions could not be resolved: {0}")]
-    Extensions(#[source] ExtensionError),
-    #[error("the linked extensions' contributions could not be assembled: {0}")]
-    Assembly(#[source] DeviceSlotError),
-    #[error("the linked extensions could not be assembled: the {0} extension shared nothing")]
-    Unshared(&'static str),
-    #[error("the engine could not be started: {0}")]
-    Engine(#[source] EngineError),
-    #[error("the live sync could not be started: {0}")]
-    Sync(#[source] SyncError),
 }
 
 systemprompt_ui_views::components::opaque_debug!(Services);

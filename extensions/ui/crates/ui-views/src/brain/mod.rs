@@ -20,6 +20,7 @@ mod model_graph;
 mod model_rows;
 mod model_tabs;
 mod overview;
+mod overview_kinds;
 mod page;
 mod proposals;
 mod reads;
