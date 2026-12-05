@@ -1,7 +1,7 @@
 //! An inline edit written to the session store as a new version: the request
 //! carries the version the edit started from, a stale write is refused with
 //! the store's current version (and the store read again), and a landed one is
-//! held by the working pane as any later version is. [`store_write`] is the
+//! held by the working pane as any later version is. `store_write` is the
 //! blocking store call the effect runner makes.
 
 use systemprompt_engine::store::{ArtifactEdit, Store, StoreError};

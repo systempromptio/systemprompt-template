@@ -118,6 +118,7 @@ fn worded<S: 'static>(
         .disabled(disabled)
         .view(t, press)
         .min_h(look::control_height(t, size))
+        .min_w(look::control_height(t, size))
 }
 
 // Why: the words are short and labelled (`24.6k tokens`); the exact
