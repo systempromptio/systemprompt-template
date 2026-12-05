@@ -5,6 +5,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::size_class::SizeClass;
+use systemprompt_ui_components::surface::{self, Elevation};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_sections::approvals::{ApprovalsPort, ApprovalsState};
@@ -52,7 +53,7 @@ fn request<P: ApprovalsPort + 'static>(
         .w_full()
         .h_full()
         .py(t.layout.space.lg)
-        .fill(t.kit.c.layer_01)
+        .fill(surface::fill(t, Elevation::Flat))
         .child(crate::look::column("approvals-request-column", body))
 }
 
