@@ -149,25 +149,38 @@ pub(super) fn overview<S: 'static>(
         return out;
     };
     if view.live == 0 && view.kinds.iter().all(|k| k.facts == 0) {
-        let add = act(
-            t,
-            ("overview-add", W::AddFact.text(locale)),
-            ButtonKind::Secondary,
-            size,
-            (send, BrainIntent::AddFact),
-        );
-        out.push(
-            Empty::new(
-                "overview-empty",
-                M::OverviewEmptyTitle.text(locale),
-                W::Empty.text(locale),
-            )
-            .action(add)
-            .build(t, size),
-        );
+        out.push(empty(t, (size, locale), send));
         return out;
     }
     out.push(headlines(t, page, view, size));
+    out.extend(by_kind(t, (page, view), (size, locale), send));
+    out
+}
+
+fn empty<S: 'static>(t: &Tokens, (size, locale): (SizeClass, Locale), send: Dispatch<S>) -> El {
+    let add = act(
+        t,
+        ("overview-add", W::AddFact.text(locale)),
+        ButtonKind::Secondary,
+        size,
+        (send, BrainIntent::AddFact),
+    );
+    Empty::new(
+        "overview-empty",
+        M::OverviewEmptyTitle.text(locale),
+        W::Empty.text(locale),
+    )
+    .action(add)
+    .build(t, size)
+}
+
+fn by_kind<S: 'static>(
+    t: &Tokens,
+    (page, view): (&BrainPage, &BrainOverview),
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> Vec<El> {
+    let mut out = Vec::with_capacity(2);
     let mut sorted = view.clone();
     sorted
         .kinds

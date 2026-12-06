@@ -4,12 +4,9 @@
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
-use systemprompt_ui_components::graph::{FocusDepth, LayoutKind};
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::tabs::segmented::SegmentedProps;
-use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
 use systemprompt_ui_components::theme::rune_kit::glyphs;
@@ -17,6 +14,7 @@ use systemprompt_ui_components::typography;
 
 use super::cards::small;
 use super::graph_choices::{Choice, kind_choices, named, topic_choices};
+use super::graph_controls::{find_field, switches};
 use super::model::{BrainPage, GraphPicker};
 use super::strings::{MoreWords as M, count};
 use super::{BrainHost, BrainIntent, Dispatch};
@@ -25,28 +23,7 @@ use crate::transcript::RowRef;
 
 pub(super) const GRAPH_FIND_KEY: &str = "graph-find";
 pub(super) const PICKER_KEY: &str = "graph-picker";
-const FIND_SHARE: f32 = 1.5;
 const PICKER_ROWS: f32 = 8.0;
-const DEPTHS: [FocusDepth; 2] = [FocusDepth::One, FocusDepth::Two];
-const LAYOUTS: [LayoutKind; 2] = [LayoutKind::Clustered, LayoutKind::Radial];
-
-fn switch<S: 'static, T: Copy + PartialEq + 'static>(
-    t: &Tokens,
-    (key, label): (&str, M),
-    (options, names, at): (&'static [T], Vec<String>, T),
-    locale: Locale,
-    (send, make): (Dispatch<S>, fn(T) -> BrainIntent),
-) -> El {
-    let picked = options.iter().position(|o| *o == at);
-    SegmentedProps::new(key, label.text(locale), names)
-        .selected(picked)
-        .view(t, move |state: &mut S, index: usize| {
-            if let Some(option) = options.get(index) {
-                send(state, make(*option));
-            }
-        })
-}
-
 
 fn opener<S: 'static>(
     t: &Tokens,
@@ -198,17 +175,7 @@ pub(super) fn bar<S: 'static>(
     host: BrainHost<S>,
 ) -> El {
     let send = host.send;
-    let edit = &page.find;
-    let field = TextFieldProps::new(GRAPH_FIND_KEY, M::GraphFind.text(locale))
-        .labelless()
-        .placeholder(M::GraphFindHint.text(locale))
-        .view_with(t, edit, host.find, |input| {
-            input.on_submit(move |state: &mut S, _| send(state, BrainIntent::GraphFind))
-        })
-        .min_h(touch_target(t, size))
-        .grow(1.0)
-        .min_w(t.layout.space.none)
-        .max_w(t.layout.sidebar_width * FIND_SHARE);
+    let field = find_field(t, page, (size, locale), host);
     let kinds = kind_choices(page);
     let topics = topic_choices(page);
     let picking = page.subjects.picking;
@@ -220,34 +187,7 @@ pub(super) fn bar<S: 'static>(
         || M::TopicPick.text(locale).to_owned(),
         |name| M::PickedTopic.say(locale, &[("name", name)]),
     );
-    let depth = switch(
-        t,
-        ("graph-depth", M::Depth),
-        (
-            &DEPTHS,
-            vec![
-                M::DepthOne.text(locale).to_owned(),
-                M::DepthTwo.text(locale).to_owned(),
-            ],
-            page.subjects.depth,
-        ),
-        locale,
-        (send, BrainIntent::GraphDepth),
-    );
-    let layout = switch(
-        t,
-        ("graph-layout", M::Layout),
-        (
-            &LAYOUTS,
-            vec![
-                M::Clustered.text(locale).to_owned(),
-                M::Radial.text(locale).to_owned(),
-            ],
-            page.subjects.layout,
-        ),
-        locale,
-        (send, BrainIntent::GraphLayout),
-    );
+    let [depth, layout] = switches(t, page, locale, send);
     let mut controls = row()
         .key("graph-bar")
         .w_full()

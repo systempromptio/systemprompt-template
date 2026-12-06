@@ -106,13 +106,17 @@ pub(super) fn foot<S: 'static>(
         .last()
         .filter(|d| d.id == SETTINGS_DESTINATION)
         .map_or(destinations.len(), |_| destinations.len() - 1);
-    let (pinned, last) = destinations.split_at(split);
+    let (pinned, settings) = destinations.split_at(split);
     let mut rows: Vec<El> = pinned
         .iter()
         .map(|d| destination(t, d, size, send, locale))
         .collect();
     rows.extend(more);
-    rows.extend(last.iter().map(|d| destination(t, d, size, send, locale)));
+    rows.extend(
+        settings
+            .iter()
+            .map(|d| destination(t, d, size, send, locale)),
+    );
     let list = if size.is_compact() {
         row().justify_between()
     } else {

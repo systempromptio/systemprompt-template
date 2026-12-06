@@ -66,14 +66,14 @@ fn choices(page: &BrowserPage, which: FilterMenu) -> Vec<(String, String)> {
     }
 }
 
-fn picked(filters: &BrowserFilters, which: FilterMenu) -> &Pick {
+const fn picked(filters: &BrowserFilters, which: FilterMenu) -> &Pick {
     match which {
         FilterMenu::Type => &filters.types,
         FilterMenu::Owner => &filters.owners,
     }
 }
 
-fn picked_mut(filters: &mut BrowserFilters, which: FilterMenu) -> &mut Pick {
+const fn picked_mut(filters: &mut BrowserFilters, which: FilterMenu) -> &mut Pick {
     match which {
         FilterMenu::Type => &mut filters.types,
         FilterMenu::Owner => &mut filters.owners,
@@ -123,7 +123,7 @@ fn filter_menu<S: 'static>(
     let label = shown(locale, word, pick, &list);
     let trigger = button(
         t,
-        &ButtonProps::new(key, label.clone()).kind(ButtonKind::Secondary),
+        &ButtonProps::new(key, label).kind(ButtonKind::Secondary),
         size,
         move |s: &mut S| {
             let held = filters(s);

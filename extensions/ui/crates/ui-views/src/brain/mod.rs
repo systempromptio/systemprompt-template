@@ -17,6 +17,7 @@ mod form;
 mod graph;
 mod graph_bar;
 mod graph_choices;
+mod graph_controls;
 mod graph_side;
 mod model;
 mod model_forms;

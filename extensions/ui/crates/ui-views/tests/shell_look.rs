@@ -118,10 +118,13 @@ fn the_three_columns_draw_in_order_under_the_dynwork_brand() {
             for key in ["column-sidebar", "column-chat", "column-pane"] {
                 assert!(has(&rt, key), "{case}: no {key}");
             }
-            let side = find(&rt, "column-sidebar");
+            let sidebar = find(&rt, "column-sidebar");
             let chat = find(&rt, "column-chat");
             let pane = find(&rt, "column-pane");
-            assert!(side.rect[0] + side.rect[2] <= chat.rect[0] + 0.5, "{case}");
+            assert!(
+                sidebar.rect[0] + sidebar.rect[2] <= chat.rect[0] + 0.5,
+                "{case}"
+            );
             assert!(chat.rect[0] + chat.rect[2] <= pane.rect[0] + 0.5, "{case}");
             assert!(pane.rect[0] + pane.rect[2] <= window.0 + 0.5, "{case}");
         }

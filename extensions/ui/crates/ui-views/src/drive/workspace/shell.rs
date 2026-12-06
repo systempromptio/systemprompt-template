@@ -90,6 +90,24 @@ fn reading<S: 'static>(
         .child(viewer::main(t, doc, (size, beside), send))
 }
 
+type EditingParts<S> = (Option<bar::Switch<S>>, Option<El>, Option<El>);
+
+fn editing_parts<S>(editing: Option<DocEditing<S>>, quiet: bool) -> EditingParts<S> {
+    let (switch, editor, status) = editing.map_or((None, None, None), |e| {
+        let switch = bar::Switch {
+            can_edit: e.can_edit,
+            editing: e.editing,
+            send: e.send,
+        };
+        (Some(switch), e.editor, e.status)
+    });
+    if quiet && editor.is_none() {
+        (None, None, None)
+    } else {
+        (switch, editor, status)
+    }
+}
+
 pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
@@ -138,19 +156,7 @@ pub(super) fn workspace<S: DrawerTabsHost + 'static>(
     // Why: over a failed or missing body neither the switch nor a live
     // session's chip is offered; the body says what happened.
     let quiet = doc.body.unread();
-    let (switch, editor, status) = editing.map_or((None, None, None), |e| {
-        let switch = bar::Switch {
-            can_edit: e.can_edit,
-            editing: e.editing,
-            send: e.send,
-        };
-        (Some(switch), e.editor, e.status)
-    });
-    let (switch, status) = if quiet && editor.is_none() {
-        (None, None)
-    } else {
-        (switch, status)
-    };
+    let (switch, editor, status) = editing_parts(editing, quiet);
     // Why: the editor brings the one Read or Edit switch, at the end of its
     // toolbar or on its own row; while the session is still joining the
     // last read body stays drawn under that same row, so one switch shows.

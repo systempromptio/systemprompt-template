@@ -40,21 +40,14 @@ pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: V
     page_with(t, frame, None, trailing, body)
 }
 
-pub(super) fn page_with(
+fn header(
     t: &Tokens,
     frame: &PageFrame<'_>,
-    subtitle: Option<&str>,
-    trailing: Vec<El>,
-    body: Vec<El>,
+    tight: bool,
+    (subtitle, trailing): (Option<&str>, Vec<El>),
 ) -> El {
     let s = &t.layout.space;
     let size = frame.size;
-    let place = match frame.place {
-        Place::Centre => PagePlace::Centre,
-        Place::Pane => PagePlace::Pane,
-    };
-    let tight = is_tight(place, size);
-    let edge = gutter(t, place, size);
     let title = if tight {
         typography::section_title(t, size, frame.title)
     } else {
@@ -88,23 +81,31 @@ pub(super) fn page_with(
             .center_y()
             .children(trailing)
     });
-    let header = if tight {
-        col()
-            .key(format!("{}-header", frame.key))
-            .w_full()
-            .gap(s.sm)
-            .items_start()
-            .child(words)
-            .children(actions)
-    } else {
-        row()
-            .key(format!("{}-header", frame.key))
-            .w_full()
-            .gap(s.sm)
-            .items_start()
-            .child(words)
-            .children(actions)
+    let line = if tight { col() } else { row() };
+    line.key(format!("{}-header", frame.key))
+        .w_full()
+        .gap(s.sm)
+        .items_start()
+        .child(words)
+        .children(actions)
+}
+
+pub(super) fn page_with(
+    t: &Tokens,
+    frame: &PageFrame<'_>,
+    subtitle: Option<&str>,
+    trailing: Vec<El>,
+    body: Vec<El>,
+) -> El {
+    let s = &t.layout.space;
+    let size = frame.size;
+    let place = match frame.place {
+        Place::Centre => PagePlace::Centre,
+        Place::Pane => PagePlace::Pane,
     };
+    let tight = is_tight(place, size);
+    let edge = gutter(t, place, size);
+    let head = header(t, frame, tight, (subtitle, trailing));
     let mut column = col()
         .key(format!("{}-column", frame.key))
         .w_full()
@@ -113,7 +114,7 @@ pub(super) fn page_with(
         .pt(edge)
         .pb(edge)
         .gap(rhythm(t, place, size))
-        .child(header)
+        .child(head)
         .children(body);
     let mut region = ground(
         t,

@@ -36,7 +36,7 @@ fn step<S: 'static>(
         .kind(IconButtonKind::Ghost)
         .disabled(!enabled)
         .view(t, move |st: &mut S| {
-            set(st, Pref::SidebarMove(id.clone(), shift))
+            set(st, Pref::SidebarMove(id.clone(), shift));
         })
 }
 

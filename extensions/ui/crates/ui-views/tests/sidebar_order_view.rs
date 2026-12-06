@@ -282,13 +282,13 @@ fn sidebar_order_alt_with_an_arrow_moves_the_focused_project() {
         crate::views_support::press(&mut rt, Key::Tab);
     }
     assert_eq!(focused(&rt).as_deref(), Some(target.as_str()));
-    let alt = Mods {
+    let held = Mods {
         alt: true,
         ..Mods::default()
     };
     rt.key(KeyEvent {
         key: Key::Down,
-        mods: alt,
+        mods: held,
     });
     settle(&mut rt);
     assert_eq!(names(&mut rt), ["Mobile", "Website", "Billing"]);
