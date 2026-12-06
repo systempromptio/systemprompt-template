@@ -135,9 +135,16 @@ impl Drive {
                 question,
                 stale,
             } => {
-                let plan = read_plan(dir).ok();
-                let held = plan.as_ref().and_then(|plan| held_question(plan, phase));
-                let paused = plan.is_some_and(|plan| plan.front.paused == Some(true));
+                let plan = match read_plan(dir) {
+                    Ok(plan) => plan,
+                    Err(error) => {
+                        let reason = Reason::code(code::STORE).with("kind", error.kind.code());
+                        self.refuse(dir, Some(phase), reason);
+                        return None;
+                    },
+                };
+                let held = held_question(&plan, phase);
+                let paused = plan.front.paused == Some(true);
                 return Some(Event::Followed {
                     attempt,
                     outcome: Ending::Cut,
@@ -214,8 +221,8 @@ impl Drive {
                 Ok(()) => executor
                     .start(start)
                     .await
-                    .map_err(|error| refusal(&PlansError::of(&error))),
-                Err(error) => Err(refusal(&PlansError::of(&error))),
+                    .map_err(|error| refusal(&PlansError::of(error))),
+                Err(error) => Err(refusal(&PlansError::of(error))),
             };
             Work::Opened {
                 dir,
@@ -228,7 +235,9 @@ impl Drive {
 
 pub(crate) fn refusal(error: &PlansError) -> Reason {
     match error {
-        PlansError::Executor(detail) => Reason::code(error.code()).caused(Reason::plain(detail)),
+        PlansError::Executor(source) => {
+            Reason::code(error.code()).caused(Reason::plain(&source.to_string()))
+        },
         other => Reason::code(other.code()),
     }
 }

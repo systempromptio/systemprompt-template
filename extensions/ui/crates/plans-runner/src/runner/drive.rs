@@ -104,10 +104,27 @@ impl Drive {
         });
     }
 
-    pub(crate) fn resume(&mut self) {
-        for group in self.runs.clear_checks() {
+    pub(crate) fn stop_checks(&self) {
+        for group in self.runs.snapshot().checks {
             crate::verify::kill_group(group);
         }
+        if let Err(error) = self.runs.clear_checks() {
+            tracing::error!(%error, "the stopped checks could not be cleared from the runs file");
+        }
+    }
+
+    pub(crate) fn forget(&self, dir: &Path) {
+        if let Err(error) = self.runs.remove_plan(dir) {
+            self.refuse(
+                dir,
+                None,
+                Reason::code(code::STORE).with("kind", error.kind()),
+            );
+        }
+    }
+
+    pub(crate) fn resume(&mut self) {
+        self.stop_checks();
         for entry in self.runs.snapshot().plans {
             self.begin(&entry.dir, entry.mode, entry.model, true);
         }
@@ -128,7 +145,7 @@ impl Drive {
                     None,
                     Reason::code(code::STORE).with("kind", &error.kind.code()),
                 );
-                self.runs.remove_plan(dir);
+                self.forget(dir);
                 return;
             },
         };
@@ -195,7 +212,7 @@ impl Drive {
 
     pub(crate) fn end(&mut self, dir: &Path) {
         self.live.remove(dir);
-        self.runs.remove_plan(dir);
+        self.forget(dir);
         self.handle.publish(PlanChange {
             dir: dir.to_path_buf(),
             phase: None,

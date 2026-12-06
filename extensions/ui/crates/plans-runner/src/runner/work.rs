@@ -151,7 +151,7 @@ impl Drive {
             let result = executor
                 .start(start)
                 .await
-                .map_err(|error| refusal(&PlansError::of(&error)));
+                .map_err(|error| refusal(&PlansError::of(error)));
             Work::Revising { dir, result }
         });
     }

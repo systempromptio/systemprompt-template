@@ -121,7 +121,11 @@ pub fn write_result(dir: &Path, phase: &str, text: &str) -> Result<(), PlanError
 pub fn append_result(dir: &Path, phase: &str, text: &str, mark: &str) -> Result<(), PlanError> {
     let file = segment(&dir.join(PHASES), phase)?.join(RESULT_FILE);
     locked(dir, || {
-        let old = fs::read_to_string(&file).unwrap_or_default();
+        let old = match fs::read_to_string(&file) {
+            Ok(old) => old,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(PlanError::new(&file, PlanErrorKind::Io, &error)),
+        };
         let kept = old
             .find(mark)
             .map_or(old.as_str(), |at| &old[..at])

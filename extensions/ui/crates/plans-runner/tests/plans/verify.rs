@@ -3,6 +3,7 @@ use std::sync::Mutex;
 use async_trait::async_trait;
 use systemprompt_device_members::routines::plans::{Executor, Verify, VerifyKind};
 use systemprompt_plans_runner::reason::code;
+use systemprompt_plans_runner::runner::RunsError;
 use systemprompt_plans_runner::store::{read_plan, write_phase};
 use systemprompt_plans_runner::verify::{
     Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, JudgeError, check_of,
@@ -14,11 +15,13 @@ use super::support::{PLANS, command, phase, plan};
 struct Watch(Mutex<Vec<(bool, u32)>>);
 
 impl CheckWatch for Watch {
-    fn started(&self, group: u32) {
+    fn started(&self, group: u32) -> Result<(), RunsError> {
         self.0.lock().unwrap().push((true, group));
+        Ok(())
     }
-    fn ended(&self, group: u32) {
+    fn ended(&self, group: u32) -> Result<(), RunsError> {
         self.0.lock().unwrap().push((false, group));
+        Ok(())
     }
 }
 

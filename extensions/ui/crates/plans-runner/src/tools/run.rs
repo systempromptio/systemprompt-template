@@ -13,16 +13,17 @@ use systemprompt_engine::tools::{ToolError, ToolOutput};
 
 use super::{PlanTool, PlanToolKind};
 use crate::decisions::{self, Ask, Decide};
-use crate::store::{self, NewPlan, Plan, read_plan};
+use crate::store::{self, NewPlan, Plan, PlanError, read_plan};
 
 const AGENT: &str = "agent";
 
+// JSON: the arguments the model sent the tool, read into its typed input.
 fn input<T: DeserializeOwned>(value: Value) -> Result<T, ToolError> {
     serde_json::from_value(value).map_err(|error| ToolError::malformed("", error))
 }
 
-fn failed(error: impl std::fmt::Display) -> ToolError {
-    ToolError::failed(error.to_string())
+fn failed(cause: PlanError) -> ToolError {
+    ToolError::caused(cause.to_string(), cause)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -135,6 +136,7 @@ fn status_line(plan: &Plan) -> String {
     clippy::too_many_lines,
     reason = "one match over the plan tools, read top to bottom"
 )]
+// JSON: the arguments the model sent the tool, read into its typed input.
 pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, ToolError> {
     let now = crate::now();
     match tool.kind {

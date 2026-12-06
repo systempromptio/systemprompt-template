@@ -10,7 +10,7 @@ use std::sync::{Mutex, PoisonError};
 use serde::{Deserialize, Serialize};
 
 use crate::handle::{PlanRunMode, PlanRunScope};
-use crate::store::write_atomic;
+use crate::store::{PlanError, write_atomic};
 use crate::verify::CheckWatch;
 
 pub const RUNS_FILE: &str = "runs.json";
@@ -40,15 +40,27 @@ pub fn load(state: &Path) -> RunsFile {
         .unwrap_or_default()
 }
 
-fn save(state: &Path, runs: &RunsFile) {
-    let written = serde_json::to_string_pretty(runs)
-        .map_err(|error| error.to_string())
-        .and_then(|text| {
-            write_atomic(&state.join(RUNS_FILE), &text).map_err(|error| error.to_string())
-        });
-    if let Err(error) = written {
-        tracing::warn!(%error, "the plans runs file could not be written");
+#[derive(Debug, thiserror::Error)]
+pub enum RunsError {
+    #[error("the plans runs file could not be encoded")]
+    Encode(#[from] serde_json::Error),
+    #[error(transparent)]
+    Write(#[from] PlanError),
+}
+
+impl RunsError {
+    pub const fn kind(&self) -> &'static str {
+        match self {
+            Self::Encode(_) => "encode",
+            Self::Write(error) => error.kind.code(),
+        }
     }
+}
+
+fn save(state: &Path, runs: &RunsFile) -> Result<(), RunsError> {
+    let text = serde_json::to_string_pretty(runs)?;
+    write_atomic(&state.join(RUNS_FILE), &text)?;
+    Ok(())
 }
 
 #[derive(Debug)]
@@ -65,10 +77,13 @@ impl RunsStore {
         }
     }
 
-    fn change(&self, work: impl FnOnce(&mut RunsFile)) {
+    fn change(&self, work: impl FnOnce(&mut RunsFile)) -> Result<(), RunsError> {
         let mut file = self.file.lock().unwrap_or_else(PoisonError::into_inner);
-        work(&mut file);
-        save(&self.state, &file);
+        let mut next = file.clone();
+        work(&mut next);
+        save(&self.state, &next)?;
+        *file = next;
+        Ok(())
     }
 
     pub fn snapshot(&self) -> RunsFile {
@@ -78,38 +93,38 @@ impl RunsStore {
             .clone()
     }
 
-    pub fn add_plan(&self, entry: RunEntry) {
+    pub fn add_plan(&self, entry: RunEntry) -> Result<(), RunsError> {
         self.change(|file| {
             file.plans.retain(|own| own.dir != entry.dir);
             file.plans.push(entry);
-        });
+        })
     }
 
-    pub fn remove_plan(&self, dir: &Path) {
-        self.change(|file| file.plans.retain(|own| own.dir != dir));
+    pub fn remove_plan(&self, dir: &Path) -> Result<(), RunsError> {
+        self.change(|file| file.plans.retain(|own| own.dir != dir))
     }
 
     pub fn entry(&self, dir: &Path) -> Option<RunEntry> {
         self.snapshot().plans.into_iter().find(|own| own.dir == dir)
     }
 
-    pub fn clear_checks(&self) -> BTreeSet<u32> {
+    pub fn clear_checks(&self) -> Result<BTreeSet<u32>, RunsError> {
         let mut left = BTreeSet::new();
-        self.change(|file| left = std::mem::take(&mut file.checks));
-        left
+        self.change(|file| left = std::mem::take(&mut file.checks))?;
+        Ok(left)
     }
 }
 
 impl CheckWatch for RunsStore {
-    fn started(&self, group: u32) {
+    fn started(&self, group: u32) -> Result<(), RunsError> {
         self.change(|file| {
             file.checks.insert(group);
-        });
+        })
     }
 
-    fn ended(&self, group: u32) {
+    fn ended(&self, group: u32) -> Result<(), RunsError> {
         self.change(|file| {
             file.checks.remove(&group);
-        });
+        })
     }
 }

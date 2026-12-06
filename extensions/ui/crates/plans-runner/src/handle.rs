@@ -163,10 +163,7 @@ impl PlansHandle {
 
     pub async fn available(&self, place: RunPlace) -> Result<(), PlansError> {
         let executor = self.executor().ok_or(PlansError::NoEngine)?;
-        executor
-            .available(place)
-            .await
-            .map_err(|error| PlansError::of(&error))
+        executor.available(place).await.map_err(PlansError::of)
     }
 
     fn send(&self, command: PlansCommand) -> Result<(), PlansError> {
