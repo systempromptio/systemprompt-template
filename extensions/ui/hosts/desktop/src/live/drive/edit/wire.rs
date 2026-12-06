@@ -7,7 +7,7 @@ use systemprompt_drive::collab::session::{
     CollabAccess, CollabLiveSignal, CollabPushRefusal, PresenceMode,
 };
 use systemprompt_models::documents::{AccessLevel, AwarenessMode, DocumentAwarenessEvent};
-use systemprompt_ui_views::editor::collab::{CollabCursor, CollabPeerKey, CollabPeerState};
+use systemprompt_ui_views::editor::collab::{CollabPeerKey, CollabPeerState};
 
 use super::{JoinRefusal, PushFailure, SectionProblem};
 use systemprompt_ui_sections::scheduled::InstanceFault;
@@ -100,11 +100,7 @@ pub(super) fn peer(event: DocumentAwarenessEvent) -> (CollabPeerKey, CollabPeerS
     let peer = CollabPeerState {
         name: event.display_name,
         mode: mode(state.mode),
-        cursor: state.cursor.map(|c| CollabCursor {
-            block: c.block,
-            anchor: c.anchor,
-            head: c.head,
-        }),
+        cursor: state.cursor,
     };
     (key, peer)
 }
