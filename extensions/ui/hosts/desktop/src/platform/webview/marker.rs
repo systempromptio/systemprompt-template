@@ -146,8 +146,6 @@ fn json<T: Serialize + ?Sized>(value: &T) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| "null".to_owned())
 }
 
-/// The marking script for a page: the document's nodes' texts in reading
-/// order, the open threads by their node's place, and whether marks show.
 #[must_use]
 pub fn marker(nodes: &[String], threads: &[MarkThread], shown: bool) -> String {
     MARKER
@@ -162,8 +160,6 @@ pub fn marker(nodes: &[String], threads: &[MarkThread], shown: bool) -> String {
         .replace("__MARK__", MARK_ATTRIBUTE)
 }
 
-/// The script that scrolls the page to a heading of its index: the same
-/// occurrence of its text, else the heading at its place.
 #[must_use]
 pub fn jump(text: &str, nth: usize, at: usize) -> String {
     JUMP.replace("__SHARED__", SHARED)
