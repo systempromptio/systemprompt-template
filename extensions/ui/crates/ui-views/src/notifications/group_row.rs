@@ -56,6 +56,31 @@ fn lead(t: &Tokens, group: &NoticeGroup, key: &str, unread: bool) -> El {
         .child(dot)
 }
 
+fn title_line(
+    t: &Tokens,
+    key: &str,
+    (title, source, when): (El, &'static str, &str),
+    size: SizeClass,
+) -> El {
+    row()
+        .key(format!("{key}-line"))
+        .w_full()
+        .gap(t.layout.space.sm)
+        .items_end()
+        .child(title)
+        .child(
+            Chip::new(format!("{key}-source"), source)
+                .quiet(true)
+                .build(t)
+                .a11y_hidden(),
+        )
+        .child(
+            typography::meta(t, size, when.to_owned())
+                .key(format!("{key}-age"))
+                .a11y_hidden(),
+        )
+}
+
 fn header<S: 'static>(
     t: &Tokens,
     group: &NoticeGroup,
@@ -82,23 +107,7 @@ fn header<S: 'static>(
     .min_w(s.none)
     .a11y_hidden();
     let source = word(l, strings::source(group.source));
-    let line = row()
-        .key(format!("{key}-line"))
-        .w_full()
-        .gap(s.sm)
-        .items_end()
-        .child(title)
-        .child(
-            Chip::new(format!("{key}-source"), source)
-                .quiet(true)
-                .build(t)
-                .a11y_hidden(),
-        )
-        .child(
-            typography::meta(t, size, when.clone())
-                .key(format!("{key}-age"))
-                .a11y_hidden(),
-        );
+    let line = title_line(t, &key, (title, source, &when), size);
     let toggle = word(l, if open { W::Collapse } else { W::Expand });
     let meta = if unread > 0 {
         format!("{} · {toggle}", strings::counted(l, W::GroupUnread, unread))
