@@ -4,10 +4,11 @@
 // the last post is 100 ms old and always once more 180 ms after the last move.
 // Remote carets resolve to offsets of one block's text.
 
+use systemprompt_drive::collab::session::PresenceMode;
 use systemprompt_identifiers::{DocumentNodeId, UserId};
 use systemprompt_ui_views::editor::collab::{
     CollabCursor, CollabPeer, CollabPeerKey, CollabPeerState, CollabRoster, CollabThrottle,
-    PresenceMode, STALE_MS, THROTTLE_MS, TRAILING_MS, remote_marks,
+    STALE_MS, THROTTLE_MS, TRAILING_MS, remote_marks,
 };
 
 fn key(user: &str, agent: Option<&str>) -> CollabPeerKey {

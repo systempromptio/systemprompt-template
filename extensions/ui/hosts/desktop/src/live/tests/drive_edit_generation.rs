@@ -3,9 +3,9 @@
 //! and the new session's own join is taken.
 
 use systemprompt_drive::collab::rich::LiveBlockKind;
+use systemprompt_drive::collab::session::{CollabLink, CollabSession};
 use systemprompt_identifiers::DocumentEditSessionId;
 use systemprompt_models::documents::AccessLevel;
-use systemprompt_ui_views::editor::collab::{CollabLink, CollabSession};
 
 use super::super::LiveApp;
 use super::super::drive::edit::{EditEffect, EditEvent, LiveEdit, PushFailure, flush};

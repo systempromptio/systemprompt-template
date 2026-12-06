@@ -1,55 +1,41 @@
-//! The line a live session says about itself, one per state.
+//! The line a live session says about its status, one per state.
 
+use systemprompt_drive::collab::session::CollabStatus;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::words::CollabWords as W;
 
-/// What the session says: the web workspace's status words, typed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum CollabNotice {
-    Connecting,
-    Saved,
-    Saving,
-    Unsaved,
-    Contended,
-    CatchingUp,
-    Reconnecting,
-    Offline { waiting: usize },
-    Refused,
-    AccessChanged,
-    Revoked,
-    Unavailable,
-    ReadOnly,
-    CommentOnly,
+/// The web workspace's status words for a session's [`CollabStatus`].
+pub trait CollabStatusWords {
+    fn say(self, locale: Locale) -> String;
 }
 
-impl CollabNotice {
-    #[must_use]
-    pub fn say(self, locale: Locale) -> String {
+impl CollabStatusWords for CollabStatus {
+    fn say(self, locale: Locale) -> String {
         match self {
             Self::Offline { waiting } if waiting > 0 => {
                 W::OfflineWaiting.say(locale, &[("count", &waiting.to_string())])
             },
-            other => other.word().text(locale).to_owned(),
+            other => word(other).text(locale).to_owned(),
         }
     }
+}
 
-    pub(super) const fn word(self) -> W {
-        match self {
-            Self::Connecting => W::Connecting,
-            Self::Saved => W::Saved,
-            Self::Saving => W::Saving,
-            Self::Unsaved => W::Unsaved,
-            Self::Contended => W::Contended,
-            Self::CatchingUp => W::CatchingUp,
-            Self::Reconnecting => W::Reconnecting,
-            Self::Offline { .. } => W::Offline,
-            Self::Refused => W::Refused,
-            Self::AccessChanged => W::AccessChanged,
-            Self::Revoked => W::Revoked,
-            Self::Unavailable => W::Unavailable,
-            Self::ReadOnly => W::ReadOnly,
-            Self::CommentOnly => W::CommentOnly,
-        }
+const fn word(status: CollabStatus) -> W {
+    match status {
+        CollabStatus::Connecting => W::Connecting,
+        CollabStatus::Saved => W::Saved,
+        CollabStatus::Saving => W::Saving,
+        CollabStatus::Unsaved => W::Unsaved,
+        CollabStatus::Contended => W::Contended,
+        CollabStatus::CatchingUp => W::CatchingUp,
+        CollabStatus::Reconnecting => W::Reconnecting,
+        CollabStatus::Offline { .. } => W::Offline,
+        CollabStatus::Refused => W::Refused,
+        CollabStatus::AccessChanged => W::AccessChanged,
+        CollabStatus::Revoked => W::Revoked,
+        CollabStatus::Unavailable => W::Unavailable,
+        CollabStatus::ReadOnly => W::ReadOnly,
+        CollabStatus::CommentOnly => W::CommentOnly,
     }
 }

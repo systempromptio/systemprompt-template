@@ -4,10 +4,10 @@
 use std::time::Duration;
 
 use systemprompt_drive::client::{CollabJoinMode, DriveClient};
-use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabEvent, CollabJoinAnswer, CollabLiveSignal, RETRY_MS,
 };
+use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
 
 use super::super::super::runner::ServiceLink;
 use super::super::super::{Effect, Event, LiveApp};
@@ -122,7 +122,7 @@ pub fn on_event(app: &mut LiveApp, event: EditEvent) {
             feed(
                 app,
                 CollabEvent::PushRefused(
-                    systemprompt_ui_views::editor::collab::CollabPushRefusal::Failed,
+                    systemprompt_drive::collab::session::CollabPushRefusal::Failed,
                 ),
             );
         },

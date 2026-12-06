@@ -10,6 +10,9 @@
 use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
 use systemprompt_drive::collab::LiveReplica;
 use systemprompt_drive::collab::rich::LiveBlockKind;
+use systemprompt_drive::collab::session::{
+    CollabLink, CollabPushRefusal, CollabSession, CollabStatus,
+};
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId, DocumentNodeId, UserId};
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_ui_tour::capture;
@@ -21,9 +24,6 @@ use systemprompt_ui_views::components::editor::{
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::drive::workspace::{DocModeIntent, WorkspaceIntent};
-use systemprompt_ui_views::editor::collab::{
-    CollabLink, CollabNotice, CollabPushRefusal, CollabSession,
-};
 use systemprompt_ui_views::editor::{EditAccess, ReadReason};
 use systemprompt_ui_views::frame::FrameIntent;
 
@@ -242,12 +242,12 @@ pub(super) fn command(app: &mut LiveApp, run: &EditCommand) {
     flush(app);
 }
 
-fn notice(app: &LiveApp) -> CollabNotice {
+fn notice(app: &LiveApp) -> CollabStatus {
     app.drive
         .ui
         .edit
         .session()
-        .map_or_else(|| panic!("a session"), CollabSession::notice)
+        .map_or_else(|| panic!("a session"), CollabSession::status)
 }
 
 const fn me(app: &LiveApp) -> &BlockEditor {
@@ -394,7 +394,7 @@ fn a_contended_push_waits_its_turn_then_goes_again() {
             })),
         },
     );
-    assert_eq!(notice(&app), CollabNotice::Contended);
+    assert_eq!(notice(&app), CollabStatus::Contended);
     let waits = edits(&mut app);
     assert!(
         waits.iter().all(|e| update_of(e).is_none()),
@@ -430,7 +430,7 @@ fn a_session_revoked_mid_edit_turns_read_only_with_its_notice() {
             event: Some(CollabLiveEvent::Revoked),
         },
     );
-    assert_eq!(notice(&app), CollabNotice::Revoked);
+    assert_eq!(notice(&app), CollabStatus::Revoked);
     assert!(me(&app).is_read_only());
     assert_eq!(
         app.drive.ui.edit.chrome.access,
@@ -495,7 +495,7 @@ fn edits_made_offline_flush_in_order_once_the_instance_answers() {
         &EditCommand::SetKind(BlockKind::Heading { level: 2 }),
     );
     command(&mut app, &EditCommand::ToggleMark(EditMark::Italic));
-    assert_eq!(notice(&app), CollabNotice::Offline { waiting: 3 });
+    assert_eq!(notice(&app), CollabStatus::Offline { waiting: 3 });
     let _held = edits(&mut app);
     hear(
         &mut app,
@@ -511,7 +511,7 @@ fn edits_made_offline_flush_in_order_once_the_instance_answers() {
     let block = &server.doc.read_document().blocks[0];
     assert_eq!(block.kind, LiveBlockKind::Heading { level: 2 });
     assert!(block.runs.iter().all(|r| r.marks.bold && r.marks.italic));
-    assert_eq!(notice(&app), CollabNotice::Saved);
+    assert_eq!(notice(&app), CollabStatus::Saved);
 }
 
 #[test]

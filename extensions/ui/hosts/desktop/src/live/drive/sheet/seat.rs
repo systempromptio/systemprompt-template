@@ -1,9 +1,9 @@
 //! The window's hold on the open workbook: what the sheet view's host calls
 //! reach, so the window's `SheetHost` is two lines.
 
+use systemprompt_drive::collab::session::CollabMode;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::current;
-use systemprompt_ui_views::editor::collab::CollabMode;
 use systemprompt_ui_views::sheet::{SheetIntent, SheetReport, SheetState};
 
 use super::{SheetDesk, SheetOut, clock};

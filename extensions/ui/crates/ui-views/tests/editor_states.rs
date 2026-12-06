@@ -9,8 +9,7 @@ use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Key, Runtime};
 use systemprompt_ui_views::editor::{
     BlockStyle, CaretMenu, DocSave, EDITOR_KEY, EditAccess, EditorIntent, InlineMark, Insertion,
-    MarkSet, ReadReason, SourceBlock, SourceKind, SourceRun, TableSpot, editor_bindings,
-    markdown_source, slash_items,
+    MarkSet, ReadReason, TableSpot, editor_bindings, slash_items,
 };
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
@@ -250,42 +249,6 @@ fn the_status_line_counts_words_and_says_where_the_edits_stand() {
     let got = sent(&mut rt);
     assert!(got.contains(&EditorIntent::Retry));
     assert!(got.contains(&EditorIntent::ToggleSource));
-}
-
-#[test]
-fn the_source_is_the_documents_markdown() {
-    let run = |text: &str, marks: MarkSet| SourceRun {
-        text: text.to_owned(),
-        marks,
-        link: None,
-    };
-    let text = |style, runs| SourceBlock {
-        kind: SourceKind::Text { style, level: 1 },
-        runs,
-    };
-    let blocks = vec![
-        text(BlockStyle::Heading1, vec![run("Terms", MarkSet::default())]),
-        text(
-            BlockStyle::Paragraph,
-            vec![
-                run("It ", MarkSet::default()),
-                run("renews", MarkSet::default().with(InlineMark::Bold)),
-            ],
-        ),
-        text(BlockStyle::Numbered, vec![run("one", MarkSet::default())]),
-        text(BlockStyle::Numbered, vec![run("two", MarkSet::default())]),
-        SourceBlock {
-            kind: SourceKind::Table(vec![
-                vec!["a".to_owned(), "b".to_owned()],
-                vec!["1".to_owned(), "2".to_owned()],
-            ]),
-            runs: Vec::new(),
-        },
-    ];
-    assert_eq!(
-        markdown_source(&blocks),
-        "# Terms\n\nIt **renews**\n\n1. one\n2. two\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n"
-    );
 }
 
 #[test]

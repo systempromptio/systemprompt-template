@@ -3,8 +3,8 @@
 
 use std::time::Duration;
 
+use systemprompt_drive::collab::session::CollabEffect;
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
-use systemprompt_ui_views::editor::collab::CollabEffect;
 
 use super::EditEffect;
 use super::apply::{awareness, join_mode};

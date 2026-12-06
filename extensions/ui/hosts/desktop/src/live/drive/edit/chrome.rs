@@ -1,16 +1,14 @@
 //! The editor's chrome filled from the editor and the session: the caret
 //! block's style and marks, the table it is in, undo and redo, the word
-//! count, the saving state and the access; and the document written out as
-//! the source view's blocks.
+//! count, the saving state and the access.
 
+use systemprompt_drive::collab::session::{CollabLink, CollabMode, CollabSession, CollabStatus};
 use systemprompt_ui_views::components::editor::{
-    BlockKind, EditBlock, EditDoc, EditMark, Inline, MarkKind,
+    BlockKind, EditBlock, EditDoc, EditMark, MarkKind,
 };
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::editor::collab::{CollabLink, CollabMode, CollabNotice, CollabSession};
 use systemprompt_ui_views::editor::{
-    BlockStyle, DocSave, EditAccess, InlineMark, MarkSet, ReadReason, SourceBlock, SourceKind,
-    SourceRun, TableSpot,
+    BlockStyle, DocSave, EditAccess, InlineMark, MarkSet, ReadReason, TableSpot,
 };
 
 use super::DocEdit;
@@ -91,16 +89,16 @@ fn link_at(block: &EditBlock, cell: usize, at: usize) -> Option<String> {
         })
 }
 
-const fn save(notice: CollabNotice) -> DocSave {
+const fn save(notice: CollabStatus) -> DocSave {
     match notice {
-        CollabNotice::Saving => DocSave::Saving,
-        CollabNotice::Unsaved
-        | CollabNotice::Contended
-        | CollabNotice::CatchingUp
-        | CollabNotice::Reconnecting
-        | CollabNotice::Refused => DocSave::Unsaved,
-        CollabNotice::Offline { waiting } => DocSave::Offline { queued: waiting },
-        CollabNotice::AccessChanged => DocSave::AccessChanged,
+        CollabStatus::Saving => DocSave::Saving,
+        CollabStatus::Unsaved
+        | CollabStatus::Contended
+        | CollabStatus::CatchingUp
+        | CollabStatus::Reconnecting
+        | CollabStatus::Refused => DocSave::Unsaved,
+        CollabStatus::Offline { waiting } => DocSave::Offline { queued: waiting },
+        CollabStatus::AccessChanged => DocSave::AccessChanged,
         _ => DocSave::Saved,
     }
 }
@@ -139,108 +137,7 @@ pub(super) fn fill(edit: &mut DocEdit, locale: Locale) {
         .map(|c| c.text.split_whitespace().count())
         .sum();
     if let Some(session) = edit.live.as_ref().map(|l| &l.session) {
-        chrome.save = save(session.notice());
+        chrome.save = save(session.status());
         chrome.access = access(session);
     }
-}
-
-// Why: a cell's text cut where its marks start or end, each run with the
-// marks over it, so the source writes them as the rich view shows them.
-fn runs(inline: &Inline) -> Vec<SourceRun> {
-    let mut cuts: Vec<usize> = vec![0, inline.text.len()];
-    cuts.extend(
-        inline
-            .marks
-            .iter()
-            .flat_map(|m| [m.range.start, m.range.end]),
-    );
-    cuts.retain(|c| *c <= inline.text.len() && inline.text.is_char_boundary(*c));
-    cuts.sort_unstable();
-    cuts.dedup();
-    cuts.windows(2)
-        .filter_map(|w| {
-            let text = inline.text.get(w[0]..w[1])?.to_owned();
-            let over = |m: &&systemprompt_ui_views::components::editor::MarkSpan| {
-                m.range.start <= w[0] && w[1] <= m.range.end
-            };
-            let marks = InlineMark::ALL
-                .into_iter()
-                .filter(|k| {
-                    inline
-                        .marks
-                        .iter()
-                        .filter(over)
-                        .any(|m| m.mark.kind() == kind_mark(*k))
-                })
-                .fold(MarkSet::default(), MarkSet::with);
-            let link = inline
-                .marks
-                .iter()
-                .filter(over)
-                .find_map(|m| match &m.mark {
-                    EditMark::Link(href) => Some(href.clone()),
-                    _ => None,
-                });
-            Some(SourceRun { text, marks, link })
-        })
-        .collect()
-}
-
-const fn level(kind: &BlockKind) -> u8 {
-    match kind {
-        BlockKind::Bullet { level }
-        | BlockKind::Ordered { level }
-        | BlockKind::Todo { level, .. } => *level,
-        _ => 0,
-    }
-}
-
-fn source_kind(block: &EditBlock) -> SourceKind {
-    match &block.kind {
-        BlockKind::Divider => SourceKind::Divider,
-        BlockKind::PageBreak => SourceKind::PageBreak,
-        BlockKind::Image { alt } => SourceKind::Opaque {
-            source: None,
-            label: alt.clone().unwrap_or_default(),
-        },
-        BlockKind::Opaque { label } => SourceKind::Opaque {
-            source: None,
-            label: label.clone(),
-        },
-        kind => SourceKind::Text {
-            style: style_of(kind),
-            level: level(kind),
-        },
-    }
-}
-
-// Why: a table's rows are blocks of their own in the editor; the source
-// writes each table as one block of its cells' text.
-#[must_use]
-pub(super) fn source_blocks(doc: &EditDoc) -> Vec<SourceBlock> {
-    let mut out: Vec<SourceBlock> = Vec::new();
-    let mut table = None;
-    for block in doc.blocks() {
-        if let BlockKind::Row { table: key, .. } = &block.kind {
-            let cells = block.cells.iter().map(|c| c.text.clone()).collect();
-            match out.last_mut() {
-                Some(SourceBlock {
-                    kind: SourceKind::Table(rows),
-                    ..
-                }) if table == Some(*key) => rows.push(cells),
-                _ => out.push(SourceBlock {
-                    kind: SourceKind::Table(vec![cells]),
-                    runs: Vec::new(),
-                }),
-            }
-            table = Some(*key);
-            continue;
-        }
-        table = None;
-        out.push(SourceBlock {
-            kind: source_kind(block),
-            runs: block.cells.first().map(runs).unwrap_or_default(),
-        });
-    }
-    out
 }

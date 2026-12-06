@@ -5,13 +5,13 @@ use std::collections::VecDeque;
 
 use systemprompt_drive::client::CollabJoinMode;
 use systemprompt_drive::collab::LiveReplica;
+use systemprompt_drive::collab::session::{
+    CollabEffect, CollabEvent, CollabLiveSignal, CollabMode, PresenceMode,
+};
 use systemprompt_identifiers::DocumentEditSessionId;
 use systemprompt_models::documents::{AwarenessMode, AwarenessState};
 use systemprompt_ui_views::components::editor::{BlockEditor, SourceChange};
 use systemprompt_ui_views::editor::LiveSource;
-use systemprompt_ui_views::editor::collab::{
-    CollabEffect, CollabEvent, CollabLiveSignal, CollabMode, PresenceMode,
-};
 
 use super::super::super::{Effect, LiveApp};
 use super::live::Unsent;

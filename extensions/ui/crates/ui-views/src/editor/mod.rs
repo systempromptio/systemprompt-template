@@ -29,7 +29,6 @@ mod words;
 pub use bindings::editor_bindings;
 pub use canvas::doc_mode_bar;
 pub use keys::{SlashItem, mention_people, menu_key, slash_items};
-pub use markdown::{SourceBlock, SourceKind, SourceRun, markdown_source};
 pub use model::{
     BlockStyle, CaretMenu, DocSave, EditAccess, EditorChrome, InlineMark, Insertion, MarkSet,
     ReadReason, TableSpot,

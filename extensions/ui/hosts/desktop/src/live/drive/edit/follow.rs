@@ -6,10 +6,10 @@
 
 use std::time::Duration;
 
+use systemprompt_drive::collab::session::{CollabEvent, CollabMode};
 use systemprompt_identifiers::{DocumentId, UserId};
 use systemprompt_models::documents::{AccessLevel, AwarenessCursor};
 use systemprompt_ui_views::components::editor::{EditOp, SourceChange};
-use systemprompt_ui_views::editor::collab::{CollabEvent, CollabMode};
 
 use super::super::super::{Effect, LiveApp};
 use super::apply::feed;

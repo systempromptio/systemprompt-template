@@ -5,12 +5,11 @@ use std::collections::VecDeque;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use systemprompt_drive::client::CollabJoined;
+use systemprompt_drive::collab::session::{CollabMode, CollabSession};
 use systemprompt_identifiers::{DocumentId, UserId};
 use systemprompt_ui_views::components::editor::{DocPos, EditOp};
 use systemprompt_ui_views::editor::LiveSource;
-use systemprompt_ui_views::editor::collab::{
-    CollabMode, CollabRoster, CollabSession, CollabThrottle,
-};
+use systemprompt_ui_views::editor::collab::{CollabRoster, CollabThrottle};
 
 #[derive(Debug, Clone)]
 pub(super) struct Unsent {

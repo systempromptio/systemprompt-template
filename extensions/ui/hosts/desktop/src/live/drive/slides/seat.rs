@@ -1,8 +1,8 @@
 //! The window's hold on the open deck: what the deck view's host calls
 //! reach, so the window's `SlidesHost` is three lines.
 
+use systemprompt_drive::collab::session::CollabMode;
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::editor::collab::CollabMode;
 use systemprompt_ui_views::slides::{SlideOp, SlidesAccess, SlidesRequest};
 
 use super::{DeckDesk, DeckOut};

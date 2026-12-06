@@ -8,7 +8,7 @@
 
 use systemprompt_identifiers::UserId;
 
-use super::access::PresenceMode;
+use systemprompt_drive::collab::session::PresenceMode;
 
 pub const HEARTBEAT_MS: u64 = 20_000;
 pub const REREAD_MS: u64 = 60_000;

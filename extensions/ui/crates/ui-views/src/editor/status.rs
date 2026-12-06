@@ -4,6 +4,7 @@
 //! changed) is a value the workspace bar shows: [`EditorChrome::save_status`]
 //! and [`save_chip`].
 
+use systemprompt_drive::collab::session::CollabStatus;
 use systemprompt_ui_components::chip::{Chip, ChipTone};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::buttons::{toggled, tool};
-use super::collab::CollabNotice;
+use super::collab::CollabStatusWords;
 use super::model::{DocSave, EditAccess, EditorChrome, ReadReason};
 use super::words::{ChromeWords as W, one};
 use super::{EditorIntent, Send};
@@ -61,7 +62,7 @@ pub fn save_chip(t: &Tokens, c: &EditorChrome, size: SizeClass) -> El {
 // the save state goes, in the same calm chip.
 #[must_use]
 pub fn joining_chip(t: &Tokens, locale: Locale, size: SizeClass) -> El {
-    Chip::new(JOINING_KEY, CollabNotice::Connecting.say(locale))
+    Chip::new(JOINING_KEY, CollabStatus::Connecting.say(locale))
         .tone(ChipTone::Neutral)
         .size_class(size)
         .build(t)

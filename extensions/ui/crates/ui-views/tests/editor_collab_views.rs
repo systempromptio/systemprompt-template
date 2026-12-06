@@ -2,6 +2,7 @@
 // offline strip's Try now sending the retry, the presence faces with who is
 // where, and every intent bound in every language.
 
+use systemprompt_drive::collab::session::{CollabStatus as N, PresenceMode};
 use systemprompt_identifiers::UserId;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Embedded;
@@ -9,8 +10,7 @@ use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, col};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::editor::collab::{
-    CollabFace, CollabIntent, CollabNotice as N, PresenceMode, collab_bindings, collab_notice,
-    presence_faces,
+    CollabFace, CollabIntent, CollabStatusWords, collab_bindings, collab_notice, presence_faces,
 };
 use systemprompt_ui_views::frame::SizeClass;
 

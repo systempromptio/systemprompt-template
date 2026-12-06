@@ -7,10 +7,10 @@ use std::time::Duration;
 
 use systemprompt_drive::client::CollabJoined;
 use systemprompt_drive::collab::LiveReplica;
-use systemprompt_identifiers::DocumentId;
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabLiveSignal, CollabPushRefusal, RETRY_MS,
 };
+use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::slides::{SlidesIntent, dispatch};
 
 use super::super::super::{Effect, LiveApp};

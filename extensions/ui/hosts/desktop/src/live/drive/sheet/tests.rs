@@ -2,14 +2,14 @@
 //! clipboard reach the replica and remote changes reach the grid.
 
 use systemprompt_drive::collab::LiveReplica;
+use systemprompt_drive::collab::session::{
+    CollabAccess, CollabEffect, CollabEvent, CollabJoinAnswer, CollabLiveSignal, CollabMode,
+    FLUSH_MS,
+};
 use systemprompt_drive::collab::sheet::LiveCellWrite;
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentNodeId};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::current;
-use systemprompt_ui_views::editor::collab::{
-    CollabAccess, CollabEffect, CollabEvent, CollabJoinAnswer, CollabLiveSignal, CollabMode,
-    FLUSH_MS,
-};
 use systemprompt_ui_views::sheet::{
     NumberFormat, SheetAccess, SheetEdit, SheetHost, SheetIntent, SheetReport, SheetState,
 };

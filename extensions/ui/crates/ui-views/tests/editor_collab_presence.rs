@@ -3,10 +3,10 @@
 // minute, arrivals keyed by person and source, and the faces with where each
 // person's caret is.
 
+use systemprompt_drive::collab::session::PresenceMode;
 use systemprompt_identifiers::UserId;
 use systemprompt_ui_views::editor::collab::{
-    CollabEditor, CollabPresence, CollabPresenceEffect as P, CollabSource, HEARTBEAT_MS,
-    PresenceMode, REREAD_MS,
+    CollabEditor, CollabPresence, CollabPresenceEffect as P, CollabSource, HEARTBEAT_MS, REREAD_MS,
 };
 
 fn editor(user: &str, mode: PresenceMode, source: CollabSource) -> CollabEditor {

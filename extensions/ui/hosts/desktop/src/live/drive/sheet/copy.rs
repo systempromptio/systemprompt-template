@@ -3,10 +3,10 @@
 
 use std::collections::VecDeque;
 
-use systemprompt_drive::collab::{LiveModelError, LiveReplica};
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode, CollabSession,
 };
+use systemprompt_drive::collab::{LiveModelError, LiveReplica};
 
 /// A live document's replica, the join's snapshot it reopens from, and its
 /// session.

@@ -2,11 +2,11 @@
 //! replica, Present takes the window and pictures go to it.
 
 use systemprompt_drive::collab::LiveReplica;
-use systemprompt_identifiers::DocumentEditSessionId;
-use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabAccess, CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode, FLUSH_MS,
 };
+use systemprompt_identifiers::DocumentEditSessionId;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::slides::{
     FrameHandle, SlideOp, SlidesAccess, SlidesHost, SlidesIntent, SlidesRequest, dispatch,
 };

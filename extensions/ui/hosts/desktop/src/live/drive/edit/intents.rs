@@ -2,16 +2,17 @@
 //! carried out: an editing intent becomes the kit's command, the chrome's
 //! own menus stay in the chrome, and Retry, Read and Edit reach the session.
 
+use systemprompt_drive::collab::session::CollabEvent;
 use systemprompt_ui_views::accounts::AccountsIntent;
 use systemprompt_ui_views::components::anchored_popover::Anchor;
 use systemprompt_ui_views::components::editor::{BlockKind, EditCommand};
 use systemprompt_ui_views::drive::workspace::DocModeIntent;
-use systemprompt_ui_views::editor::collab::{CollabEvent, CollabIntent};
+use systemprompt_ui_views::editor::collab::CollabIntent;
 use systemprompt_ui_views::editor::{EditorIntent, Insertion};
 
 use super::super::super::LiveApp;
 use super::apply::feed;
-use super::chrome::{kind_of, mark_of, source_blocks};
+use super::chrome::{kind_of, mark_of};
 use super::follow::follow;
 use super::menus;
 
@@ -70,12 +71,13 @@ fn comment(app: &mut LiveApp) {
 
 fn toggle_source(app: &mut LiveApp) {
     let edit = &mut app.drive.ui.edit;
-    let blocks = edit
+    let markdown = edit
         .chrome
         .source
         .is_none()
-        .then(|| source_blocks(edit.editor.doc()));
-    edit.chrome.show_source(blocks.as_deref());
+        .then(|| edit.joined_markdown())
+        .flatten();
+    edit.chrome.show_source(markdown);
 }
 
 const fn command(intent: &EditorIntent) -> Option<EditCommand> {

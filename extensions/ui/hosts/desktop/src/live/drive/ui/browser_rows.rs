@@ -3,12 +3,12 @@
 //! what this person may do with it.
 
 use chrono::{DateTime, Utc};
+use systemprompt_drive::collab::session::PresenceMode;
 use systemprompt_drive::view::DocumentItem;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_sections::drive::model::{Access as Level, DocKind, Entry, EntryKind};
 use systemprompt_ui_views::drive::When;
 use systemprompt_ui_views::drive::browser::{Access, BrowserItem, DocType, Owner, Thumb};
-use systemprompt_ui_views::editor::collab::PresenceMode;
 
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive_model::when;

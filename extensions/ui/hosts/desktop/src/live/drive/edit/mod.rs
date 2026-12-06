@@ -27,6 +27,8 @@ mod wire;
 use std::time::Duration;
 
 use systemprompt_drive::client::{CollabApplied, CollabJoinMode, CollabJoined, CollabLiveEvent};
+use systemprompt_drive::collab::markdown;
+use systemprompt_drive::collab::session::{CollabPushRefusal, CollabSession};
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId};
 use systemprompt_models::documents::{AwarenessCursor, AwarenessState};
 use systemprompt_ui_sections::drive::DriveProblem as SectionProblem;
@@ -34,8 +36,7 @@ use systemprompt_ui_views::components::anchored_popover::AnchoredState;
 use systemprompt_ui_views::components::editor::{BlockEditor, EditDoc};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
-use systemprompt_ui_views::editor::collab::{CollabPushRefusal, CollabSession};
-use systemprompt_ui_views::editor::{EditorChrome, markdown_source};
+use systemprompt_ui_views::editor::EditorChrome;
 
 pub use draw::{editing_in, framed_desk};
 pub use follow::flush;
@@ -223,14 +224,23 @@ impl DocEdit {
         self.live.as_ref().map(|l| &l.session)
     }
 
-    // Why: what the session holds now, written as Markdown, while this
-    // document is joined; the last read misses what was typed since.
+    // Why: what the session holds now, written as Markdown in core's
+    // dialect, while this document is joined; the last read misses what was
+    // typed since.
     #[must_use]
     pub fn live_markdown(&self, id: &DocumentId) -> Option<String> {
-        let joined = self
-            .live
-            .as_ref()
-            .is_some_and(|l| &l.id == id && l.source.is_some());
-        joined.then(|| markdown_source(&chrome::source_blocks(self.editor.doc())))
+        self.live.as_ref().filter(|l| &l.id == id)?;
+        self.joined_markdown()
+    }
+
+    pub(super) fn joined_markdown(&self) -> Option<String> {
+        let replica = self.live.as_ref()?.source.as_ref()?.replica();
+        match markdown::write(&replica.read_document()) {
+            Ok(markdown) => Some(markdown),
+            Err(error) => {
+                tracing::warn!(%error, "the live document has no Markdown source");
+                None
+            },
+        }
     }
 }

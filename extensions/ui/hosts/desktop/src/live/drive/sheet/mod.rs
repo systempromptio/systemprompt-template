@@ -16,11 +16,11 @@ pub use book::{pages, write};
 pub use copy::{LiveCopy, LiveCopyError, LiveCopyStep, clock};
 pub use seat::{SheetSeat, pasted, sheet_intent, sheet_report, sheet_state};
 
-use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::components::theme::Tokens;
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode,
 };
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::sheet::{
     SheetAccess, SheetCalcError, SheetEffect, SheetIntent, SheetReport, SheetState,
 };

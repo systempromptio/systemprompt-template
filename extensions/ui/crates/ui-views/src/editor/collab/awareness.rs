@@ -8,7 +8,7 @@
 
 use systemprompt_identifiers::{DocumentNodeId, UserId};
 
-use super::access::PresenceMode;
+use systemprompt_drive::collab::session::PresenceMode;
 
 pub const THROTTLE_MS: u64 = 100;
 pub const TRAILING_MS: u64 = 180;

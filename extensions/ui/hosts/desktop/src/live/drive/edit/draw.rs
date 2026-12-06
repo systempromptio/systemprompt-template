@@ -3,6 +3,7 @@
 //! the kit in the one real paragraph each is in, all inside the editor's
 //! chrome.
 
+use systemprompt_drive::collab::session::{CollabMode, CollabStatus};
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_views::components::anchored_popover::{Access, AnchoredState};
 use systemprompt_ui_views::components::editor::{
@@ -13,7 +14,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_views::drive::workspace::DocEditing;
 use systemprompt_ui_views::editor::collab::{
-    CollabFace, CollabMode, CollabNotice, CollabPeer, collab_notice, presence_faces,
+    CollabFace, CollabPeer, collab_notice, presence_faces,
 };
 use systemprompt_ui_views::editor::{
     EditorChrome, EditorHost, EditorParts, ReadReason, doc_mode_bar, editor_chrome, joining_chip,
@@ -132,10 +133,10 @@ fn body(
         .center_y();
     // Why: where the edits stand is the workspace bar's chip; the line here
     // says only what the chip does not (connecting, offline, refused).
-    let notice = live.session.notice();
+    let notice = live.session.status();
     if !matches!(
         notice,
-        CollabNotice::Saved | CollabNotice::Saving | CollabNotice::Unsaved
+        CollabStatus::Saved | CollabStatus::Saving | CollabStatus::Unsaved
     ) {
         head = head.child(collab_notice(t, locale, notice, (size, collab_intent)));
     }

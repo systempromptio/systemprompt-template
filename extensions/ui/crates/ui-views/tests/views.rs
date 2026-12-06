@@ -56,7 +56,6 @@ mod drive_workspace_panes;
 mod drive_workspace_states;
 mod editor_collab_awareness;
 mod editor_collab_presence;
-mod editor_collab_session;
 mod editor_collab_views;
 mod editor_host;
 mod editor_live_source;

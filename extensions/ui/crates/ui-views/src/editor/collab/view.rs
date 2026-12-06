@@ -1,5 +1,6 @@
 //! The collab parts drawn: the session's notice and the presence faces.
 
+use systemprompt_drive::collab::session::{CollabStatus, PresenceMode};
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -9,8 +10,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
-use super::access::PresenceMode;
-use super::notice::CollabNotice;
+use super::notice::CollabStatusWords;
 use super::presence::CollabFace;
 use super::words::CollabWords as W;
 use super::{CollabIntent, CollabSend};
@@ -22,11 +22,11 @@ const NOTICE_KEY: &str = "collab-notice";
 // Why: past three faces the bar says how many more, as dynapps does.
 const FACES: usize = 3;
 
-const fn callout(notice: CollabNotice) -> Option<(CalloutTone, W)> {
+const fn callout(notice: CollabStatus) -> Option<(CalloutTone, W)> {
     match notice {
-        CollabNotice::Revoked => Some((CalloutTone::Danger, W::RevokedCause)),
-        CollabNotice::Refused => Some((CalloutTone::Warning, W::RefusedCause)),
-        CollabNotice::AccessChanged => Some((CalloutTone::Warning, W::AccessChangedCause)),
+        CollabStatus::Revoked => Some((CalloutTone::Danger, W::RevokedCause)),
+        CollabStatus::Refused => Some((CalloutTone::Warning, W::RefusedCause)),
+        CollabStatus::AccessChanged => Some((CalloutTone::Warning, W::AccessChangedCause)),
         _ => None,
     }
 }
@@ -34,11 +34,11 @@ const fn callout(notice: CollabNotice) -> Option<(CalloutTone, W)> {
 pub fn collab_notice<S: 'static>(
     t: &Tokens,
     locale: Locale,
-    notice: CollabNotice,
+    notice: CollabStatus,
     (size, send): (SizeClass, CollabSend<S>),
 ) -> El {
     let said = notice.say(locale);
-    let body = if notice == CollabNotice::Unavailable {
+    let body = if notice == CollabStatus::Unavailable {
         // Why: the instance refused the session to this sign-in, so the way
         // on is the person's own, offered here and not in a browser.
         let sign_in = ButtonProps::new("collab-sign-in", W::SignIn.text(locale))
@@ -66,7 +66,7 @@ pub fn collab_notice<S: 'static>(
             .build(t)
     } else if matches!(
         notice,
-        CollabNotice::Offline { .. } | CollabNotice::Reconnecting
+        CollabStatus::Offline { .. } | CollabStatus::Reconnecting
     ) {
         // Why: the retry is a kit button of its own, at the touch height the
         // size class needs; the strip's own action is a small one.

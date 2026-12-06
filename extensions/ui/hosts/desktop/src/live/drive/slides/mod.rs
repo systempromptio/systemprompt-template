@@ -16,11 +16,11 @@ mod tests;
 pub use deck::{slides, write};
 pub use seat::{DeckSeat, slides_access, slides_apply, slides_request};
 
-use systemprompt_identifiers::DocumentNodeId;
-use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::editor::collab::{
+use systemprompt_drive::collab::session::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode,
 };
+use systemprompt_identifiers::DocumentNodeId;
+use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::slides::{DeckPeer, SlideDeck, SlideOp, SlidesAccess, SlidesState};
 
 use super::sheet::{LiveCopy, LiveCopyError, LiveCopyStep};

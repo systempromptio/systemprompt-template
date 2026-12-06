@@ -2,11 +2,11 @@
 //! when the open document needs it, drawn in the workspace's place, and
 //! handed the window's clipboard, full screen and render thread.
 
+use systemprompt_drive::collab::session::CollabMode;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::AccessLevel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
-use systemprompt_ui_views::editor::collab::CollabMode;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::sheet::{SheetHost, SheetIntent, SheetReport, SheetState, sheet_view};
 use systemprompt_ui_views::slides::{

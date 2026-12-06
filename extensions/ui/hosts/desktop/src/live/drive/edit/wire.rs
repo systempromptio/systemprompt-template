@@ -3,11 +3,11 @@
 use systemprompt_device::client::ClientError;
 use systemprompt_drive::DriveError;
 use systemprompt_drive::client::{CollabLiveEvent, CollabRefusal};
-use systemprompt_models::documents::{AccessLevel, AwarenessMode, DocumentAwarenessEvent};
-use systemprompt_ui_views::editor::collab::{
-    CollabAccess, CollabCursor, CollabLiveSignal, CollabPeerKey, CollabPeerState,
-    CollabPushRefusal, PresenceMode,
+use systemprompt_drive::collab::session::{
+    CollabAccess, CollabLiveSignal, CollabPushRefusal, PresenceMode,
 };
+use systemprompt_models::documents::{AccessLevel, AwarenessMode, DocumentAwarenessEvent};
+use systemprompt_ui_views::editor::collab::{CollabCursor, CollabPeerKey, CollabPeerState};
 
 use super::{JoinRefusal, PushFailure, SectionProblem};
 use systemprompt_ui_sections::scheduled::InstanceFault;
