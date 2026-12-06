@@ -85,6 +85,7 @@ fn placed<S>(_: &mut S, placement: WindowPlacement, _: &mut Tx) -> bool {
     if kept.frames.record(&key, seen, placement.restore.is_some()) {
         kept.changes += 1;
     }
+    drop(kept);
     false
 }
 

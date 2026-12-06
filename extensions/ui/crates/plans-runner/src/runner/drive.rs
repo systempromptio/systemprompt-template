@@ -105,7 +105,7 @@ impl Drive {
     }
 
     pub(crate) fn stop_checks(&self) {
-        let mut left = 0_usize;
+        let mut left = 0usize;
         for recorded in self.runs.snapshot().groups {
             if let Err(fault) = crate::verify::stop_recorded(&recorded) {
                 tracing::warn!(%fault, "a recorded check group was not signalled");

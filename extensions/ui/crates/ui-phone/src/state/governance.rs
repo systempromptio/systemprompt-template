@@ -38,10 +38,10 @@ impl GovernancePort for PhoneState {
             GovernanceRequest::Open(at) => self.routes.push(Screen::Decision(at.0)),
             GovernanceRequest::Close => {},
             GovernanceRequest::Rules(_) => {
-                withhold(self, GovernanceAsked::Rules, GovernanceCapability::Rules)
+                withhold(self, GovernanceAsked::Rules, GovernanceCapability::Rules);
             },
             GovernanceRequest::AskAccess(_) => {
-                withhold(self, GovernanceAsked::Access, GovernanceCapability::Access)
+                withhold(self, GovernanceAsked::Access, GovernanceCapability::Access);
             },
         }
     }

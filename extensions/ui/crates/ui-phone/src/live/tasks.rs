@@ -22,6 +22,7 @@ impl Tasks {
         let mut tasks = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         tasks.retain(|task| !task.is_finished());
         tasks.push(OwnedTask::spawn(name, task));
+        drop(tasks);
         Ok(())
     }
 

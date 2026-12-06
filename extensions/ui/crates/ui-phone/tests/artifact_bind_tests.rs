@@ -57,6 +57,7 @@ fn reference(name: &str, kind: &str, title: &str, version: u32) -> ChatArtifact 
         kind: kind.to_owned(),
         title: title.to_owned(),
         version,
+        body_json: None,
     }
 }
 
