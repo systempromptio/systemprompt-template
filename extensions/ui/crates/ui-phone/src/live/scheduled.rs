@@ -276,7 +276,7 @@ pub(super) async fn act(inner: &Arc<Inner>, call: ScheduleCall) -> Result<(), Mo
         },
         ScheduleCall::Delete(id) => surface.delete(id).await,
         ScheduleCall::Open(id) => surface.open(id).await,
-        ScheduleCall::Close => surface.close().await,
+        ScheduleCall::Close => surface.close_schedule().await,
         ScheduleCall::Pause(id) => surface.pause(id).await,
         ScheduleCall::Resume(id) => surface.resume(id).await,
         ScheduleCall::RunNow(id) => surface.run_now(id).await,
