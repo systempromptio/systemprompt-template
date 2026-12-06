@@ -29,7 +29,7 @@ fn stage(t: &Tokens, s: &Gallery) -> El {
                 EmptyState::new("no-story", "Choose a story from the list").build(t),
             )
         },
-        |story| (story.view)(t, s),
+        |story| (story.view)(&story.size.tokens(t), s),
     )
 }
 

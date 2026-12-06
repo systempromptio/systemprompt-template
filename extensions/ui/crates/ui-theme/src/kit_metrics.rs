@@ -8,6 +8,7 @@ use rune_kit::{
 };
 use systemprompt_theme_decl::{ControlRole, ControlSize, GlyphStep, RadiusStep, Role, SpaceStep};
 
+use crate::ext::Tokens;
 use crate::fixed::{CONTROL_RADIUS, DESKTOP_ROW_MAX};
 use crate::kit_groups::desktop_row;
 use crate::reader::Reader;
@@ -117,5 +118,51 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
             ..MenuMetrics::kit(kit)
         }),
         ..Metrics::default()
+    }
+}
+
+// Why: a touch size class presses every control with a finger, so in these
+// tokens each button, icon button and segment is at least the compact hit
+// target (the theme's declared minimum floored at 44 points, every brand)
+// and `hit_floor` holds it for a control the kit sizes by its content.
+impl Tokens {
+    #[must_use]
+    pub fn touch(&self) -> Self {
+        let floor = self.density.compact.hit;
+        let mut t = self.clone();
+        let m = &mut t.kit.metrics;
+        let button = m.button.unwrap_or_else(|| ButtonMetrics::kit(&self.kit));
+        m.button = Some(floored(button, |b| ButtonMetrics {
+            height: b.height.max(floor),
+            ..b
+        }));
+        let icon = m
+            .icon_button
+            .unwrap_or_else(|| IconButtonMetrics::kit(&self.kit));
+        m.icon_button = Some(floored(icon, |b| IconButtonMetrics {
+            size: b.size.max(floor),
+            ..b
+        }));
+        let segmented = m
+            .segmented
+            .unwrap_or_else(|| SegmentedMetrics::kit(&self.kit));
+        m.segmented = Some(SegmentedMetrics {
+            height: segmented
+                .height
+                .max(floor + segmented.inset + segmented.inset),
+            ..segmented
+        });
+        t.hit_floor = floor;
+        t
+    }
+}
+
+fn floored<T: Copy>(steps: BySize<T>, at: impl Fn(T) -> T) -> BySize<T> {
+    BySize {
+        mini: at(steps.mini),
+        small: at(steps.small),
+        regular: at(steps.regular),
+        large: at(steps.large),
+        extra_large: at(steps.extra_large),
     }
 }

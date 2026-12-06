@@ -2,6 +2,8 @@
 //! given: Compact (a phone, a narrow window), Regular (a desktop window) and
 //! Wide (a large display with room for a third column).
 
+use std::borrow::Cow;
+
 use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which
@@ -59,6 +61,18 @@ impl SizeClass {
     #[must_use]
     pub const fn hit_target(self, t: &Tokens) -> f32 {
         self.rows(t).hit
+    }
+
+    // Why: the tokens a view of this class draws with, taken once at its
+    // root: at Compact every control is a touch target (`Tokens::touch`);
+    // Regular and Wide keep the theme's pointer metrics.
+    #[must_use]
+    pub fn tokens(self, t: &Tokens) -> Cow<'_, Tokens> {
+        if self.is_compact() {
+            Cow::Owned(t.touch())
+        } else {
+            Cow::Borrowed(t)
+        }
     }
 
     // Why: a toolbar, title bar or header row.

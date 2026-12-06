@@ -275,6 +275,7 @@ pub struct Tokens {
     pub headings: Headings,
     pub layout: Layout,
     pub density: Density,
+    pub hit_floor: f32,
     pub icons: Icons,
     pub corners: BTreeMap<String, [f32; 4]>,
     pub shapes: Shapes,
