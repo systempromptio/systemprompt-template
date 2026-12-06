@@ -1,6 +1,8 @@
 //! The Kit's control metrics, set from the space, radius, glyph and control
 //! tokens.
 
+use std::sync::OnceLock;
+
 use rune_kit::{
     ButtonMetrics, BySize, CheckboxColors, DialogMetrics, FieldMetrics, IconButtonMetrics,
     KeybindMetrics, Kit, MenuMetrics, Metrics, PopupRowMetrics, ProgressMetrics, SegmentedMetrics,
@@ -127,7 +129,13 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
 // and `hit_floor` holds it for a control the kit sizes by its content.
 impl Tokens {
     #[must_use]
-    pub fn touch(&self) -> Self {
+    pub fn touch(&self) -> &Self {
+        self.touch
+            .0
+            .get_or_init(|| Box::new(self.floored_for_touch()))
+    }
+
+    fn floored_for_touch(&self) -> Self {
         let floor = self.density.compact.hit;
         let mut t = self.clone();
         let m = &mut t.kit.metrics;
@@ -154,6 +162,17 @@ impl Tokens {
         });
         t.hit_floor = floor;
         t
+    }
+}
+
+/// The touch variant of the tokens that hold it, built on first use; a clone
+/// starts empty, since the clone may be changed before it is read.
+#[derive(Debug, Default)]
+pub(crate) struct TouchVariant(OnceLock<Box<Tokens>>);
+
+impl Clone for TouchVariant {
+    fn clone(&self) -> Self {
+        Self::default()
     }
 }
 
