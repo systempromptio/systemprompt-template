@@ -56,16 +56,16 @@ pub(super) fn humane(locale: Locale, label: &str, value: &str) -> (String, Strin
         .filter(|w| !w.is_empty())
         .map(str::to_lowercase)
         .collect();
-    let number = value.trim().parse::<f64>().ok();
+    let number = value.trim().parse::<f64>();
     let last = words.last().cloned().unwrap_or_default();
     let shown = match number {
-        Some(_) if last == "days" && words.len() > 1 => {
+        Ok(_) if last == "days" && words.len() > 1 => {
             words.pop();
             M::FieldDays.say(locale, &[("count", value.trim())])
         },
-        Some(n) if words.iter().any(|w| w == "ctr") => percent_of(locale, n),
-        Some(n) if last == "rate" && (0.0..=1.0).contains(&n) => percent(locale, n),
-        Some(n) if words.iter().any(|w| w == "position") => decimal(locale, n),
+        Ok(n) if words.iter().any(|w| w == "ctr") => percent_of(locale, n),
+        Ok(n) if last == "rate" && (0.0..=1.0).contains(&n) => percent(locale, n),
+        Ok(n) if words.iter().any(|w| w == "position") => decimal(locale, n),
         _ => value.to_owned(),
     };
     (spoken(&words), shown)

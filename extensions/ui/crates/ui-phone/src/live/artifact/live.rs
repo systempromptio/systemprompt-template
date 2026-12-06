@@ -31,6 +31,7 @@ fn stamp() -> Stamp {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own.
 fn refreshed(result: &Value, binding: &Binding, id: RowRef) -> ArtifactAnswer {
     let data = data_owned(result);
     let projected = project_binding(&data, binding);
@@ -68,13 +69,21 @@ async fn declare(
         return refused(inner, id, LiveRefusal::NotDeclared);
     }
     answer(inner, ArtifactAnswer::Declared(id.clone()));
-    let read = broker.manifest(&document, context).await.ok();
-    let Some(view) = read.and_then(|v| serde_json::from_value(v).ok()) else {
-        return;
+    let view = match broker.manifest(&document, context).await {
+        Ok(view) => view,
+        Err(fault) => return refused(inner, id, refusal(&fault)),
     };
-    let permissions = broker.permissions(&document, context).await.ok();
-    let permissions = permissions.and_then(|p| serde_json::from_value(p).ok());
-    heard_read(inner, id, document, (view, permissions));
+    let Ok(view) = serde_json::from_value(view) else {
+        return refused(inner, id, LiveRefusal::Invalid);
+    };
+    let permissions = match broker.permissions(&document, context).await {
+        Ok(permissions) => permissions,
+        Err(fault) => return refused(inner, id, refusal(&fault)),
+    };
+    let Ok(permissions) = serde_json::from_value(permissions) else {
+        return refused(inner, id, LiveRefusal::Invalid);
+    };
+    heard_read(inner, id, document, (view, Some(permissions)));
 }
 
 async fn refresh(

@@ -149,8 +149,7 @@ fn line<S: 'static>(
     }
     if linked {
         el = el.on_link(|_: &mut S, url: &str, tx: &mut Tx| {
-            // Why: discard-ok: a link the system cannot open stays drawn as
-            // its address, which the reader can select and copy.
+            // Why: discard-ok: an unopened link stays drawn as its address.
             drop(tx.open_url(url));
         });
     }

@@ -103,6 +103,7 @@ pub(super) async fn list(
     context: ContextId,
 ) -> Result<Vec<Found>, MobileError> {
     let docs = surface(inner, |s| s.documents.as_ref())?;
+    // Why: discard-ok: with no broker every live source reads Unknown.
     let broker = broker(inner).ok();
     let owned = context.to_string();
     let mut found = Vec::new();

@@ -86,8 +86,8 @@ pub(crate) fn consent(
     }
 }
 
-// Why: JSON text keeps a newline or a "name: value" inside a string from
-// passing for another line of the dock row.
+// JSON: a tool input, shown as JSON text so a newline or a "name: value"
+// inside a string cannot pass for another line of the dock row.
 fn shown(value: &Value) -> String {
     value.to_string()
 }
