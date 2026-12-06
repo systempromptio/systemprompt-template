@@ -52,13 +52,12 @@ for manifest in extensions/mobile/core/Cargo.toml tests/Cargo.toml; do
     fi
 done
 
-clippy_msrv=$(grep -m1 '^msrv = ' clippy.toml | sed 's/.*"\(.*\)".*/\1/' || true)
-if [ -z "$clippy_msrv" ]; then
-    echo "error: clippy.toml has no 'msrv = \"$root_msrv\"' line; it must match Cargo.toml rust-version" >&2
-    exit 1
-fi
-if [ "$clippy_msrv" != "$root_msrv" ]; then
-    echo "error: clippy.toml msrv ($clippy_msrv) does not match Cargo.toml rust-version ($root_msrv)" >&2
+# Why: one clippy.toml serves the root (rust-version 1.96) and the UI and
+# harness workspaces (1.99) that find it by walking up; an msrv there would
+# override every package's rust-version with one number. Clippy reads each
+# package's own rust-version when clippy.toml names none.
+if grep -q '^msrv = ' clippy.toml; then
+    echo "error: clippy.toml sets msrv; remove it so clippy reads each package's rust-version" >&2
     exit 1
 fi
 
