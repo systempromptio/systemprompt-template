@@ -79,7 +79,7 @@ fn a_message_lacking_a_value_or_of_an_unknown_code_has_no_sentence() {
     assert_eq!(missing(code::FEWER, &none), vec!["count", "expect"]);
     assert_eq!(english(code::FEWER, &none, None), None);
     assert!(message_code("fromANewerBuild").is_none());
-    assert!(missing("fromANewerBuild", &none).is_empty());
+    assert_eq!(missing("fromANewerBuild", &none), Vec::<&str>::new());
     assert_eq!(english("fromANewerBuild", &none, None), None);
 }
 
