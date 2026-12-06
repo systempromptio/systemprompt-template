@@ -20,6 +20,7 @@ pub struct SlideDeck {
 
 /// One slide: its layout, its shapes back to front and its speaker notes.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate the deck view's slide; ui-views links no files deck model
 pub struct DeckSlide {
     pub id: DocumentNodeId,
     pub layout: DeckLayout,
@@ -29,6 +30,7 @@ pub struct DeckSlide {
 
 /// One shape on a slide.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate the deck view's shape; ui-views links no files deck model
 pub struct DeckShape {
     pub id: DocumentNodeId,
     pub kind: DeckShapeKind,
