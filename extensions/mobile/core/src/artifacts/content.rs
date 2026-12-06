@@ -28,15 +28,15 @@ impl LiveBroker {
         if let Some(context) = context {
             request = request.header(routes::CONTEXT_HEADER, context);
         }
-        let response = request
-            .send()
-            .await
-            .map_err(|_unreached| PutFault::Refused(LiveFault::Offline))?;
+        let response = request.send().await.map_err(|error| {
+            tracing::warn!(%error, "content write went unanswered");
+            PutFault::Refused(LiveFault::Offline)
+        })?;
         let status = response.status().as_u16();
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|_cut| PutFault::Refused(LiveFault::Offline))?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::warn!(%error, "content write answer was cut off");
+            PutFault::Refused(LiveFault::Offline)
+        })?;
         routes::committed(status, &bytes)
     }
 }

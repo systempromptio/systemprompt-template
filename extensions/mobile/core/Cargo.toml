@@ -91,6 +91,7 @@ uniffi = "0.33"
 # workspace entry so the lock keeps one reqwest and one TLS stack.
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
 serde_json = "1"
+tracing = "0.1"
 url = "2"
 
 # Why: the Kotlin half of the certificate verifier is packaged by the app at
