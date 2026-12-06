@@ -15,7 +15,7 @@ fn the_extension_is_named_notifications_and_optional() {
     let metadata = NotificationsExtension::default().metadata();
     assert_eq!(metadata.id.as_str(), "notifications");
     assert!(!metadata.required);
-    assert!(metadata.dependencies.is_empty());
+    assert_eq!(metadata.dependencies, Vec::new());
 }
 
 #[tokio::test]
