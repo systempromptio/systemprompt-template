@@ -1,13 +1,13 @@
 //! The app, host and artifact fixtures the inline artifact tests share.
 
-use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactState, SortDir, Sorting, Value,
+    ArtifactBody, ArtifactColumn, ArtifactIntent, ArtifactProblem, ArtifactState, SortDir, Sorting,
+    Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_tour::probe::{has, tokens};
@@ -45,9 +45,9 @@ pub(super) fn id() -> RowRef {
 }
 
 pub(super) fn table() -> ArtifactBody {
-    let column = |key: &str, numeric| Column {
+    let column = |key: &str, numeric| ArtifactColumn {
         key: key.to_owned(),
-        label: key.to_owned(),
+        heading: key.to_owned(),
         numeric,
     };
     let line = |region: &str, revenue| vec![Value::Text(region.to_owned()), Value::Number(revenue)];

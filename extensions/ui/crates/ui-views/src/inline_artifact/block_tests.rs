@@ -2,8 +2,7 @@
 //! a fade, expanded without one, a skeleton before the body, and a failed
 //! read with Retry.
 
-use systemprompt_artifact_wire::ListItem;
-use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactProblem};
+use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactListItem, ArtifactProblem};
 
 use super::fixture_tests::{SIZES, app, block_view, present, run, sorted, table};
 use super::keys::{block_key, part_key, sort_key};
@@ -36,9 +35,9 @@ fn an_expanded_sorted_table_has_no_fade_and_says_its_sort() {
 #[test]
 fn a_list_draws_its_body() {
     let list = ArtifactBody::List {
-        items: vec![ListItem {
+        items: vec![ArtifactListItem {
             title: "Ship it".to_owned(),
-            detail: None,
+            note: None,
             done: Some(false),
         }],
     };

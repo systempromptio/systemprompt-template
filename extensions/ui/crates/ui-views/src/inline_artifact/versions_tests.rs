@@ -1,10 +1,13 @@
-//! The versions the head opens: one row per version, the current one and
-//! those never held drawn disabled, the preview under its banner, and Back
-//! to latest; Saving and Saved, and a stale write said with its version.
+//! The versions the head opens, and the write states said under them.
+//!
+//! One row per version, the current one and those never held drawn disabled,
+//! the preview under its banner, and Back to latest; Saving and Saved, and a
+//! stale write said with its version.
 
-use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactIntent, ArtifactProblem, Writing};
+use systemprompt_ui_sections::artifact::{
+    ArtifactBody, ArtifactIntent, ArtifactListItem, ArtifactProblem, Writing,
+};
 use systemprompt_ui_tour::probe::{find, has};
 
 use super::edit_tests::{Rec, checklist, click, disabled, look, rec, run};
@@ -14,9 +17,9 @@ use super::keys::{part_key, preview_key, restore_key, version_row_key};
 fn three_versions(size: SizeClass) -> Rec {
     let mut r = rec(size, checklist());
     let renamed = ArtifactBody::List {
-        items: vec![ListItem {
+        items: vec![ArtifactListItem {
             title: "Draft v3".to_owned(),
-            detail: None,
+            note: None,
             done: Some(false),
         }],
     };

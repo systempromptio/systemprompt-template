@@ -3,8 +3,6 @@
 
 use std::fmt;
 
-use systemprompt_artifact_wire::{Column, ListItem};
-
 use super::kinds::{Block, Picture, Tile};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,11 +23,11 @@ pub enum ArtifactBody {
         markdown: String,
     },
     Table {
-        columns: Vec<Column>,
+        columns: Vec<ArtifactColumn>,
         rows: Vec<Vec<Value>>,
     },
     List {
-        items: Vec<ListItem>,
+        items: Vec<ArtifactListItem>,
     },
     Chart {
         plot: Plot,
@@ -64,6 +62,20 @@ impl ArtifactBody {
             Self::Image(_) => BodyKind::Image,
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArtifactColumn {
+    pub key: String,
+    pub heading: String,
+    pub numeric: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArtifactListItem {
+    pub title: String,
+    pub note: Option<String>,
+    pub done: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq)]

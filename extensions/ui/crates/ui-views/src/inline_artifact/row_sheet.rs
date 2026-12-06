@@ -1,10 +1,10 @@
 //! The row sheet: one field per column for a table row, opened by Edit row.
+//!
 //! It is how a Compact table is edited, where a cell is too small to type
 //! in. Save sends one cell edit per changed field, which the section folds
 //! into one write; Cancel leaves the row as it was. Add row sits under the
 //! table.
 
-use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
@@ -12,7 +12,9 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::artifact::{Artifact, ArtifactIntent, ArtifactSay, EditOp, Value};
+use systemprompt_ui_sections::artifact::{
+    Artifact, ArtifactColumn, ArtifactIntent, ArtifactSay, EditOp, Value,
+};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::body::button;
@@ -64,7 +66,7 @@ pub(super) fn sheet<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    (columns, cells, index): (&[Column], &[Value], usize),
+    (columns, cells, index): (&[ArtifactColumn], &[Value], usize),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -90,7 +92,7 @@ pub(super) fn sheet<S: 'static>(
             .unwrap_or_else(|| TextEdit::new(typed.clone()));
         let lens = at.clone();
         out = out.child(
-            TextFieldProps::new(format!("{key}-{}", column.key), column.label.clone()).view(
+            TextFieldProps::new(format!("{key}-{}", column.key), column.heading.clone()).view(
                 t,
                 &edit,
                 move |state: &mut S| host.edit(state, &lens),

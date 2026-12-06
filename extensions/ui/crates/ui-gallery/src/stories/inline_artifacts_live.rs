@@ -1,17 +1,18 @@
-//! Kept and live artifacts drawn inline: a kept copy with Pin and Open in
-//! Drive, a bound one fresh, stale and failed under its freshness badge, the
-//! one confirm line naming the connector and tools an agent proposed, the
-//! connector's consent, and an action asked with its buttons held. Each state
-//! is drawn at Compact, Regular and Wide.
+//! Kept and live artifacts drawn inline, each state drawn at Compact, Regular
+//! and Wide.
+//!
+//! A kept copy with Pin and Open in Drive, a bound one fresh, stale and
+//! failed under its freshness badge, the one confirm line naming the
+//! connector and tools an agent proposed, the connector's consent, and an
+//! action asked with its buttons held.
 
-use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, ArtifactBody, ArtifactLook, ArtifactState, Consent, Declared, Freshness, KeepPhase,
-    KeptRef, Live, LiveAction, LiveRefusal, LiveSource, Stamp,
+    ActionKind, ArtifactBody, ArtifactListItem, ArtifactLook, ArtifactState, Consent, Declared,
+    Freshness, KeepPhase, KeptRef, Live, LiveAction, LiveRefusal, LiveSource, Stamp,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::inline_artifact::{
@@ -28,9 +29,9 @@ const fn edits(gallery: &mut Gallery) -> &mut ArtifactEdits {
 }
 
 fn pipeline() -> ArtifactBody {
-    let item = |title: &str, detail: &str| ListItem {
+    let item = |title: &str, detail: &str| ArtifactListItem {
         title: title.to_owned(),
-        detail: Some(detail.to_owned()),
+        note: Some(detail.to_owned()),
         done: None,
     };
     ArtifactBody::List {

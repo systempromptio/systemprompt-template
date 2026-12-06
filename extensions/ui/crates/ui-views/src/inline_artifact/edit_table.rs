@@ -1,10 +1,11 @@
-//! A table a person works in. At Regular and Wide a cell is pressed (or
+//! A table a person works in.
+//!
+//! At Regular and Wide a cell is pressed (or
 //! Enter on it) to open a field in its place: Enter saves, Tab saves and
 //! opens the next cell, Escape cancels. At every size each row carries Edit
 //! row, which opens the row sheet, and Remove row; Add row sits at the foot.
 //! A cell's row is its source row, so an edit lands under any sort or filter.
 
-use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::table::{Cell, ColumnWidth, ViewColumn, ViewRow};
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, row, text};
 use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, EditOp, EditTarget, ShownRow, Value,
+    Artifact, ArtifactColumn, ArtifactIntent, ArtifactSay, EditOp, EditTarget, ShownRow, Value,
 };
 
 use systemprompt_ui_sections::row::RowRef;
@@ -30,7 +31,7 @@ pub(super) struct Grid<'a> {
     pub art: &'a Artifact,
     pub base: &'a str,
     pub edits: &'a ArtifactEdits,
-    pub columns: &'a [Column],
+    pub columns: &'a [ArtifactColumn],
 }
 
 pub(super) fn actions_column(locale: Locale, share: f32) -> ViewColumn {
@@ -157,7 +158,7 @@ fn field<S: 'static>(
         .columns
         .iter()
         .find(|c| c.key == column)
-        .map_or_else(String::new, |c| c.label.clone());
+        .map_or_else(String::new, |c| c.heading.clone());
     let save = Save {
         id: g.art.id.clone(),
         slot: slot.clone(),

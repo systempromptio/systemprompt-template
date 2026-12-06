@@ -1,16 +1,16 @@
-//! Editing in place: the controls each kind draws at each size class, the
-//! intent each press sends (a tick, a cell under sort and filter, a row
-//! sheet, the markdown), and Edit drawn disabled for a kind that cannot be
-//! edited.
+//! Editing in place.
+//!
+//! The controls each kind draws at each size class, the intent each press
+//! sends (a tick, a cell under sort and filter, a row sheet, the markdown),
+//! and Edit drawn disabled for a kind that cannot be edited.
 
-use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactState, EditOp, EditTarget, SortDir,
-    Sorting, Value,
+    ArtifactBody, ArtifactIntent, ArtifactListItem, ArtifactLook, ArtifactState, EditOp,
+    EditTarget, SortDir, Sorting, Value,
 };
 use systemprompt_ui_tour::probe::{has, has_state, keyed_node, tokens};
 
@@ -92,9 +92,9 @@ pub(super) fn disabled(rt: &Runtime<Rec>, key: &str) -> bool {
 }
 
 pub(super) fn checklist() -> ArtifactBody {
-    let item = |title: &str, done| ListItem {
+    let item = |title: &str, done| ArtifactListItem {
         title: title.to_owned(),
-        detail: None,
+        note: None,
         done: Some(done),
     };
     ArtifactBody::List {

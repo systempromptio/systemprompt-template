@@ -1,20 +1,20 @@
-//! The gallery's design rules over an inline block: the window is the
-//! surface so the block draws no edge (N5), nothing loops with no run in
-//! flight, a block still being read included (N1), and at Compact every
-//! control in each edit state is a touch target (N9).
+//! The gallery's design rules over an inline block.
+//!
+//! The window is the surface so the block draws no edge (N5), nothing loops
+//! with no run in flight, a block still being read included (N1), and at
+//! Compact every control in each edit state is a touch target (N9).
 
-use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_sections::artifact::{ArtifactBody, EditTarget};
+use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactListItem, EditTarget};
 use systemprompt_ui_tour::probe::{assert_touch, find};
 
 use super::fixture_tests::{App, SIZES, app, block_view, id, run, table};
 use super::keys::block_key;
 
 fn list() -> ArtifactBody {
-    let item = |title: &str, done| ListItem {
+    let item = |title: &str, done| ArtifactListItem {
         title: title.to_owned(),
-        detail: None,
+        note: None,
         done: Some(done),
     };
     ArtifactBody::List {

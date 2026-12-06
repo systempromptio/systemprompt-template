@@ -29,6 +29,34 @@
     margin-top: 0;
 }
 
+/* Why: the people list's filters share the tab strip's line, so the list
+   gains the height of a toolbar row and keeps twelve rows in view at 1024.
+   The strip's rule moves to the shared line; the toolbar takes the room the
+   tabs leave and its controls shrink before anything scrolls sideways. */
+.sp-p-roles__views {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--sp-density-gap);
+    margin-bottom: var(--sp-space-3);
+    border-bottom: 1px solid var(--sp-border-subtle);
+    min-inline-size: 0;
+}
+
+.sp-p-roles__views .sp-tabs {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+    border-bottom: 0;
+}
+
+.sp-p-roles__views .sp-toolbar {
+    flex: 1 1 0;
+    align-self: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+    min-height: 0;
+    margin-bottom: 0;
+}
+
 .sp-p-roles__pills,
 .sp-p-roles__revokes {
     display: flex;

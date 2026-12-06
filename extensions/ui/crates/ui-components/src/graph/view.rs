@@ -162,7 +162,12 @@ impl<S: 'static> GraphView<S> {
             size: self.size,
         });
         let shown = self.shown(&frame.model, &frame.placed, state);
-        let scene = Scene::new(&frame.model, &frame.placed, &shown, self.size);
+        let most = if self.class.is_compact() {
+            f32::INFINITY
+        } else {
+            self.class.rows(t).control
+        };
+        let scene = Scene::new(&frame.model, &frame.placed, &shown, self.size).held_to(most);
         let mut nodes: Vec<&GraphNode> = frame.model.nodes.iter().collect();
         nodes.sort_by(|a, b| a.id.cmp(&b.id));
         nodes.dedup_by(|a, b| a.id == b.id);

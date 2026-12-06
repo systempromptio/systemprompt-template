@@ -2,7 +2,6 @@
 //! in the kit's table view with a sortable header, a filter field above it
 //! and the sort it holds said in words.
 
-use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -14,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, EditTarget, SortDir, Value, shown_rows,
+    Artifact, ArtifactColumn, ArtifactIntent, ArtifactSay, EditTarget, SortDir, Value, shown_rows,
 };
 
 use super::host::{ArtifactEdits, InlineHost};
@@ -29,7 +28,7 @@ pub(super) fn table<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    (columns, rows): (&[Column], &[Vec<Value>]),
+    (columns, rows): (&[ArtifactColumn], &[Vec<Value>]),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -92,7 +91,7 @@ fn sort_status(
     (locale, size): (Locale, SizeClass),
     base: &str,
     look: &systemprompt_ui_sections::artifact::ArtifactLook,
-    columns: &[Column],
+    columns: &[ArtifactColumn],
 ) -> Option<El> {
     let sorting = look.sort.as_ref()?;
     let c = columns.iter().find(|c| c.key == sorting.column)?;
@@ -100,7 +99,7 @@ fn sort_status(
         SortDir::Ascending => ArtifactSay::SortedAsc,
         SortDir::Descending => ArtifactSay::SortedDesc,
     };
-    let said = strings::sorted_by(locale, &c.label, order.text(locale));
+    let said = strings::sorted_by(locale, &c.heading, order.text(locale));
     Some(
         typography::meta(t, size, said.clone())
             .key(sort_key(base, &c.key))
@@ -138,7 +137,7 @@ fn no_match<S: 'static>(
 }
 
 fn view_columns(
-    columns: &[Column],
+    columns: &[ArtifactColumn],
     look: &systemprompt_ui_sections::artifact::ArtifactLook,
 ) -> Vec<ViewColumn> {
     columns
@@ -152,8 +151,9 @@ fn view_columns(
                     SortDir::Ascending => SortDirection::Ascending,
                     SortDir::Descending => SortDirection::Descending,
                 });
-            let column = ViewColumn::new(c.key.clone(), c.label.clone(), ColumnWidth::Flex(SHARE))
-                .sorted(sorted);
+            let column =
+                ViewColumn::new(c.key.clone(), c.heading.clone(), ColumnWidth::Flex(SHARE))
+                    .sorted(sorted);
             if c.numeric { column.numeric() } else { column }
         })
         .collect()

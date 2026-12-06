@@ -1,9 +1,9 @@
-//! A list a person works in: each item with its tick when the list tracks
-//! done, its Edit and Remove, an item in edit as a field in its row (Enter
-//! saves, Escape cancels), and a field with Add item at the foot. A tick is
-//! an edit of its own, drawn at once.
+//! A list a person works in. A tick is an edit of its own, drawn at once.
+//!
+//! Each item has its tick when the list tracks done, its Edit and Remove, an
+//! item in edit as a field in its row (Enter saves, Escape cancels), and a
+//! field with Add item at the foot.
 
-use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -12,7 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, EditOp, EditTarget,
+    Artifact, ArtifactIntent, ArtifactListItem, ArtifactSay, EditOp, EditTarget,
 };
 
 use systemprompt_ui_sections::row::RowRef;
@@ -27,7 +27,7 @@ pub(super) fn list<S: 'static>(
     t: &Tokens,
     at: (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    items: &[ListItem],
+    items: &[ArtifactListItem],
     host: InlineHost<S>,
 ) -> El {
     let (locale, size) = at;
@@ -51,7 +51,7 @@ fn tick_box<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     (art, base): (&Artifact, &str),
-    (i, item, done): (usize, &ListItem, bool),
+    (i, item, done): (usize, &ArtifactListItem, bool),
     host: InlineHost<S>,
 ) -> El {
     let id = art.id.clone();
@@ -94,7 +94,7 @@ fn entry<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    (i, item): (usize, &ListItem),
+    (i, item): (usize, &ArtifactListItem),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;
@@ -160,7 +160,7 @@ fn entry<S: 'static>(
         .w_full()
         .gap(s.xxs)
         .child(line.child(row().gap(s.xxs).child(rename).child(remove)));
-    if let Some(detail) = &item.detail {
+    if let Some(detail) = &item.note {
         out = out.child(typography::meta(t, size, detail.clone()));
     }
     out
