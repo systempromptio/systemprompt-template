@@ -33,6 +33,28 @@ fn the_decide_body_names_the_server_scope() {
 }
 
 #[test]
+fn a_read_carries_no_approval() {
+    let body = routes::read_body("s", "t", &json!({"a": 1}));
+    assert_eq!(body.get("approval"), None);
+    assert_eq!(body["cache"], false);
+    assert_eq!(body["input"], json!({"a": 1}));
+}
+
+#[test]
+fn only_approval_required_asks_for_an_approval() {
+    let answered = routes::answer(428, br#"{"error_key": "approval_required"}"#);
+    assert!(answered.as_ref().is_err_and(routes::needs_approval));
+    for other in [
+        LiveFault::Code("blocked_by_policy".to_owned()),
+        LiveFault::Code(routes::REAUTH.to_owned()),
+        LiveFault::Offline,
+        LiveFault::ToolError,
+    ] {
+        assert!(!routes::needs_approval(&other), "{other:?}");
+    }
+}
+
+#[test]
 fn a_call_is_never_served_from_the_cache() {
     let body = routes::call_body("s", "t", &json!({"a": 1}), &json!("g"));
     assert_eq!(body["cache"], false);

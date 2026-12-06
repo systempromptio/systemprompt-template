@@ -1,7 +1,10 @@
 //! One live step of a kept artifact through the person's broker: read the
-//! manifest and permissions, declare, decide a connector, refresh (approve and
-//! call in one step, the result projected at the binding and never written
-//! back), or run an action's tool. Every step names the chat's owned context;
+//! manifest and permissions, declare, decide a connector, refresh (a call
+//! with no approval first, which core serves only as an operator's pinned
+//! read; on approval_required the pressed refresh approves and calls in one
+//! step), refresh on its own (the no-approval call only, never an approval),
+//! or run an action's tool. A result is projected at the binding and never
+//! written back. Every step names the chat's owned context;
 //! a chat that has none yet is given one first, and the one made is reported
 //! so the chat's record holds it.
 
@@ -10,11 +13,12 @@ use serde_json::Value;
 use systemprompt_artifact_wire::source::data_of;
 use systemprompt_artifact_wire::{self as wire, Binding};
 use systemprompt_models::documents::live_pages::{
-    Capabilities, LivePageManifestView, LivePagePermissions,
+    Capabilities, LivePageCode, LivePageManifestView, LivePagePermissions,
 };
 use systemprompt_ui_sections::artifact::LiveRefusal;
 use systemprompt_ui_sections::row::RowRef;
 
+use super::broker::Refusal;
 use super::keep::owned_context;
 use super::refusal;
 use super::seam::{KeptSeam, On};
@@ -30,6 +34,7 @@ pub(crate) enum LiveStep {
         allow: bool,
     },
     Refresh(Binding),
+    AutoRefresh(Binding),
     Action {
         action: String,
         server: String,
@@ -61,6 +66,9 @@ pub(crate) enum LiveOutcome {
     },
     Ran(String),
     Refused(LiveRefusal),
+    // Why: a refresh on its own that got no data; the row stays stale with
+    // its Refresh, and nothing was approved.
+    Unrefreshed,
 }
 
 // Why: answers the outcome and the context made for a chat that had none.
@@ -106,15 +114,15 @@ pub(crate) async fn run(seam: &dyn KeptSeam, job: &LiveJob) -> LiveOutcome {
             .decide(document, server.clone(), *allow)
             .await
             .map(|_p| LiveOutcome::Consented(*allow)),
-        LiveStep::Refresh(binding) => seam
-            .approve_and_call(
-                document,
-                binding.server.clone(),
-                binding.tool.clone(),
-                binding.input.clone(),
-            )
+        LiveStep::Refresh(binding) => read_or_approve(seam, document, binding)
             .await
             .map(|result| refreshed(&result, binding)),
+        LiveStep::AutoRefresh(binding) => {
+            return match read(seam, document, binding).await {
+                Ok(result) => refreshed(&result, binding),
+                Err(_unserved) => LiveOutcome::Unrefreshed,
+            };
+        },
         LiveStep::Action {
             action,
             server,
@@ -126,6 +134,33 @@ pub(crate) async fn run(seam: &dyn KeptSeam, job: &LiveJob) -> LiveOutcome {
             .map(|_result| LiveOutcome::Ran(action.clone())),
     };
     done.unwrap_or_else(|r| LiveOutcome::Refused(refusal::of(r)))
+}
+
+async fn read(seam: &dyn KeptSeam, on: On, binding: &Binding) -> Result<Value, Refusal> {
+    seam.call(
+        on,
+        binding.server.clone(),
+        binding.tool.clone(),
+        binding.input.clone(),
+    )
+    .await
+}
+
+// Why: the person pressed Refresh, so a tool the operator has not pinned as
+// a read is approved and spent as their act.
+async fn read_or_approve(seam: &dyn KeptSeam, on: On, binding: &Binding) -> Result<Value, Refusal> {
+    match read(seam, on.clone(), binding).await {
+        Err(Refusal::Code(LivePageCode::ApprovalRequired)) => {
+            seam.approve_and_call(
+                on,
+                binding.server.clone(),
+                binding.tool.clone(),
+                binding.input.clone(),
+            )
+            .await
+        },
+        done => done,
+    }
 }
 
 // Why: projection paths are rooted at the tool's data, not its envelope.

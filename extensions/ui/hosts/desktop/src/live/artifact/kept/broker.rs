@@ -169,8 +169,33 @@ impl Broker {
             .await
     }
 
-    // Why: every tool counts as a write at the pin, so a call is approved
-    // and spent in one step; the result is never served from the cache.
+    // Why: no approval travels, so only an operator's pinned read answers;
+    // anything else is approval_required, which spends nothing.
+    pub(crate) async fn call(
+        &self,
+        document: &str,
+        (server, tool, input): (&str, &str, Value),
+        context: Option<&str>,
+    ) -> Result<Value, Refusal> {
+        let call = CallRequest {
+            server: McpServerId::try_new(server.to_owned()).map_err(|_bad| Refusal::Failed)?,
+            tool: McpToolName::try_new(tool.to_owned()).map_err(|_bad| Refusal::Failed)?,
+            input: Some(input),
+            approval: None,
+            cache: Some(CacheOption::Switch(false)),
+        };
+        let result: Value = self
+            .send(
+                (reqwest::Method::POST, self.live(document, "mcp/call")?),
+                Some(&call),
+                context,
+            )
+            .await?;
+        checked(result)
+    }
+
+    // Why: a write, or a read the operator has not pinned, is approved and
+    // spent in one step; the result is never served from the cache.
     // JSON: an MCP tool's input and result are free-form JSON.
     pub(crate) async fn approve_and_call(
         &self,

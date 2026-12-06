@@ -36,6 +36,12 @@ pub fn approve_body(server: &str, tool: &str, input: &Value) -> Value {
     json!({ "server": server, "tool": tool, "input": input })
 }
 
+// Why: no approval travels; core serves the call only as an operator's
+// pinned read.
+pub fn read_body(server: &str, tool: &str, input: &Value) -> Value {
+    json!({ "server": server, "tool": tool, "input": input, "cache": false })
+}
+
 pub fn call_body(server: &str, tool: &str, input: &Value, approval: &Value) -> Value {
     json!({
         "server": server,
@@ -47,6 +53,11 @@ pub fn call_body(server: &str, tool: &str, input: &Value, approval: &Value) -> V
 }
 
 pub const REAUTH: &str = "reauth";
+pub const APPROVAL_REQUIRED: &str = "approval_required";
+
+pub fn needs_approval(fault: &LiveFault) -> bool {
+    matches!(fault, LiveFault::Code(code) if code == APPROVAL_REQUIRED)
+}
 
 pub fn refusal(status: u16, bytes: &[u8]) -> LiveFault {
     if status == 401 {

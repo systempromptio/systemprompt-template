@@ -8,6 +8,7 @@ mod approvals_tests;
 mod artifact_bind_tests;
 mod artifact_live_tests;
 mod artifact_look;
+mod artifact_reads_tests;
 mod artifact_scene;
 mod artifact_tests;
 mod bind_tests;

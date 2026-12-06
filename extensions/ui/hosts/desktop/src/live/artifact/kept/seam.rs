@@ -63,6 +63,15 @@ pub(crate) trait KeptSeam: Send + Sync {
         server: String,
         allow: bool,
     ) -> Fut<'_, Result<LivePagePermissions, Refusal>>;
+    // Why: a call with no approval; core serves it only as an operator's
+    // pinned read and otherwise answers approval_required.
+    fn call(
+        &self,
+        on: On,
+        server: String,
+        tool: String,
+        input: Value,
+    ) -> Fut<'_, Result<Value, Refusal>>;
     // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,

@@ -1,7 +1,8 @@
 //! Kept artifacts' jobs over a fake seam: Keep makes the folder path with
 //! clean names and imports once, a later Keep rewrites over its revision and
 //! retries once when stale, the listing drops documents that hold no island,
-//! Refresh approves and calls in one step without writing the document, and
+//! Refresh that core will not serve as a read approves and calls in one step
+//! without writing the document, and
 //! every refusal and the manifest comparison are worded as the section reads
 //! them.
 
@@ -35,6 +36,7 @@ pub(super) struct Fake {
     pub(super) no_context: bool,
     pub(super) pages: Vec<(String, String)>,
     pub(super) context_docs: Vec<String>,
+    pub(super) call_refusal: Option<Refusal>,
 }
 
 impl Fake {
@@ -147,6 +149,25 @@ impl KeptSeam for Fake {
     }
     fn decide(&self, _: On, _: String, _: bool) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
         Box::pin(async { Err(Refusal::Failed) })
+    }
+    fn call(
+        &self,
+        on: On,
+        server: String,
+        tool: String,
+        _: Value,
+    ) -> Fut<'_, Result<Value, Refusal>> {
+        self.note(format!(
+            "call {server} {tool} {}",
+            on.context.unwrap_or_default()
+        ));
+        let refused = self.call_refusal;
+        Box::pin(async move {
+            refused.map_or_else(
+                || Ok(json!({"structuredContent": {"rows": [{"name": "Acme"}]}})),
+                Err,
+            )
+        })
     }
     fn approve_and_call(
         &self,
@@ -331,8 +352,11 @@ fn the_listing_merges_sources_and_drops_documents_without_an_island() {
 }
 
 #[test]
-fn refresh_approves_and_calls_in_one_step_and_never_writes() {
-    let fake = Fake::default();
+fn refresh_core_will_not_serve_as_a_read_approves_and_calls_in_one_step_and_never_writes() {
+    let fake = Fake {
+        call_refusal: Some(Refusal::Code(LivePageCode::ApprovalRequired)),
+        ..Fake::default()
+    };
     let job = LiveJob {
         row: RowRef("art-1".to_owned()),
         document: "doc-1".to_owned(),
@@ -343,7 +367,10 @@ fn refresh_approves_and_calls_in_one_step_and_never_writes() {
     assert!(matches!(outcome, LiveOutcome::Refreshed { ref missing, .. } if missing.is_empty()));
     assert_eq!(
         fake.lines(),
-        ["approve+call systemprompt crm_search_deals ctx-1"]
+        [
+            "call systemprompt crm_search_deals ctx-1",
+            "approve+call systemprompt crm_search_deals ctx-1"
+        ]
     );
 }
 

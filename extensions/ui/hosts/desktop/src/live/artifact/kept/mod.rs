@@ -10,6 +10,7 @@
 //! fake. A refreshed result lives only here ([`KeptHost::live`]); the document
 //! is written only by Keep, a person's edit of a document row, or the agent.
 
+pub(crate) mod auto;
 pub(crate) mod broker;
 pub(crate) mod broker_content;
 mod chat;
@@ -32,7 +33,7 @@ pub(crate) mod seam;
 pub(crate) mod source;
 mod wire;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use systemprompt_artifact_wire::KeptArtifact;
 use systemprompt_ui_sections::artifact::{ArtifactBody, Stamp};
@@ -72,6 +73,8 @@ pub(crate) struct KeptHost {
     pub aging: Vec<(RowRef, i64)>,
     // Why: the dock call of the action each row is running.
     pub running: HashMap<RowRef, String>,
+    // Why: documents refreshed on their own since their chat was listed.
+    pub auto: HashSet<String>,
 }
 
 #[derive(Debug, Clone)]

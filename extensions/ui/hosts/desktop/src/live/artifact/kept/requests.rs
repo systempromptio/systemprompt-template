@@ -77,6 +77,7 @@ pub(super) fn list(app: &mut LiveApp, session: String) {
         return;
     }
     super::scan::scan_transcript(app);
+    app.kept.auto.clear();
     let chat = app.kept.book.chat(&session).cloned().unwrap_or_default();
     app.push(Effect::Kept(super::KeptFx(KeptEffect::List(ListJob {
         documents: chat.items.iter().map(|r| r.document.clone()).collect(),

@@ -1,8 +1,10 @@
 //! One live step of a kept artifact through the fork's broker: declare the
-//! island's manifest, decide a connector, refresh (approve and call in one
-//! step, the result projected at the binding and never written back), or
-//! run an action's tool with exactly the input the sheet showed. Every step
-//! names the conversation's owned context; with none, nothing is sent.
+//! island's manifest, decide a connector, refresh (a call with no approval
+//! first; on approval_required the pressed refresh approves and calls in one
+//! step), refresh on its own (the no-approval call only; unserved, the row
+//! stays stale), or run an action's tool with exactly the input the sheet
+//! showed. A result is projected at the binding and never written back. Every
+//! step names the conversation's owned context; with none, nothing is sent.
 
 use std::sync::Arc;
 
@@ -80,12 +82,15 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
         ArtifactCall::Declare { id, .. }
         | ArtifactCall::Consent { id, .. }
         | ArtifactCall::Refresh { id, .. }
+        | ArtifactCall::AutoRefresh { id, .. }
         | ArtifactCall::Run { id, .. }
         | ArtifactCall::Write { id, .. } => id.clone(),
         ArtifactCall::List(_) => return,
     };
+    let auto = matches!(call, ArtifactCall::AutoRefresh { .. });
     let broker = match broker(inner) {
         Ok(broker) => broker,
+        Err(_unserved) if auto => return answer(inner, ArtifactAnswer::Aged(id)),
         Err(fault) => return refused(inner, id, refusal(&fault)),
     };
     match call {
@@ -127,7 +132,7 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
                 return refused(inner, id, LiveRefusal::Invalid);
             };
             let called = broker
-                .approve_and_call(
+                .read_or_approve(
                     &document,
                     (&binding.server, &binding.tool, binding.input.clone()),
                     context.as_deref(),
@@ -136,6 +141,27 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
             match called {
                 Ok(result) => answer(inner, refreshed(&result, &binding, id)),
                 Err(fault) => refused(inner, id, refusal(&fault)),
+            }
+        },
+        ArtifactCall::AutoRefresh {
+            document,
+            binding,
+            context,
+            ..
+        } => {
+            let Ok(binding) = serde_json::from_str::<Binding>(&binding) else {
+                return answer(inner, ArtifactAnswer::Aged(id));
+            };
+            let called = broker
+                .call(
+                    &document,
+                    (&binding.server, &binding.tool, binding.input.clone()),
+                    context.as_deref(),
+                )
+                .await;
+            match called {
+                Ok(result) => answer(inner, refreshed(&result, &binding, id)),
+                Err(_unserved) => answer(inner, ArtifactAnswer::Aged(id)),
             }
         },
         ArtifactCall::Run {

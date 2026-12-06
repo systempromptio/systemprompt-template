@@ -75,6 +75,7 @@ pub(super) fn live(app: &mut LiveApp, row: RowRef, document: &str, outcome: Live
             super::dock::settle(app, &row);
             live_refused(app, row, refusal);
         },
+        LiveOutcome::Unrefreshed => answer(&mut Port(app), ArtifactAnswer::Aged(row)),
     }
 }
 

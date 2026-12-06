@@ -8,7 +8,7 @@ use systemprompt_ui_sections::artifact::{ArtifactAnswer, KeptItem, KeptRef, answ
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::PhoneState;
-use super::kept_doc;
+use super::{auto, kept_doc};
 use crate::live::artifact::{ArtifactNews, Found, doc_row, source, wire_body};
 use crate::platform::HapticKind;
 
@@ -28,6 +28,7 @@ fn listed(s: &mut PhoneState, conversation: RowRef, found: Vec<Found>) {
     }
     let mut items = Vec::new();
     let mut reads = Vec::new();
+    let mut opened = Vec::new();
     for f in found {
         let id = row_of(s, &f);
         let (view, permissions) = (f.live.0.as_ref(), f.live.1.as_ref());
@@ -48,6 +49,7 @@ fn listed(s: &mut PhoneState, conversation: RowRef, found: Vec<Found>) {
             actions: actions.clone(),
             stamp: None,
         });
+        opened.push((id.clone(), f.document.clone(), src.clone(), consent));
         if src.is_some() {
             reads.push(ArtifactAnswer::LiveRead {
                 id,
@@ -76,6 +78,11 @@ fn listed(s: &mut PhoneState, conversation: RowRef, found: Vec<Found>) {
         .collect();
     for (line, kept) in s.artifacts.refs.iter_mut().zip(kept) {
         line.kept = kept;
+    }
+    for (id, document, src, consent) in opened {
+        if let Some(island) = s.artifacts.islands.get(&document).cloned() {
+            auto::on_open(s, (&id, &document), &island, (src.as_ref(), consent));
+        }
     }
 }
 

@@ -86,7 +86,7 @@ fn a_chat_without_a_context_is_given_one_before_its_first_call() {
     assert_eq!(made.as_deref(), Some("ctx"));
     assert_eq!(
         fake.lines(),
-        ["context", "approve+call systemprompt crm_search_deals ctx"]
+        ["context", "call systemprompt crm_search_deals ctx"]
     );
     let held = LiveJob {
         context: Some("mine".to_owned()),

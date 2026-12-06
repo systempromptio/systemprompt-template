@@ -38,7 +38,7 @@ systemprompt-mobile = { workspace = true, features = ["chat", "runs", "approvals
 # Why: the device answers the shell reads (the push permission, dictation)
 # are the binding library's, which the Android activity raises over UniFFI.
 systemprompt-mobile-app = { path = "../../../mobile/core" }
-systemprompt-models = { workspace = true }
+systemprompt-models = { workspace = true, features = ["session"] }
 # Why: the remote-control protocol the paired desktop speaks.
 systemprompt-remote = { workspace = true }
 systemprompt-identifiers = { workspace = true }

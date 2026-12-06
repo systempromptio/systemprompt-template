@@ -70,6 +70,13 @@ pub enum ArtifactCall {
         binding: String,
         context: Option<String>,
     },
+    // Why: a refresh on its own: the no-approval call only.
+    AutoRefresh {
+        id: RowRef,
+        document: String,
+        binding: String,
+        context: Option<String>,
+    },
     // Why: exactly the input the approval sheet showed, as JSON text.
     Run {
         id: RowRef,

@@ -1,17 +1,18 @@
-//! The open conversation's artifacts as the snapshot names them: references
-//! with no body, the section entered or left with the conversation's context,
-//! and the transcript cards drawn for them.
+//! The open conversation's artifacts as the snapshot names them: references,
+//! with the body when the snapshot carries one, the section entered or left
+//! with the conversation's context, and the transcript cards drawn for them.
 
 use systemprompt_mobile::ConversationSnapshot;
+use systemprompt_ui_sections::artifact::Body;
 use systemprompt_ui_sections::conversation::lines::Heard;
 use systemprompt_ui_sections::conversation::model::ArtifactCard;
 use systemprompt_ui_sections::row::RowRef;
 
 use crate::state::PhoneState;
-use crate::state::artifact::{self, ArtifactRefLine};
+use crate::state::artifact::{self, ArtifactRefLine, session_body};
 
 // Why: core's snapshot names each session artifact (id, kind, title,
-// version) and never its body; the phone holds them as references.
+// version); the phone holds them as references.
 fn artifact_refs(snapshot: &ConversationSnapshot) -> Vec<ArtifactRefLine> {
     snapshot
         .artifacts
@@ -62,6 +63,21 @@ pub(super) fn heard(s: &mut PhoneState, snapshot: &ConversationSnapshot, at: usi
         None => artifact::leave(s),
     }
     artifact::hear_refs(s, artifact_refs(snapshot), at);
+    artifact::hold_bodies(s, artifact_bodies(snapshot));
+}
+
+// Why: a body the snapshot carries (capped by core) draws inline; absent or
+// undecodable, the reference card stays.
+fn artifact_bodies(snapshot: &ConversationSnapshot) -> Vec<(RowRef, String, u32, Body)> {
+    snapshot
+        .artifacts
+        .iter()
+        .filter_map(|a| {
+            let body = session_body::decoded(a.body_json.as_deref()?)?;
+            let id = RowRef(a.artifact_id.as_str().to_owned());
+            Some((id, a.title.clone(), a.version, body))
+        })
+        .collect()
 }
 
 // Why: whether the last line is mine is read before the cards are placed.

@@ -4,18 +4,18 @@
 //! artifacts are held by reference, and the live side goes through the
 //! fork's broker; what it cannot serve is Withheld.
 //!
-//! A session artifact's content stays on the computer the chat ran on
-//! (core's mobile snapshot names it, never its body), so it shows its
-//! reference and that reason. Keep and Pin wait on the computer too. An
-//! action's tool call is asked in a sheet whose Allow sends exactly the
-//! input it showed, and only on a tap.
+//! A session artifact's body comes with core's mobile snapshot when it fits
+//! core's cap and draws inline; without one, the content stays on the
+//! computer the chat ran on, so it shows its reference and that reason. Keep
+//! and Pin wait on the computer too. An action's tool call is asked in a sheet
+//! whose Allow sends exactly the input it showed, and only on a tap.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use systemprompt_artifact_wire::KeptArtifact;
 use systemprompt_identifiers::ContextId;
 use systemprompt_ui_sections::artifact::{
-    ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, BodyKind, dispatch,
+    ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, Body, BodyKind, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::docks::PendingArtifactAction;
@@ -24,9 +24,11 @@ use systemprompt_ui_views::inline_artifact::ArtifactEdits;
 use super::PhoneState;
 use crate::platform::HapticKind;
 
+pub mod auto;
 mod live;
 mod news;
 mod port;
+pub mod session_body;
 pub mod words;
 
 pub use words::ArtifactPhoneSay;
@@ -47,6 +49,8 @@ pub struct PhoneArtifacts {
     pub(crate) pending: HashMap<RowRef, (KeptArtifact, u32)>,
     // Why: where in the transcript each reference first appeared.
     pub(crate) placed: Vec<(RowRef, usize)>,
+    // Why: documents refreshed on their own since the conversation opened.
+    pub(crate) auto: HashSet<String>,
 }
 
 /// One session artifact the conversation names, with the document it was
@@ -106,6 +110,7 @@ pub fn enter(s: &mut PhoneState, context: &ContextId) {
     s.artifacts.islands.clear();
     s.artifacts.pending.clear();
     s.artifacts.placed.clear();
+    s.artifacts.auto.clear();
     s.artifacts.asking = None;
     systemprompt_ui_sections::artifact::enter(s, RowRef(context.to_string()));
 }
@@ -139,6 +144,14 @@ pub fn hear_refs(s: &mut PhoneState, refs: Vec<ArtifactRefLine>, at: usize) {
         .zip(kept)
         .map(|(line, kept)| ArtifactRefLine { kept, ..line })
         .collect();
+}
+
+// Why: a session artifact whose body the snapshot carried draws inline; one
+// without keeps its reference card and that card's reason.
+pub fn hold_bodies(s: &mut PhoneState, bodies: Vec<(RowRef, String, u32, Body)>) {
+    for (id, title, version, body) in bodies {
+        s.artifacts.section.hold(id, title, version, body);
+    }
 }
 
 pub(crate) fn kept_doc(s: &PhoneState, id: &RowRef) -> Option<String> {

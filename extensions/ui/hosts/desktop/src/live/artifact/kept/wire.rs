@@ -223,6 +223,20 @@ impl KeptSeam for Wire {
         })
     }
 
+    fn call(
+        &self,
+        on: On,
+        server: String,
+        tool: String,
+        input: Value,
+    ) -> Fut<'_, Result<Value, Refusal>> {
+        Box::pin(async move {
+            self.broker
+                .call(&on.document, (&server, &tool, input), on.context.as_deref())
+                .await
+        })
+    }
+
     // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,

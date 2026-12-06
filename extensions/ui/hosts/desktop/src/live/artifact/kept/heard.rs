@@ -12,7 +12,7 @@ use super::heard_live::live;
 use super::keep_refused::refused;
 use super::listing::Found;
 use super::requests::{list, save};
-use super::{KeptHeard, KeptRecord, Landed, convert, doc_row, now_ms, source};
+use super::{KeptHeard, KeptRecord, Landed, auto, convert, doc_row, now_ms, source};
 
 // Why: a copy of an artifact this chat holds attaches to it; any other
 // document is a row of its own.
@@ -30,6 +30,7 @@ fn row_of(app: &LiveApp, session: &str, found: &Found) -> RowRef {
 fn listed(app: &mut LiveApp, session: String, found: Vec<Found>) {
     let mut items = Vec::new();
     let mut consents = Vec::new();
+    let mut autos = Vec::new();
     for f in found {
         let row = row_of(app, &session, &f);
         let src = source::source(&f.island, f.view.as_ref(), f.permissions.as_ref());
@@ -61,6 +62,9 @@ fn listed(app: &mut LiveApp, session: String, found: Vec<Found>) {
             actions: actions.clone(),
             stamp: fresh.map(|l| l.stamp),
         });
+        if let Some(binding) = auto::wanted(app, &f.document, &f.island, (src.as_ref(), consent)) {
+            autos.push((row.clone(), f.document.clone(), binding));
+        }
         if src.is_some() {
             consents.push((row, src, consent, actions));
         }
@@ -84,6 +88,9 @@ fn listed(app: &mut LiveApp, session: String, found: Vec<Found>) {
                 actions,
             },
         );
+    }
+    for (row, document, binding) in autos {
+        auto::refresh(app, row, document, binding);
     }
 }
 
