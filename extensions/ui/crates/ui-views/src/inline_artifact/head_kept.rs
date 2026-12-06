@@ -34,15 +34,15 @@ pub(super) fn kept_controls<S: 'static>(
     (art, base, latest): (&Artifact, &str, bool),
     host: InlineHost<S>,
 ) -> El {
-    let hit = crate::look::hit(t, size);
     let button = |part: &str, words: &str, intent: ArtifactIntent, enabled: bool| {
-        ButtonProps::new(kept_key(base, part), words)
-            .kind(ButtonKind::Ghost)
-            .size(ButtonSize::Small)
-            .disabled(!enabled)
-            .view(t, move |state: &mut S| host.go(state, intent.clone()))
-            .min_h(hit)
-            .min_w(hit)
+        size.hold(
+            t,
+            ButtonProps::new(kept_key(base, part), words)
+                .kind(ButtonKind::Ghost)
+                .size(ButtonSize::Small)
+                .disabled(!enabled)
+                .view(t, move |state: &mut S| host.go(state, intent.clone())),
+        )
     };
     let id = &art.id;
     let kept = art.look.kept.document().is_some();

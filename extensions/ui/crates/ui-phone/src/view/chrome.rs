@@ -180,11 +180,8 @@ fn dot(c: &Ctx<'_>, connection: &Connection) -> El {
         Connection::Offline => k.danger.icon,
     };
     let sp = &c.t.layout.space;
-    let hit = c.size.hit_target(c.t);
-    row()
-        .key("connection")
-        .min_w(hit)
-        .min_h(hit)
+    c.size
+        .hold(c.t, row().key("connection"))
         .center()
         .a11y_hidden()
         .child(

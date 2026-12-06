@@ -12,7 +12,7 @@ use systemprompt_ui_sections::drive::model::{Access, Comment, Revision};
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState, Reader};
 
 use super::Cx;
-use super::kit::{act, day, failure, held, press, props};
+use super::kit::{act, day, failure, press, props};
 use super::words::DriveWords as W;
 
 // Why: the rows a panel shows while it is read.
@@ -127,7 +127,7 @@ pub(super) fn comments<P: DrivePort + 'static>(
         .gap(s.xs)
         .center_y()
         .child(el().grow(1.0).shrink().min_w(s.none).child(field))
-        .child(held(t, size, post));
+        .child(size.hold(t, post));
     vec![thread, compose]
 }
 

@@ -14,7 +14,7 @@ use systemprompt_ui_sections::drive::sharing::{ShareState, Sharing};
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState};
 
 use super::Cx;
-use super::kit::{access_words, act, choice, failure, held, press, props};
+use super::kit::{access_words, act, choice, failure, press, props};
 use super::links::links;
 use super::words::DriveWords as W;
 
@@ -66,7 +66,7 @@ pub(super) fn line<P: DrivePort + 'static>(
         )
         .disabled(busy)
         .view(t, press(send, intent));
-        out = out.child(held(t, size, button));
+        out = out.child(size.hold(t, button));
     }
     out
 }

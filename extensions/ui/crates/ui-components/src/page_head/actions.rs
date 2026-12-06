@@ -40,9 +40,8 @@ pub(super) fn more_menu<S: 'static, I: Clone + 'static>(
     let trigger = IconButtonProps::new("more", &crate::glyphs::MORE, label)
         .kind(IconButtonKind::Ghost)
         .expanded(open)
-        .view(t, move |st: &mut S| toggle(st, !open))
-        .min_h(size.hit_target(t))
-        .min_w(size.hit_target(t));
+        .view(t, move |st: &mut S| toggle(st, !open));
+    let trigger = size.hold(t, trigger);
     let mut menu = Menu::new("more-menu", label, trigger)
         .open(open)
         .row_height(size.is_compact().then(|| size.hit_target(t)))

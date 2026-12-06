@@ -27,14 +27,11 @@ fn button<P: 'static>(
     } else {
         ButtonSize::Medium
     };
-    let hit = size.hit_target(t);
-    ButtonProps::new(key, words)
+    let button = ButtonProps::new(key, words)
         .size(control)
         .kind(kind)
-        .view(t, move |p: &mut P| decide(p, intent.clone()))
-        .min_h(hit)
-        .min_w(hit)
-        .grow(1.0)
+        .view(t, move |p: &mut P| decide(p, intent.clone()));
+    size.hold(t, button).grow(1.0)
 }
 
 #[expect(

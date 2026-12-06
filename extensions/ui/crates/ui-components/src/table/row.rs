@@ -57,9 +57,8 @@ pub(super) fn body<S: 'static>(cx: &RowCx<'_, S>, index: usize, record: ViewRow,
                 TableWords::Select.text(cx.locale),
                 record.label
             ))
-            .key(format!("{key}-select-{id}"))
-            .min_h(cx.class.hit_target(t))
-            .min_w(cx.class.hit_target(t));
+            .key(format!("{key}-select-{id}"));
+        let check = cx.class.hold(t, check);
         line = line.child(
             sized(
                 t,

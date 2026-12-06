@@ -24,7 +24,6 @@ pub(super) fn action_row<S: 'static>(
         return None;
     }
     let busy = live.asking.is_some() || live.running.is_some();
-    let hit = crate::look::hit(t, size);
     let mut out = row()
         .key(kept_key(base, "actions"))
         .role("group")
@@ -41,16 +40,13 @@ pub(super) fn action_row<S: 'static>(
             id: art.id.clone(),
             action: action.id.clone(),
         };
-        out = out.child(
-            ButtonProps::new(kept_key(base, &format!("action-{}", action.id)), words)
-                .kind(ButtonKind::Ghost)
-                .size(ButtonSize::Small)
-                .disabled(busy || !latest)
-                .view(t, move |state: &mut S| host.go(state, intent.clone()))
-                .busy(running)
-                .min_h(hit)
-                .min_w(hit),
-        );
+        let button = ButtonProps::new(kept_key(base, &format!("action-{}", action.id)), words)
+            .kind(ButtonKind::Ghost)
+            .size(ButtonSize::Small)
+            .disabled(busy || !latest)
+            .view(t, move |state: &mut S| host.go(state, intent.clone()))
+            .busy(running);
+        out = out.child(size.hold(t, button));
     }
     Some(out)
 }

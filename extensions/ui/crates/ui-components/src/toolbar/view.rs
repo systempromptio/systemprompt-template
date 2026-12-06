@@ -99,7 +99,6 @@ fn tool_button<S: 'static, I: Clone + 'static>(
     (tool, size): (&Tool<I>, SizeClass),
     on_intent: impl Fn(&mut S, I) + 'static,
 ) -> El {
-    let hit = size.hit_target(t);
     let mut props = IconButtonProps::new(tool.key.clone(), tool.icon, tool.label.clone())
         .kind(IconButtonKind::Ghost)
         .disabled(tool.disabled);
@@ -110,10 +109,10 @@ fn tool_button<S: 'static, I: Clone + 'static>(
         props = props.shortcut(binding.clone());
     }
     let intent = tool.intent.clone();
-    let button = props
-        .view(t, move |s: &mut S| on_intent(s, intent.clone()))
-        .min_h(hit)
-        .min_w(hit);
+    let button = size.hold(
+        t,
+        props.view(t, move |s: &mut S| on_intent(s, intent.clone())),
+    );
     let button = if tool.toggled == Some(true) {
         button
             .fill(t.colors.interaction_selected)
@@ -137,9 +136,8 @@ fn more_menu<S: 'static, I: Clone + 'static>(
     let trigger = IconButtonProps::new(more.key.clone(), &crate::glyphs::MORE, label)
         .kind(IconButtonKind::Ghost)
         .expanded(open)
-        .view(t, move |s: &mut S| toggle(s, !open))
-        .min_h(more.size.hit_target(t))
-        .min_w(more.size.hit_target(t));
+        .view(t, move |s: &mut S| toggle(s, !open));
+    let trigger = more.size.hold(t, trigger);
     let mut menu = Menu::new(format!("{}-menu", more.key), label, trigger)
         .open(open)
         .row_height(more.size.is_compact().then(|| more.size.hit_target(t)))

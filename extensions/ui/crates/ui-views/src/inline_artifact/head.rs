@@ -106,7 +106,7 @@ fn version_button<S: 'static>(
     let words = ArtifactSay::Versions.say(locale, &[("n", &n), ("held", &held)]);
     let id = art.id.clone();
     let open = art.look.versions_open;
-    ButtonProps::new(part_key(base, "version"), words)
+    let button = ButtonProps::new(part_key(base, "version"), words)
         .kind(ButtonKind::Ghost)
         .size(ButtonSize::Small)
         .view(t, move |state: &mut S| {
@@ -116,9 +116,8 @@ fn version_button<S: 'static>(
                 ArtifactIntent::OpenVersions(id.clone())
             };
             host.go(state, intent);
-        })
-        .min_h(crate::look::hit(t, size))
-        .min_w(crate::look::hit(t, size))
+        });
+    size.hold(t, button)
 }
 
 fn controls<S: 'static>(
@@ -128,15 +127,15 @@ fn controls<S: 'static>(
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;
-    let hit = crate::look::hit(t, size);
     let button = |part: &str, words: &str, intent: ArtifactIntent, enabled: bool| {
-        ButtonProps::new(part_key(base, part), words)
-            .kind(ButtonKind::Ghost)
-            .size(ButtonSize::Small)
-            .disabled(!enabled)
-            .view(t, move |state: &mut S| host.go(state, intent.clone()))
-            .min_h(hit)
-            .min_w(hit)
+        size.hold(
+            t,
+            ButtonProps::new(part_key(base, part), words)
+                .kind(ButtonKind::Ghost)
+                .size(ButtonSize::Small)
+                .disabled(!enabled)
+                .view(t, move |state: &mut S| host.go(state, intent.clone())),
+        )
     };
     let toggle = if art.look.expanded {
         ArtifactSay::Collapse

@@ -6,6 +6,7 @@ mod narrow;
 
 pub use narrow::{DetailsAt, SideRegion, SubNav};
 
+use crate::theme::rune::El;
 use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which
@@ -63,6 +64,13 @@ impl SizeClass {
     #[must_use]
     pub const fn hit_target(self, t: &Tokens) -> f32 {
         self.rows(t).hit
+    }
+
+    // Why: anything pressable stands at least the hit target tall and wide.
+    #[must_use]
+    pub fn hold(self, t: &Tokens, el: El) -> El {
+        let hit = self.hit_target(t);
+        el.min_h(hit).min_w(hit)
     }
 
     // Why: the tokens a view of this class draws with, taken once at its

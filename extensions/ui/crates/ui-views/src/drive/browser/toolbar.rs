@@ -36,16 +36,13 @@ fn layout<S: 'static>(t: &Tokens, page: &BrowserPage, host: BrowserHost<S>, size
         W::LayoutList.text(l).to_owned(),
         W::LayoutGrid.text(l).to_owned(),
     ];
-    let mut control =
-        SegmentedProps::new("browser-layout", W::Layout.text(l), options).selected(Some(current));
-    if size.is_compact() {
-        control = control.touch();
-    }
-    control.view(t, move |s: &mut S, index: usize| {
-        if index != current {
-            send(s, BrowserIntent::ToggleLayout);
-        }
-    })
+    SegmentedProps::new("browser-layout", W::Layout.text(l), options)
+        .selected(Some(current))
+        .view(size.tokens(t), move |s: &mut S, index: usize| {
+            if index != current {
+                send(s, BrowserIntent::ToggleLayout);
+            }
+        })
 }
 
 // Why: a filter's choices as value and label, Type's from the kinds and

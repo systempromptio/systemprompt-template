@@ -20,7 +20,6 @@ use systemprompt_ui_sections::brain::{
 use super::look::{status_key, status_words};
 use super::words::BrainCards as W;
 use super::{Section, action};
-use crate::compact::touch;
 
 // Why: a reason and a fact's fields start at a few lines and grow to what a
 // phone shows above its keyboard.
@@ -188,8 +187,8 @@ pub fn enter_form<S: 'static>(
     let fields_problem =
         problem.filter(|p| matches!(p, DraftProblem::NoFields | DraftProblem::Field { .. }));
     let mut out: Vec<El> = refusal(t, state, size).into_iter().collect();
-    out.push(touch(t, size, kind).w_full());
-    out.push(touch(t, size, subject).w_full());
+    out.push(size.hold(t, kind).w_full());
+    out.push(size.hold(t, subject).w_full());
     out.push(area(
         t,
         (

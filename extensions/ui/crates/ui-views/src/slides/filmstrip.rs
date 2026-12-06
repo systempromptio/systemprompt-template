@@ -108,10 +108,12 @@ fn add<S: SlidesHost>(t: &Tokens, (size, locale): (SizeClass, Locale)) -> El {
         W::AddSlide.text(locale),
     )
     .kind(IconButtonKind::Ghost)
-    .view(t, |s: &mut S| dispatch(s, &SlidesIntent::AddSlide))
-    .min_h(size.hit_target(t))
-    .min_w(size.hit_target(t));
-    row().key("slides-film-end").w_full().center().child(button)
+    .view(t, |s: &mut S| dispatch(s, &SlidesIntent::AddSlide));
+    row()
+        .key("slides-film-end")
+        .w_full()
+        .center()
+        .child(size.hold(t, button))
 }
 
 fn thumb<S: SlidesHost>(

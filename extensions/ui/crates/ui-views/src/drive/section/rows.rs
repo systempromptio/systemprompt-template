@@ -14,7 +14,7 @@ use systemprompt_ui_sections::drive::model::{DriveScope, Entry};
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState};
 
 use super::Cx;
-use super::kit::{day, glyph, held, kind_words, press, size_words, tile};
+use super::kit::{day, glyph, kind_words, press, size_words, tile};
 use super::words::DriveWords as W;
 
 #[must_use]
@@ -68,7 +68,7 @@ fn entry_row<P: DrivePort + 'static>(
         let menu = IconButtonProps::new(format!("drive-menu-{}", entry.id), &MORE, actions)
             .kind(IconButtonKind::Ghost)
             .view(t, press(send, DriveIntent::ToggleMenu(entry.id.clone())));
-        item = item.trailing(held(t, size, menu));
+        item = item.trailing(size.hold(t, menu));
     }
     item.build(t)
 }

@@ -247,7 +247,6 @@ impl Composer {
             (p.send_idle, p.text_tertiary)
         };
         let side = t.layout.space.xl;
-        let hit = SizeClass::Compact.hit_target(t);
         let circle = el()
             .key("send-circle")
             .size(side, side)
@@ -256,12 +255,8 @@ impl Composer {
             .center()
             .a11y_hidden()
             .child(icon(glyph, t.icons.md).color(ink));
-        let button = row()
-            .key(key)
-            .role("button")
-            .label(words)
-            .min_w(hit)
-            .min_h(hit)
+        let button = SizeClass::Compact
+            .hold(t, row().key(key).role("button").label(words))
             .center()
             .radius(t.layout.radius_full)
             .busy(matches!(state, SendState::Sending | SendState::Stopping))

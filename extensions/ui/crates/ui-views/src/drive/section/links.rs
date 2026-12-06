@@ -12,7 +12,7 @@ use systemprompt_ui_sections::drive::sharing::ShareState;
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState};
 
 use super::Cx;
-use super::kit::{day, held, press, props};
+use super::kit::{day, press, props};
 use super::share::{heading, line};
 use super::words::DriveWords as W;
 
@@ -70,6 +70,6 @@ pub(super) fn links<P: DrivePort + 'static>(
     )
     .disabled(share.working)
     .view(t, press(send, DriveIntent::CreateLink));
-    out.push(row().w_full().child(held(t, size, create)));
+    out.push(row().w_full().child(size.hold(t, create)));
     out
 }

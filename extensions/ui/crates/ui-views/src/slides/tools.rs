@@ -19,9 +19,8 @@ fn trailing<S: SlidesHost>(t: &Tokens, deck: &SlideDeck, size: SizeClass) -> El 
     let present = IconButtonProps::new("slides-present", &glyphs::PRESENT, W::Present.text(locale))
         .kind(IconButtonKind::Primary)
         .disabled(deck.slides.is_empty())
-        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::Present))
-        .min_h(size.hit_target(t))
-        .min_w(size.hit_target(t));
+        .view(t, |s: &mut S| dispatch(s, &SlidesIntent::Present));
+    let present = size.hold(t, present);
     let mut end = row()
         .key("slides-trailing")
         .gap(t.layout.space.sm)

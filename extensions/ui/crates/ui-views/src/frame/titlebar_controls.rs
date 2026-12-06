@@ -47,10 +47,8 @@ pub(super) const fn control_size(size: SizeClass) -> ButtonSize {
 // Why: the ring is drawn inside the control, so a control at the window's
 // edge or in a clipped row keeps its whole ring (N6, N8).
 pub(super) fn sized(e: El, t: &Tokens, size: SizeClass) -> El {
-    let hit = hit_target(t, size);
     let ring = t.layout.space.xxs;
-    e.min_w(hit)
-        .min_h(hit)
+    size.hold(t, e)
         .focus_ring(ring, -ring, t.kit.c.border_focus)
 }
 

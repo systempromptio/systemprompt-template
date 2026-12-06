@@ -16,7 +16,7 @@ use systemprompt_ui_sections::drive::{
 
 use super::Cx;
 use super::commands::command;
-use super::kit::{act, failure, held, press, props};
+use super::kit::{act, failure, press, props};
 use super::words::DriveWords as W;
 
 // Why: the rows a picker shows while its folder is read.
@@ -145,6 +145,6 @@ pub(super) fn picker<P: DrivePort + 'static>(
         size,
     )
     .view(t, press(send, DriveIntent::PickerConfirm));
-    out.push(row().w_full().justify_end().child(held(t, size, go)));
+    out.push(row().w_full().justify_end().child(size.hold(t, go)));
     out
 }

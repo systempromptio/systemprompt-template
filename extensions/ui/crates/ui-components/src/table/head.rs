@@ -45,9 +45,8 @@ pub(super) fn head<S: 'static>(
                 .on_toggle(move |s: &mut S| f(s))
                 .build(&t.kit)
                 .label(TableWords::SelectAll.text(locale))
-                .key(format!("{key}-select-all"))
-                .min_h(class.hit_target(t))
-                .min_w(class.hit_target(t));
+                .key(format!("{key}-select-all"));
+            let check = class.hold(t, check);
             slot = slot.child(crate::focus::ring(t, check));
         }
         line = line.child(slot);

@@ -52,13 +52,8 @@ pub(super) fn mic(c: &Ctx<'_>, listening: bool) -> El {
     } else {
         circle.child(icon(&glyphs::MIC, t.icons.md).color(p.text_secondary))
     };
-    let hit = SizeClass::Compact.hit_target(t);
-    let button = row()
-        .key(DICTATE_KEY)
-        .role("button")
-        .label(label)
-        .min_w(hit)
-        .min_h(hit)
+    let button = SizeClass::Compact
+        .hold(t, row().key(DICTATE_KEY).role("button").label(label))
         .center()
         .radius(t.layout.radius_full)
         .focusable(true)

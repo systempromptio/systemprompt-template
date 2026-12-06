@@ -18,7 +18,7 @@ use systemprompt_ui_sections::drive::model::DriveScope;
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState};
 
 use super::bar::{banners, toolbar};
-use super::kit::{act, choice, failure, held, press, props};
+use super::kit::{act, choice, failure, press, props};
 use super::rows::rows;
 use super::words::DriveWords as W;
 use super::{Cx, DRIVE_SECTION_KEY};
@@ -89,7 +89,7 @@ fn search<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, (size, send): 
             IconButtonProps::new("drive-search-clear", &glyphs::CLOSE, W::ClearSearch.text(l))
                 .kind(IconButtonKind::Ghost)
                 .view(t, press(send, DriveIntent::ClearSearch));
-        line = line.child(held(t, size, clear));
+        line = line.child(size.hold(t, clear));
     }
     line
 }
@@ -227,7 +227,7 @@ fn listing<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx: Cx<P>) ->
         )
         .busy(state.loading_more)
         .view(t, press(cx.1, DriveIntent::More));
-        out.push(held(t, cx.0, more));
+        out.push(cx.0.hold(t, more));
     }
     out
 }

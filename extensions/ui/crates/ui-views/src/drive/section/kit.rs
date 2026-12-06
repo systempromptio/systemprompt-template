@@ -51,12 +51,6 @@ pub(super) fn props(
     }
 }
 
-// Why: everything pressable is at least the size class's touch target.
-pub(super) fn held(t: &Tokens, size: SizeClass, el: El) -> El {
-    let hit = size.hit_target(t);
-    el.min_h(hit).min_w(hit)
-}
-
 pub(super) fn act<P: 'static>(
     t: &Tokens,
     face: Face<'_>,

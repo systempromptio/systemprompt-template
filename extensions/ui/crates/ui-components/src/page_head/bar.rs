@@ -186,13 +186,10 @@ impl<I: Clone + 'static> WorkspaceBar<I> {
         if let Some((icon, intent)) = self.back.clone() {
             let send = on_intent.clone();
             let label = PageHeadWords::Back.text(self.locale);
-            bar = bar.child(
-                IconButtonProps::new(self.keys.back.clone(), icon, label)
-                    .kind(IconButtonKind::Ghost)
-                    .view(t, move |st: &mut S| send(st, intent.clone()))
-                    .min_h(self.size.hit_target(t))
-                    .min_w(self.size.hit_target(t)),
-            );
+            let back = IconButtonProps::new(self.keys.back.clone(), icon, label)
+                .kind(IconButtonKind::Ghost)
+                .view(t, move |st: &mut S| send(st, intent.clone()));
+            bar = bar.child(self.size.hold(t, back));
         }
         bar = bar.child(self.name_button(t, layer, on_name));
         if parts.badge

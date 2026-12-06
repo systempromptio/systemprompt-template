@@ -94,13 +94,6 @@ pub(crate) fn empty_line(t: &Tokens, key: &str, words: String) -> El {
         .px(t.layout.space.md)
 }
 
-// Why: the kit sizes a button for the desktop's dense rows; a Compact page
-// holds everything pressable to the touch minimum.
-pub(crate) fn touch(t: &Tokens, size: SizeClass, el: El) -> El {
-    let hit = size.hit_target(t);
-    el.min_h(hit).min_w(hit)
-}
-
 pub(crate) const fn control(size: SizeClass) -> ButtonSize {
     if size.is_compact() {
         ButtonSize::Large
@@ -130,6 +123,6 @@ impl Action<'_> {
             .busy(self.busy)
             .disabled(self.disabled || self.busy)
             .view(t, on_press);
-        touch(t, size, button).w_full()
+        size.hold(t, button).w_full()
     }
 }

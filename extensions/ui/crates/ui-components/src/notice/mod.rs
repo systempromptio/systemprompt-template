@@ -39,12 +39,7 @@ pub(crate) fn action<S: 'static>(
     Box::new(move |t: &Tokens, class: SizeClass| {
         let button = ButtonProps::new(key, label).kind(kind);
         if class.is_compact() {
-            let hit = class.hit_target(t);
-            button
-                .size(ButtonSize::Large)
-                .view(t, f)
-                .min_h(hit)
-                .min_w(hit)
+            class.hold(t, button.size(ButtonSize::Large).view(t, f))
         } else {
             button.size(ButtonSize::Small).view(t, f)
         }

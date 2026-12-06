@@ -71,14 +71,14 @@ pub(super) fn live_line<S: 'static>(
     host: InlineHost<S>,
 ) -> Option<El> {
     let line = pick(art)?;
-    let hit = crate::look::hit(t, size);
     let button = |part: &str, words: &str, intent: ArtifactIntent| {
-        ButtonProps::new(kept_key(base, part), words)
-            .kind(ButtonKind::Ghost)
-            .size(ButtonSize::Small)
-            .view(t, move |state: &mut S| host.go(state, intent.clone()))
-            .min_h(hit)
-            .min_w(hit)
+        size.hold(
+            t,
+            ButtonProps::new(kept_key(base, part), words)
+                .kind(ButtonKind::Ghost)
+                .size(ButtonSize::Small)
+                .view(t, move |state: &mut S| host.go(state, intent.clone())),
+        )
     };
     let said = |words: String| {
         typography::meta(t, size, words)

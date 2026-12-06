@@ -13,7 +13,7 @@ use systemprompt_ui_sections::chrome::PageChrome;
 use systemprompt_ui_sections::drive::model::SortKey;
 use systemprompt_ui_sections::drive::{DriveIntent, DrivePort, DriveState, Upload, UploadStage};
 
-use super::kit::{act, held, press, props};
+use super::kit::{act, press, props};
 use super::words::DriveWords as W;
 use super::{Cx, DRIVE_NOTICE_KEY};
 
@@ -63,7 +63,7 @@ pub(super) fn toolbar<P: DrivePort + 'static>(t: &Tokens, state: &DriveState, cx
         // a wider one keeps its place and draws it unavailable.
         let in_page = state.chrome == PageChrome::InPage;
         return if in_page && (adds || !size.is_compact()) {
-            bar.child(held(t, size, new))
+            bar.child(size.hold(t, new))
         } else {
             bar
         };

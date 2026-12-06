@@ -33,13 +33,6 @@ pub fn item_key(id: &str) -> String {
     format!("browser-item-{id}")
 }
 
-// Why: an icon control or a box stands at least a touch target tall and
-// wide at Compact, as the kit's buttons do through the shared helper.
-pub(super) fn touch(t: &Tokens, control: El, size: SizeClass) -> El {
-    let least = super::super::touch_target(t, size);
-    control.min_h(least).min_w(least)
-}
-
 #[must_use]
 pub const fn glyph(kind: DocType) -> &'static Icon {
     match kind {
@@ -155,7 +148,7 @@ fn select<S: 'static>(
     .view(t, move |s: &mut S| {
         send(s, BrowserIntent::ToggleSelect(id.clone()));
     });
-    touch(t, boxed, size)
+    size.hold(t, boxed)
 }
 
 fn thumb(t: &Tokens, item: &BrowserItem, input: &BrowserInput<'_>, locale: Locale) -> El {

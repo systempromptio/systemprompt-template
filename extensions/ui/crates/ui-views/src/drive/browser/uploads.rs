@@ -55,7 +55,7 @@ fn one<S: 'static>(
     let act = IconButtonProps::new(format!("{key}-act"), glyph, label)
         .kind(IconButtonKind::Ghost)
         .view(t, move |s: &mut S| send(s, intent.clone()));
-    let act = super::items::touch(t, act, size);
+    let act = size.hold(t, act);
     let said = words(upload, locale);
     let mut text = col()
         .grow(1.0)

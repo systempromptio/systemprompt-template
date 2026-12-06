@@ -65,9 +65,8 @@ pub(super) fn pushed<S: 'static>(
     .on_press_tx(move |st: &mut S, tx: &mut Tx| {
         send(st, SettingsIntent::Back);
         tx.focus_when_shown(back_row.clone(), true);
-    })
-    .min_w(hit)
-    .min_h(hit);
+    });
+    let back = size.hold(t, back);
     let header = row()
         .key("settings-page-header")
         .w_full()

@@ -53,9 +53,8 @@ pub fn project_list<S: 'static>(
     let add = IconButtonProps::new("projects-add", &glyphs::FOLDER_PLUS, W::Add.text(l))
         .kind(IconButtonKind::Ghost)
         .view(t, move |s: &mut S| send(s, ProjectOrderIntent::Add));
-    let hit = crate::look::hit(t, size);
     let add = if size.is_compact() {
-        add.min_w(hit).min_h(hit)
+        size.hold(t, add)
     } else {
         add
     };
@@ -231,9 +230,8 @@ fn failed<S: 'static>(
     let retry = IconButtonProps::new("projects-retry", &glyphs::REFRESH, W::Retry.text(l))
         .kind(IconButtonKind::Ghost)
         .view(t, move |s: &mut S| send(s, ProjectOrderIntent::Retry));
-    let hit = crate::look::hit(t, size);
     let retry = if size.is_compact() {
-        retry.min_w(hit).min_h(hit)
+        size.hold(t, retry)
     } else {
         retry
     };

@@ -17,7 +17,6 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use super::super::crumbs::{ROOT_ID, crumbs};
 use super::super::model::Crumb;
 use super::super::states::button;
-use super::items::touch;
 use super::model::{BrowserPage, BrowserScope};
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent};
@@ -131,7 +130,7 @@ pub(super) fn search<S: 'static>(
         )
         .kind(IconButtonKind::Ghost)
         .view(t, move |s: &mut S| send(s, BrowserIntent::ClearSearch));
-        line = line.child(touch(t, clear, size));
+        line = line.child(size.hold(t, clear));
     }
     line
 }
@@ -179,7 +178,7 @@ pub(super) fn place<S: 'static>(
             .w_full()
             .gap(t.layout.space.xs)
             .center_y()
-            .child(touch(t, up, size))
+            .child(size.hold(t, up))
             .child(trail.grow(1.0)),
     )
 }

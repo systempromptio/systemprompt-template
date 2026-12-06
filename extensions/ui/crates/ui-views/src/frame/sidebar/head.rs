@@ -63,9 +63,9 @@ pub(super) fn top<S: 'static>(
     let pressed = intent.clone();
     let close = IconButtonProps::new("close-drawer", &shell::SIDEBAR, label)
         .kind(IconButtonKind::Ghost)
-        .view(t, move |state: &mut S| send(state, pressed.clone()))
-        .min_w(hit)
-        .min_h(hit)
+        .view(t, move |state: &mut S| send(state, pressed.clone()));
+    let close = size
+        .hold(t, close)
         .expanded(true)
         .focus_ring(s.xxs, -s.xxs, k.c.border_focus);
     Some(head.child(tip(close, label, &intent)))

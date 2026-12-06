@@ -243,8 +243,7 @@ impl<S: 'static> DragList<S> {
         });
         // Why: a phone's finger needs the class's whole hit target.
         let trigger = if self.class.is_compact() {
-            let hit = self.class.rows(t).hit;
-            trigger.min_w(hit).min_h(hit)
+            self.class.hold(t, trigger)
         } else {
             trigger
         };
