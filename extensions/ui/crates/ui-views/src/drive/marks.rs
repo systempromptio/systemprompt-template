@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, el, icon};
 
 use super::model::{DriveEntry, EntrySync};
 use super::row::target;
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::{Dispatch, DriveIntent, strings};
 
 // Why: the chevron's box is the icon plus a small step, and the touch

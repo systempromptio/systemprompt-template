@@ -13,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, GrowthSpec, ScrollSpec, col, row};
 
 use super::model::DrivePage;
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::{DriveHost, DriveIntent, row as entry, strings};
 use crate::look;
 

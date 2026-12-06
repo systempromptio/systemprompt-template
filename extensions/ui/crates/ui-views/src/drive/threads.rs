@@ -18,7 +18,7 @@ use super::marks::chip;
 use super::model::{CommentLine, DrivePreview, PreviewThreads, ThreadAct, ThreadLine};
 use super::preview::{muted, section};
 use super::row::target;
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::workspace::mention_text;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;

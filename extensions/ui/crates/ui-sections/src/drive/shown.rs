@@ -4,7 +4,7 @@
 
 use super::model::{DocKind, Entry, EntryKind, SortKey};
 use super::problem::DriveProblem;
-use super::state::{DriveState, Pending, Ticket};
+use super::state::{DrivePending, DriveState, Ticket};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Layout {
@@ -100,8 +100,8 @@ impl DriveState {
             .iter()
             .flatten()
             .filter_map(|entry| match self.pending(&entry.id) {
-                Some(Pending::Removed) => None,
-                Some(Pending::Renamed(name)) => Some(Entry {
+                Some(DrivePending::Removed) => None,
+                Some(DrivePending::Renamed(name)) => Some(Entry {
                     name: name.clone(),
                     ..entry.clone()
                 }),

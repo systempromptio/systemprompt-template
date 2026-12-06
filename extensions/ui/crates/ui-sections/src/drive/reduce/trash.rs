@@ -4,12 +4,12 @@
 use super::super::intent::DriveIntent;
 use super::super::model::Target;
 use super::super::port::{DrivePort, DriveRequest};
-use super::super::state::{DrivePage, DriveSheet, Pending, TrashAsk, Trashed};
+use super::super::state::{DrivePage, DrivePending, DriveSheet, TrashAsk, Trashed};
 use super::edits::{selected_targets, send};
 use crate::row::RowRef;
 
 fn remove<P: DrivePort>(port: &mut P, target: Target) {
-    let pending = (target.id().clone(), Pending::Removed);
+    let pending = (target.id().clone(), DrivePending::Removed);
     send(port, Some(pending), |ticket| DriveRequest::Trash {
         ticket,
         target,

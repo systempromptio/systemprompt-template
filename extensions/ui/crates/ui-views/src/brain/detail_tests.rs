@@ -8,7 +8,7 @@ use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime, TextEdit};
 use systemprompt_ui_tour::probe::{has, tokens};
 
-use super::centre_tests::{App, HOST, fact, page};
+use super::centre_tests::{CentreApp, HOST, fact, page};
 use super::{
     BrainLayout, FactActs, FactBody, FactFieldKind, FactOpen, FieldInput, FieldsForm, KindField,
     fact_detail,
@@ -18,7 +18,7 @@ use crate::transcript::RowRef;
 
 const ROOM: (f32, f32) = (420.0, 1200.0);
 
-fn view(app: &App, _: &mut Cx<App>) -> El {
+fn view(app: &CentreApp, _: &mut Cx<CentreApp>) -> El {
     let open = app.page().open.as_ref().expect("an open fact");
     fact_detail(
         tokens(Embedded::Systemprompt, false),
@@ -48,10 +48,10 @@ fn open(acts: FactActs) -> FactOpen {
     }
 }
 
-fn drawn(acts: FactActs) -> Runtime<App> {
+fn drawn(acts: FactActs) -> Runtime<CentreApp> {
     let mut shown = page(BrainLayout::List);
     shown.open = Some(open(acts));
-    let mut rt = Runtime::new(App::of(shown), view, ROOM, Env::new(false, 2.0));
+    let mut rt = Runtime::new(CentreApp::of(shown), view, ROOM, Env::new(false, 2.0));
     rt.frame(0.0);
     rt
 }

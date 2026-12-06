@@ -14,7 +14,7 @@ use super::SyncAct;
 use crate::drive::marks::chip;
 use crate::drive::model::SyncIssue;
 use crate::drive::row::target;
-use crate::drive::strings::DriveWords as W;
+use crate::drive::strings::DrivePageWords as W;
 use crate::look;
 use crate::transcript::explain;
 

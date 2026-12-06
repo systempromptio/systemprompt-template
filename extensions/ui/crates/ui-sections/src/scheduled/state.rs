@@ -14,10 +14,9 @@ use super::model::{
 };
 use super::problem::{ScheduledNotice, ScheduledProblem};
 use crate::row::RowRef;
+use crate::ticket::Optimism;
 
-/// One change on its way to the host, so its answer finds what it changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ticket(u64);
+pub use crate::ticket::Ticket;
 
 /// Which of Scheduled's pages is shown.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -32,20 +31,11 @@ pub enum ScheduledPage {
     Plans,
 }
 
-/// A change drawn before the host has kept it.
+/// A Scheduled change drawn before the host has kept it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pending {
+pub enum ScheduledPending {
     Enabled(bool),
     Removed,
-}
-
-/// One change sent to the host, kept until its next read shows it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Optimism {
-    pub ticket: Ticket,
-    pub id: RowRef,
-    pub pending: Pending,
-    pub settled: bool,
 }
 
 /// What the host read of one routine beyond its row.
@@ -86,7 +76,7 @@ pub struct ScheduledState {
     pub saving: Option<Ticket>,
     pub credentials: CredentialsPane,
     pub cloud: CloudFarm,
-    pub optimism: Vec<Optimism>,
+    pub optimism: Vec<Optimism<ScheduledPending>>,
     pub launching: Option<RowRef>,
     pub notice: Option<ScheduledNotice>,
     pub watching: bool,
@@ -133,7 +123,7 @@ impl ScheduledState {
     }
 
     #[must_use]
-    pub fn pending_of(&self, id: &RowRef) -> Option<Pending> {
+    pub fn pending_of(&self, id: &RowRef) -> Option<ScheduledPending> {
         self.optimism
             .iter()
             .rev()
@@ -145,7 +135,7 @@ impl ScheduledState {
     // routine the host cannot run or has finished stays as it reads.
     fn drawn(&self, row: &RoutineRow) -> RoutineRow {
         let mut row = row.clone();
-        if let Some(Pending::Enabled(on)) = self.pending_of(&row.id)
+        if let Some(ScheduledPending::Enabled(on)) = self.pending_of(&row.id)
             && matches!(row.state, RoutineState::Active | RoutineState::Paused)
         {
             row.state = if on {
@@ -165,7 +155,7 @@ impl ScheduledState {
         self.rows
             .iter()
             .flatten()
-            .filter(|row| self.pending_of(&row.id) != Some(Pending::Removed))
+            .filter(|row| self.pending_of(&row.id) != Some(ScheduledPending::Removed))
             .map(|row| self.drawn(row))
             .collect()
     }

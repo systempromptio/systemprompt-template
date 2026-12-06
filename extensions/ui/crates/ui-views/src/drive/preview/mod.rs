@@ -22,7 +22,7 @@ use self::card::{card, open_button};
 use super::lines::{dated, pair};
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
 use super::row::{entry_key, ident};
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::threads::threads;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;

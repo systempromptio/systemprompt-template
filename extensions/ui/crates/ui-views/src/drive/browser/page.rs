@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 
 use super::super::model::DriveRead;
 use super::super::states::{button, offline};
-use super::super::strings::DriveWords;
+use super::super::strings::DrivePageWords;
 use super::edits::{mover, rename};
 use super::footer::{footer, more};
 use super::items::grid;
@@ -194,7 +194,7 @@ fn body<S: 'static>(
             let title = if input.search.text.trim().is_empty() {
                 empty_words(page).text(locale)
             } else {
-                DriveWords::NoMatches.text(locale)
+                DrivePageWords::NoMatches.text(locale)
             };
             Empty::new("browser-empty", title, W::EmptyHint.text(locale))
                 .glyph(&kit_glyphs::FOLDER)

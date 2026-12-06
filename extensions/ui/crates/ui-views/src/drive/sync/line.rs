@@ -20,7 +20,7 @@ use crate::drive::marks::chip;
 use crate::drive::model::SyncProgress;
 use crate::drive::row::{height, target};
 use crate::drive::strings;
-use crate::drive::strings::DriveWords as W;
+use crate::drive::strings::DrivePageWords as W;
 use crate::look;
 
 pub const SYNC_KEY: &str = "drive-sync";

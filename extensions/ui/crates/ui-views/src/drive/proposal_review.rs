@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use super::proposal_model::{ProposalCard, ProposalState};
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::{Dispatch, DriveIntent, strings};
 use crate::frame::SizeClass;
 use crate::transcript::RowRef;

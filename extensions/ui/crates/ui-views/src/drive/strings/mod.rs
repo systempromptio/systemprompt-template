@@ -16,7 +16,7 @@ pub(crate) use say::{
 };
 
 systemprompt_ui_components::catalogue_keys! {
-    pub(crate) enum DriveWords {
+    pub(crate) enum DrivePageWords {
         Drive,
         Path,
         Tree,
@@ -147,7 +147,7 @@ systemprompt_ui_components::catalogue_keys! {
     }
 }
 
-impl Catalogue for DriveWords {
+impl Catalogue for DrivePageWords {
     fn text(self, locale: Locale) -> &'static str {
         match locale {
             Locale::En => en::text(self),
@@ -159,16 +159,16 @@ impl Catalogue for DriveWords {
 }
 
 // Why: the host's toasts read these before they take a language.
-pub const PROPOSAL_LANDED: &str = en::text(DriveWords::ProposalLanded);
-pub const PROPOSAL_DECLINED: &str = en::text(DriveWords::ProposalDeclined);
+pub const PROPOSAL_LANDED: &str = en::text(DrivePageWords::ProposalLanded);
+pub const PROPOSAL_DECLINED: &str = en::text(DrivePageWords::ProposalDeclined);
 
 #[cfg(test)]
 mod tests {
-    use super::DriveWords;
+    use super::DrivePageWords;
     use systemprompt_ui_components::locale::parity::assert_parity;
 
     #[test]
     fn every_language_answers_every_key_with_the_same_placeholders() {
-        assert_parity::<DriveWords>();
+        assert_parity::<DrivePageWords>();
     }
 }

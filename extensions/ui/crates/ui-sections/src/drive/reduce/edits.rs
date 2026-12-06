@@ -11,16 +11,17 @@ use super::super::model::{DriveScope, Entry, Target};
 use super::super::port::{DrivePort, DriveRequest};
 use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
 use super::super::state::{
-    DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Optimism, Pending, Ticket,
+    DrivePending, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Ticket,
 };
 use super::super::words::DriveSay;
 use crate::row::RowRef;
+use crate::ticket::Optimism;
 
 // Why: one change on its way: a ticket for its answer, and the row drawn as
 // it will be when the change shows on it.
 pub(super) fn send<P: DrivePort>(
     port: &mut P,
-    pending: Option<(RowRef, Pending)>,
+    pending: Option<(RowRef, DrivePending)>,
     request: impl FnOnce(Ticket) -> DriveRequest,
 ) {
     let s = port.drive();
@@ -84,7 +85,7 @@ fn submit<P: DrivePort>(port: &mut P) {
             if unchanged {
                 return;
             }
-            let pending = (target.id().clone(), Pending::Renamed(name.clone()));
+            let pending = (target.id().clone(), DrivePending::Renamed(name.clone()));
             send(port, Some(pending), |ticket| DriveRequest::Rename {
                 ticket,
                 target,
@@ -169,7 +170,7 @@ fn confirm_picker<P: DrivePort>(port: &mut P) {
                 to,
             });
         } else {
-            let pending = leaves.then(|| (target.id().clone(), Pending::Removed));
+            let pending = leaves.then(|| (target.id().clone(), DrivePending::Removed));
             send(port, pending, |ticket| DriveRequest::Move {
                 ticket,
                 target,

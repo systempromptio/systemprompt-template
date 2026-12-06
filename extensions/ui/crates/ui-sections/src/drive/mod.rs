@@ -26,7 +26,7 @@ pub use problem::{Capability, DriveNotice, DriveProblem, NoticeTitle};
 pub use reduce::{answer, dispatch, enter, open_document};
 pub use shown::{Filters, Layout, Upload, UploadStage};
 pub use state::{
-    Body, DrivePage, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Optimism, Pending,
-    Reader, Ticket, TrashAsk, Trashed,
+    Body, DrivePage, DrivePending, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Reader,
+    Ticket, TrashAsk, Trashed,
 };
 pub use words::DriveSay;

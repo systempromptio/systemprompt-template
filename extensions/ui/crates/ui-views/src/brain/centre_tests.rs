@@ -18,26 +18,26 @@ use crate::transcript::RowRef;
 const CENTRE: (f32, f32) = (1100.0, 900.0);
 const PANE: (f32, f32) = (320.0, 900.0);
 
-pub(super) struct App {
+pub(super) struct CentreApp {
     page: BrainPage,
     search: TextEdit,
     size: SizeClass,
     pub(super) sent: Vec<BrainIntent>,
 }
 
-const fn search(app: &mut App) -> &mut TextEdit {
+const fn search(app: &mut CentreApp) -> &mut TextEdit {
     &mut app.search
 }
 
-const fn graph(app: &mut App) -> &mut systemprompt_ui_components::graph::GraphState {
+const fn graph(app: &mut CentreApp) -> &mut systemprompt_ui_components::graph::GraphState {
     &mut app.page.graph
 }
 
-fn send(app: &mut App, intent: BrainIntent) {
+fn send(app: &mut CentreApp, intent: BrainIntent) {
     app.sent.push(intent);
 }
 
-fn slot(app: &mut App, _: usize) -> &mut TextEdit {
+fn slot(app: &mut CentreApp, _: usize) -> &mut TextEdit {
     &mut app.search
 }
 
@@ -88,7 +88,7 @@ pub(super) fn page(layout: BrainLayout) -> BrainPage {
     }
 }
 
-fn view(app: &App, _: &mut Cx<App>) -> El {
+fn view(app: &CentreApp, _: &mut Cx<CentreApp>) -> El {
     brain_page(
         tokens(Embedded::Systemprompt, false),
         &app.page,
@@ -98,7 +98,7 @@ fn view(app: &App, _: &mut Cx<App>) -> El {
     )
 }
 
-pub(super) const HOST: BrainHost<App> = BrainHost {
+pub(super) const HOST: BrainHost<CentreApp> = BrainHost {
     search,
     graph,
     send,
@@ -109,7 +109,7 @@ pub(super) const HOST: BrainHost<App> = BrainHost {
     find: search,
 };
 
-impl App {
+impl CentreApp {
     pub(super) fn of(page: BrainPage) -> Self {
         Self {
             page,
@@ -124,13 +124,13 @@ impl App {
     }
 }
 
-pub(super) fn drawn_at(page: BrainPage, size: SizeClass) -> Runtime<App> {
+pub(super) fn drawn_at(page: BrainPage, size: SizeClass) -> Runtime<CentreApp> {
     let room = if page.place == Place::Pane {
         PANE
     } else {
         CENTRE
     };
-    let app = App {
+    let app = CentreApp {
         page,
         search: TextEdit::default(),
         size,
@@ -141,7 +141,7 @@ pub(super) fn drawn_at(page: BrainPage, size: SizeClass) -> Runtime<App> {
     rt
 }
 
-pub(super) fn drawn(page: BrainPage) -> Runtime<App> {
+pub(super) fn drawn(page: BrainPage) -> Runtime<CentreApp> {
     drawn_at(page, SizeClass::Regular)
 }
 
