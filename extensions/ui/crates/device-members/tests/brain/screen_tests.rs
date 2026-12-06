@@ -16,7 +16,7 @@ fn enabled(ids: &[ExtensionId]) -> EnabledExtensions {
 
 #[test]
 fn the_brain_is_withheld_until_the_instance_enables_it() {
-    let others = enabled(&[ExtensionId::parse("drive").unwrap()]);
+    let others = enabled(&[ExtensionId::try_new("drive").unwrap()]);
     for status in [
         BrainStatus::Detached,
         BrainStatus::Checking,

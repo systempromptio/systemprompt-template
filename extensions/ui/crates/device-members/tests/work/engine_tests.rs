@@ -104,7 +104,7 @@ fn the_section_follows_the_session_binding() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = context(dir.path(), None);
     let extension = Arc::new(WorkExtension::default());
-    assert_eq!(extension.metadata().id, ExtensionId::parse("work").unwrap());
+    assert_eq!(extension.metadata().id, ExtensionId::try_new("work").unwrap());
     assert!(extension.metadata().required);
     let assembled = assemble(&ctx, [member(&extension)]);
     let shared = assembled.provided::<WorkBindings>();

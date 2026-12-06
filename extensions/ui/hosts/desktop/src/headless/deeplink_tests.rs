@@ -179,7 +179,7 @@ fn sign_in_links_name_the_instance_the_gate_checks() {
 
 #[test]
 fn screen_links_name_an_extension_and_optionally_one_of_its_screens() -> TestResult {
-    let drive = ExtensionId::parse("drive")?;
+    let drive = ExtensionId::try_new_slug("drive")?;
     assert_eq!(
         parse(SCHEME, "sp-harness://screen?extension=drive"),
         Ok(Link::OpenScreen {

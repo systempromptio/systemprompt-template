@@ -95,7 +95,7 @@ pub(crate) fn context(root: &Path) -> SpContext {
 
 pub(crate) fn enabled(ids: &[&str]) -> EnabledExtensions {
     ids.iter()
-        .map(|id| ExtensionId::parse(id).unwrap())
+        .map(|id| ExtensionId::try_new(*id).unwrap())
         .collect()
 }
 

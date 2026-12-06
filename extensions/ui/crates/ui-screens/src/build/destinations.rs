@@ -14,13 +14,13 @@ pub use crate::destinations::{
     DestinationAdmission, DestinationEntry, DestinationsModel, ExtensionDestination,
     NotAdmittedReason,
 };
-use systemprompt_models::bridge::ids::HostExtensionId;
+use systemprompt_identifiers::ExtensionId;
 use systemprompt_models::bridge::instance::{ExtensionAdmission, HostOffer};
 
 #[must_use]
 pub fn destinations_model(
     offer: Option<&HostOffer>,
-    manifest: Option<&[HostExtensionId]>,
+    manifest: Option<&[ExtensionId]>,
 ) -> DestinationsModel {
     DestinationsModel::from_fn(|destination| {
         let id = destination.extension_id();

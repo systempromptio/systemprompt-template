@@ -10,5 +10,5 @@ async fn the_member_provides_the_desk_a_headless_run_answers_on() {
     let root = tempfile::tempdir().unwrap();
     let extension = Arc::new(RoutinesExtension::default());
     let resolved = provide(&extension, &context(root.path()));
-    assert!(resolved.find::<Arc<ProposalDesk>>().is_some());
+    assert!(resolved.find::<ProposalDesk>().is_some());
 }

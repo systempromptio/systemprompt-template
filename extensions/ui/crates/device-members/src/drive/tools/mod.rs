@@ -7,7 +7,12 @@
 //! when it is asked about, for the engine's server and its tool with its
 //! [`DriveWrite`] as the input, and a held write names its held call on the
 //! request it sends, so the instance spends the allow of exactly that write.
-//! `Tool` is the engine's `dyn` contract, hence `#[async_trait]` on its
+//!
+//! Before its owner is asked, a held write is checked with the instance
+//! (`DriveClient::check_held_write`): a write the instance would refuse is
+//! answered with that refusal and no one is asked, and a check that cannot be
+//! made (no instance, a failed request, an unexpected answer) asks no one
+//! either. `Tool` is the engine's `dyn` contract, hence `#[async_trait]` on its
 //! impl.
 
 mod lifecycle;
@@ -39,7 +44,7 @@ use crate::work::WorkBindings;
 use systemprompt::drive::client::DriveClient;
 use systemprompt::drive::error::DriveError;
 
-pub const PERMISSION: &str = "drive";
+pub const PERMISSION: &str = DriveWrite::PERMISSION;
 pub const TOOL_NAMES: [&str; 9] = [
     Search::NAME,
     List::NAME,
@@ -182,6 +187,20 @@ impl<O: DriveOperation> Tool for DriveTool<O> {
         let input: O::Input = serde_json::from_value(input.clone()).ok()?;
         let input = O::bind(input, self.work.get(session).as_ref());
         serde_json::to_value(O::write(&input)?).ok()
+    }
+
+    // JSON: the write a held call is held with, judged by the instance first.
+    async fn check_held(&self, held: &Value) -> Result<(), ToolError> {
+        let write: DriveWrite = serde_json::from_value(held.clone())
+            .map_err(|error| ToolError::caused(INPUT_REFUSED, error))?;
+        let client = self
+            .handle
+            .client()
+            .map_err(|error| ToolError::caused(UNAVAILABLE, error))?;
+        client
+            .check_held_write(&write)
+            .await
+            .map_err(|error| ToolError::caused(O::failure(&error), error))
     }
 
     // JSON: the model's tool input arrives as JSON and is checked against the

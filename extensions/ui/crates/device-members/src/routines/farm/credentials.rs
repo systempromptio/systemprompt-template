@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use systemprompt::models::net::is_loopback_url;
 use systemprompt::routines::credentials::{
     CredentialField, CredentialProblem, MANAGED_NAME, MANAGED_TYPE, SecretValue,
     credential_problems,
@@ -20,7 +21,6 @@ use super::client::FarmClient;
 use super::error::FarmError;
 
 const UPLOAD_TIMEOUT: Duration = Duration::from_secs(30);
-const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
 
 #[derive(Serialize)]
 struct NameArgs<'a> {
@@ -64,9 +64,7 @@ impl CredentialTicket {
             && url.password().is_none()
             && url.query().is_none()
             && url.fragment().is_none();
-        let host = url.host_str().unwrap_or_default();
-        let secure =
-            url.scheme() == "https" || (url.scheme() == "http" && LOOPBACK.contains(&host));
+        let secure = url.scheme() == "https" || (url.scheme() == "http" && is_loopback_url(&url));
         let mut segments = url.path_segments()?.collect::<Vec<_>>();
         let last = segments.pop().filter(|segment| !segment.is_empty());
         let shaped = last.is_some() && segments.last() == Some(&"credential-uploads");

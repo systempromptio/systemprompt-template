@@ -173,7 +173,7 @@ pub fn parse(scheme: &str, link: &str) -> Result<Link, LinkError> {
         "screen" => {
             let id = query(&url, "extension")
                 .ok_or(LinkError::MissingParameter { name: "extension" })?;
-            let Ok(extension) = ExtensionId::parse(&id) else {
+            let Ok(extension) = ExtensionId::try_new_slug(id.as_str()) else {
                 return Err(LinkError::InvalidExtension { id });
             };
             Ok(Link::OpenScreen {

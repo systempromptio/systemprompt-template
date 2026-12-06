@@ -97,10 +97,8 @@ impl SpExtension for RoutinesExtension {
             Ok(Arc::new(provided))
         });
         c.requires::<RoutinesConfig>();
-        // Why: the headless run resolves the desk it answers proposals on as
-        // `Arc<ProposalDesk>`.
-        let desk: Arc<ProposalDesk> = Arc::new(self.handle.desk().clone());
-        c.provide(move |_| Ok(Arc::new(desk)));
+        let desk = self.handle.desk().clone();
+        c.provide::<ProposalDesk, _>(move |_| Ok(Arc::new(desk)));
         c.slot::<EngineExtensionsSlot>()
             .add(Arc::new(RoutinesEngine::new(self.handle.desk().clone())));
         let handle = self.handle.clone();

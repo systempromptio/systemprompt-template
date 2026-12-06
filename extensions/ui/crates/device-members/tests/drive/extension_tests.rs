@@ -21,7 +21,7 @@ fn the_extension_is_drive_and_offers_its_nine_tools() {
     let extension = Arc::new(DriveExtension::default());
     assert_eq!(
         extension.metadata().id,
-        ExtensionId::parse("drive").unwrap()
+        ExtensionId::try_new("drive").unwrap()
     );
     assert!(!extension.metadata().required);
     let assembled = assemble(&ctx, [member(&extension)]);
