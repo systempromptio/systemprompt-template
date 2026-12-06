@@ -2,8 +2,9 @@
 # This supplements the workspace lints in Cargo.toml
 # See: tests/validator/coding-standards.md
 
-# MSRV - must equal rust-version in Cargo.toml (scripts/check-msrv.sh)
-msrv = "1.96"
+# MSRV - not set here: clippy reads each package's rust-version, so the root
+# (1.96) and the UI and harness workspaces (1.99, their pinned stable) each
+# lint against their own. scripts/check-msrv.sh fails on an msrv line here.
 
 # Avoid false positives for common patterns
 avoid-breaking-exported-api = false

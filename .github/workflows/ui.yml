@@ -130,7 +130,30 @@ jobs:
       # step, so it runs apart, built with the tour profile the state tour
       # already uses (optimised, debug assertions and overflow checks on).
       - name: Tests (the headless element-tree test among them)
+        if: runner.os != 'Linux'
         run: bash scripts/ui/cargo.sh test --exclude systemprompt-ui-desktop-tour
+        timeout-minutes: 75
+      # Why: four GNU ld links of the UI test binaries at once, each with test
+      # debuginfo, exhaust the Linux runner's 16 GB and the runner is lost
+      # mid-step with no log. The Gates Test job's settings (three jobs, no
+      # test debuginfo, mold, which the window libraries step installs) keep
+      # the peak inside the runner. The phone tests run first so they report
+      # even if the rest of the step is lost.
+      - name: Phone tests (Linux)
+        if: runner.os == 'Linux'
+        working-directory: extensions/ui
+        env: &linux-test-memory
+          CARGO_INCREMENTAL: "0"
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_TEST_DEBUG: "0"
+          CARGO_BUILD_JOBS: "3"
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
+        run: cargo test --locked -p systemprompt-ui-phone
+        timeout-minutes: 45
+      - name: Tests, the headless element-tree test among them (Linux)
+        if: runner.os == 'Linux'
+        env: *linux-test-memory
+        run: bash scripts/ui/cargo.sh test --exclude systemprompt-ui-desktop-tour --exclude systemprompt-ui-phone
         timeout-minutes: 75
       - name: Desktop tour tests (tour profile)
         working-directory: extensions/ui

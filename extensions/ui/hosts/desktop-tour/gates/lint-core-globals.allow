@@ -3,3 +3,4 @@
 src/main.rs:CELL — debt: move onto an owner built at the composition root
 src/main.rs:FRAME — debt: move onto an owner built at the composition root
 src/main.rs:HELLO — debt: move onto an owner built at the composition root
+src/main.rs:LIVE — external: Rune takes bare fn pointers for init, so the script cannot be captured or injected
