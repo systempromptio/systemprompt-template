@@ -45,7 +45,7 @@ pub use row::{entry_key, height as row_height, target as touch_target};
 pub(crate) use strings::ago as ago_words;
 pub use strings::{PROPOSAL_DECLINED, PROPOSAL_LANDED};
 pub use sync::{FOLDER_KEY, SYNC_KEY};
-pub use threads::{REPLY_KEY, ReplyBox, THREADS_KEY, drive_preview_replying};
+pub use threads::THREADS_KEY;
 pub use tree::TREE_KEY;
 
 use systemprompt_ui_components::reference::Reference;

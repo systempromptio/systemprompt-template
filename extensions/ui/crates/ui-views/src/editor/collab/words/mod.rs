@@ -39,7 +39,6 @@ systemprompt_ui_components::catalogue_keys! {
         Face,
         FacePlace,
         Assistant,
-        CaretHere,
         CmdRetry,
         CmdFollow,
         CmdSignIn,

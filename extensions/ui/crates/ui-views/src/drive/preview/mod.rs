@@ -23,7 +23,7 @@ use super::lines::{dated, pair};
 use super::model::{DrivePreview, PreviewBody, RevisionLine};
 use super::row::{entry_key, ident};
 use super::strings::DriveWords as W;
-use super::threads::{ReplyBox, threads};
+use super::threads::threads;
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -43,18 +43,6 @@ pub const MEASURE: f32 = 640.0;
 pub fn drive_preview<S: 'static>(
     t: &Tokens,
     preview: &DrivePreview,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> El {
-    preview_with(t, preview, None, size, send)
-}
-
-// Why: a host that lends a reply field gets the threads' Reply; without
-// one the threads are read only.
-pub(super) fn preview_with<S: 'static>(
-    t: &Tokens,
-    preview: &DrivePreview,
-    reply: Option<ReplyBox<'_, S>>,
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
@@ -101,7 +89,7 @@ pub(super) fn preview_with<S: 'static>(
                         .then(|| details(t, &preview.facts, (size, locale))),
                 )
                 .child(revisions(t, &preview.revisions, (size, locale)))
-                .child(threads(t, &preview.threads, reply, (size, locale), send)),
+                .child(threads(t, &preview.threads, (size, locale), send)),
         );
     root.child(body)
 }

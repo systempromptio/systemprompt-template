@@ -1,5 +1,4 @@
-//! The collab parts drawn: the session's notice, the presence faces, and the
-//! remote carets and selections painted over a block's text.
+//! The collab parts drawn: the session's notice and the presence faces.
 
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
@@ -7,12 +6,10 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone, ConnectionStrip, InlineNotice};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::text::TextHighlight;
-use systemprompt_ui_components::theme::rune::{Color, El, col, el, row};
+use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
 use super::access::PresenceMode;
-use super::marks::CollabMark;
 use super::notice::CollabNotice;
 use super::presence::CollabFace;
 use super::words::CollabWords as W;
@@ -145,60 +142,4 @@ pub fn presence_faces(
         group = group.child(typography::meta(t, size, text).a11y_hidden());
     }
     Some(group)
-}
-
-fn tint(t: &Tokens, mark: &CollabMark) -> (Color, Color) {
-    let id = mark.tint_id();
-    (Avatar::tint(t, id), Avatar::ink(t, id))
-}
-
-// Why: a remote caret sits between two characters; it is drawn as a ring
-// around the character after it, or the one before it at the block's end.
-fn caret_range(text: &str, at: usize) -> Option<std::ops::Range<usize>> {
-    let at = at.min(text.len());
-    let at = (0..=at).rev().find(|i| text.is_char_boundary(*i))?;
-    if let Some(c) = text[at..].chars().next() {
-        return Some(at..at + c.len_utf8());
-    }
-    let c = text[..at].chars().next_back()?;
-    Some(at - c.len_utf8()..at)
-}
-
-pub fn with_remote_marks(t: &Tokens, mut block: El, text: &str, marks: &[CollabMark]) -> El {
-    for mark in marks {
-        let (fill, ink) = tint(t, mark);
-        if let Some(range) = &mark.selection {
-            block = block.text_highlight(TextHighlight::new(range.clone(), fill).color(ink));
-        }
-        if let Some(range) = caret_range(text, mark.caret) {
-            block = block.text_highlight(
-                TextHighlight::new(range, t.kit.c.bg_base).ring(fill, t.layout.edge),
-            );
-        }
-    }
-    block
-}
-
-// Why: the names of who is in a block, in their colours, beside it; the
-// painted marks alone say nothing to a reader.
-pub fn caret_tags(t: &Tokens, locale: Locale, marks: &[CollabMark], size: SizeClass) -> Option<El> {
-    if marks.is_empty() {
-        return None;
-    }
-    let tags = marks.iter().map(|mark| {
-        let (fill, ink) = tint(t, mark);
-        el().key(format!("collab-caret-{}", mark.key.row()))
-            .label(W::CaretHere.say(locale, &[("name", &mark.name)]))
-            .fill(fill)
-            .radius(t.layout.control_radius)
-            .px(t.layout.space.xxs)
-            .child(typography::meta(t, size, mark.name.clone()).color(ink))
-    });
-    Some(
-        row()
-            .key("collab-carets")
-            .gap(t.layout.space.xxs)
-            .center_y()
-            .children(tags),
-    )
 }

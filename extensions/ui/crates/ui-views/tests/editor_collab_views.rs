@@ -1,25 +1,22 @@
 // The collab parts drawn: every notice at every size, brand and scheme, the
 // offline strip's Try now sending the retry, the presence faces with who is
-// where, remote carets and selections painted in a block in each person's
-// colour with their names beside it, and every intent bound in every language.
+// where, and every intent bound in every language.
 
 use systemprompt_identifiers::UserId;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
-use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, col, rich};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, col};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::editor::collab::{
-    CollabFace, CollabIntent, CollabMark, CollabNotice as N, CollabPeerKey, PresenceMode,
-    caret_tags, collab_bindings, collab_notice, presence_faces, with_remote_marks,
+    CollabFace, CollabIntent, CollabNotice as N, PresenceMode, collab_bindings, collab_notice,
+    presence_faces,
 };
 use systemprompt_ui_views::frame::SizeClass;
 
 use crate::views_support::{
     BRAND, REGULAR, assert_state, assert_still, find, has, matrix, run, sizes, tokens,
 };
-
-const TEXT: &str = "Plan the quarter";
 
 struct App {
     brand: Embedded,
@@ -28,7 +25,6 @@ struct App {
     locale: Locale,
     notice: N,
     faces: Vec<CollabFace>,
-    marks: Vec<CollabMark>,
     intents: Vec<CollabIntent>,
 }
 
@@ -38,17 +34,14 @@ fn send(app: &mut App, intent: CollabIntent) {
 
 fn view(app: &App, _: &mut Cx<App>) -> El {
     let t = tokens(app.brand, app.dark);
-    let body = rich(TEXT.to_owned(), Vec::new()).key("collab-block");
-    let mut page = col()
-        .key("collab-page")
-        .w_full()
-        .child(collab_notice(t, app.locale, app.notice, (app.size, send)))
-        .child(with_remote_marks(t, body, TEXT, &app.marks));
+    let mut page = col().key("collab-page").w_full().child(collab_notice(
+        t,
+        app.locale,
+        app.notice,
+        (app.size, send),
+    ));
     if let Some(faces) = presence_faces(t, app.locale, &app.faces, app.size) {
         page = page.child(faces);
-    }
-    if let Some(tags) = caret_tags(t, app.locale, &app.marks, app.size) {
-        page = page.child(tags);
     }
     root(page, Vec::new())
 }
@@ -61,19 +54,6 @@ fn face(user: &str, assistant: bool, place: Option<&str>) -> CollabFace {
         mode: PresenceMode::Editing,
         assistant,
         place: place.map(str::to_owned),
-    }
-}
-
-fn mark(user: &str, caret: usize, selection: Option<std::ops::Range<usize>>) -> CollabMark {
-    CollabMark {
-        key: CollabPeerKey {
-            user: UserId::new(user),
-            agent: None,
-        },
-        name: user.to_uppercase(),
-        agent: false,
-        caret,
-        selection,
     }
 }
 
@@ -90,7 +70,6 @@ fn app(brand: Embedded, dark: bool, size: SizeClass, notice: N) -> App {
             face("bo", false, None),
             face("cy", false, None),
         ],
-        marks: vec![mark("ana", 4, Some(0..4)), mark("bo", TEXT.len(), None)],
         intents: Vec::new(),
     }
 }
@@ -122,7 +101,6 @@ fn every_notice_draws_at_every_size_brand_and_scheme() {
                 assert_state(&rt, size);
                 assert!(has(&rt, "collab-notice"), "{notice:?} draws");
                 assert!(has(&rt, "collab-presence"));
-                assert!(has(&rt, "collab-carets"));
             }
         }
     }
@@ -184,22 +162,6 @@ fn the_faces_say_who_is_here_and_where() {
     assert!(label.contains("Claude Code for ANA (editing)"), "{label}");
     assert!(has(&rt, "collab-face-ana"));
     assert!(!has(&rt, "collab-face-cy"), "past three faces it counts");
-}
-
-#[test]
-fn each_remote_caret_is_named_beside_the_block() {
-    let rt: Runtime<App> = run(
-        app(BRAND, false, SizeClass::Regular, N::Saved),
-        view,
-        REGULAR,
-        false,
-    );
-    assert_eq!(
-        find(&rt, "collab-caret-ana").label.as_deref(),
-        Some("ANA is here")
-    );
-    assert!(has(&rt, "collab-caret-bo"));
-    assert!(has(&rt, "collab-block"));
 }
 
 #[test]
