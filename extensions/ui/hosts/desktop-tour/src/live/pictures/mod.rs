@@ -40,7 +40,12 @@ pub struct Picture {
 // to its own state.
 fn seed(build: fn(&Observed) -> Result<LiveApp, SceneError>) -> LiveApp {
     observed().and_then(|o| build(&o)).map_or_else(
-        |_unreached| settled(LiveApp::new(Start::default())),
+        |_unreached| {
+            settled(LiveApp::new(Start {
+                clock: super::tour_clock(),
+                ..Start::default()
+            }))
+        },
         brain_on,
     )
 }

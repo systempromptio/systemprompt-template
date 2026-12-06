@@ -122,7 +122,7 @@ pub use open::OpenSession;
 pub use prefs::Prefs;
 pub use session_menu::SessionAction;
 pub use settings::SettingsState;
-pub use start::Start;
+pub use start::{Clock, Start};
 pub use tabs::Page;
 
 #[derive(Debug)]
@@ -237,5 +237,6 @@ pub struct LiveApp {
     pub(crate) kept: artifact::kept::KeptHost,
     chat_tokens: layout::ChatTokens,
     glass: bool,
+    pub clock: Clock,
     outbox: Vec<Effect>,
 }
