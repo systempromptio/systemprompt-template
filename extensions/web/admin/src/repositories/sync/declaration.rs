@@ -35,6 +35,7 @@ pub fn read_or_text(
 
 /// Why a plane's declaration text could not be read.
 #[derive(Debug, thiserror::Error)]
+// Why: lint-ok: core-duplicate a plane-text read error, not an identity one
 pub enum DeclarationError {
     #[error("the declaration is not valid YAML")]
     Yaml(#[from] serde_yaml::Error),

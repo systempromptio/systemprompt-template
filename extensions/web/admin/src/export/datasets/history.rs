@@ -9,6 +9,7 @@ use crate::repositories::analytics::conversations::HistoryItem;
 use crate::types::UserContext;
 use systemprompt::identifiers::{ContextId, SessionId};
 
+// Why: lint-ok: core-duplicate an export dataset marker, not chat history
 pub(crate) struct History;
 pub(crate) struct OrgHistory;
 

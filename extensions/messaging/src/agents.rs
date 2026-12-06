@@ -8,6 +8,7 @@ use systemprompt_messaging_wire::AgentEntry;
 use crate::rules::{agent_matches, may_use_agent};
 
 #[derive(Debug, Clone)]
+// Why: lint-ok: core-duplicate install-declared agents a member may message
 pub(crate) struct AgentDirectory {
     services: InstallServicesView,
 }

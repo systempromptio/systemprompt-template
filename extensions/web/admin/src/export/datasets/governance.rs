@@ -19,6 +19,7 @@ use systemprompt::identifiers::CallId;
 #[cfg(feature = "gateway")]
 use systemprompt::identifiers::{SessionId, UserId};
 
+// Why: lint-ok: core-duplicate an export dataset marker, not a client
 pub(crate) struct Decisions;
 #[cfg(feature = "gateway")]
 pub(crate) struct Findings;
