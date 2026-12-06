@@ -10,6 +10,7 @@ use systemprompt_device_members::remote::RemoteDeskView;
 use super::super::tests::signed_in;
 use super::{RemoteEvent, intent, on_event, page_model};
 
+// JSON: the fixture writes the handle's view in its JSON wire form.
 fn desk(over: &Value) -> RemoteDeskView {
     let mut base = json!({
         "enabled": true, "confirmed": true, "status": "connected", "failure": null,
@@ -22,6 +23,7 @@ fn desk(over: &Value) -> RemoteDeskView {
     serde_json::from_value(base).unwrap_or_else(|e| panic!("{e}"))
 }
 
+// JSON: the fixture writes the handle's view in its JSON wire form.
 fn audit(n: usize) -> Value {
     let entries: Vec<Value> = (0..n)
         .map(|i| {

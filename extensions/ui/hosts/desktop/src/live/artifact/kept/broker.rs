@@ -171,6 +171,7 @@ impl Broker {
 
     // Why: no approval travels, so only an operator's pinned read answers;
     // anything else is approval_required, which spends nothing.
+    // JSON: an MCP tool's input and result are free-form JSON.
     pub(crate) async fn call(
         &self,
         document: &str,

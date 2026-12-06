@@ -35,6 +35,7 @@ fn text(definition: &RoutineDefinition, key: &str) -> Option<String> {
     definition.option_str(key).map(str::to_owned)
 }
 
+// JSON: core's routine definition keeps its options as a free-form JSON map.
 fn put(definition: &mut RoutineDefinition, key: &str, value: Option<Value>) {
     if let Some(value) = value {
         definition.options.insert(key.to_owned(), value);
@@ -43,10 +44,12 @@ fn put(definition: &mut RoutineDefinition, key: &str, value: Option<Value>) {
     }
 }
 
+// JSON: core's routine definition keeps its options as a free-form JSON map.
 fn field(row: &Map<String, Value>, key: &str) -> Option<String> {
     row.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
+// JSON: core's routine definition keeps its options as a free-form JSON map.
 fn connectors_of(value: Option<&Value>) -> Vec<DraftConnector> {
     value
         .and_then(Value::as_array)
@@ -64,6 +67,7 @@ fn connectors_of(value: Option<&Value>) -> Vec<DraftConnector> {
         .unwrap_or_default()
 }
 
+// JSON: core's routine definition keeps its options as a free-form JSON map.
 fn server(row: &DraftConnector) -> Value {
     let mut out = Map::new();
     out.insert("name".to_owned(), Value::from(row.name.as_str()));
@@ -80,6 +84,7 @@ fn server(row: &DraftConnector) -> Value {
     Value::Object(out)
 }
 
+// JSON: core's routine definition keeps its options as a free-form JSON map.
 fn held_variables(definition: &RoutineDefinition) -> Map<String, Value> {
     definition
         .options
