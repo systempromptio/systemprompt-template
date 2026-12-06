@@ -4,14 +4,13 @@
 //! and the three kinds that draw from a kept artifact (metrics, a dashboard
 //! of blocks, an image). Each state is drawn at Compact, Regular and Wide.
 
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, Block, BlockSpan, EditTarget,
-    Picture, PictureSource, Polarity, Tile, Value, Writing,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, ArtifactLook, ArtifactProblem, ArtifactState,
+    Block, BlockSpan, EditTarget, Picture, PictureSource, Polarity, Tile, Value, Writing,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::inline_artifact::{
@@ -55,9 +54,9 @@ fn scene(t: &Tokens, size: SizeClass, state: &ArtifactState) -> El {
 }
 
 fn checklist() -> ArtifactBody {
-    let item = |title: &str, detail: Option<&str>, done| ListItem {
+    let item = |title: &str, detail: Option<&str>, done| ArtifactListItem {
         title: title.to_owned(),
-        detail: detail.map(str::to_owned),
+        note: detail.map(str::to_owned),
         done: Some(done),
     };
     ArtifactBody::List {
@@ -75,9 +74,9 @@ fn checklist() -> ArtifactBody {
 }
 
 fn budget() -> ArtifactBody {
-    let column = |key: &str, label: &str, numeric| Column {
+    let column = |key: &str, label: &str, numeric| ArtifactColumn {
         key: key.to_owned(),
-        label: label.to_owned(),
+        heading: label.to_owned(),
         numeric,
     };
     let line = |team: &str, owner: &str, amount| {

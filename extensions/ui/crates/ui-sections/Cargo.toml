@@ -19,8 +19,6 @@ path = "tests/sections.rs"
 # nothing that draws a page, runs an engine or belongs to one host
 # (scripts/check-section-closure.sh).
 [dependencies]
-# Why: the one table column and list item every table and list shares.
-systemprompt-artifact-wire = { workspace = true }
 chrono = { workspace = true }
 chrono-tz = { workspace = true }
 croner = { workspace = true }

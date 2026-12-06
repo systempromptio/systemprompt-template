@@ -2,10 +2,9 @@
 //! (a table, a chart, a list, long text, a form), each held in the section's
 //! state as the story needs it looked at.
 
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, BodyKind, Field, FieldControl,
-    Load, Plot, Point, Series, SortDir, Sorting, Submit, Value,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, ArtifactLook, ArtifactProblem, ArtifactState,
+    BodyKind, Field, FieldControl, Load, Plot, Point, Series, SortDir, Sorting, Submit, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -33,10 +32,10 @@ const MARKETS: [(&str, &str, f64, f64); 12] = [
 
 const SUMMARY: &str = "## Renewal summary\n\nFour supplier contracts worth **1.9 million** a year renew before 31 March. Halden Logistics is the largest at 640k, and its notice is due by 14 January.\n\n- Notice dates are confirmed with legal.\n- Finance sets the negotiating ceiling on Friday.\n- Castellan Freight renews on its own unless notice is given by 2 February.\n\n### What happens next\n\nThe agent drafts the four notice letters, the owners review them, and each goes out by courier on the dates above. Anything that changes a date comes back to this thread.\n\n> A missed notice date renews the contract for another full term.\n\nThe figures come from the signed copies in the Drive, not from the summaries in the contract register.";
 
-fn column(key: &str, label: &str, numeric: bool) -> Column {
-    Column {
+fn column(key: &str, label: &str, numeric: bool) -> ArtifactColumn {
+    ArtifactColumn {
         key: key.to_owned(),
-        label: label.to_owned(),
+        heading: label.to_owned(),
         numeric,
     }
 }
@@ -92,9 +91,9 @@ fn chart() -> ArtifactBody {
 }
 
 fn list() -> ArtifactBody {
-    let item = |title: &str, detail: &str, done: bool| ListItem {
+    let item = |title: &str, detail: &str, done: bool| ArtifactListItem {
         title: title.to_owned(),
-        detail: Some(detail.to_owned()),
+        note: Some(detail.to_owned()),
         done: Some(done),
     };
     ArtifactBody::List {

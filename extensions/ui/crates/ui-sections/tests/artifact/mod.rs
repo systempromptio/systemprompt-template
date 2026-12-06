@@ -14,9 +14,9 @@ mod words;
 mod writes;
 mod writes_title;
 
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactPort, ArtifactRequest, ArtifactState, Field, FieldControl, Value,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, ArtifactPort, ArtifactRequest, ArtifactState,
+    Field, FieldControl, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -40,10 +40,10 @@ pub(crate) fn id(text: &str) -> RowRef {
     RowRef(text.to_owned())
 }
 
-pub(crate) fn columns() -> Vec<Column> {
-    let column = |key: &str, numeric| Column {
+pub(crate) fn columns() -> Vec<ArtifactColumn> {
+    let column = |key: &str, numeric| ArtifactColumn {
         key: key.into(),
-        label: key.to_uppercase(),
+        heading: key.to_uppercase(),
         numeric,
     };
     vec![column("region", false), column("revenue", true)]
@@ -86,9 +86,9 @@ pub(crate) fn form(keys: &[&str]) -> ArtifactBody {
 }
 
 pub(crate) fn list(done: bool) -> ArtifactBody {
-    let item = |title: &str, ticked| ListItem {
+    let item = |title: &str, ticked| ArtifactListItem {
         title: title.into(),
-        detail: None,
+        note: None,
         done: done.then_some(ticked),
     };
     ArtifactBody::List {

@@ -4,12 +4,12 @@
 //! chart or a form, each held in the transcript's artifact section as the store
 //! would have returned it, and the header's count with its list open.
 
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_identifiers::ArtifactId;
 use systemprompt_models::session::{ArtifactKind, PartBody};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactPort, ArtifactRequest, ArtifactState,
-    Field, FieldControl, Load, Plot, Point, Series, SortDir, Sorting, Value, dispatch,
+    ArtifactBody, ArtifactColumn, ArtifactIntent, ArtifactListItem, ArtifactLook, ArtifactPort,
+    ArtifactRequest, ArtifactState, Field, FieldControl, Load, Plot, Point, Series, SortDir,
+    Sorting, Value, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -47,10 +47,10 @@ struct Made {
     body: ArtifactBody,
 }
 
-fn column(key: &str, label: &str, numeric: bool) -> Column {
-    Column {
+fn column(key: &str, label: &str, numeric: bool) -> ArtifactColumn {
+    ArtifactColumn {
         key: key.to_owned(),
-        label: label.to_owned(),
+        heading: label.to_owned(),
         numeric,
     }
 }
@@ -147,9 +147,9 @@ fn form() -> Made {
 }
 
 fn list() -> Made {
-    let item = |title: &str, done: bool| ListItem {
+    let item = |title: &str, done: bool| ArtifactListItem {
         title: title.to_owned(),
-        detail: None,
+        note: None,
         done: Some(done),
     };
     Made {

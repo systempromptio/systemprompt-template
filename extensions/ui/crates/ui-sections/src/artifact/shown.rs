@@ -2,9 +2,7 @@
 
 use std::cmp::Ordering;
 
-use systemprompt_artifact_wire::Column;
-
-use super::body::Value;
+use super::body::{ArtifactColumn, Value};
 use super::state::{ArtifactLook, SortDir, Sorting};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -14,7 +12,11 @@ pub struct ShownRow {
 }
 
 #[must_use]
-pub fn shown_rows(columns: &[Column], rows: &[Vec<Value>], look: &ArtifactLook) -> Vec<ShownRow> {
+pub fn shown_rows(
+    columns: &[ArtifactColumn],
+    rows: &[Vec<Value>],
+    look: &ArtifactLook,
+) -> Vec<ShownRow> {
     let needle = look.filter.trim().to_lowercase();
     let mut shown: Vec<ShownRow> = rows
         .iter()
@@ -73,12 +75,12 @@ fn compare(a: &Value, b: &Value) -> Ordering {
 
 // Why: what Copy puts on the clipboard: a header line, then the shown rows.
 #[must_use]
-pub fn table_text(columns: &[Column], shown: &[ShownRow]) -> String {
+pub fn table_text(columns: &[ArtifactColumn], shown: &[ShownRow]) -> String {
     let clean = |text: String| text.replace(['\t', '\n', '\r'], " ");
     let mut lines = vec![
         columns
             .iter()
-            .map(|c| clean(c.label.clone()))
+            .map(|c| clean(c.heading.clone()))
             .collect::<Vec<_>>()
             .join("\t"),
     ];

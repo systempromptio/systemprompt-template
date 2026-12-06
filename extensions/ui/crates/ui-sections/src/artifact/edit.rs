@@ -1,9 +1,7 @@
 //! A person's edit of a session artifact in place: what can be edited, the
 //! edit itself, and what it did, as a note the agent is later told.
 
-use systemprompt_artifact_wire::{Column, ListItem};
-
-use super::body::{ArtifactBody, BodyKind, Value};
+use super::body::{ArtifactBody, ArtifactColumn, ArtifactListItem, BodyKind, Value};
 use super::versions::Shelf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -140,7 +138,7 @@ pub fn apply(
     Ok((next, note))
 }
 
-fn edit_list(items: &mut Vec<ListItem>, op: &EditOp) -> Result<EditNote, EditFault> {
+fn edit_list(items: &mut Vec<ArtifactListItem>, op: &EditOp) -> Result<EditNote, EditFault> {
     match op {
         EditOp::Tick { index, done } => {
             let item = items.get_mut(*index).ok_or(EditFault::NoSuchItem(*index))?;
@@ -176,9 +174,9 @@ fn edit_list(items: &mut Vec<ListItem>, op: &EditOp) -> Result<EditNote, EditFau
                 .iter()
                 .any(|item| item.done.is_some())
                 .then_some(false);
-            items.push(ListItem {
+            items.push(ArtifactListItem {
                 title: title.clone(),
-                detail: None,
+                note: None,
                 done,
             });
             Ok(EditNote::Added { title })
@@ -195,7 +193,7 @@ fn edit_list(items: &mut Vec<ListItem>, op: &EditOp) -> Result<EditNote, EditFau
 }
 
 fn edit_table(
-    columns: &[Column],
+    columns: &[ArtifactColumn],
     rows: &mut Vec<Vec<Value>>,
     op: &EditOp,
 ) -> Result<EditNote, EditFault> {
@@ -218,7 +216,7 @@ fn edit_table(
             cells[at] = value;
             Ok(EditNote::Cell {
                 row: label,
-                column: columns[at].label.clone(),
+                column: columns[at].heading.clone(),
                 value: shown,
             })
         },
@@ -236,7 +234,11 @@ fn edit_table(
 }
 
 // Why: a row is named by its first non-empty text cell, else its place.
-fn row_label(columns: &[Column], rows: &[Vec<Value>], row: usize) -> Result<String, EditFault> {
+fn row_label(
+    columns: &[ArtifactColumn],
+    rows: &[Vec<Value>],
+    row: usize,
+) -> Result<String, EditFault> {
     let cells = rows.get(row).ok_or(EditFault::NoSuchRow(row))?;
     let named = columns
         .iter()

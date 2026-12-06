@@ -1,6 +1,7 @@
 //! The section's text, list and chart bodies as the kit's components, and a
 //! table cell in the words the table shows.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
 use systemprompt_ui_components::data_list::DataList;
 use systemprompt_ui_components::empty_state::EmptyState;
@@ -10,7 +11,7 @@ use systemprompt_ui_components::table;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactSay, BodyKind, Plot, Series, Value,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, ArtifactSay, BodyKind, Plot, Series, Value,
 };
 
 use super::strings::InlineWords as W;
@@ -32,7 +33,7 @@ pub(super) fn body<S: 'static>(
                 .view(t, |_: &mut S, _| {})
         },
         ArtifactBody::List { items } => DataList::new(key, title.to_owned())
-            .items(items.clone())
+            .items(items.iter().map(item).collect())
             .marks(W::Done.text(locale), W::NotDone.text(locale))
             .empty(empty)
             .build(t),
@@ -53,6 +54,18 @@ pub(super) fn body<S: 'static>(
         | ArtifactBody::Metrics { .. }
         | ArtifactBody::Dashboard { .. }
         | ArtifactBody::Image(_) => EmptyState::new(key, empty).build(t),
+    }
+}
+
+pub(super) fn column(c: &ArtifactColumn) -> Column {
+    Column::new(c.key.clone(), c.heading.clone(), c.numeric)
+}
+
+fn item(i: &ArtifactListItem) -> ListItem {
+    ListItem {
+        title: i.title.clone(),
+        detail: i.note.clone(),
+        done: i.done,
     }
 }
 

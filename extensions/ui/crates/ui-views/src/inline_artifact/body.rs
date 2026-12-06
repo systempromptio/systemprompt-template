@@ -84,7 +84,7 @@ pub(super) fn read_only<S: 'static>(
     let key = part_key(stem, "body");
     match body {
         ArtifactBody::Table { columns, rows } => DataTable::new(key, title.to_owned())
-            .columns(columns.clone())
+            .columns(columns.iter().map(convert::column).collect())
             .rows(
                 rows.iter()
                     .map(|r| r.iter().map(|v| convert::cell(locale, v)).collect())

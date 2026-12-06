@@ -69,7 +69,7 @@ pub(crate) fn body(body: &ArtifactBody) -> Option<stored::ArtifactBody> {
                 .iter()
                 .map(|c| stored::TableColumn {
                     key: c.key.clone(),
-                    label: c.label.clone(),
+                    label: c.heading.clone(),
                     numeric: c.numeric,
                 })
                 .collect(),
@@ -83,7 +83,7 @@ pub(crate) fn body(body: &ArtifactBody) -> Option<stored::ArtifactBody> {
                 .iter()
                 .map(|i| stored::ListItem {
                     title: i.title.clone(),
-                    detail: i.detail.clone(),
+                    detail: i.note.clone(),
                     done: i.done,
                 })
                 .collect(),
