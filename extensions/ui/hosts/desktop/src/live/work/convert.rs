@@ -13,8 +13,7 @@ use systemprompt_identifiers::{ArtifactId, DocumentId};
 use systemprompt_models::documents::client::{DriveProposal, DriveProposalDetail};
 use systemprompt_models::session::{self as stored, Artifact};
 use systemprompt_ui_views::artifact::{
-    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, Point,
-    Series,
+    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission,
 };
 use systemprompt_ui_views::drive::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState};
 use systemprompt_ui_views::frame::work::WorkSubject;
@@ -129,20 +128,7 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
             kind: chart(*kind),
             x_label: x_label.clone(),
             y_label: y_label.clone(),
-            series: series
-                .iter()
-                .map(|s| Series {
-                    name: s.name.clone(),
-                    points: s
-                        .points
-                        .iter()
-                        .map(|p| Point {
-                            label: p.label.clone(),
-                            value: p.value,
-                        })
-                        .collect(),
-                })
-                .collect(),
+            series: series.clone(),
         },
         stored::ArtifactBody::Form {
             fields,

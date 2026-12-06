@@ -5,6 +5,7 @@
 
 use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_identifiers::ArtifactId;
+pub use systemprompt_models::session::{Point, Series};
 use systemprompt_ui_components::locale::Locale;
 
 /// An artifact as the working pane draws it.
@@ -93,20 +94,6 @@ pub enum ChartKind {
     Bar,
     Line,
     Pie,
-}
-
-/// A named series.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Series {
-    pub name: String,
-    pub points: Vec<Point>,
-}
-
-/// One labelled value.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Point {
-    pub label: String,
-    pub value: f64,
 }
 
 /// One form field.
