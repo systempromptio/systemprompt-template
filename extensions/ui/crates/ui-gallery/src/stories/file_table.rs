@@ -11,7 +11,7 @@ use systemprompt_ui_components::table::{
     Cell, ColumnPriority, ColumnWidth, SortDirection, TableView, ViewColumn, ViewRow,
 };
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, Icon, icon, row, text};
+use systemprompt_ui_components::theme::rune::{El, Icon, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 
 use crate::story::{Gallery, Story, ignore, page};
@@ -83,7 +83,13 @@ fn faces(t: &Tokens, id: &str, people: &[(&str, &str)]) -> El {
     let side = Avatar::default_side(t);
     people.iter().fold(
         row().key(format!("faces-{id}")).gap(t.layout.space.xxs),
-        |line, (who, full)| line.child(Avatar::new(*who, *full).side(side).build(t)),
+        |line, (who, full)| {
+            line.child(
+                el().key(format!("face-{id}-{who}"))
+                    .label(*full)
+                    .child(Avatar::new(*who, *full).side(side).build(t)),
+            )
+        },
     )
 }
 

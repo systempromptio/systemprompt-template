@@ -5,7 +5,7 @@ use super::draw::Scene;
 use super::host::GraphIntent;
 use super::strings::GraphWords;
 use super::{EdgeStyle, GraphNode, GraphState, GraphView, LegendMark};
-use crate::button::{ButtonKind, ButtonProps, ButtonSize};
+use crate::button::{ButtonKind, ButtonProps, ButtonSize, control_fill};
 use crate::chart::series_color;
 use crate::icon_button::{IconButtonKind, IconButtonProps};
 use crate::locale::{Catalogue, Plural, fill};
@@ -240,8 +240,7 @@ impl<S: 'static> GraphView<S> {
                 .px(space.xxs)
                 .center_y()
                 .radius(t.layout.radius_full)
-                .fill(t.kit.c.surface_raised)
-                .border(t.layout.hairline, t.kit.c.border_strong)
+                .fill(control_fill(t))
                 .opacity(scene.opacity(&node.id))
                 .on_press(move |s: &mut S| {
                     (host.access)(s).expand(&id);
