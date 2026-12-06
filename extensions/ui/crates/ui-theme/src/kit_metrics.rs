@@ -126,10 +126,14 @@ pub(crate) fn metrics(r: &Reader<'_>, kit: &Kit) -> Metrics {
 // Why: a touch size class presses every control with a finger, so in these
 // tokens each button, icon button and segment is at least the compact hit
 // target (the theme's declared minimum floored at 44 points, every brand)
-// and `hit_floor` holds it for a control the kit sizes by its content.
+// and `hit_floor` holds it, in both dimensions, for a control the kit sizes
+// by its content. Tokens already floored are their own touch variant.
 impl Tokens {
     #[must_use]
     pub fn touch(&self) -> &Self {
+        if self.hit_floor >= self.density.compact.hit {
+            return self;
+        }
         self.touch
             .0
             .get_or_init(|| Box::new(self.floored_for_touch()))

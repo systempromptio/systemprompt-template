@@ -276,7 +276,7 @@ impl Chip {
             return row().key(self.key).role("text").label(name).child(pill);
         };
         // Why: the hit area grows to the size class's target around the pill,
-        // which keeps its drawn height.
+        // which keeps its drawn height, and to the touch floor in width.
         let target = self.class.hit_target(t).max(height);
         let root = row()
             .key(self.key)
@@ -284,7 +284,9 @@ impl Chip {
             .label(name)
             .checked(self.selected)
             .min_h(target)
+            .min_w(t.hit_floor)
             .center_y()
+            .justify_center()
             .focusable(true)
             .focus_ring_radius(t.layout.control_radius)
             .child(pill);

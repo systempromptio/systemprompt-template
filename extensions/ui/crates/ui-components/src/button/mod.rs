@@ -192,11 +192,7 @@ impl ButtonProps {
         } else {
             el
         };
-        let el = if self.truncate {
-            el.shrink().min_w(tokens.layout.space.none)
-        } else {
-            el
-        };
+        let el = if self.truncate { el.shrink() } else { el }.min_w(tokens.hit_floor);
         let el = el
             .key(self.key.clone())
             .busy(self.busy)

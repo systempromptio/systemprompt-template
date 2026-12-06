@@ -24,8 +24,14 @@ use systemprompt_ui_components::theme::rune::El;
 use super::Ctx;
 use crate::state::remote::{PhoneRemoteHost, PhoneRemoteState, RemoteScreen};
 
-// Why: the one entry a host mounts: the page the state's screen names.
+// Why: the one entry a host mounts: the page the state's screen names, drawn
+// with the tokens of the size class it is given, whatever tokens the host
+// passed, so a Compact page is a touch page.
 pub fn remote<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> El {
+    let c = &Ctx {
+        t: c.size.tokens(c.t),
+        ..*c
+    };
     match r.screen {
         RemoteScreen::Pair => pair::pair::<S>(c, r),
         RemoteScreen::Desktops => desktops::desktops::<S>(c, r),
