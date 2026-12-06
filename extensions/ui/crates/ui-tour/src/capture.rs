@@ -57,15 +57,6 @@ pub struct Capture {
     pub witness: Witness,
 }
 
-// Why: once a frame leaves nothing moving and no wake asked for, a later
-// frame shows nothing new, so the walk stops after one such frame more (the
-// frame that brought motion to rest still moved, and the witness reads the
-// last frame for loops still running); motion that never rests (a loop)
-// still runs the whole budget. Running the budget
-// every time made a capture cost about 1500 debug frames and the desktop
-// tour's sweeps hours. A one-shot (a sequence that plays once and rests)
-// still playing at the budget is finite, not motion that never rests, so the
-// walk runs on until it ends, within its own bound, and only for it.
 pub fn settle<S: 'static>(rt: &mut Runtime<S>) {
     let mut was_quiet = false;
     for frame in 0..SETTLE_FRAMES + ONE_SHOT_FRAMES {

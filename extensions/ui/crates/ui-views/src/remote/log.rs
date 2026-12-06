@@ -42,7 +42,6 @@ pub struct LogEntry {
     pub count: u32,
 }
 
-// One line the page shows: `count` events from `since` to `at`.
 pub type LogLine = LogEntry;
 
 // Why: the ledger already counts repeats; this merges the ones an older

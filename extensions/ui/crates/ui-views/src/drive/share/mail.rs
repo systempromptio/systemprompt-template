@@ -85,8 +85,6 @@ pub fn mailto(to: &str, subject: &str, body: &str) -> Option<String> {
     ))
 }
 
-/// The message that carries an invitation's link, in the app's language,
-/// as a `mailto:`; none when the address is not one plain email.
 #[must_use]
 pub fn invite_mail(locale: Locale, document: &str, made: &MadeInvite) -> Option<String> {
     let subject = W::InviteSubject.say(locale, &[("name", document)]);
