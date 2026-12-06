@@ -6,7 +6,8 @@
 //! rather than restarted, and a drag moves it with the pointer. Closed and at
 //! rest nothing of it is mounted. While open the panel is a modal: focus is
 //! trapped in it and returns to the opener on close, and Escape or a tap on the
-//! scrim closes it. Under reduced motion it opens and closes at once.
+//! scrim closes it. Under reduced motion it opens and closes at once, and the
+//! panel is opaque while it is mounted.
 //!
 //! The phone gives it its own surface ([`Drawer::surface`]), a scrim with
 //! the falloff ([`Drawer::dim`]), the `drawer` spring ([`Drawer::curve`]),
@@ -253,11 +254,14 @@ impl<S: 'static> Drawer<S> {
         // a timed fade (N1); its entrance and exit carry it the rest of the
         // way to and from past its edge. An opaque slide alone reads to the
         // motion gate as a pop-in at the edge, so the panel arrives with its
-        // opacity on the same spring as its edge.
+        // opacity on the same spring as its edge. Under reduced motion it is
+        // opaque while mounted: a drag still moves its edge with the finger,
+        // and nothing fades.
+        let shown = if self.reduced { 1.0 } else { f };
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)
             .offset_motion(curve)
-            .opacity(f)
+            .opacity(shown)
             .opacity_motion(curve)
             .transition(
                 Transition::offset(width * self.side.sign(), s.none)
