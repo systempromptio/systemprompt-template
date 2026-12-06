@@ -124,6 +124,8 @@ impl LiveApp {
             remote: super::remote::RemoteDesk::default(),
             shell_extras: shell_extras::ShellExtras::default(),
             kept: super::artifact::kept::KeptHost::default(),
+            chat_tokens: super::layout::ChatTokens::default(),
+            glass: crate::platform::glass(),
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

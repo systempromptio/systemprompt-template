@@ -45,7 +45,7 @@ pub fn reduce_motion() -> bool {
 pub(super) fn environment(app: &LiveApp, cx: &mut Cx<LiveApp>) {
     super::look::apply(app, cx);
     environment::set_native_material(crate::platform::NATIVE_MATERIAL);
-    environment::set_glass(crate::platform::glass());
+    environment::set_glass(app.glass);
     environment::set(Environment::from_system(
         crate::platform::material_live(cx),
         crate::platform::window_focused(),

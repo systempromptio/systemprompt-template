@@ -235,5 +235,7 @@ pub struct LiveApp {
     pub shell_extras: shell_extras::ShellExtras,
     // Why: kept artifacts: the chats' record, held islands and live results.
     pub(crate) kept: artifact::kept::KeptHost,
+    chat_tokens: layout::ChatTokens,
+    glass: bool,
     outbox: Vec<Effect>,
 }
