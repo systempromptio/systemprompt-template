@@ -13,7 +13,7 @@
         {{/inline}}
     {{/components/page-header}}
 
-    <section class="sp-kpi-grid" aria-label="Roles">
+    <section class="sp-kpi-grid sp-kpi-grid--compact sp-p-roles__kpis" aria-label="Roles">
         {{#each cards}}
         {{> components/kpi label=this.label value=this.member_count note=this.note tone=this.tone href=this.href active=this.active}}
         {{/each}}
