@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::rune_kit::{glyphs as kit_glyphs, shell as
 use systemprompt_ui_components::{glyphs, motion};
 use systemprompt_ui_sections::conversation::naming::heading;
 use systemprompt_ui_sections::conversation::transcript::Transcript;
-use systemprompt_ui_sections::conversation::{Capability, ConversationIntent};
+use systemprompt_ui_sections::conversation::{ConversationCapability, ConversationIntent};
 use systemprompt_ui_sections::notifications::NotificationIntent;
 use systemprompt_ui_views::conversation::ConversationWords;
 
@@ -131,9 +131,13 @@ fn conversation_menu(s: &PhoneState, screen: &Screen) -> Option<ConversationInte
         .as_ref()
         .filter(|_| *screen == Screen::Chat)?;
     let row = open.conversation.clone()?;
-    let serves = [Capability::Rename, Capability::Archive, Capability::Delete]
-        .into_iter()
-        .any(|capability| s.conversation.can(capability));
+    let serves = [
+        ConversationCapability::Rename,
+        ConversationCapability::Archive,
+        ConversationCapability::Delete,
+    ]
+    .into_iter()
+    .any(|capability| s.conversation.can(capability));
     (serves && s.conversation.sessions.row(&row).is_some())
         .then_some(ConversationIntent::OpenMenu(row))
 }

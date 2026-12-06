@@ -4,8 +4,8 @@
 use chrono::TimeDelta;
 use systemprompt_ui_phone::{PhoneState, Screen};
 use systemprompt_ui_sections::governance::{
-    Asked, Capability, DecisionRow, GovernanceAnswer, GovernanceIntent, GovernanceProblem,
-    GovernanceRead, Outcome, RuleSource, answer,
+    DecisionRow, GovernanceAnswer, GovernanceAsked, GovernanceCapability, GovernanceIntent,
+    GovernanceProblem, GovernanceRead, Outcome, RuleSource, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -99,14 +99,14 @@ pub(crate) fn governance_decision() -> PhoneState {
 
 fn refused(problem: GovernanceProblem) -> PhoneState {
     let mut state = governance_loading();
-    let asked = Asked::Read;
+    let asked = GovernanceAsked::Read;
     answer(&mut state, GovernanceAnswer::Refused { asked, problem });
     state
 }
 
 pub(crate) fn governance_withheld() -> PhoneState {
     refused(GovernanceProblem::Withheld {
-        capability: Capability::Decisions,
+        capability: GovernanceCapability::Decisions,
     })
 }
 
@@ -117,7 +117,7 @@ pub(crate) fn governance_failed() -> PhoneState {
 pub(crate) fn governance_stale() -> PhoneState {
     let mut state = governance();
     state.now = now() + TimeDelta::minutes(20);
-    let (asked, problem) = (Asked::Read, GovernanceProblem::Unreachable);
+    let (asked, problem) = (GovernanceAsked::Read, GovernanceProblem::Unreachable);
     answer(&mut state, GovernanceAnswer::Refused { asked, problem });
     state
 }

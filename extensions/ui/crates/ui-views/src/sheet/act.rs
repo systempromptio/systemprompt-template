@@ -30,7 +30,6 @@ impl SheetState {
             },
             SheetIntent::SelectAll => self.select_all(),
             SheetIntent::Format(format) => self.format(format),
-            SheetIntent::PasteText(text) => self.paste(&text),
             other => self.apply_lines(other),
         }
         SheetEffect::Nothing

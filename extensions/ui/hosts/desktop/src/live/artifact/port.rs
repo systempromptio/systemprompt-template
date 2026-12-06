@@ -13,8 +13,8 @@ use systemprompt_models::session::run::Delivery;
 use systemprompt_models::session::{self as stored, Artifact};
 use systemprompt_ui_screens::build::composer::Submission;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactPort, ArtifactProblem, ArtifactRequest, ArtifactState,
-    Asked, Value, answer, dispatch,
+    ArtifactAnswer, ArtifactAsked, ArtifactIntent, ArtifactPort, ArtifactProblem, ArtifactRequest,
+    ArtifactState, Value, answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
@@ -27,17 +27,17 @@ use super::convert;
 
 pub(super) struct Port<'a>(pub(super) &'a mut LiveApp);
 
-fn refuse(app: &mut LiveApp, asked: Asked, problem: ArtifactProblem) {
+fn refuse(app: &mut LiveApp, asked: ArtifactAsked, problem: ArtifactProblem) {
     answer(&mut Port(app), ArtifactAnswer::Refused { asked, problem });
 }
 
 fn read(app: &mut LiveApp, conversation: &RowRef) {
     let Some(session) = app.current().cloned() else {
-        refuse(app, Asked::Read, ArtifactProblem::Withheld);
+        refuse(app, ArtifactAsked::Read, ArtifactProblem::Withheld);
         return;
     };
     if session.to_string() != conversation.0 {
-        refuse(app, Asked::Read, ArtifactProblem::Withheld);
+        refuse(app, ArtifactAsked::Read, ArtifactProblem::Withheld);
         return;
     }
     app.push(Effect::Work(WorkEffect::LoadArtifacts(session)));
@@ -58,7 +58,7 @@ fn open_in_pane(app: &mut LiveApp, id: RowRef) {
 // Why: the same send the pane's form makes; a form answered against an older
 // version than the store holds is refused as stale before it leaves.
 fn submit(app: &mut LiveApp, id: RowRef, version: u32, values: &[(String, Value)]) {
-    let asked = Asked::Submit(id.clone());
+    let asked = ArtifactAsked::Submit(id.clone());
     let Some(session) = app.current().cloned() else {
         refuse(app, asked, ArtifactProblem::Withheld);
         return;
@@ -202,7 +202,7 @@ pub(crate) fn mirror_sent(app: &mut LiveApp, artifact: &str, sent: bool) {
         ArtifactAnswer::Sent(id)
     } else {
         ArtifactAnswer::Refused {
-            asked: Asked::Submit(id),
+            asked: ArtifactAsked::Submit(id),
             problem: ArtifactProblem::NotSent,
         }
     };

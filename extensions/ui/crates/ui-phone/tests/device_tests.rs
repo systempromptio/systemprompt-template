@@ -8,7 +8,7 @@ use systemprompt_ui_phone::platform::{Effect, HapticKind, PickRefusal};
 use systemprompt_ui_phone::state::drive_device::PagePane;
 use systemprompt_ui_phone::{Destination, MemoryPlatform, PhoneState, Screen};
 use systemprompt_ui_sections::drive::model::DriveScope;
-use systemprompt_ui_sections::drive::{DriveAnswer, DriveIntent, DriveProblem, NoticeTitle};
+use systemprompt_ui_sections::drive::{DriveAnswer, DriveIntent, DriveNoticeTitle, DriveProblem};
 use systemprompt_ui_sections::settings::{
     SettingsCapability, SettingsIntent, SettingsNoticeTitle, SettingsProblem, SettingsSection,
 };
@@ -92,10 +92,16 @@ fn a_file_the_device_would_not_hand_over_refuses_the_upload_once() {
     assert!(platform.effects().contains(&Effect::FilePickRequested));
     state.file_refused(PickRefusal::TooLarge);
     let notice = state.drive.notice.expect("the refusal is said");
-    assert_eq!(notice.title, NoticeTitle::Uploaded);
+    assert_eq!(notice.title, DriveNoticeTitle::Uploaded);
     assert_eq!(notice.problem, DriveProblem::FileUnread);
     assert_eq!(platform.haptics(), vec![HapticKind::Refused]);
-    assert!(!state.drive.is_uploading());
+    assert!(
+        !state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     state.file_refused(PickRefusal::Unread);
     assert_eq!(platform.haptics().len(), 1, "the pick was answered once");
 }

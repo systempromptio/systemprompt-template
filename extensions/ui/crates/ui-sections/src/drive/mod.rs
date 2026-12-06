@@ -21,12 +21,12 @@ pub mod state;
 pub mod words;
 
 pub use intent::DriveIntent;
-pub use port::{Asked, DriveAnswer, DrivePort, DriveRequest};
-pub use problem::{Capability, DriveNotice, DriveProblem, NoticeTitle};
+pub use port::{DriveAnswer, DriveAsked, DrivePort, DriveRequest};
+pub use problem::{DriveCapability, DriveNotice, DriveNoticeTitle, DriveProblem};
 pub use reduce::{answer, dispatch, enter, open_document};
 pub use shown::{Filters, Layout, Upload, UploadStage};
 pub use state::{
-    Body, DrivePage, DrivePending, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Reader,
-    Ticket, TrashAsk, Trashed,
+    DriveBody, DrivePage, DrivePending, DriveSheet, DriveState, MovePicker, NameAsk, NameForm,
+    Reader, Ticket, TrashAsk, Trashed,
 };
 pub use words::DriveSay;

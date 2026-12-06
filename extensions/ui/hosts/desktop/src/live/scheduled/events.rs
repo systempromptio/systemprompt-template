@@ -5,7 +5,7 @@
 use chrono::Utc;
 use systemprompt_routines::store::StoredRoutines;
 use systemprompt_ui_sections::scheduled::{
-    Asked, ScheduledAnswer, ScheduledProblem, Ticket, answer,
+    ScheduledAnswer, ScheduledAsked, ScheduledProblem, Ticket, answer,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -17,7 +17,10 @@ fn now_ms() -> i64 {
     Utc::now().timestamp_millis()
 }
 
-fn told(result: Result<ScheduledAnswer, ScheduledProblem>, asked: Asked) -> ScheduledAnswer {
+fn told(
+    result: Result<ScheduledAnswer, ScheduledProblem>,
+    asked: ScheduledAsked,
+) -> ScheduledAnswer {
     result.unwrap_or_else(|problem| ScheduledAnswer::Refused { asked, problem })
 }
 
@@ -46,7 +49,7 @@ fn edited(
             id,
         })
     });
-    told(kept, Asked::Edit(ticket))
+    told(kept, ScheduledAsked::Edit(ticket))
 }
 
 pub fn on_event(app: &mut LiveApp, event: ScheduledEvent) {
@@ -61,28 +64,29 @@ pub fn on_event(app: &mut LiveApp, event: ScheduledEvent) {
         ScheduledEvent::Edited { ticket, result } => edited(app, ticket, result),
         ScheduledEvent::Synced(result) => told(
             result.map(|offline| ScheduledAnswer::Synced { offline }),
-            Asked::Sync,
+            ScheduledAsked::Sync,
         ),
         ScheduledEvent::Launched { id, result } => {
             let at = RowRef(id.to_string());
             told(
                 result.map(|()| ScheduledAnswer::Launched(at.clone())),
-                Asked::Run(at),
+                ScheduledAsked::Run(at),
             )
         },
         ScheduledEvent::Credentials(result) => told(
             result.map(|held| {
                 ScheduledAnswer::Credentials(credentials::held_rows(&app.scheduled_source, &held))
             }),
-            Asked::Credentials,
+            ScheduledAsked::Credentials,
         ),
         ScheduledEvent::CredentialSaved(result) => told(
             result.map(|()| ScheduledAnswer::CredentialSaved),
-            Asked::SaveCredential,
+            ScheduledAsked::SaveCredential,
         ),
-        ScheduledEvent::Revoked(result) => {
-            told(result.map(|()| ScheduledAnswer::Revoked), Asked::Revoke)
-        },
+        ScheduledEvent::Revoked(result) => told(
+            result.map(|()| ScheduledAnswer::Revoked),
+            ScheduledAsked::Revoke,
+        ),
     };
     answer(app, heard);
     forms::toast_notice(app);

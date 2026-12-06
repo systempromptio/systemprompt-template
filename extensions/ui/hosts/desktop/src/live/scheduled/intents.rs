@@ -7,7 +7,9 @@ use serde_json::{Map, Value};
 use systemprompt_device_members::routines::farm::FarmLaunch;
 use systemprompt_routines::model::{DeviceId, RoutineId};
 use systemprompt_routines::store::{DeviceOwner, LocalEdit};
-use systemprompt_ui_sections::scheduled::{Asked, ScheduledProblem, Ticket, dispatch, enter};
+use systemprompt_ui_sections::scheduled::{
+    ScheduledAsked, ScheduledProblem, Ticket, dispatch, enter,
+};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::model::RoutinePlace;
 use systemprompt_ui_views::transcript::RowRef;
@@ -69,7 +71,7 @@ pub(super) fn send_edit(app: &mut LiveApp, edit: LocalEdit) -> Ticket {
 // routine's is launched on the farm with its instructions and its model.
 pub(super) fn run_now(app: &mut LiveApp, at: &RowRef) {
     let Some(stored) = app.scheduled_source.stored(at).cloned() else {
-        return refuse(app, Asked::Run(at.clone()), ScheduledProblem::Gone);
+        return refuse(app, ScheduledAsked::Run(at.clone()), ScheduledProblem::Gone);
     };
     app.scheduled.launching = Some(at.clone());
     if place(&stored) == RoutinePlace::Local {

@@ -5,9 +5,9 @@
 
 use systemprompt_engine::store::Change;
 use systemprompt_models::session::{
-    Artifact, ArtifactBody, ArtifactId, Cell, FieldKind, FormField, ListItem, TableColumn,
+    Artifact, ArtifactBody, ArtifactId, Cell, Column, FieldKind, FormField, ListItem,
 };
-use systemprompt_ui_sections::artifact::{ArtifactIntent, Body, EditOp};
+use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactIntent, EditOp};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::artifact::dispatch_artifact;
@@ -49,7 +49,7 @@ fn row() -> RowRef {
     RowRef(LIST.to_owned())
 }
 
-fn shown(app: &LiveApp) -> Option<Body> {
+fn shown(app: &LiveApp) -> Option<ArtifactBody> {
     app.transcript
         .artifacts
         .get(&row())
@@ -58,7 +58,7 @@ fn shown(app: &LiveApp) -> Option<Body> {
 
 fn ticked(app: &LiveApp) -> Option<bool> {
     match shown(app) {
-        Some(Body::List { items }) => items.first().and_then(|i| i.done),
+        Some(ArtifactBody::List { items }) => items.first().and_then(|i| i.done),
         _ => None,
     }
 }
@@ -221,7 +221,7 @@ fn a_kind_the_store_cannot_hold_is_withheld() {
         row(),
         1,
         None,
-        &Body::Metrics { tiles: Vec::new() },
+        &ArtifactBody::Metrics { tiles: Vec::new() },
     );
     assert!(
         !app.take_effects()
@@ -267,7 +267,7 @@ fn the_pane_form_is_not_stale_after_an_inline_edit() {
 
 #[test]
 fn the_way_back_round_trips_the_five_stored_kinds() {
-    let column = TableColumn {
+    let column = Column {
         key: "n".to_owned(),
         label: "N".to_owned(),
         numeric: true,

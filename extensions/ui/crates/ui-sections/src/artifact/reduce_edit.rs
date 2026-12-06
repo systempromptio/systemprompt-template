@@ -4,7 +4,7 @@
 
 use super::edit::{EditFault, EditOp, apply};
 use super::intent::ArtifactIntent;
-use super::port::{ArtifactAnswer, ArtifactRequest, Asked};
+use super::port::{ArtifactAnswer, ArtifactAsked, ArtifactRequest};
 use super::problem::ArtifactProblem;
 use super::state::{Artifact, ArtifactState, Writing};
 use crate::row::RowRef;
@@ -111,12 +111,12 @@ pub(super) fn answer(state: &mut ArtifactState, answer: ArtifactAnswer) -> Optio
 
 pub(super) fn refused(
     state: &mut ArtifactState,
-    asked: Asked,
+    asked: ArtifactAsked,
     problem: ArtifactProblem,
 ) -> Option<ArtifactRequest> {
     match asked {
-        Asked::Write(id) => put_back(state.items.get_mut(&id)?, id, problem, None),
-        Asked::Tell(id) => {
+        ArtifactAsked::Write(id) => put_back(state.items.get_mut(&id)?, id, problem, None),
+        ArtifactAsked::Tell(id) => {
             let edit = &mut state.items.get_mut(&id)?.look.edit;
             edit.refused = Some(ArtifactProblem::Untold);
             edit.saved = false;

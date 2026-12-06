@@ -5,7 +5,7 @@
 use systemprompt_routines::credentials::credential_refs;
 use systemprompt_routines::model::{RoutineCredential, RoutineCredentialKind};
 use systemprompt_routines::store::LocalEdit;
-use systemprompt_ui_sections::scheduled::{Asked, Ticket};
+use systemprompt_ui_sections::scheduled::{ScheduledAsked, Ticket};
 use systemprompt_ui_views::scheduled::credentials::{
     CredentialHealth, CredentialKind, HeldCredential,
 };
@@ -53,7 +53,7 @@ pub(super) fn grant_to(app: &mut LiveApp, ticket: Ticket, credential: &RowRef, r
     };
     match grant(&stored.definition, &credential.0, kind) {
         Ok(definition) => send(app, ticket, LocalEdit::Update { id, definition }),
-        Err(problem) => refuse(app, Asked::Grant, problem),
+        Err(problem) => refuse(app, ScheduledAsked::Grant, problem),
     }
 }
 

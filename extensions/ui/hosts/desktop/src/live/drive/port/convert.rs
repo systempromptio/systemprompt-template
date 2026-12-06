@@ -7,7 +7,8 @@
 use systemprompt_models::documents::client::EditOutcome;
 use systemprompt_ui_sections::drive::model::{Access, Entry};
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer as Answer, DriveIntent, DriveProblem as Problem, Ticket, answer, dispatch,
+    DriveAnswer as Answer, DriveAsked, DriveIntent, DriveProblem as Problem, Ticket, answer,
+    dispatch,
 };
 
 use super::super::actions::{DriveAnswer, UploadFault};
@@ -35,7 +36,7 @@ fn settle<T>(
     };
     match result {
         Ok(value) => kept(app, ticket, value),
-        Err(fault) => refuse(app, Asked::Edit(ticket), problem(fault)),
+        Err(fault) => refuse(app, DriveAsked::Edit(ticket), problem(fault)),
     }
 }
 
@@ -53,7 +54,7 @@ fn created(app: &mut LiveApp, ticket: Ticket, entry: Entry) {
     );
 }
 
-fn quiet(app: &mut LiveApp, on: &Waited, asked: Asked, result: Result<Answer, DriveProblem>) {
+fn quiet(app: &mut LiveApp, on: &Waited, asked: DriveAsked, result: Result<Answer, DriveProblem>) {
     if waited(app, on).is_none() {
         return;
     }
@@ -121,14 +122,14 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 .is_some_and(|r| r.id == row(&id));
             match result {
                 Ok(detail) => answer(app, Answer::Opened(Box::new(opened(&detail)))),
-                Err(fault) if open => refuse(app, Asked::Open, problem(fault)),
+                Err(fault) if open => refuse(app, DriveAsked::Open, problem(fault)),
                 Err(_) => {},
             }
         },
         DriveAnswer::Commented { id, result } => quiet(
             app,
             &Waited::Comment(id),
-            Asked::Comment,
+            DriveAsked::Comment,
             result.map(|_| Answer::Commented),
         ),
         DriveAnswer::Resolved { ticket, result, .. }
@@ -136,7 +137,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
             if waited(app, &Waited::Settle(ticket)).is_some()
                 && let Err(fault) = result
             {
-                refuse(app, Asked::Settle, problem(fault));
+                refuse(app, DriveAsked::Settle, problem(fault));
             }
         },
         DriveAnswer::Restored { id, result } => {
@@ -145,7 +146,12 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 id: at,
                 proposed: matches!(*outcome, EditOutcome::Proposed(_)),
             });
-            quiet(app, &Waited::Restore(id), Asked::RestoreRevision, restored);
+            quiet(
+                app,
+                &Waited::Restore(id),
+                DriveAsked::RestoreRevision,
+                restored,
+            );
         },
         DriveAnswer::Shared { id, result }
         | DriveAnswer::Revoked { id, result, .. }
@@ -154,7 +160,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
             quiet(
                 app,
                 &Waited::Share(id),
-                Asked::Share,
+                DriveAsked::Share,
                 result.map(|()| Answer::Shared),
             );
         },
@@ -162,7 +168,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
             quiet(
                 app,
                 &Waited::Share(id),
-                Asked::Share,
+                DriveAsked::Share,
                 result.map(|_| Answer::Shared),
             );
         },
@@ -170,13 +176,13 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
             quiet(
                 app,
                 &Waited::Share(id),
-                Asked::Share,
+                DriveAsked::Share,
                 result.map(|_| Answer::Shared),
             );
         },
         DriveAnswer::LinkMade { id, result } => {
             let made = result.map(|made| Answer::LinkMade(link_address(app, &made.path)));
-            quiet(app, &Waited::Share(id), Asked::Share, made);
+            quiet(app, &Waited::Share(id), DriveAsked::Share, made);
         },
         DriveAnswer::Grants { id, result } => share::heard(app, &id, result.map(Part::Grants)),
         DriveAnswer::PublicLinks { id, result } => share::heard(app, &id, result.map(Part::Links)),
@@ -186,7 +192,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                 let found = found.iter().map(person).collect();
                 answer(app, Answer::People { query, found });
             },
-            Err(fault) => refuse(app, Asked::People, problem(fault)),
+            Err(fault) => refuse(app, DriveAsked::People, problem(fault)),
         },
         DriveAnswer::UploadProgress { ticket, progress } => {
             if let Some(ticket) = section_ticket(app, ticket) {
@@ -218,10 +224,10 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
                     },
                 ),
                 Err(UploadFault::Unreadable) => {
-                    refuse(app, Asked::Upload(Some(ticket)), Problem::FileUnread);
+                    refuse(app, DriveAsked::Upload(Some(ticket)), Problem::FileUnread);
                 },
                 Err(UploadFault::Problem(fault)) => {
-                    refuse(app, Asked::Upload(Some(ticket)), problem(fault));
+                    refuse(app, DriveAsked::Upload(Some(ticket)), problem(fault));
                 },
             }
         },
@@ -241,7 +247,7 @@ pub(crate) fn heard(app: &mut LiveApp, heard: &DriveAnswer) {
         DriveAnswer::Replied { id, result } => quiet(
             app,
             &Waited::Reply(id),
-            Asked::Reply,
+            DriveAsked::Reply,
             result.map(|_| Answer::Replied),
         ),
         DriveAnswer::OwnersNamed { .. }

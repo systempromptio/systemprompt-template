@@ -18,7 +18,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactProblem, ArtifactSay, BodyKind, Load, Look,
+    Artifact, ArtifactIntent, ArtifactLook, ArtifactProblem, ArtifactSay, BodyKind, Load,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -104,7 +104,7 @@ pub(crate) fn row_block<S: 'static>(
                 kind: body_kind(kind),
                 version,
                 body: None,
-                look: Look::default(),
+                look: ArtifactLook::default(),
             };
             draw(
                 t,

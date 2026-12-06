@@ -3,6 +3,8 @@
 
 use std::fmt;
 
+use systemprompt_artifact_wire::{Column, ListItem};
+
 use super::kinds::{Block, Picture, Tile};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -18,7 +20,7 @@ pub enum BodyKind {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Body {
+pub enum ArtifactBody {
     Text {
         markdown: String,
     },
@@ -27,7 +29,7 @@ pub enum Body {
         rows: Vec<Vec<Value>>,
     },
     List {
-        items: Vec<Item>,
+        items: Vec<ListItem>,
     },
     Chart {
         plot: Plot,
@@ -48,7 +50,7 @@ pub enum Body {
     Image(Picture),
 }
 
-impl Body {
+impl ArtifactBody {
     #[must_use]
     pub const fn kind(&self) -> BodyKind {
         match self {
@@ -62,13 +64,6 @@ impl Body {
             Self::Image(_) => BodyKind::Image,
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Column {
-    pub key: String,
-    pub label: String,
-    pub numeric: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,13 +95,6 @@ impl fmt::Display for Value {
             Self::Empty => Ok(()),
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Item {
-    pub title: String,
-    pub detail: Option<String>,
-    pub done: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

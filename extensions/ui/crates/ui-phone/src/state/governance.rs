@@ -6,8 +6,8 @@
 //! request, so each is refused with the capability withheld.
 
 use systemprompt_ui_sections::governance::{
-    self, Asked, Capability, GovernanceAnswer, GovernanceIntent, GovernancePort, GovernanceProblem,
-    GovernanceRequest, GovernanceState,
+    self, GovernanceAnswer, GovernanceAsked, GovernanceCapability, GovernanceIntent,
+    GovernancePort, GovernanceProblem, GovernanceRequest, GovernanceState,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -21,7 +21,7 @@ pub enum GovernanceCall {
     Older,
 }
 
-fn withhold(s: &mut PhoneState, asked: Asked, capability: Capability) {
+fn withhold(s: &mut PhoneState, asked: GovernanceAsked, capability: GovernanceCapability) {
     let problem = GovernanceProblem::Withheld { capability };
     governance::answer(s, GovernanceAnswer::Refused { asked, problem });
 }
@@ -37,8 +37,12 @@ impl GovernancePort for PhoneState {
             GovernanceRequest::Older => self.send(Intent::Governance(GovernanceCall::Older)),
             GovernanceRequest::Open(at) => self.routes.push(Screen::Decision(at.0)),
             GovernanceRequest::Close => {},
-            GovernanceRequest::Rules(_) => withhold(self, Asked::Rules, Capability::Rules),
-            GovernanceRequest::AskAccess(_) => withhold(self, Asked::Access, Capability::Access),
+            GovernanceRequest::Rules(_) => {
+                withhold(self, GovernanceAsked::Rules, GovernanceCapability::Rules)
+            },
+            GovernanceRequest::AskAccess(_) => {
+                withhold(self, GovernanceAsked::Access, GovernanceCapability::Access)
+            },
         }
     }
 }

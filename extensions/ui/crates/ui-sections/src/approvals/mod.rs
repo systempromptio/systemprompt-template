@@ -20,8 +20,8 @@ pub mod state;
 pub mod words;
 
 pub use intent::ApprovalsIntent;
-pub use port::{ApprovalsAnswer, ApprovalsPort, ApprovalsRequest, Asked, Verdict};
-pub use problem::{ApprovalsProblem, Capability};
+pub use port::{ApprovalsAnswer, ApprovalsAsked, ApprovalsPort, ApprovalsRequest, Verdict};
+pub use problem::{ApprovalsCapability, ApprovalsProblem};
 pub use reduce::{answer, dispatch, enter};
 pub use state::{ApprovalFeel, ApprovalsState, Deciding, Queue, QueueStanding, Ticket};
 pub use words::ApprovalsSay;

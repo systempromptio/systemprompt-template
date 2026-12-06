@@ -26,7 +26,7 @@ pub mod tell;
 pub mod versions;
 pub mod words;
 
-pub use body::{Body, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value};
+pub use body::{ArtifactBody, BodyKind, Field, FieldControl, Plot, Point, Series, Value};
 pub use edit::{EditFault, EditNote, EditOp, EditTarget, apply, editable, editable_now};
 pub use intent::ArtifactIntent;
 pub use kept::{
@@ -34,11 +34,13 @@ pub use kept::{
     LiveRefusal, LiveSource, Stamp,
 };
 pub use kinds::{Block, BlockSpan, Picture, PictureSource, Polarity, Tile};
-pub use port::{ArtifactAnswer, ArtifactPort, ArtifactRequest, Asked};
+pub use port::{ArtifactAnswer, ArtifactAsked, ArtifactPort, ArtifactRequest};
 pub use problem::ArtifactProblem;
 pub use reduce::{answer, dispatch, enter};
 pub use shown::{ShownRow, next_sort, shown_rows, table_text};
-pub use state::{Artifact, ArtifactState, Editing, Load, Look, SortDir, Sorting, Submit, Writing};
+pub use state::{
+    Artifact, ArtifactLook, ArtifactState, Editing, Load, SortDir, Sorting, Submit, Writing,
+};
 pub use tell::tell_text;
 pub use versions::{Shelf, Shelved, VersionRef};
 pub use words::ArtifactSay;

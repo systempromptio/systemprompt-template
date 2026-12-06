@@ -4,7 +4,9 @@
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::super::naming;
-use super::super::port::{Asked, ConversationAnswer, ConversationPort, ConversationRequest};
+use super::super::port::{
+    ConversationAnswer, ConversationAsked, ConversationPort, ConversationRequest,
+};
 use super::super::problem::ConversationProblem;
 use super::super::sessions::{SessionsHeard, Undo};
 use super::super::state::{ConversationState, Feel, Follow, Ticket};
@@ -96,34 +98,36 @@ fn change_refused(s: &mut ConversationState, ticket: Ticket, problem: Conversati
     refuse(s, problem);
 }
 
-fn refused(s: &mut ConversationState, asked: Asked, problem: ConversationProblem) {
+fn refused(s: &mut ConversationState, asked: ConversationAsked, problem: ConversationProblem) {
     match asked {
-        Asked::Sessions => s.sessions.read_failed = Some(problem),
-        Asked::Change(ticket) => change_refused(s, ticket, problem),
-        Asked::Open => {
+        ConversationAsked::Sessions => s.sessions.read_failed = Some(problem),
+        ConversationAsked::Change(ticket) => change_refused(s, ticket, problem),
+        ConversationAsked::Open => {
             let cause = problem.text(s.locale);
             if let Some(open) = s.open.as_mut() {
                 open.load = TranscriptLoad::Failed { cause };
             }
         },
-        Asked::Send => {
+        ConversationAsked::Send => {
             if let Some(open) = s.open.as_mut() {
                 open.turn = Turn::Idle;
                 open.send_failed = Some(problem);
             }
             s.feels.push(Feel::Refused);
         },
-        Asked::Stop => {
+        ConversationAsked::Stop => {
             if let Some(open) = s.open.as_mut().filter(|o| o.turn == Turn::Stopping) {
                 open.turn = Turn::Streaming;
             }
             refuse(s, problem);
         },
-        Asked::Mentions => {
+        ConversationAsked::Mentions => {
             s.sheet = None;
             refuse(s, problem);
         },
-        Asked::Attach | Asked::Artifact | Asked::Message(_) => refuse(s, problem),
+        ConversationAsked::Attach | ConversationAsked::Artifact | ConversationAsked::Message(_) => {
+            refuse(s, problem)
+        },
     }
 }
 

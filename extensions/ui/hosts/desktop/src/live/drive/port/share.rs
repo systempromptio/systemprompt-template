@@ -8,7 +8,7 @@ use systemprompt_models::documents::access::AccessLevel;
 use systemprompt_models::documents::client::DriveGrant;
 use systemprompt_ui_sections::drive::model::Access;
 use systemprompt_ui_sections::drive::sharing::{Grant, Invite, PublicLink, Sharing};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer as Answer, answer};
+use systemprompt_ui_sections::drive::{DriveAnswer as Answer, DriveAsked, answer};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::actions::DriveRequest;
@@ -34,7 +34,7 @@ pub(super) enum Part {
 
 pub(super) fn read(app: &mut LiveApp, at: &RowRef) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Access, gone());
+        return refuse(app, DriveAsked::Access, gone());
     };
     session(app).sharing = Some(ShareRead {
         id: id.clone(),
@@ -117,7 +117,7 @@ pub(super) fn heard(app: &mut LiveApp, id: &DocumentId, part: Result<Part, Drive
         Ok(Part::Invites(invites)) => held.invites = Some(invites),
         Err(fault) => {
             session(app).sharing = None;
-            return refuse(app, Asked::Access, problem(fault));
+            return refuse(app, DriveAsked::Access, problem(fault));
         },
     }
     let whole = held.grants.is_some() && held.links.is_some() && held.invites.is_some();

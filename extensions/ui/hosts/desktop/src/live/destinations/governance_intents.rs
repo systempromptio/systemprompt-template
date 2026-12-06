@@ -7,8 +7,8 @@
 use systemprompt_engine::store::{Change, SessionId};
 use systemprompt_models::session::{PartBody, ToolState};
 use systemprompt_ui_sections::governance::{
-    Asked, DecisionFilter, GovernanceAnswer, GovernanceIntent as Asks, GovernanceProblem, answer,
-    dispatch,
+    DecisionFilter, GovernanceAnswer, GovernanceAsked, GovernanceIntent as Asks, GovernanceProblem,
+    answer, dispatch,
 };
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
@@ -64,7 +64,7 @@ pub fn settle(
         Err(failure) => {
             let problem = problem(&failure);
             app.governance.failed = Some(failure);
-            let asked = Asked::Read;
+            let asked = GovernanceAsked::Read;
             answer(app, GovernanceAnswer::Refused { asked, problem });
         },
     }

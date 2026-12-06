@@ -12,7 +12,7 @@ use systemprompt_ui_sections::scheduled::form::{
 };
 use systemprompt_ui_sections::scheduled::list::{RoutineStatus, routine_status};
 use systemprompt_ui_sections::scheduled::{
-    InstanceFault, NoticeTitle, ScheduledIntent, ScheduledPage, ScheduledProblem,
+    InstanceFault, ScheduledIntent, ScheduledNoticeTitle, ScheduledPage, ScheduledProblem,
 };
 
 use crate::scenes::scheduled::{
@@ -122,7 +122,7 @@ fn an_open_the_instance_refuses_leaves_the_page_and_says_why() {
     assert_eq!(
         notice(&state),
         Some((
-            NoticeTitle::NotChanged,
+            ScheduledNoticeTitle::NotChanged,
             ScheduledProblem::Instance(InstanceFault::Policy)
         ))
     );
@@ -170,7 +170,7 @@ fn a_delete_the_instance_refuses_puts_the_row_back() {
     assert_eq!(
         notice(&state),
         Some((
-            NoticeTitle::NotChanged,
+            ScheduledNoticeTitle::NotChanged,
             ScheduledProblem::Instance(InstanceFault::Policy)
         ))
     );

@@ -3,11 +3,12 @@
 //! secondary button, and a data table's selected row. The tree is the rest
 //! state's; the look is what the pixel tour reads.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::radio::{RadioGroupProps, RadioOption};
 use systemprompt_ui_components::select::{SelectEvents, SelectProps};
-use systemprompt_ui_components::table::{DataTable, TableColumn};
+use systemprompt_ui_components::table::DataTable;
 use systemprompt_ui_components::tabs::TabsProps;
 use systemprompt_ui_components::tabs::segmented::SegmentedProps;
 use systemprompt_ui_components::theme::Tokens;
@@ -78,8 +79,8 @@ fn select(t: &Tokens, shown: State) -> El {
 
 fn table(t: &Tokens) -> El {
     let columns = vec![
-        TableColumn::new("region", "Region", false),
-        TableColumn::new("revenue", "Revenue (USD)", true),
+        Column::new("region", "Region", false),
+        Column::new("revenue", "Revenue (USD)", true),
     ];
     let rows = [("North", "1200"), ("South", "860"), ("East", "990")]
         .iter()

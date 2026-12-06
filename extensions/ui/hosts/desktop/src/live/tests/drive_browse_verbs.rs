@@ -6,7 +6,7 @@
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_models::documents::client::{DriveListing, DrivePerson};
 use systemprompt_ui_screens::build::drive::DriveFailure;
-use systemprompt_ui_sections::drive::{DriveIntent, DriveSheet, NoticeTitle, dispatch};
+use systemprompt_ui_sections::drive::{DriveIntent, DriveNoticeTitle, DriveSheet, dispatch};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::drive::browser::{Access, BrowserIntent, BrowserNotice, Editing, Owner};
 use systemprompt_ui_views::transcript::RowRef;
@@ -46,7 +46,7 @@ pub(super) fn relisted(app: &mut LiveApp, listed: DriveListing) {
 }
 
 fn not_changed(app: &LiveApp) -> bool {
-    let title = NoticeTitle::Changed.words().text(Locale::En);
+    let title = DriveNoticeTitle::Changed.words().text(Locale::En);
     matches!(
         browser_page(app, 1.0).notice,
         Some(BrowserNotice::Told { title: ref said, .. }) if said == title

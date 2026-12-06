@@ -6,7 +6,7 @@
 
 use systemprompt_models::documents::client::DriveScope as ModelScope;
 use systemprompt_ui_sections::drive::model::DriveScope;
-use systemprompt_ui_sections::drive::{Asked, DriveRequest as Request};
+use systemprompt_ui_sections::drive::{DriveAsked, DriveRequest as Request};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::actions::DriveRequest;
@@ -58,7 +58,7 @@ fn read(app: &mut LiveApp, scope: DriveScope, at: Option<&RowRef>, query: String
 
 fn more(app: &mut LiveApp) {
     let Some(request) = app.drive.actions.more() else {
-        return refuse(app, Asked::More, gone());
+        return refuse(app, DriveAsked::More, gone());
     };
     let generation = app.drive.actions.generation;
     let folder = app.drive.actions.showing.clone();
@@ -76,7 +76,7 @@ fn folders(app: &mut LiveApp, parent: Option<RowRef>) {
     let parent = match parent {
         Some(at) => match folder_id(&at) {
             Some(id) => Some(id),
-            None => return refuse(app, Asked::Folders, gone()),
+            None => return refuse(app, DriveAsked::Folders, gone()),
         },
         None => None,
     };

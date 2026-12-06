@@ -1,3 +1,0 @@
-# The wire mirrors core's artifact JSON field for field, so a kept document
-# decodes what core stores; its column and item shapes match on purpose.
-src/body.rs

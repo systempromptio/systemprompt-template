@@ -9,8 +9,8 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::components::theme::{Embedded, Tokens, UiTheme};
 use systemprompt_ui_views::sheet::{
-    SheetAccess, SheetCellInput, SheetEffect, SheetHost, SheetIntent, SheetPage, SheetState,
-    sheet_view,
+    SheetAccess, SheetCellInput, SheetEffect, SheetHost, SheetIntent, SheetPage, SheetReport,
+    SheetState, sheet_view,
 };
 
 pub(crate) const VIEWPORT: (f32, f32) = (1280.0, 800.0);
@@ -40,6 +40,10 @@ impl SheetHost for SheetApp {
             },
             SheetEffect::Nothing => {},
         }
+    }
+
+    fn sheet_report(&mut self, report: SheetReport) {
+        self.sheet.report(report);
     }
 }
 

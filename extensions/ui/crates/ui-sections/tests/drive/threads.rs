@@ -3,8 +3,8 @@
 
 use systemprompt_ui_sections::drive::model::{CommentFilter, DocKind};
 use systemprompt_ui_sections::drive::{
-    Asked, Body, DriveAnswer, DriveIntent, DrivePage, DriveProblem, DriveRequest, NoticeTitle,
-    open_document,
+    DriveAnswer, DriveAsked, DriveBody, DriveIntent, DriveNoticeTitle, DrivePage, DriveProblem,
+    DriveRequest, open_document,
 };
 
 use super::reader::{comment, reading};
@@ -64,7 +64,7 @@ fn a_refused_reply_keeps_what_was_typed() {
     fake.state.replying.text = "Agreed".to_owned();
     fake.press(DriveIntent::SendReply);
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Reply,
+        asked: DriveAsked::Reply,
         problem: DriveProblem::Unreachable,
     });
     let reader = fake.state.reader.as_ref().expect("a reader");
@@ -73,7 +73,7 @@ fn a_refused_reply_keeps_what_was_typed() {
     assert_eq!(fake.state.replying.text, "Agreed");
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::Commented)
+        Some(DriveNoticeTitle::Commented)
     );
 }
 
@@ -105,7 +105,7 @@ fn a_refused_settle_puts_the_thread_back() {
     };
     assert_eq!(resolved(&fake), Some(true));
     let asked = fake.hear(DriveAnswer::Refused {
-        asked: Asked::Settle,
+        asked: DriveAsked::Settle,
         problem: DriveProblem::Unreachable,
     });
     assert_eq!(asked, Vec::new());
@@ -152,10 +152,10 @@ fn a_body_the_host_draws_still_frames_the_open_document() {
     assert_eq!(fake.state.page, DrivePage::Document(at("grid")));
     fake.hear(DriveAnswer::Body {
         id: at("grid"),
-        body: Body::Desk(DocKind::Sheet),
+        body: DriveBody::Desk(DocKind::Sheet),
     });
     let reader = fake.state.reader.as_ref().expect("a reader");
-    assert_eq!(reader.body, Body::Desk(DocKind::Sheet));
+    assert_eq!(reader.body, DriveBody::Desk(DocKind::Sheet));
     assert_eq!(reader.name, "Budget.xlsx");
     open_document(
         &mut fake,

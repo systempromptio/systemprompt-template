@@ -3,7 +3,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::drive::model::{DocKind, Listing, Reading};
 use systemprompt_ui_sections::drive::{
-    Asked, Capability, DriveAnswer, DriveIntent, DrivePage, DriveProblem, enter,
+    DriveAnswer, DriveAsked, DriveCapability, DriveIntent, DrivePage, DriveProblem, enter,
 };
 
 use super::{Fake, at, doc, read_of};
@@ -12,7 +12,7 @@ use super::{Fake, at, doc, read_of};
 fn a_failed_first_read_is_the_page_and_a_retry_reads_again() {
     let mut fake = Fake::default();
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Read,
+        asked: DriveAsked::Read,
         problem: DriveProblem::Unreachable,
     });
     assert!(fake.state.entries.is_none());
@@ -25,7 +25,7 @@ fn a_failed_first_read_is_the_page_and_a_retry_reads_again() {
 fn a_failed_reread_keeps_the_rows_shown() {
     let mut fake = Fake::read();
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Read,
+        asked: DriveAsked::Read,
         problem: DriveProblem::Unreachable,
     });
     assert_eq!(fake.names().len(), 3);
@@ -61,7 +61,7 @@ fn entering_shows_the_list_and_reads_it() {
 #[test]
 fn a_withheld_capability_is_named_in_the_reason() {
     let problem = DriveProblem::Withheld {
-        capability: Capability::Upload,
+        capability: DriveCapability::Upload,
     };
     assert_eq!(
         problem.text(Locale::En),

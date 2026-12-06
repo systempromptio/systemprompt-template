@@ -3,13 +3,13 @@
 //! pass, a run started and the credentials.
 
 use super::super::model::RoutineRow;
-use super::super::port::{Asked, ScheduledAnswer, ScheduledPort, ScheduledRequest};
-use super::super::problem::{NoticeTitle, ScheduledNotice, ScheduledProblem};
+use super::super::port::{ScheduledAnswer, ScheduledAsked, ScheduledPort, ScheduledRequest};
+use super::super::problem::{ScheduledNotice, ScheduledNoticeTitle, ScheduledProblem};
 use super::super::state::{ScheduledPage, ScheduledState, Ticket};
 use super::{panes, read};
 use crate::row::RowRef;
 
-const fn notify(s: &mut ScheduledState, title: NoticeTitle, problem: ScheduledProblem) {
+const fn notify(s: &mut ScheduledState, title: ScheduledNoticeTitle, problem: ScheduledProblem) {
     s.notice = Some(ScheduledNotice { title, problem });
 }
 
@@ -70,37 +70,37 @@ fn edit_refused<P: ScheduledPort>(port: &mut P, ticket: Ticket, problem: Schedul
         }
     } else {
         s.optimism.retain(|o| o.ticket != ticket);
-        notify(s, NoticeTitle::NotChanged, problem);
+        notify(s, ScheduledNoticeTitle::NotChanged, problem);
     }
     port.request(ScheduledRequest::Read);
 }
 
-fn refused<P: ScheduledPort>(port: &mut P, asked: &Asked, problem: ScheduledProblem) {
+fn refused<P: ScheduledPort>(port: &mut P, asked: &ScheduledAsked, problem: ScheduledProblem) {
     let s = port.scheduled();
     match asked {
-        Asked::Read => s.failed = Some(problem),
-        Asked::Sync => {
+        ScheduledAsked::Read => s.failed = Some(problem),
+        ScheduledAsked::Sync => {
             s.failed = Some(problem);
             port.request(ScheduledRequest::Read);
         },
-        Asked::Detail => s.facts = None,
-        Asked::Compose => notify(s, NoticeTitle::NotChanged, problem),
-        Asked::Edit(ticket) => edit_refused(port, *ticket, problem),
-        Asked::Run(_) => {
+        ScheduledAsked::Detail => s.facts = None,
+        ScheduledAsked::Compose => notify(s, ScheduledNoticeTitle::NotChanged, problem),
+        ScheduledAsked::Edit(ticket) => edit_refused(port, *ticket, problem),
+        ScheduledAsked::Run(_) => {
             s.launching = None;
-            notify(s, NoticeTitle::NotRun, problem);
+            notify(s, ScheduledNoticeTitle::NotRun, problem);
         },
-        Asked::Runs => notify(s, NoticeTitle::NotOpened, problem),
-        Asked::Credentials => panes::credentials_refused(s, problem),
-        Asked::SaveCredential => {
+        ScheduledAsked::Runs => notify(s, ScheduledNoticeTitle::NotOpened, problem),
+        ScheduledAsked::Credentials => panes::credentials_refused(s, problem),
+        ScheduledAsked::SaveCredential => {
             let cause = problem.text(s.locale);
             s.credentials.finish_save(Some(cause));
         },
-        Asked::Revoke => {
-            notify(s, NoticeTitle::CredentialNotChanged, problem);
+        ScheduledAsked::Revoke => {
+            notify(s, ScheduledNoticeTitle::CredentialNotChanged, problem);
             port.request(ScheduledRequest::Credentials);
         },
-        Asked::Grant => notify(s, NoticeTitle::CredentialNotChanged, problem),
+        ScheduledAsked::Grant => notify(s, ScheduledNoticeTitle::CredentialNotChanged, problem),
     }
 }
 

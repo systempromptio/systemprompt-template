@@ -28,8 +28,8 @@ pub use model::{
     BrainTab, FactAct, FactChange, FactFilter, FactRow, FactStatus, FactsRead, FieldLine, Origin,
     ProposalKind, ProposalRow, ProposalState, Ruling, TimelineLine,
 };
-pub use port::{Asked, BrainAnswer, BrainPort, BrainRequest, Done, FactRead};
-pub use problem::{BrainProblem, Capability};
+pub use port::{BrainAnswer, BrainAsked, BrainPort, BrainRequest, Done, FactRead};
+pub use problem::{BrainCapability, BrainProblem};
 pub use reduce::{answer, dispatch, enter};
 pub use state::{BrainLoad, BrainNotice, BrainState, FactOpen, Over, Write};
 pub use words::BrainSay;

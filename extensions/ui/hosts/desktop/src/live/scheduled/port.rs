@@ -7,8 +7,8 @@ use systemprompt_device_members::routines::farm::CredentialSave;
 use systemprompt_routines::credentials::SecretValue;
 use systemprompt_routines::store::LocalEdit;
 use systemprompt_ui_sections::scheduled::{
-    Asked, ScheduledAnswer, ScheduledPort, ScheduledProblem, ScheduledRequest, ScheduledState,
-    Ticket, answer,
+    ScheduledAnswer, ScheduledAsked, ScheduledPort, ScheduledProblem, ScheduledRequest,
+    ScheduledState, Ticket, answer,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -34,18 +34,22 @@ fn edit(
     let edit = id_of(at).and_then(|id| build(app, id));
     match edit {
         Some(edit) => send(app, ticket, edit),
-        None => refuse(app, Asked::Edit(ticket), ScheduledProblem::Detached),
+        None => refuse(
+            app,
+            ScheduledAsked::Edit(ticket),
+            ScheduledProblem::Detached,
+        ),
     }
 }
 
-pub(super) fn refuse(app: &mut LiveApp, asked: Asked, problem: ScheduledProblem) {
+pub(super) fn refuse(app: &mut LiveApp, asked: ScheduledAsked, problem: ScheduledProblem) {
     answer(app, ScheduledAnswer::Refused { asked, problem });
 }
 
 fn detail(app: &mut LiveApp, at: &RowRef) {
     match rows::facts(&app.scheduled_source, at) {
         Some(facts) => answer(app, ScheduledAnswer::Detail(Box::new(facts))),
-        None => refuse(app, Asked::Detail, ScheduledProblem::Gone),
+        None => refuse(app, ScheduledAsked::Detail, ScheduledProblem::Gone),
     }
 }
 

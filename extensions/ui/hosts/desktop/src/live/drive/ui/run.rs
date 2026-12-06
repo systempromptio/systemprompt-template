@@ -8,7 +8,7 @@ use std::time::Duration;
 use rune::FileDialogError;
 use systemprompt_drive::client::ContentFormat;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId, DocumentRevisionId};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveProblem, answer};
+use systemprompt_ui_sections::drive::{DriveAnswer, DriveAsked, DriveProblem, answer};
 use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::components::theme::rune::{FileDialogOptions, Tx};
 
@@ -94,7 +94,7 @@ fn downloaded(app: &mut LiveApp, name: &str, bytes: Option<&Vec<u8>>) {
         answer(
             app,
             DriveAnswer::Refused {
-                asked: Asked::Download,
+                asked: DriveAsked::Download,
                 problem,
             },
         );

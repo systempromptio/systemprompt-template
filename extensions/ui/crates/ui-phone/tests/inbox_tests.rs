@@ -7,7 +7,7 @@ use systemprompt_ui_phone::view::{MARK_ALL_READ_KEY, PAGE_TITLE_KEY};
 use systemprompt_ui_phone::{Effect, Intent, PhoneState, PushPermission, Screen};
 use systemprompt_ui_sections::notifications::model::NoticeMark;
 use systemprompt_ui_sections::notifications::{
-    Asked, MarkScope, NoticesProblem, NotificationsAnswer, PushStanding, answer,
+    MarkScope, NoticesProblem, NotificationsAnswer, NotificationsAsked, PushStanding, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -115,7 +115,7 @@ fn a_refused_mark_puts_the_row_back_with_a_retry() {
         answer(
             s,
             NotificationsAnswer::Refused {
-                asked: Asked::Mark(MarkScope::All),
+                asked: NotificationsAsked::Mark(MarkScope::All),
                 problem: NoticesProblem::Unreachable,
             },
         );

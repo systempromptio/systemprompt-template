@@ -9,7 +9,8 @@ use systemprompt_mobile::{FeatureFault, FeaturePhase, InboxSnapshot, PushState};
 use systemprompt_models::notifications::PushProvider;
 use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, Subject};
 use systemprompt_ui_sections::notifications::{
-    Asked, Feed, FeedStanding, MarkScope, NoticesProblem, NotificationsAnswer, PushStanding, answer,
+    Feed, FeedStanding, MarkScope, NoticesProblem, NotificationsAnswer, NotificationsAsked,
+    PushStanding, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -162,7 +163,7 @@ pub(crate) fn changed(s: &mut PhoneState, snapshot: InboxSnapshot) {
             .collect(),
     };
     for scope in scopes {
-        let asked = Asked::Mark(scope);
+        let asked = NotificationsAsked::Mark(scope);
         let problem = said.clone();
         answer(s, NotificationsAnswer::Refused { asked, problem });
     }

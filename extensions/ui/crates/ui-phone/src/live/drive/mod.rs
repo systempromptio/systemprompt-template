@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_mobile::{DocumentList, DocumentView, Documents, MobileError};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveRequest, Ticket};
+use systemprompt_ui_sections::drive::{DriveAnswer, DriveAsked, DriveRequest, Ticket};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::act::{id, surface};
@@ -66,39 +66,39 @@ fn folder(at: Option<&RowRef>) -> Result<Option<DocumentFolderId>, MobileError> 
 }
 
 // Why: what a request is refused as when its call fails.
-const fn asked(request: &DriveRequest) -> Asked {
+const fn asked(request: &DriveRequest) -> DriveAsked {
     match request {
-        DriveRequest::Read { .. } => Asked::Read,
-        DriveRequest::More => Asked::More,
-        DriveRequest::Folders(_) => Asked::Folders,
+        DriveRequest::Read { .. } => DriveAsked::Read,
+        DriveRequest::More => DriveAsked::More,
+        DriveRequest::Folders(_) => DriveAsked::Folders,
         DriveRequest::CreateFolder { ticket, .. }
         | DriveRequest::CreateDocument { ticket, .. }
         | DriveRequest::Rename { ticket, .. }
         | DriveRequest::Move { ticket, .. }
         | DriveRequest::Copy { ticket, .. }
         | DriveRequest::Trash { ticket, .. }
-        | DriveRequest::Restore { ticket, .. } => Asked::Edit(*ticket),
-        DriveRequest::Upload { .. } | DriveRequest::UploadFiles { .. } => Asked::Upload(None),
-        DriveRequest::RetryUpload(ticket) => Asked::Upload(Some(*ticket)),
-        DriveRequest::CancelUpload(ticket) => Asked::UploadCancel(*ticket),
-        DriveRequest::Download(_) => Asked::Download,
-        DriveRequest::Open(_) => Asked::Open,
-        DriveRequest::Body { .. } => Asked::Body,
-        DriveRequest::Comment { .. } => Asked::Comment,
-        DriveRequest::Reply { .. } => Asked::Reply,
-        DriveRequest::SettleComment { .. } => Asked::Settle,
-        DriveRequest::Revisions(_) => Asked::Revisions,
-        DriveRequest::RestoreRevision { .. } => Asked::RestoreRevision,
-        DriveRequest::Access(_) => Asked::Access,
-        DriveRequest::FindPeople { .. } => Asked::People,
+        | DriveRequest::Restore { ticket, .. } => DriveAsked::Edit(*ticket),
+        DriveRequest::Upload { .. } | DriveRequest::UploadFiles { .. } => DriveAsked::Upload(None),
+        DriveRequest::RetryUpload(ticket) => DriveAsked::Upload(Some(*ticket)),
+        DriveRequest::CancelUpload(ticket) => DriveAsked::UploadCancel(*ticket),
+        DriveRequest::Download(_) => DriveAsked::Download,
+        DriveRequest::Open(_) => DriveAsked::Open,
+        DriveRequest::Body { .. } => DriveAsked::Body,
+        DriveRequest::Comment { .. } => DriveAsked::Comment,
+        DriveRequest::Reply { .. } => DriveAsked::Reply,
+        DriveRequest::SettleComment { .. } => DriveAsked::Settle,
+        DriveRequest::Revisions(_) => DriveAsked::Revisions,
+        DriveRequest::RestoreRevision { .. } => DriveAsked::RestoreRevision,
+        DriveRequest::Access(_) => DriveAsked::Access,
+        DriveRequest::FindPeople { .. } => DriveAsked::People,
         DriveRequest::Share { .. }
         | DriveRequest::Invite { .. }
         | DriveRequest::Revoke { .. }
         | DriveRequest::RevokeInvite { .. }
         | DriveRequest::CreateLink(_)
         | DriveRequest::RevokeLink { .. }
-        | DriveRequest::Transfer { .. } => Asked::Share,
-        DriveRequest::CopyText(_) | DriveRequest::CopyLink(_) => Asked::CopyText,
+        | DriveRequest::Transfer { .. } => DriveAsked::Share,
+        DriveRequest::CopyText(_) | DriveRequest::CopyLink(_) => DriveAsked::CopyText,
     }
 }
 
@@ -140,7 +140,7 @@ async fn ask(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
     }
 }
 
-fn send(inner: &Inner, asked: Asked, heard: Heard) {
+fn send(inner: &Inner, asked: DriveAsked, heard: Heard) {
     let answers = heard.unwrap_or_else(|error| {
         vec![DriveAnswer::Refused {
             asked,
@@ -153,7 +153,7 @@ fn send(inner: &Inner, asked: Asked, heard: Heard) {
 }
 
 pub(super) async fn refresh(inner: &Arc<Inner>) -> Result<(), MobileError> {
-    send(inner, Asked::Read, list::again(inner).await);
+    send(inner, DriveAsked::Read, list::again(inner).await);
     Ok(())
 }
 
@@ -161,7 +161,7 @@ pub(super) async fn run(inner: &Arc<Inner>, call: DriveCall) -> Result<(), Mobil
     let (asked, heard) = match call {
         DriveCall::Ask(request) => (asked(&request), ask(inner, request).await),
         DriveCall::Converted { id, revision } => {
-            (Asked::Body, doc::converted(inner, id, revision).await)
+            (DriveAsked::Body, doc::converted(inner, id, revision).await)
         },
         DriveCall::Upload {
             ticket,
@@ -170,7 +170,7 @@ pub(super) async fn run(inner: &Arc<Inner>, call: DriveCall) -> Result<(), Mobil
             bytes,
             parent,
         } => (
-            Asked::Upload(Some(ticket)),
+            DriveAsked::Upload(Some(ticket)),
             list::upload(inner, ticket, (name, mime, bytes), parent.as_ref()).await,
         ),
     };

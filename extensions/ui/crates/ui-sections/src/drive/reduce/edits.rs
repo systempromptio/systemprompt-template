@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use super::super::intent::DriveIntent;
 use super::super::model::{DriveScope, Entry, Target};
 use super::super::port::{DrivePort, DriveRequest};
-use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::problem::{DriveNotice, DriveNoticeTitle, DriveProblem};
 use super::super::state::{
     DrivePending, DriveSheet, DriveState, MovePicker, NameAsk, NameForm, Ticket,
 };
@@ -148,7 +148,7 @@ fn confirm_picker<P: DrivePort>(port: &mut P) {
     let inside = |target: &Target| matches!(target, Target::Folder(id) if picker.trail.iter().any(|c| &c.id == id));
     if picker.moving.iter().any(inside) {
         s.notice = Some(DriveNotice {
-            title: NoticeTitle::Changed,
+            title: DriveNoticeTitle::Changed,
             problem: DriveProblem::IntoItself,
         });
         return;

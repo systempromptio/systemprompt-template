@@ -3,7 +3,8 @@
 
 use systemprompt_ui_sections::drive::model::{Crumb, DriveScope, Target};
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer, DriveIntent, DriveProblem, DriveRequest, DriveSheet, NoticeTitle, Ticket,
+    DriveAnswer, DriveAsked, DriveIntent, DriveNoticeTitle, DriveProblem, DriveRequest, DriveSheet,
+    Ticket,
 };
 
 use super::{Fake, at, read_of};
@@ -61,13 +62,13 @@ fn a_rename_shows_at_once_and_is_put_back_when_refused() {
     ));
     assert!(fake.names().contains(&"Journal.md".to_owned()));
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Edit(ticket_of(&asked[0])),
+        asked: DriveAsked::Edit(ticket_of(&asked[0])),
         problem: DriveProblem::Unreachable,
     });
     assert!(fake.names().contains(&"Notes.md".to_owned()));
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::Changed)
+        Some(DriveNoticeTitle::Changed)
     );
 }
 
@@ -191,15 +192,15 @@ fn an_upload_names_the_folder_shown_and_says_when_it_fails() {
         name: "scan.pdf".to_owned(),
         total: 10,
     });
-    assert!(fake.state.is_uploading());
+    assert!(fake.state.uploads.iter().any(|upload| !upload.is_settled()));
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Upload(Some(ticket)),
+        asked: DriveAsked::Upload(Some(ticket)),
         problem: DriveProblem::FileUnread,
     });
-    assert!(!fake.state.is_uploading());
+    assert!(!fake.state.uploads.iter().any(|upload| !upload.is_settled()));
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::Uploaded)
+        Some(DriveNoticeTitle::Uploaded)
     );
     assert_eq!(
         fake.hear(DriveAnswer::Uploaded {

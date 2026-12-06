@@ -10,8 +10,8 @@ mod words;
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::model::{RoutinePlace, RoutineRow, RoutineState};
 use systemprompt_ui_sections::scheduled::{
-    Asked, ScheduledAnswer, ScheduledIntent, ScheduledPort, ScheduledProblem, ScheduledRequest,
-    ScheduledState, Ticket, answer, dispatch,
+    ScheduledAnswer, ScheduledAsked, ScheduledIntent, ScheduledPort, ScheduledProblem,
+    ScheduledRequest, ScheduledState, Ticket, answer, dispatch,
 };
 
 #[derive(Debug, Default)]
@@ -35,7 +35,7 @@ impl ScheduledPort for Fake {
             answer(
                 self,
                 ScheduledAnswer::Refused {
-                    asked: Asked::Edit(ticket),
+                    asked: ScheduledAsked::Edit(ticket),
                     problem,
                 },
             );

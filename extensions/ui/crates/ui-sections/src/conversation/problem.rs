@@ -7,7 +7,7 @@ use super::words::ConversationSay;
 
 /// Something a host may not be able to serve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum ConversationCapability {
     Rename,
     Archive,
     Delete,
@@ -26,7 +26,7 @@ pub enum Capability {
     Revert,
 }
 
-impl Capability {
+impl ConversationCapability {
     #[must_use]
     pub const fn words(self) -> ConversationSay {
         match self {
@@ -54,19 +54,19 @@ impl Capability {
 /// control for a capability withheld here.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Serves {
-    withheld: Vec<Capability>,
+    withheld: Vec<ConversationCapability>,
 }
 
 impl Serves {
     #[must_use]
-    pub fn all_but(withheld: &[Capability]) -> Self {
+    pub fn all_but(withheld: &[ConversationCapability]) -> Self {
         Self {
             withheld: withheld.to_vec(),
         }
     }
 
     #[must_use]
-    pub fn has(&self, capability: Capability) -> bool {
+    pub fn has(&self, capability: ConversationCapability) -> bool {
         !self.withheld.contains(&capability)
     }
 }
@@ -75,7 +75,7 @@ impl Serves {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ConversationProblem {
     #[error("this host does not serve {capability:?}")]
-    Withheld { capability: Capability },
+    Withheld { capability: ConversationCapability },
     #[error("the instance cannot be reached")]
     Unreachable,
     #[error("the conversation is gone")]

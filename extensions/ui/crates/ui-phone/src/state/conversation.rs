@@ -17,8 +17,9 @@ use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::toast::ToastSpec;
 use systemprompt_ui_sections::conversation::model::{AgentChoice, SessionKind};
 use systemprompt_ui_sections::conversation::{
-    self, Asked, Capability, ConversationAnswer, ConversationIntent, ConversationPort,
-    ConversationProblem, ConversationRequest as R, ConversationState, Feel, PassingWord, Serves,
+    self, ConversationAnswer, ConversationAsked, ConversationCapability, ConversationIntent,
+    ConversationPort, ConversationProblem, ConversationRequest as R, ConversationState, Feel,
+    PassingWord, Serves,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::conversation::ConversationWords as W;
@@ -28,18 +29,18 @@ use super::{Intent, PhoneState};
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
-const WITHHELD: [Capability; 11] = [
-    Capability::Mentions,
-    Capability::Attachments,
-    Capability::Artifacts,
-    Capability::Models,
-    Capability::Effort,
-    Capability::Commands,
-    Capability::Questions,
-    Capability::Reviews,
-    Capability::Retry,
-    Capability::EditResend,
-    Capability::Revert,
+const WITHHELD: [ConversationCapability; 11] = [
+    ConversationCapability::Mentions,
+    ConversationCapability::Attachments,
+    ConversationCapability::Artifacts,
+    ConversationCapability::Models,
+    ConversationCapability::Effort,
+    ConversationCapability::Commands,
+    ConversationCapability::Questions,
+    ConversationCapability::Reviews,
+    ConversationCapability::Retry,
+    ConversationCapability::EditResend,
+    ConversationCapability::Revert,
 ];
 
 pub(super) fn serves() -> Serves {
@@ -71,7 +72,9 @@ impl ConversationPort for PhoneState {
                 change,
             } => match ContextId::try_new(row.0) {
                 Ok(id) => self.send(Intent::ChangeChat { id, change }),
-                Err(_) => self.refuse_talk(Asked::Change(ticket), ConversationProblem::Gone),
+                Err(_) => {
+                    self.refuse_talk(ConversationAsked::Change(ticket), ConversationProblem::Gone)
+                },
             },
             R::Open(row) => self.show_session(&row),
             R::Start { agent } => {
@@ -86,20 +89,31 @@ impl ConversationPort for PhoneState {
             R::Stop => self.send(Intent::ChatStop),
             R::RetrySend => self.send(Intent::ChatRetry),
             R::Copy { text } => self.copying = Some(text),
-            R::OpenArtifact(_) => self.withhold(Asked::Artifact, Capability::Artifacts),
-            R::SearchMentions { .. } => self.withhold(Asked::Mentions, Capability::Mentions),
-            R::Attach => self.withhold(Asked::Attach, Capability::Attachments),
-            R::Message { act, .. } => self.withhold(Asked::Message(act), act.capability()),
+            R::OpenArtifact(_) => self.withhold(
+                ConversationAsked::Artifact,
+                ConversationCapability::Artifacts,
+            ),
+            R::SearchMentions { .. } => self.withhold(
+                ConversationAsked::Mentions,
+                ConversationCapability::Mentions,
+            ),
+            R::Attach => self.withhold(
+                ConversationAsked::Attach,
+                ConversationCapability::Attachments,
+            ),
+            R::Message { act, .. } => {
+                self.withhold(ConversationAsked::Message(act), act.capability())
+            },
         }
     }
 }
 
 impl PhoneState {
-    fn withhold(&mut self, asked: Asked, capability: Capability) {
+    fn withhold(&mut self, asked: ConversationAsked, capability: ConversationCapability) {
         self.refuse_talk(asked, ConversationProblem::Withheld { capability });
     }
 
-    fn refuse_talk(&mut self, asked: Asked, problem: ConversationProblem) {
+    fn refuse_talk(&mut self, asked: ConversationAsked, problem: ConversationProblem) {
         conversation::answer(self, ConversationAnswer::Refused { asked, problem });
     }
 

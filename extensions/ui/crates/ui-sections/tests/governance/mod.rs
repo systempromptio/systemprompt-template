@@ -6,8 +6,9 @@ mod intents;
 
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt_ui_sections::governance::{
-    Asked, DecisionRow, GovernanceAnswer, GovernanceIntent, GovernancePort, GovernanceProblem,
-    GovernanceRead, GovernanceRequest, GovernanceState, Outcome, RuleSource, answer, dispatch,
+    DecisionRow, GovernanceAnswer, GovernanceAsked, GovernanceIntent, GovernancePort,
+    GovernanceProblem, GovernanceRead, GovernanceRequest, GovernanceState, Outcome, RuleSource,
+    answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -27,8 +28,8 @@ impl GovernancePort for Fake {
 
     fn request(&mut self, request: GovernanceRequest) {
         let asked = match &request {
-            GovernanceRequest::Rules(_) => Some(Asked::Rules),
-            GovernanceRequest::AskAccess(_) => Some(Asked::Access),
+            GovernanceRequest::Rules(_) => Some(GovernanceAsked::Rules),
+            GovernanceRequest::AskAccess(_) => Some(GovernanceAsked::Access),
             _ => None,
         };
         self.asked.push(request);

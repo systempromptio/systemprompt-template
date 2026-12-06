@@ -7,7 +7,7 @@ use std::sync::Arc;
 use systemprompt_mobile::{DocumentList, DocumentListSnapshot, Documents, MobileError};
 use systemprompt_ui_sections::drive::model::{DriveScope, Target};
 use systemprompt_ui_sections::drive::{
-    Asked, Capability, DriveAnswer, DriveProblem, DriveRequest, Ticket,
+    DriveAnswer, DriveAsked, DriveCapability, DriveProblem, DriveRequest, Ticket,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -33,7 +33,7 @@ fn listed(snapshot: &DocumentListSnapshot) -> Vec<DriveAnswer> {
         },
         |problem| {
             vec![DriveAnswer::Refused {
-                asked: Asked::Read,
+                asked: DriveAsked::Read,
                 problem,
             }]
         },
@@ -98,7 +98,7 @@ pub(super) async fn folders(inner: &Arc<Inner>, parent: Option<RowRef>) -> Heard
     let snapshot = list.state();
     if let Some(problem) = read::failed(&snapshot.phase) {
         return Ok(vec![DriveAnswer::Refused {
-            asked: Asked::Folders,
+            asked: DriveAsked::Folders,
             problem,
         }]);
     }
@@ -149,9 +149,9 @@ pub(super) async fn edit(inner: &Arc<Inner>, request: DriveRequest) -> Heard {
         } => {
             let Some(template) = kind.template() else {
                 return Ok(vec![DriveAnswer::Refused {
-                    asked: Asked::Edit(ticket),
+                    asked: DriveAsked::Edit(ticket),
                     problem: DriveProblem::Withheld {
-                        capability: Capability::NewDocument,
+                        capability: DriveCapability::NewDocument,
                     },
                 }]);
             };

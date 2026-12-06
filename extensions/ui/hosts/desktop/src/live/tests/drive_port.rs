@@ -6,7 +6,7 @@
 
 use systemprompt_models::documents::client::DriveCreated;
 use systemprompt_ui_sections::drive::model::{DocKind, DriveScope};
-use systemprompt_ui_sections::drive::{DriveIntent, NoticeTitle, dispatch, enter};
+use systemprompt_ui_sections::drive::{DriveIntent, DriveNoticeTitle, dispatch, enter};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -145,6 +145,6 @@ fn a_rename_the_instance_refuses_puts_the_section_row_back() {
     assert_eq!(names(&app), ["Plan.md"]);
     assert_eq!(
         app.drive.section.notice.map(|n| n.title),
-        Some(NoticeTitle::Changed)
+        Some(DriveNoticeTitle::Changed)
     );
 }

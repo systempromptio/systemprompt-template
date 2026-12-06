@@ -12,7 +12,7 @@ use systemprompt_ui_phone::components::theme::rune::{Runtime, TextEdit};
 use systemprompt_ui_phone::state::drive::PickedFile;
 use systemprompt_ui_phone::{Destination, PhoneState};
 use systemprompt_ui_sections::drive::model::DriveScope;
-use systemprompt_ui_sections::drive::{Body, DriveIntent};
+use systemprompt_ui_sections::drive::{DriveBody, DriveIntent};
 use systemprompt_ui_sections::row::RowRef;
 
 use std::sync::Arc;
@@ -228,8 +228,17 @@ async fn a_file_is_uploaded(rt: &mut Runtime<PhoneState>, instance: &ScriptedIns
             bytes: b"# Notes\n\nHello from the phone.\n".to_vec(),
         }));
     });
-    assert!(rt.state.drive.is_uploading());
-    until(rt, "the upload answered", |s| !s.drive.is_uploading()).await;
+    assert!(
+        rt.state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
+    until(rt, "the upload answered", |s| {
+        !s.drive.uploads.iter().any(|upload| !upload.is_settled())
+    })
+    .await;
     assert!(
         rt.state.drive.notice.is_none(),
         "{:?}",
@@ -262,7 +271,7 @@ async fn the_upload_is_read_and_commented_on(rt: &mut Runtime<PhoneState>) {
     rt.update(move |s, _| s.drive_intent(DriveIntent::Open(uploaded)));
     until(rt, "the body read", |s| {
         s.drive.reader.as_ref().is_some_and(
-            |reader| matches!(&reader.body, Body::Markdown(text) if text.contains("Hello from the phone.")),
+            |reader| matches!(&reader.body, DriveBody::Markdown(text) if text.contains("Hello from the phone.")),
         )
     })
     .await;

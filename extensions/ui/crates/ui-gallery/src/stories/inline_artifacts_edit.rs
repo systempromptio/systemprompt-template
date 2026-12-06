@@ -4,12 +4,13 @@
 //! and the three kinds that draw from a kept artifact (metrics, a dashboard
 //! of blocks, an image). Each state is drawn at Compact, Regular and Wide.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ArtifactProblem, ArtifactState, Block, BlockSpan, Body, Column, EditTarget, Item, Look,
+    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, Block, BlockSpan, EditTarget,
     Picture, PictureSource, Polarity, Tile, Value, Writing,
 };
 use systemprompt_ui_sections::row::RowRef;
@@ -25,7 +26,7 @@ const fn edits(gallery: &mut Gallery) -> &mut ArtifactEdits {
     &mut gallery.artifact_edits
 }
 
-fn held(body: &Body, version: u32, f: impl FnOnce(&mut Look)) -> ArtifactState {
+fn held(body: &ArtifactBody, version: u32, f: impl FnOnce(&mut ArtifactLook)) -> ArtifactState {
     let mut state = ArtifactState::default();
     let id = RowRef(ID.to_owned());
     for v in 1..=version {
@@ -53,13 +54,13 @@ fn scene(t: &Tokens, size: SizeClass, state: &ArtifactState) -> El {
     )
 }
 
-fn checklist() -> Body {
-    let item = |title: &str, detail: Option<&str>, done| Item {
+fn checklist() -> ArtifactBody {
+    let item = |title: &str, detail: Option<&str>, done| ListItem {
         title: title.to_owned(),
         detail: detail.map(str::to_owned),
         done: Some(done),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![
             item("Confirm notice dates with legal", None, true),
             item("Set the negotiating ceiling", Some("Finance, Friday"), true),
@@ -73,7 +74,7 @@ fn checklist() -> Body {
     }
 }
 
-fn budget() -> Body {
+fn budget() -> ArtifactBody {
     let column = |key: &str, label: &str, numeric| Column {
         key: key.to_owned(),
         label: label.to_owned(),
@@ -86,7 +87,7 @@ fn budget() -> Body {
             Value::Number(amount),
         ]
     };
-    Body::Table {
+    ArtifactBody::Table {
         columns: vec![
             column("team", "Team", false),
             column("owner", "Owner", false),
@@ -100,13 +101,13 @@ fn budget() -> Body {
     }
 }
 
-fn notes() -> Body {
-    Body::Text {
+fn notes() -> ArtifactBody {
+    ArtifactBody::Text {
         markdown: "## Launch notes\n\nThe beta opens to forty seats on Monday.".to_owned(),
     }
 }
 
-fn writing(body: Body) -> Writing {
+fn writing(body: ArtifactBody) -> Writing {
     Writing {
         base_version: 3,
         before: body.clone(),
@@ -128,8 +129,8 @@ fn tile(label: &str, value: f64, delta: Option<f64>, good_when: Polarity) -> Til
     }
 }
 
-fn metrics() -> Body {
-    Body::Metrics {
+fn metrics() -> ArtifactBody {
+    ArtifactBody::Metrics {
         tiles: vec![
             tile("Active seats", 38.0, Some(6.0), Polarity::Higher),
             tile("Open tickets", 12.0, Some(-4.0), Polarity::Lower),
@@ -139,13 +140,13 @@ fn metrics() -> Body {
     }
 }
 
-fn dashboard() -> Body {
+fn dashboard() -> ArtifactBody {
     let block = |title: &str, span, body| Block {
         title: Some(title.to_owned()),
         span,
         body,
     };
-    Body::Dashboard {
+    ArtifactBody::Dashboard {
         blocks: vec![
             block("This week", BlockSpan::Full, metrics()),
             block("Budget", BlockSpan::Two, budget()),
@@ -154,8 +155,8 @@ fn dashboard() -> Body {
     }
 }
 
-fn image() -> Body {
-    Body::Image(Picture {
+fn image() -> ArtifactBody {
+    ArtifactBody::Image(Picture {
         source: PictureSource::Inline {
             media_type: "image/png".to_owned(),
             base64: String::new(),
@@ -177,6 +178,7 @@ macro_rules! sized {
             tabs: 0,
             view: |t, _| $draw(t, $size),
             diff: None,
+            size: $size,
         }
     };
 }

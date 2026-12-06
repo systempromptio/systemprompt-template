@@ -6,7 +6,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use super::super::intent::ConversationIntent as I;
 use super::super::model::SessionKind;
 use super::super::port::{ConversationPort, ConversationRequest as R, SessionChange};
-use super::super::problem::Capability;
+use super::super::problem::ConversationCapability;
 use super::super::sessions::{Changing, Undo};
 use super::super::state::{ConversationState, Feel, Follow};
 use super::super::transcript::Transcript;
@@ -107,7 +107,11 @@ fn commit_rename<P: ConversationPort>(port: &mut P) {
 // Why: the menu and the stages it leads to are for conversations (a run
 // has its own page), and the menu opens only where the host serves one of
 // its changes.
-fn stage<P: ConversationPort>(port: &mut P, row: &RowRef, capability: Option<Capability>) -> bool {
+fn stage<P: ConversationPort>(
+    port: &mut P,
+    row: &RowRef,
+    capability: Option<ConversationCapability>,
+) -> bool {
     let s = port.conversation();
     let listed = s
         .sessions
@@ -129,7 +133,7 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
         },
         I::ShowArchived(archived) => {
             let s = port.conversation();
-            if s.sessions.archived != archived && serves(s, Capability::Archive) {
+            if s.sessions.archived != archived && serves(s, ConversationCapability::Archive) {
                 close_stages(s);
                 s.sessions.archived = archived;
                 s.sessions.rows = None;
@@ -139,9 +143,13 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
         I::OpenSession(row) => open(port, row),
         I::OpenMenu(row) => {
             let s = port.conversation();
-            let any = [Capability::Rename, Capability::Archive, Capability::Delete]
-                .into_iter()
-                .any(|capability| s.can(capability));
+            let any = [
+                ConversationCapability::Rename,
+                ConversationCapability::Archive,
+                ConversationCapability::Delete,
+            ]
+            .into_iter()
+            .any(|capability| s.can(capability));
             if any && stage(port, &row, None) {
                 let s = port.conversation();
                 close_stages(s);
@@ -150,7 +158,7 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
             }
         },
         I::StartRename(row) => {
-            if stage(port, &row, Some(Capability::Rename)) {
+            if stage(port, &row, Some(ConversationCapability::Rename)) {
                 let s = port.conversation();
                 close_stages(s);
                 let title = s.sessions.row(&row).map(|r| r.title.clone());
@@ -160,17 +168,17 @@ pub(super) fn dispatch<P: ConversationPort>(port: &mut P, intent: I) {
         },
         I::CommitRename => commit_rename(port),
         I::Archive(row) => {
-            if stage(port, &row, Some(Capability::Archive)) {
+            if stage(port, &row, Some(ConversationCapability::Archive)) {
                 change(port, row, SessionChange::Archive);
             }
         },
         I::Restore(row) => {
-            if stage(port, &row, Some(Capability::Archive)) {
+            if stage(port, &row, Some(ConversationCapability::Archive)) {
                 change(port, row, SessionChange::Restore);
             }
         },
         I::AskDelete(row) => {
-            if stage(port, &row, Some(Capability::Delete)) {
+            if stage(port, &row, Some(ConversationCapability::Delete)) {
                 let s = port.conversation();
                 close_stages(s);
                 s.deleting = Some(row);

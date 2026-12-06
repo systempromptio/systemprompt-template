@@ -1,7 +1,7 @@
 //! The one port a host serves for Artifacts: lend the section's state and
 //! carry out a request. What it heard back comes in as an answer.
 
-use super::body::{Body, Value};
+use super::body::{ArtifactBody, Value};
 use super::edit::EditNote;
 use super::kept::{Consent, KeptItem, KeptRef, LiveAction, LiveRefusal, LiveSource, Stamp};
 use super::problem::ArtifactProblem;
@@ -29,7 +29,7 @@ pub enum ArtifactRequest {
         id: RowRef,
         base_version: u32,
         title: Option<String>,
-        body: Body,
+        body: ArtifactBody,
     },
     // Why: tell the agent what the person's landed edits did.
     Tell {
@@ -44,7 +44,7 @@ pub enum ArtifactRequest {
         id: RowRef,
         title: String,
         version: u32,
-        body: Body,
+        body: ArtifactBody,
     },
     Pin {
         id: RowRef,
@@ -88,7 +88,7 @@ pub enum ArtifactRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Asked {
+pub enum ArtifactAsked {
     Read,
     Open,
     Copy,
@@ -104,13 +104,13 @@ pub enum Asked {
 pub enum ArtifactAnswer {
     Held {
         conversation: RowRef,
-        items: Vec<(RowRef, String, u32, Body)>,
+        items: Vec<(RowRef, String, u32, ArtifactBody)>,
     },
     Changed {
         id: RowRef,
         title: String,
         version: u32,
-        body: Body,
+        body: ArtifactBody,
     },
     Removed(RowRef),
     Copied(RowRef),
@@ -149,7 +149,7 @@ pub enum ArtifactAnswer {
     },
     Refreshed {
         id: RowRef,
-        body: Body,
+        body: ArtifactBody,
         stamp: Stamp,
         missing: Vec<String>,
     },
@@ -163,7 +163,7 @@ pub enum ArtifactAnswer {
         refusal: LiveRefusal,
     },
     Refused {
-        asked: Asked,
+        asked: ArtifactAsked,
         problem: ArtifactProblem,
     },
 }

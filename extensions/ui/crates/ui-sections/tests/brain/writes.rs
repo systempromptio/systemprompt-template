@@ -186,9 +186,12 @@ fn only_an_open_proposal_is_decided_and_one_at_a_time() {
 
 #[test]
 fn a_request_names_what_its_refusal_answers() {
-    use systemprompt_ui_sections::brain::{Asked, FactFilter};
-    assert_eq!(R::Narrow(FactFilter::default()).asked(), Some(Asked::Read));
-    assert_eq!(R::Open(at("a")).asked(), Some(Asked::Fact));
-    assert_eq!(R::Erase(at("a")).asked(), Some(Asked::Erase));
+    use systemprompt_ui_sections::brain::{BrainAsked, FactFilter};
+    assert_eq!(
+        R::Narrow(FactFilter::default()).asked(),
+        Some(BrainAsked::Read)
+    );
+    assert_eq!(R::Open(at("a")).asked(), Some(BrainAsked::Fact));
+    assert_eq!(R::Erase(at("a")).asked(), Some(BrainAsked::Erase));
     assert_eq!(R::Close.asked(), None);
 }

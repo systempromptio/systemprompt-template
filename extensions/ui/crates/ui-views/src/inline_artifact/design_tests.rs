@@ -3,31 +3,32 @@
 //! flight, a block still being read included (N1), and at Compact every
 //! control in each edit state is a touch target (N9).
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_sections::artifact::{Body, EditTarget, Item};
+use systemprompt_ui_sections::artifact::{ArtifactBody, EditTarget};
 use systemprompt_ui_tour::probe::{assert_touch, find};
 
 use super::fixture_tests::{App, SIZES, app, block_view, id, run, table};
 use super::keys::block_key;
 
-fn list() -> Body {
-    let item = |title: &str, done| Item {
+fn list() -> ArtifactBody {
+    let item = |title: &str, done| ListItem {
         title: title.to_owned(),
         detail: None,
         done: Some(done),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![item("Draft", true), item("Review", false)],
     }
 }
 
-fn text() -> Body {
-    Body::Text {
+fn text() -> ArtifactBody {
+    ArtifactBody::Text {
         markdown: "## Notes\n\nThe beta opens on Monday.".to_owned(),
     }
 }
 
-fn opened(body: Body, f: impl FnOnce(&mut App)) -> App {
+fn opened(body: ArtifactBody, f: impl FnOnce(&mut App)) -> App {
     let mut fixture = app(SizeClass::Compact, Some(body));
     if let Some(art) = fixture.state.items.get_mut(&id()) {
         art.look.expanded = true;
@@ -36,7 +37,7 @@ fn opened(body: Body, f: impl FnOnce(&mut App)) -> App {
     fixture
 }
 
-fn look(fixture: &mut App, f: impl FnOnce(&mut systemprompt_ui_sections::artifact::Look)) {
+fn look(fixture: &mut App, f: impl FnOnce(&mut systemprompt_ui_sections::artifact::ArtifactLook)) {
     if let Some(art) = fixture.state.items.get_mut(&id()) {
         f(&mut art.look);
     }

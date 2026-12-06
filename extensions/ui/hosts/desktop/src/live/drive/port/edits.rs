@@ -5,7 +5,7 @@
 
 use systemprompt_ui_sections::drive::model::Target;
 use systemprompt_ui_sections::drive::{
-    Asked, Capability, DriveProblem as Problem, DriveRequest as Request, Ticket,
+    DriveAsked, DriveCapability, DriveProblem as Problem, DriveRequest as Request, Ticket,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::InstanceFault;
@@ -17,7 +17,7 @@ use crate::live::LiveApp;
 
 fn edit(app: &mut LiveApp, ticket: Ticket, request: Option<DriveRequest>) {
     let Some(request) = request else {
-        return refuse(app, Asked::Edit(ticket), forbidden());
+        return refuse(app, DriveAsked::Edit(ticket), forbidden());
     };
     let on = match &request {
         DriveRequest::Rename { ticket: op, .. }
@@ -26,7 +26,7 @@ fn edit(app: &mut LiveApp, ticket: Ticket, request: Option<DriveRequest>) {
         DriveRequest::RenameFolder { id, .. } | DriveRequest::MoveFolder { id, .. } => {
             Waited::Folder(id.clone())
         },
-        _ => return refuse(app, Asked::Edit(ticket), gone()),
+        _ => return refuse(app, DriveAsked::Edit(ticket), gone()),
     };
     wait(app, on, Some(ticket));
     push(app, request);
@@ -57,7 +57,7 @@ pub(super) fn trash(app: &mut LiveApp, ticket: Ticket, target: &Target) {
         },
         Target::Folder(_) => refuse(
             app,
-            Asked::Edit(ticket),
+            DriveAsked::Edit(ticket),
             Problem::Instance(InstanceFault::Policy),
         ),
     }
@@ -76,9 +76,9 @@ pub(super) fn create(app: &mut LiveApp, ticket: Ticket, request: Request) {
             let Some(template) = kind.template() else {
                 return refuse(
                     app,
-                    Asked::Edit(ticket),
+                    DriveAsked::Edit(ticket),
                     Problem::Withheld {
-                        capability: Capability::NewDocument,
+                        capability: DriveCapability::NewDocument,
                     },
                 );
             };
@@ -93,7 +93,7 @@ pub(super) fn create(app: &mut LiveApp, ticket: Ticket, request: Request) {
                 },
             );
         },
-        _ => refuse(app, Asked::Edit(ticket), gone()),
+        _ => refuse(app, DriveAsked::Edit(ticket), gone()),
     }
 }
 
@@ -103,7 +103,7 @@ pub(super) fn copy(
     (at, name, to): (&RowRef, String, Option<&RowRef>),
 ) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Edit(ticket), gone());
+        return refuse(app, DriveAsked::Edit(ticket), gone());
     };
     wait(app, Waited::Copy(id.clone()), Some(ticket));
     let folder = to.and_then(folder_id);
@@ -120,7 +120,7 @@ pub(super) fn copy(
 
 pub(super) fn restore(app: &mut LiveApp, ticket: Ticket, at: &RowRef) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Edit(ticket), gone());
+        return refuse(app, DriveAsked::Edit(ticket), gone());
     };
     wait(app, Waited::Untrash(id.clone()), Some(ticket));
     push(app, DriveRequest::Untrash(id));

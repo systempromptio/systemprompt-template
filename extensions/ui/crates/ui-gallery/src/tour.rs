@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use systemprompt_ui_tour::capture::{self, Capture};
-use systemprompt_ui_tour::cell::{BRAND_SCHEME, Cell};
+use systemprompt_ui_tour::cell::{BRAND_SCHEME, Cell, viewport};
 use systemprompt_ui_tour::expect::{self, Expectation, Subject};
 use systemprompt_ui_tour::{TourError, files};
 
@@ -14,11 +14,12 @@ use crate::{all, app};
 
 pub fn capture(index: usize, story: &Story, cell: Cell) -> Capture {
     let state = Gallery::new(Some(index), cell.brand, false);
-    let mut rt = capture::start(state, app::stage_view, cell, SIZE);
+    let size = viewport(story.size, SIZE);
+    let mut rt = capture::start(state, app::stage_view, cell, size);
     for _ in 0..story.tabs {
         capture::tab(&mut rt);
     }
-    capture::capture(&mut rt, SIZE, Vec::new())
+    capture::capture(&mut rt, size, Vec::new())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

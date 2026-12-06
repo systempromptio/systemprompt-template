@@ -33,7 +33,7 @@ pub enum ApprovalsRequest {
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Asked {
+pub enum ApprovalsAsked {
     Read,
     Detail(RowRef),
     Decide(Ticket),
@@ -46,7 +46,7 @@ pub enum ApprovalsAnswer {
     // Why: the host took the answer; the next read of the queue records it.
     Decided(Ticket),
     Refused {
-        asked: Asked,
+        asked: ApprovalsAsked,
         problem: ApprovalsProblem,
     },
 }

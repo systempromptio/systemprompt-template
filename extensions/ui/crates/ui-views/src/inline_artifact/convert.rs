@@ -2,14 +2,16 @@
 //! table cell in the words the table shows.
 
 use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
-use systemprompt_ui_components::data_list::{DataItem, DataList};
+use systemprompt_ui_components::data_list::DataList;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
 use systemprompt_ui_components::table;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
-use systemprompt_ui_sections::artifact::{ArtifactSay, Body, BodyKind, Plot, Series, Value};
+use systemprompt_ui_sections::artifact::{
+    ArtifactBody, ArtifactSay, BodyKind, Plot, Series, Value,
+};
 
 use super::strings::InlineWords as W;
 
@@ -19,31 +21,22 @@ pub(super) fn body<S: 'static>(
     t: &Tokens,
     locale: Locale,
     (key, title): (String, &str),
-    body: &Body,
+    body: &ArtifactBody,
 ) -> El {
     let empty = ArtifactSay::Empty.text(locale);
     match body {
-        Body::Text { markdown } if !markdown.trim().is_empty() => {
+        ArtifactBody::Text { markdown } if !markdown.trim().is_empty() => {
             Markdown::new(key, markdown.clone())
                 .label(title.to_owned())
                 .selectable(true)
                 .view(t, |_: &mut S, _| {})
         },
-        Body::List { items } => DataList::new(key, title.to_owned())
-            .items(
-                items
-                    .iter()
-                    .map(|i| DataItem {
-                        title: i.title.clone(),
-                        detail: i.detail.clone(),
-                        done: i.done,
-                    })
-                    .collect(),
-            )
+        ArtifactBody::List { items } => DataList::new(key, title.to_owned())
+            .items(items.clone())
             .marks(W::Done.text(locale), W::NotDone.text(locale))
             .empty(empty)
             .build(t),
-        Body::Chart {
+        ArtifactBody::Chart {
             plot,
             x_label,
             y_label,
@@ -54,12 +47,12 @@ pub(super) fn body<S: 'static>(
             .y_label(y_label.clone())
             .empty(empty)
             .build(t),
-        Body::Text { .. }
-        | Body::Table { .. }
-        | Body::Form { .. }
-        | Body::Metrics { .. }
-        | Body::Dashboard { .. }
-        | Body::Image(_) => EmptyState::new(key, empty).build(t),
+        ArtifactBody::Text { .. }
+        | ArtifactBody::Table { .. }
+        | ArtifactBody::Form { .. }
+        | ArtifactBody::Metrics { .. }
+        | ArtifactBody::Dashboard { .. }
+        | ArtifactBody::Image(_) => EmptyState::new(key, empty).build(t),
     }
 }
 

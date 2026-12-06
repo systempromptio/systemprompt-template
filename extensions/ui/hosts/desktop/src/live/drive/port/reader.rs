@@ -9,7 +9,7 @@ use systemprompt_identifiers::{
 };
 use systemprompt_models::documents::access::AccessLevel;
 use systemprompt_ui_sections::drive::model::Access;
-use systemprompt_ui_sections::drive::{Asked, DriveRequest as Request};
+use systemprompt_ui_sections::drive::{DriveAsked, DriveRequest as Request};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::actions::DriveRequest;
@@ -43,14 +43,14 @@ fn shared(
     request: impl FnOnce(&mut LiveApp) -> Option<DriveRequest>,
 ) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Share, gone());
+        return refuse(app, DriveAsked::Share, gone());
     };
     match request(app) {
         Some(request) => {
             wait(app, Waited::Share(id), None);
             push(app, request);
         },
-        None => refuse(app, Asked::Share, forbidden()),
+        None => refuse(app, DriveAsked::Share, forbidden()),
     }
 }
 
@@ -66,7 +66,7 @@ pub(super) fn sharing(app: &mut LiveApp, request: Request) {
         _ => return,
     };
     let Some(id) = document_id(&at) else {
-        return refuse(app, Asked::Share, gone());
+        return refuse(app, DriveAsked::Share, gone());
     };
     shared(app, &at, move |app| match request {
         Request::Share {
@@ -142,7 +142,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
                     wait(app, Waited::Settle(ticket), None);
                     push(app, request);
                 },
-                _ => refuse(app, Asked::Settle, forbidden()),
+                _ => refuse(app, DriveAsked::Settle, forbidden()),
             }
         },
         Request::RestoreRevision {
@@ -166,7 +166,7 @@ pub(super) fn reader(app: &mut LiveApp, request: Request) {
                         },
                     );
                 },
-                None => refuse(app, Asked::RestoreRevision, gone()),
+                None => refuse(app, DriveAsked::RestoreRevision, gone()),
             }
         },
         Request::Body { id, kind, revision } => document::body(app, id, kind, revision.as_ref()),

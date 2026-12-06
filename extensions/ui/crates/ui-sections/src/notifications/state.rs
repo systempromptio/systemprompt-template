@@ -56,7 +56,7 @@ pub enum Stay {
 
 /// The notice whose detail is shown.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Opened {
+pub struct NotificationsOpened {
     pub row: RowRef,
     pub stay: Stay,
 }
@@ -121,7 +121,7 @@ pub struct NotificationsState {
     // Why: the last change the host refused, sent again by Retry.
     pub failed: Option<NoticesProblem>,
     pub retry: Option<Retry>,
-    pub opening: Option<Opened>,
+    pub opening: Option<NotificationsOpened>,
     // Why: `None` where the host has no push, so no line is drawn.
     pub push: Option<PushStanding>,
     pub watching: bool,

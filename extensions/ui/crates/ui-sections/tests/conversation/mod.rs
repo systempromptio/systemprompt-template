@@ -14,8 +14,8 @@ use systemprompt_ui_sections::conversation::model::{
 use systemprompt_ui_sections::conversation::sessions::SessionsHeard;
 use systemprompt_ui_sections::conversation::transcript::{Transcript, TranscriptLoad};
 use systemprompt_ui_sections::conversation::{
-    Asked, ConversationAnswer, ConversationIntent, ConversationPort, ConversationProblem,
-    ConversationRequest, ConversationState, Ticket, answer, dispatch,
+    ConversationAnswer, ConversationAsked, ConversationIntent, ConversationPort,
+    ConversationProblem, ConversationRequest, ConversationState, Ticket, answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -39,7 +39,7 @@ impl ConversationPort for Fake {
             answer(
                 self,
                 ConversationAnswer::Refused {
-                    asked: Asked::Change(ticket),
+                    asked: ConversationAsked::Change(ticket),
                     problem,
                 },
             );

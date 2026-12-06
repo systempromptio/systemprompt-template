@@ -8,7 +8,7 @@ use systemprompt_engine::store::{ArtifactEdit, Store, StoreError};
 use systemprompt_identifiers::ArtifactId;
 use systemprompt_models::session::{Artifact, ArtifactBody};
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactProblem, ArtifactRequest, Body, answer,
+    ArtifactAnswer, ArtifactBody, ArtifactProblem, ArtifactRequest, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -35,7 +35,7 @@ pub(crate) fn write(
     id: RowRef,
     base_version: u32,
     title: Option<String>,
-    body: &Body,
+    body: &ArtifactBody,
 ) {
     let Some(session) = app.current().cloned() else {
         refused(app, id, ArtifactProblem::Withheld, None);

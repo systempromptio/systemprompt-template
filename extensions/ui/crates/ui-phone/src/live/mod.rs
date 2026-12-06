@@ -23,6 +23,7 @@ mod remote_faults;
 mod runs;
 pub mod scheduled;
 mod sink;
+mod tasks;
 mod update;
 
 use std::future::Future;
@@ -39,6 +40,7 @@ use crate::platform::DevicePlatform;
 
 pub use remote::{RemoteJoin, RemoteUpdate};
 pub(crate) use sink::Sink;
+use tasks::Tasks;
 pub use update::Update;
 
 #[derive(Default)]
@@ -89,6 +91,7 @@ pub(crate) struct Inner {
     surfaces: Mutex<Surfaces>,
     watches: Mutex<Vec<Arc<FeatureWatch>>>,
     intents: Mutex<Intents>,
+    tasks: Tasks,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -113,11 +116,22 @@ impl Inner {
     }
 }
 
+// Why: the tasks hold the inner state they serve, so the last client
+// dropped aborts them rather than waiting for the state to drop.
+struct Owner(Arc<Inner>);
+
+impl Drop for Owner {
+    fn drop(&mut self) {
+        self.0.tasks.abort_all();
+    }
+}
+
 /// The live client, shared between the UI thread and the runtime.
 #[derive(Clone)]
 pub struct Client {
     inner: Arc<Inner>,
     remote: RemoteJoin,
+    _owner: Arc<Owner>,
 }
 
 impl std::fmt::Debug for Client {
@@ -131,18 +145,22 @@ impl Client {
     // browser sheet returns to, the device name, a managed lock.
     #[must_use]
     pub fn new(app: Arc<App>, platform: Arc<dyn DevicePlatform>, options: SignInOptions) -> Self {
+        let remote = RemoteJoin::new(app.remote_control(remote::remote_protocol()));
+        let inner = Arc::new(Inner {
+            app,
+            platform,
+            options,
+            queue: Mutex::new(Vec::new()),
+            waker: Mutex::new(None),
+            surfaces: Mutex::new(Surfaces::default()),
+            watches: Mutex::new(Vec::new()),
+            intents: Mutex::new(Intents::default()),
+            tasks: Tasks::default(),
+        });
         Self {
-            remote: RemoteJoin::new(app.remote_control(remote::remote_protocol())),
-            inner: Arc::new(Inner {
-                app,
-                platform,
-                options,
-                queue: Mutex::new(Vec::new()),
-                waker: Mutex::new(None),
-                surfaces: Mutex::new(Surfaces::default()),
-                watches: Mutex::new(Vec::new()),
-                intents: Mutex::new(Intents::default()),
-            }),
+            remote,
+            _owner: Arc::new(Owner(Arc::clone(&inner))),
+            inner,
         }
     }
 
@@ -252,17 +270,14 @@ where
     F: Future<Output = Result<(), MobileError>> + Send + 'static,
 {
     let weak = Arc::downgrade(inner);
-    match systemprompt_mobile::runtime::runtime() {
-        Ok(runtime) => {
-            // Why: discard-ok: the task reports its own failure.
-            drop(runtime.spawn(async move {
-                if let Err(error) = work.await
-                    && let Some(inner) = weak.upgrade()
-                {
-                    inner.push(Update::Failed(crate::bind::Failure::of(&error)));
-                }
-            }));
-        },
-        Err(error) => inner.push(Update::Failed(crate::bind::Failure::of(&error))),
+    let task = async move {
+        if let Err(error) = work.await
+            && let Some(inner) = weak.upgrade()
+        {
+            inner.push(Update::Failed(crate::bind::Failure::of(&error)));
+        }
+    };
+    if let Err(error) = inner.tasks.spawn("phone live work", task) {
+        inner.push(Update::Failed(crate::bind::Failure::of(&error)));
     }
 }

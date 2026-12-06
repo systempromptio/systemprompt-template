@@ -14,8 +14,9 @@ mod words;
 mod writes;
 mod writes_title;
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactPort, ArtifactRequest, ArtifactState, Body, Column, Field, FieldControl, Item, Value,
+    ArtifactBody, ArtifactPort, ArtifactRequest, ArtifactState, Field, FieldControl, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -63,14 +64,14 @@ pub(crate) fn rows() -> Vec<Vec<Value>> {
     ]
 }
 
-pub(crate) fn table() -> Body {
-    Body::Table {
+pub(crate) fn table() -> ArtifactBody {
+    ArtifactBody::Table {
         columns: columns(),
         rows: rows(),
     }
 }
 
-pub(crate) fn form(keys: &[&str]) -> Body {
+pub(crate) fn form(keys: &[&str]) -> ArtifactBody {
     let field = |key: &&str| Field {
         key: (*key).into(),
         label: key.to_uppercase(),
@@ -78,19 +79,19 @@ pub(crate) fn form(keys: &[&str]) -> Body {
         required: *key == "name",
         placeholder: None,
     };
-    Body::Form {
+    ArtifactBody::Form {
         fields: keys.iter().map(field).collect(),
         submit_label: None,
     }
 }
 
-pub(crate) fn list(done: bool) -> Body {
-    let item = |title: &str, ticked| Item {
+pub(crate) fn list(done: bool) -> ArtifactBody {
+    let item = |title: &str, ticked| ListItem {
         title: title.into(),
         detail: None,
         done: done.then_some(ticked),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![
             item("Draft", true),
             item("Review", false),
@@ -99,13 +100,13 @@ pub(crate) fn list(done: bool) -> Body {
     }
 }
 
-pub(crate) fn text(markdown: &str) -> Body {
-    Body::Text {
+pub(crate) fn text(markdown: &str) -> ArtifactBody {
+    ArtifactBody::Text {
         markdown: markdown.into(),
     }
 }
 
-pub(crate) fn holding(name: &str, body: Body) -> Fake {
+pub(crate) fn holding(name: &str, body: ArtifactBody) -> Fake {
     let mut fake = Fake::default();
     fake.state.reset(Some(id("chat")));
     fake.state.hold(id(name), name.to_owned(), 1, body);

@@ -6,13 +6,13 @@ use super::words::BrainSay;
 
 /// Something a host may not be able to serve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum BrainCapability {
     Facts,
     Proposals,
     Changes,
 }
 
-impl Capability {
+impl BrainCapability {
     #[must_use]
     pub const fn words(self) -> BrainSay {
         match self {
@@ -27,7 +27,7 @@ impl Capability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, thiserror::Error)]
 pub enum BrainProblem {
     #[error("this host does not serve {capability:?}")]
-    Withheld { capability: Capability },
+    Withheld { capability: BrainCapability },
     #[error("the instance has not enabled the brain")]
     Disabled,
     #[error("the session's sign-in was refused")]

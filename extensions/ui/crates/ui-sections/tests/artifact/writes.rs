@@ -1,13 +1,13 @@
 // An edit drawn at once, written, queued, landed, refused and told.
 
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, Asked, Body, EditNote,
-    EditOp, EditTarget, Shelf, answer, apply, dispatch,
+    ArtifactAnswer, ArtifactAsked, ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactRequest,
+    EditNote, EditOp, EditTarget, Shelf, answer, apply, dispatch,
 };
 
 use super::{Fake, holding, id, list, text};
 
-fn ok(body: &Body, op: &EditOp) -> (Body, EditNote) {
+fn ok(body: &ArtifactBody, op: &EditOp) -> (ArtifactBody, EditNote) {
     apply(body, op, &Shelf::default()).expect("the edit applies")
 }
 
@@ -15,7 +15,7 @@ fn edit(fake: &mut Fake, name: &str, op: EditOp) {
     dispatch(fake, ArtifactIntent::Edit { id: id(name), op });
 }
 
-fn shown(fake: &Fake, name: &str) -> Option<Body> {
+fn shown(fake: &Fake, name: &str) -> Option<ArtifactBody> {
     fake.state.get(&id(name)).and_then(|a| a.body.clone())
 }
 
@@ -185,7 +185,7 @@ fn an_untold_edit_stays_saved_and_says_so() {
         },
     );
     let refused = ArtifactAnswer::Refused {
-        asked: Asked::Tell(id("t")),
+        asked: ArtifactAsked::Tell(id("t")),
         problem: ArtifactProblem::Withheld,
     };
     answer(&mut fake, refused);
@@ -242,7 +242,7 @@ fn a_first_write_refused_puts_back_and_tells_nothing() {
     let mut fake = holding("l", list(true));
     edit(&mut fake, "l", tick(1, true));
     let refused = ArtifactAnswer::Refused {
-        asked: Asked::Write(id("l")),
+        asked: ArtifactAsked::Write(id("l")),
         problem: ArtifactProblem::Unwritable,
     };
     answer(&mut fake, refused);

@@ -3,10 +3,10 @@
 //! refresh replaces the body shown and never shelves a version or tells
 //! the agent.
 
-use super::body::Body;
+use super::body::ArtifactBody;
 use super::intent::ArtifactIntent;
 use super::kept::{ActionKind, Consent, Declared, Freshness, KeepPhase, LiveRefusal, Stamp};
-use super::port::{ArtifactAnswer, ArtifactRequest, Asked};
+use super::port::{ArtifactAnswer, ArtifactAsked, ArtifactRequest};
 use super::problem::ArtifactProblem;
 use super::state::{Artifact, ArtifactState, Load};
 use crate::row::RowRef;
@@ -242,7 +242,7 @@ fn consented(art: &mut Artifact, id: RowRef, granted: bool) -> Option<ArtifactRe
     }
 }
 
-fn refreshed(art: &mut Artifact, body: Body, stamp: Stamp, missing: Vec<String>) {
+fn refreshed(art: &mut Artifact, body: ArtifactBody, stamp: Stamp, missing: Vec<String>) {
     art.kind = body.kind();
     art.body = Some(body);
     let live = &mut art.look.kept.live;
@@ -270,18 +270,18 @@ fn refuse_live(art: &mut Artifact, refusal: LiveRefusal) {
 
 pub(super) fn refused(
     state: &mut ArtifactState,
-    asked: Asked,
+    asked: ArtifactAsked,
     problem: ArtifactProblem,
 ) -> Option<ArtifactRequest> {
     match asked {
-        Asked::ReadKept => state.kept_load = Load::Failed(problem),
-        Asked::Keep(id) => {
+        ArtifactAsked::ReadKept => state.kept_load = Load::Failed(problem),
+        ArtifactAsked::Keep(id) => {
             let kept = &mut state.items.get_mut(&id)?.look.kept;
             if !matches!(kept.phase, KeepPhase::Kept(_)) {
                 kept.phase = KeepPhase::Failed(problem);
             }
         },
-        Asked::Live(id) => {
+        ArtifactAsked::Live(id) => {
             let refusal = match problem {
                 ArtifactProblem::Withheld => LiveRefusal::Withheld,
                 _ => LiveRefusal::Failed,

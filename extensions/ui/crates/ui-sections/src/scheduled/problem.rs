@@ -6,7 +6,7 @@ use super::words::ScheduledSay;
 
 /// Something a host may not be able to serve yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum ScheduledCapability {
     Edit,
     Delete,
     Duplicate,
@@ -20,7 +20,7 @@ pub enum Capability {
     StartPaused,
 }
 
-impl Capability {
+impl ScheduledCapability {
     #[must_use]
     pub const fn words(self) -> ScheduledSay {
         match self {
@@ -88,7 +88,7 @@ impl InstanceFault {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum ScheduledProblem {
     #[error("this host does not serve {capability:?} yet")]
-    Withheld { capability: Capability },
+    Withheld { capability: ScheduledCapability },
     #[error("no applied instance reaches routines")]
     Unreachable,
     #[error("the routines store is not attached")]
@@ -168,14 +168,14 @@ impl ScheduledProblem {
 
 /// What a notice is about: the change that did not go through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NoticeTitle {
+pub enum ScheduledNoticeTitle {
     NotChanged,
     NotRun,
     CredentialNotChanged,
     NotOpened,
 }
 
-impl NoticeTitle {
+impl ScheduledNoticeTitle {
     #[must_use]
     pub const fn words(self) -> ScheduledSay {
         match self {
@@ -191,6 +191,6 @@ impl NoticeTitle {
 /// desktop, a banner on the phone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ScheduledNotice {
-    pub title: NoticeTitle,
+    pub title: ScheduledNoticeTitle,
     pub problem: ScheduledProblem,
 }

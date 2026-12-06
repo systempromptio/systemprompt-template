@@ -2,7 +2,7 @@
 //! progress, cancelled or retried, and let go of once settled.
 
 use super::super::port::{DrivePort, DriveRequest};
-use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::problem::{DriveNotice, DriveNoticeTitle, DriveProblem};
 use super::super::shown::{Upload, UploadStage};
 use super::super::state::{DriveSheet, DriveState, Ticket};
 use super::reread;
@@ -88,7 +88,7 @@ pub(super) fn refused(s: &mut DriveState, ticket: Option<Ticket>, problem: Drive
         upload.stage = UploadStage::Failed(problem);
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::Uploaded,
+        title: DriveNoticeTitle::Uploaded,
         problem,
     });
 }
@@ -101,7 +101,7 @@ pub(super) fn cancel_refused(s: &mut DriveState, ticket: Ticket, problem: DriveP
         upload.stage = UploadStage::Sending;
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::Changed,
+        title: DriveNoticeTitle::Changed,
         problem,
     });
 }

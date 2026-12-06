@@ -4,11 +4,12 @@
 // list's done marks; and the form, whose submit is held back by required
 // and number checks reported per field, and otherwise sends typed values.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_tour::probe::{find, has, tokens};
 use systemprompt_ui_views::artifact::{
     ARTIFACT_KEY, ArtifactBody, ArtifactHost, ArtifactIntent, ArtifactKind, ArtifactView, Cell,
-    ChartKind, FieldKind, FormDraft, FormField, FormValue, ListItem, Point, SUBMIT_KEY, Series,
-    TableColumn, VERSION_KEY, artifact, body_key, submission,
+    ChartKind, FieldKind, FormDraft, FormField, FormValue, Point, SUBMIT_KEY, Series, VERSION_KEY,
+    artifact, body_key, submission,
 };
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, ElementInfo, Env, Runtime};
@@ -85,12 +86,12 @@ fn click(rt: &mut Runtime<App>, key: &str) {
 fn table() -> ArtifactBody {
     ArtifactBody::Table {
         columns: vec![
-            TableColumn {
+            Column {
                 key: "region".to_owned(),
                 label: "Region".to_owned(),
                 numeric: false,
             },
-            TableColumn {
+            Column {
                 key: "revenue".to_owned(),
                 label: "Revenue".to_owned(),
                 numeric: true,
@@ -180,7 +181,7 @@ fn figures_sit_at_the_cell_end_and_words_at_its_start() {
 #[test]
 fn an_empty_table_says_so() {
     let rt = run(ArtifactBody::Table {
-        columns: vec![TableColumn {
+        columns: vec![Column {
             key: "a".to_owned(),
             label: "A".to_owned(),
             numeric: false,

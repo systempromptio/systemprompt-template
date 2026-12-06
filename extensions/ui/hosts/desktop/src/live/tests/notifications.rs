@@ -3,7 +3,7 @@
 //! refused mark drawn refused with a retry.
 
 use systemprompt_device_members::notifications::NotificationsHandle;
-use systemprompt_ui_sections::notifications::{Opened, Retry, Stay};
+use systemprompt_ui_sections::notifications::{NotificationsOpened, Retry, Stay};
 use systemprompt_ui_views::brain::brain_bindings;
 use systemprompt_ui_views::components::theme::rune::edit::Mods;
 use systemprompt_ui_views::components::theme::rune::{Key, KeyEvent};
@@ -21,8 +21,8 @@ use super::super::destinations::{self};
 use super::super::{Effect, Event, Page, intents};
 use super::{failed, signed_in};
 
-fn opened(id: &str) -> Opened {
-    Opened {
+fn opened(id: &str) -> NotificationsOpened {
+    NotificationsOpened {
         row: RowRef(id.to_owned()),
         stay: Stay::Plain,
     }

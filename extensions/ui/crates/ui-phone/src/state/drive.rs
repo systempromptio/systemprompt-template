@@ -11,8 +11,8 @@
 use systemprompt_ui_components::theme::rune::Tx;
 use systemprompt_ui_sections::drive::model::{DocKind, Reading};
 use systemprompt_ui_sections::drive::{
-    Asked, Capability, DriveAnswer, DriveIntent, DrivePage, DrivePort, DriveProblem, DriveRequest,
-    DriveState, answer, dispatch, enter,
+    DriveAnswer, DriveAsked, DriveCapability, DriveIntent, DrivePage, DrivePort, DriveProblem,
+    DriveRequest, DriveState, answer, dispatch, enter,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -46,12 +46,12 @@ pub(crate) struct Typed {
     since: f64,
 }
 
-fn refuse(s: &mut PhoneState, asked: Asked, problem: DriveProblem) {
+fn refuse(s: &mut PhoneState, asked: DriveAsked, problem: DriveProblem) {
     s.platform.haptic(HapticKind::Refused);
     answer(s, DriveAnswer::Refused { asked, problem });
 }
 
-const fn withheld(capability: Capability) -> DriveProblem {
+const fn withheld(capability: DriveCapability) -> DriveProblem {
     DriveProblem::Withheld { capability }
 }
 
@@ -69,7 +69,7 @@ fn body(s: &mut PhoneState, id: RowRef, kind: DocKind, revision: Option<RowRef>)
     } else if kind == DocKind::Word {
         call(s, DriveCall::Converted { id, revision });
     } else {
-        refuse(s, Asked::Body, withheld(Capability::PageView));
+        refuse(s, DriveAsked::Body, withheld(DriveCapability::PageView));
     }
 }
 
@@ -84,40 +84,60 @@ impl DrivePort for PhoneState {
                 if self.platform.pick_file() {
                     self.drive_picking = Some(Picking { parent });
                 } else {
-                    refuse(self, Asked::Upload(None), withheld(Capability::Upload));
+                    refuse(
+                        self,
+                        DriveAsked::Upload(None),
+                        withheld(DriveCapability::Upload),
+                    );
                 }
             },
             DriveRequest::UploadFiles { .. } => {
-                refuse(self, Asked::Upload(None), withheld(Capability::Upload));
+                refuse(
+                    self,
+                    DriveAsked::Upload(None),
+                    withheld(DriveCapability::Upload),
+                );
             },
             DriveRequest::RetryUpload(ticket) => {
                 refuse(
                     self,
-                    Asked::Upload(Some(ticket)),
-                    withheld(Capability::Upload),
+                    DriveAsked::Upload(Some(ticket)),
+                    withheld(DriveCapability::Upload),
                 );
             },
             DriveRequest::CancelUpload(ticket) => {
                 refuse(
                     self,
-                    Asked::UploadCancel(ticket),
-                    withheld(Capability::Upload),
+                    DriveAsked::UploadCancel(ticket),
+                    withheld(DriveCapability::Upload),
                 );
             },
             DriveRequest::Download(_) => {
-                refuse(self, Asked::Download, withheld(Capability::Download));
+                refuse(
+                    self,
+                    DriveAsked::Download,
+                    withheld(DriveCapability::Download),
+                );
             },
             DriveRequest::CopyLink(_) => {
-                refuse(self, Asked::CopyText, withheld(Capability::Clipboard));
+                refuse(
+                    self,
+                    DriveAsked::CopyText,
+                    withheld(DriveCapability::Clipboard),
+                );
             },
             DriveRequest::CopyText(text) => {
                 if !self.platform.copy_text(&text) {
-                    refuse(self, Asked::CopyText, withheld(Capability::Clipboard));
+                    refuse(
+                        self,
+                        DriveAsked::CopyText,
+                        withheld(DriveCapability::Clipboard),
+                    );
                 }
             },
             DriveRequest::Body { id, kind, revision } => body(self, id, kind, revision),
             DriveRequest::Reply { .. } => {
-                refuse(self, Asked::Reply, withheld(Capability::Comments));
+                refuse(self, DriveAsked::Reply, withheld(DriveCapability::Comments));
             },
             request => call(self, DriveCall::Ask(request)),
         }
@@ -204,7 +224,7 @@ impl PhoneState {
     #[must_use]
     pub fn drive_page(&self) -> Option<&systemprompt_ui_sections::drive::model::RenderedPage> {
         match &self.drive.reader.as_ref()?.body {
-            systemprompt_ui_sections::drive::Body::Page(page) => Some(page),
+            systemprompt_ui_sections::drive::DriveBody::Page(page) => Some(page),
             _ => None,
         }
     }

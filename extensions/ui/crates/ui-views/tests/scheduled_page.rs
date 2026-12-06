@@ -4,8 +4,8 @@
 use chrono::{DateTime, Utc};
 use systemprompt_ui_sections::scheduled::form::{FormChoices, FormLoad, RoutineForm};
 use systemprompt_ui_sections::scheduled::{
-    Capability, NoticeTitle, ScheduledAnswer, ScheduledNotice, ScheduledPage, ScheduledPort,
-    ScheduledProblem, ScheduledRequest, ScheduledState, answer, dispatch,
+    ScheduledAnswer, ScheduledCapability, ScheduledNotice, ScheduledNoticeTitle, ScheduledPage,
+    ScheduledPort, ScheduledProblem, ScheduledRequest, ScheduledState, answer, dispatch,
 };
 use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
 use systemprompt_ui_views::components::theme::rune_kit::root;
@@ -123,9 +123,9 @@ fn a_page_the_host_draws_is_left_to_it() {
 fn a_refused_change_says_what_and_why_above_the_page() {
     let mut a = app(ScheduledPage::List, SizeClass::Compact);
     a.state.notice = Some(ScheduledNotice {
-        title: NoticeTitle::NotChanged,
+        title: ScheduledNoticeTitle::NotChanged,
         problem: ScheduledProblem::Withheld {
-            capability: Capability::Delete,
+            capability: ScheduledCapability::Delete,
         },
     });
     let rt = run(a, view, COMPACT, false);

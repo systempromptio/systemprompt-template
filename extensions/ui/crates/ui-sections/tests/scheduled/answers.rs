@@ -2,13 +2,13 @@
 
 use systemprompt_ui_sections::scheduled::model::{RoutineState, ScheduledLoad};
 use systemprompt_ui_sections::scheduled::{
-    Asked, Capability, NoticeTitle, RoutineFacts, ScheduledAnswer as A, ScheduledIntent as I,
-    ScheduledNotice, ScheduledPage, ScheduledProblem, ScheduledRequest as R,
+    RoutineFacts, ScheduledAnswer as A, ScheduledAsked, ScheduledCapability, ScheduledIntent as I,
+    ScheduledNotice, ScheduledNoticeTitle, ScheduledPage, ScheduledProblem, ScheduledRequest as R,
 };
 
 use super::{Fake, at, row, ticket_of};
 
-fn refused(asked: Asked, problem: ScheduledProblem) -> A {
+fn refused(asked: ScheduledAsked, problem: ScheduledProblem) -> A {
     A::Refused { asked, problem }
 }
 
@@ -83,13 +83,16 @@ fn a_refused_pause_is_put_back_with_its_failure_named() {
     let Some(ticket) = asked.first().and_then(ticket_of) else {
         return assert!(asked.first().and_then(ticket_of).is_some());
     };
-    let heard = fake.hear(refused(Asked::Edit(ticket), ScheduledProblem::Store));
+    let heard = fake.hear(refused(
+        ScheduledAsked::Edit(ticket),
+        ScheduledProblem::Store,
+    ));
     assert_eq!(heard, vec![R::Read]);
     assert_eq!(fake.state_of("a"), Some(RoutineState::Active));
     assert_eq!(
         fake.state.notice,
         Some(ScheduledNotice {
-            title: NoticeTitle::NotChanged,
+            title: ScheduledNoticeTitle::NotChanged,
             problem: ScheduledProblem::Store,
         })
     );
@@ -105,9 +108,9 @@ fn a_refused_delete_shows_the_routine_again() {
         return assert!(asked.first().and_then(ticket_of).is_some());
     };
     let withheld = ScheduledProblem::Withheld {
-        capability: Capability::Delete,
+        capability: ScheduledCapability::Delete,
     };
-    fake.hear(refused(Asked::Edit(ticket), withheld));
+    fake.hear(refused(ScheduledAsked::Edit(ticket), withheld));
     assert_eq!(fake.state_of("a"), Some(RoutineState::Active));
     assert_eq!(fake.state.notice.map(|n| n.problem), Some(withheld));
 }
@@ -150,14 +153,17 @@ fn a_sync_pass_says_whether_the_instance_answered() {
 fn a_failed_sync_or_read_names_its_cause_until_a_read_answers() {
     let mut fake = Fake::default();
     assert_eq!(
-        fake.hear(refused(Asked::Sync, ScheduledProblem::Detached)),
+        fake.hear(refused(ScheduledAsked::Sync, ScheduledProblem::Detached)),
         vec![R::Read]
     );
     assert!(matches!(fake.state.load(), ScheduledLoad::Failed { .. }));
     let withheld = ScheduledProblem::Withheld {
-        capability: Capability::Runs,
+        capability: ScheduledCapability::Runs,
     };
-    assert_eq!(fake.hear(refused(Asked::Read, withheld)), Vec::new());
+    assert_eq!(
+        fake.hear(refused(ScheduledAsked::Read, withheld)),
+        Vec::new()
+    );
     assert!(matches!(fake.state.load(), ScheduledLoad::Refused { .. }));
     fake.hear(A::Rows(Vec::new()));
     assert_eq!(fake.state.load(), ScheduledLoad::Ready);
@@ -171,13 +177,16 @@ fn a_run_started_or_refused_ends_the_busy_state() {
     assert_eq!(fake.state.launching, None);
     fake.press(I::RunNow(at("a")));
     assert_eq!(
-        fake.hear(refused(Asked::Run(at("a")), ScheduledProblem::LocalRun)),
+        fake.hear(refused(
+            ScheduledAsked::Run(at("a")),
+            ScheduledProblem::LocalRun
+        )),
         Vec::new()
     );
     assert_eq!(fake.state.launching, None);
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotRun)
+        Some(ScheduledNoticeTitle::NotRun)
     );
 }
 
@@ -185,21 +194,21 @@ fn a_run_started_or_refused_ends_the_busy_state() {
 fn a_page_or_a_form_the_host_withholds_leaves_a_notice() {
     let mut fake = Fake::read(&["a"]);
     let runs = ScheduledProblem::Withheld {
-        capability: Capability::Runs,
+        capability: ScheduledCapability::Runs,
     };
-    fake.hear(refused(Asked::Runs, runs));
+    fake.hear(refused(ScheduledAsked::Runs, runs));
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::NotOpened)
+        Some(ScheduledNoticeTitle::NotOpened)
     );
     let edit = ScheduledProblem::Withheld {
-        capability: Capability::Edit,
+        capability: ScheduledCapability::Edit,
     };
-    fake.hear(refused(Asked::Compose, edit));
+    fake.hear(refused(ScheduledAsked::Compose, edit));
     assert_eq!(
         fake.state.notice,
         Some(ScheduledNotice {
-            title: NoticeTitle::NotChanged,
+            title: ScheduledNoticeTitle::NotChanged,
             problem: edit,
         })
     );
@@ -215,6 +224,6 @@ fn facts_the_host_could_not_read_leave_the_detail_plain() {
         agent: "build".to_owned(),
         ..RoutineFacts::default()
     })));
-    fake.hear(refused(Asked::Detail, ScheduledProblem::Gone));
+    fake.hear(refused(ScheduledAsked::Detail, ScheduledProblem::Gone));
     assert_eq!(fake.state.detail().map(|d| d.agent), Some(String::new()));
 }

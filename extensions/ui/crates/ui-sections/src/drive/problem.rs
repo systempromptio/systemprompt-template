@@ -7,7 +7,7 @@ use crate::scheduled::{InstanceFault, ScheduledProblem};
 
 /// Something a host may not be able to serve yet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum DriveCapability {
     Upload,
     PageView,
     NewDocument,
@@ -18,7 +18,7 @@ pub enum Capability {
     Download,
 }
 
-impl Capability {
+impl DriveCapability {
     #[must_use]
     pub const fn words(self) -> DriveSay {
         match self {
@@ -38,7 +38,7 @@ impl Capability {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum DriveProblem {
     #[error("this host does not serve {capability:?} yet")]
-    Withheld { capability: Capability },
+    Withheld { capability: DriveCapability },
     #[error("no instance is signed in to reach the Drive")]
     Unreachable,
     #[error("the name is empty")]
@@ -84,7 +84,7 @@ impl DriveProblem {
 
 /// What a notice is about: the change that did not go through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum NoticeTitle {
+pub enum DriveNoticeTitle {
     Changed,
     Uploaded,
     Opened,
@@ -94,7 +94,7 @@ pub enum NoticeTitle {
     Downloaded,
 }
 
-impl NoticeTitle {
+impl DriveNoticeTitle {
     #[must_use]
     pub const fn words(self) -> DriveSay {
         match self {
@@ -112,6 +112,6 @@ impl NoticeTitle {
 /// A change that did not go through, for the page to state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DriveNotice {
-    pub title: NoticeTitle,
+    pub title: DriveNoticeTitle,
     pub problem: DriveProblem,
 }

@@ -42,24 +42,24 @@ impl BrainRequest {
     // Why: what a refusal of this request answers; putting the open fact
     // away is never refused.
     #[must_use]
-    pub const fn asked(&self) -> Option<Asked> {
+    pub const fn asked(&self) -> Option<BrainAsked> {
         match self {
-            Self::Read | Self::Narrow(_) => Some(Asked::Read),
-            Self::More => Some(Asked::More),
-            Self::Open(_) => Some(Asked::Fact),
+            Self::Read | Self::Narrow(_) => Some(BrainAsked::Read),
+            Self::More => Some(BrainAsked::More),
+            Self::Open(_) => Some(BrainAsked::Fact),
             Self::Close => None,
-            Self::Act { act, .. } => Some(Asked::Act(*act)),
-            Self::Enter(_) => Some(Asked::Enter),
-            Self::Edit { .. } => Some(Asked::Edit),
-            Self::Erase(_) => Some(Asked::Erase),
-            Self::Decide { .. } => Some(Asked::Decide),
+            Self::Act { act, .. } => Some(BrainAsked::Act(*act)),
+            Self::Enter(_) => Some(BrainAsked::Enter),
+            Self::Edit { .. } => Some(BrainAsked::Edit),
+            Self::Erase(_) => Some(BrainAsked::Erase),
+            Self::Decide { .. } => Some(BrainAsked::Decide),
         }
     }
 }
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Asked {
+pub enum BrainAsked {
     Read,
     More,
     Proposals,
@@ -96,7 +96,10 @@ pub enum BrainAnswer {
     Proposals(Vec<ProposalRow>),
     Fact(Box<FactRead>),
     Done(Done),
-    Refused { asked: Asked, problem: BrainProblem },
+    Refused {
+        asked: BrainAsked,
+        problem: BrainProblem,
+    },
 }
 
 /// What a host does for the Brain: lend the state and carry out a request.

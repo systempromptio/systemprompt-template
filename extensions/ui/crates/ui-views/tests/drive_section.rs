@@ -3,12 +3,13 @@
 // intent the section turns into a request of its host.
 
 use systemprompt_ui_sections::drive::model::{
-    Access, Comment, DocKind, DriveScope, Entry, EntryKind, Listing, Opened, RenderedPage, Revision,
+    Access, Comment, DocKind, DriveOpened, DriveScope, Entry, EntryKind, Listing, RenderedPage,
+    Revision,
 };
 use systemprompt_ui_sections::drive::sharing::{Grant, Invite, PublicLink, Sharing};
 use systemprompt_ui_sections::drive::{
-    Body, Capability, DriveAnswer, DriveIntent, DriveNotice, DrivePort, DriveProblem, DriveRequest,
-    DriveState, NoticeTitle, answer, dispatch,
+    DriveAnswer, DriveBody, DriveCapability, DriveIntent, DriveNotice, DriveNoticeTitle, DrivePort,
+    DriveProblem, DriveRequest, DriveState, answer, dispatch,
 };
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::locale::parity::assert_parity;
@@ -87,12 +88,12 @@ fn listed(size: SizeClass) -> App {
     app
 }
 
-fn opened(size: SizeClass, kind: DocKind, body: Body) -> App {
+fn opened(size: SizeClass, kind: DocKind, body: DriveBody) -> App {
     let mut app = listed(size);
     dispatch(&mut app, DriveIntent::Open(at("notes")));
     answer(
         &mut app,
-        DriveAnswer::Opened(Box::new(Opened {
+        DriveAnswer::Opened(Box::new(DriveOpened {
             id: at("notes"),
             name: "Notes.md".to_owned(),
             kind,
@@ -272,32 +273,36 @@ fn trashing_is_asked_as_a_destructive_confirmation() {
 
 #[test]
 fn a_document_reads_as_its_kind_at_every_size() {
-    let page = Body::Page(RenderedPage {
+    let page = DriveBody::Page(RenderedPage {
         html: "<p>Brief</p>".to_owned(),
         policy: Some("default-src 'none'".to_owned()),
     });
     let bodies = [
-        (DocKind::Markdown, Body::Loading, "drive-document-lines"),
         (
             DocKind::Markdown,
-            Body::Markdown("# Notes\n\nA line.".to_owned()),
+            DriveBody::Loading,
+            "drive-document-lines",
+        ),
+        (
+            DocKind::Markdown,
+            DriveBody::Markdown("# Notes\n\nA line.".to_owned()),
             "drive-document-markdown",
         ),
         (
             DocKind::Text,
-            Body::Text("plain".to_owned()),
+            DriveBody::Text("plain".to_owned()),
             "drive-document-text",
         ),
         (DocKind::Word, page, DRIVE_PAGE_FRAME_KEY),
-        (DocKind::Other, Body::Unreadable, "drive-document-none"),
+        (DocKind::Other, DriveBody::Unreadable, "drive-document-none"),
         (
             DocKind::Markdown,
-            Body::Markdown(String::new()),
+            DriveBody::Markdown(String::new()),
             "drive-document-empty",
         ),
         (
             DocKind::Markdown,
-            Body::Failed(DriveProblem::Unreachable),
+            DriveBody::Failed(DriveProblem::Unreachable),
             "drive-document-failed",
         ),
     ];
@@ -310,7 +315,7 @@ fn a_document_reads_as_its_kind_at_every_size() {
         opened(
             SizeClass::Compact,
             DocKind::Text,
-            Body::Text("x".to_owned()),
+            DriveBody::Text("x".to_owned()),
         ),
         view,
         COMPACT,
@@ -328,7 +333,7 @@ fn with_revisions() -> App {
     let mut revisions = opened(
         SizeClass::Compact,
         DocKind::Text,
-        Body::Text("x".to_owned()),
+        DriveBody::Text("x".to_owned()),
     );
     dispatch(&mut revisions, DriveIntent::ShowRevisions);
     answer(
@@ -361,7 +366,7 @@ fn comments_revisions_and_sharing_are_sheets_over_the_document() {
     let mut comments = opened(
         SizeClass::Compact,
         DocKind::Text,
-        Body::Text("x".to_owned()),
+        DriveBody::Text("x".to_owned()),
     );
     dispatch(&mut comments, DriveIntent::ShowComments);
     drawn(&comments, "drive-comment-field");
@@ -371,7 +376,7 @@ fn comments_revisions_and_sharing_are_sheets_over_the_document() {
     let mut share = opened(
         SizeClass::Compact,
         DocKind::Text,
-        Body::Text("x".to_owned()),
+        DriveBody::Text("x".to_owned()),
     );
     dispatch(&mut share, DriveIntent::AskShare(at("notes")));
     answer(
@@ -425,9 +430,9 @@ fn a_refusal_is_said_above_the_rows_in_the_page_language() {
     let mut app = listed(SizeClass::Compact);
     app.state.locale = Locale::Nl;
     app.state.notice = Some(DriveNotice {
-        title: NoticeTitle::Uploaded,
+        title: DriveNoticeTitle::Uploaded,
         problem: DriveProblem::Withheld {
-            capability: Capability::Upload,
+            capability: DriveCapability::Upload,
         },
     });
     let mut rt = run(app, view, COMPACT, false);

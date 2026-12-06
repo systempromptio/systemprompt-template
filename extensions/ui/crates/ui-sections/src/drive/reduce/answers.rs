@@ -3,14 +3,14 @@
 //! who reaches the document being shared.
 
 use super::super::model::{Crumb, Entry, Listing};
-use super::super::port::{Asked, DriveAnswer, DrivePort};
-use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::port::{DriveAnswer, DriveAsked, DrivePort};
+use super::super::problem::{DriveNotice, DriveNoticeTitle, DriveProblem};
 use super::super::sharing::Sharing;
-use super::super::state::{Body, DriveSheet, DriveState, Ticket};
+use super::super::state::{DriveBody, DriveSheet, DriveState, Ticket};
 use super::{reader, reread, share, threads, uploads};
 use crate::row::RowRef;
 
-const fn notify(s: &mut DriveState, title: NoticeTitle, problem: DriveProblem) {
+const fn notify(s: &mut DriveState, title: DriveNoticeTitle, problem: DriveProblem) {
     s.notice = Some(DriveNotice { title, problem });
 }
 
@@ -92,48 +92,50 @@ fn edit_refused<P: DrivePort>(port: &mut P, ticket: Ticket, problem: DriveProble
             s.trashed = None;
         }
     }
-    notify(s, NoticeTitle::Changed, problem);
+    notify(s, DriveNoticeTitle::Changed, problem);
 }
 
-fn refused<P: DrivePort>(port: &mut P, asked: &Asked, problem: DriveProblem) {
+fn refused<P: DrivePort>(port: &mut P, asked: &DriveAsked, problem: DriveProblem) {
     let s = port.drive();
     match asked {
-        Asked::Read => s.failed = Some(problem),
-        Asked::More => {
+        DriveAsked::Read => s.failed = Some(problem),
+        DriveAsked::More => {
             s.loading_more = false;
-            notify(s, NoticeTitle::Opened, problem);
+            notify(s, DriveNoticeTitle::Opened, problem);
         },
-        Asked::Folders => {
+        DriveAsked::Folders => {
             if let DriveSheet::Move(picker) = &mut s.sheet {
                 picker.failed = Some(problem);
             }
         },
-        Asked::Edit(ticket) => edit_refused(port, *ticket, problem),
-        Asked::Upload(ticket) => uploads::refused(s, *ticket, problem),
-        Asked::UploadCancel(ticket) => uploads::cancel_refused(s, *ticket, problem),
-        Asked::Download => notify(s, NoticeTitle::Downloaded, problem),
-        Asked::Open | Asked::Body => {
+        DriveAsked::Edit(ticket) => edit_refused(port, *ticket, problem),
+        DriveAsked::Upload(ticket) => uploads::refused(s, *ticket, problem),
+        DriveAsked::UploadCancel(ticket) => uploads::cancel_refused(s, *ticket, problem),
+        DriveAsked::Download => notify(s, DriveNoticeTitle::Downloaded, problem),
+        DriveAsked::Open | DriveAsked::Body => {
             if let Some(reader) = s.reader.as_mut()
-                && (*asked == Asked::Body || reader.body == Body::Loading)
+                && (*asked == DriveAsked::Body || reader.body == DriveBody::Loading)
             {
-                reader.body = Body::Failed(problem);
+                reader.body = DriveBody::Failed(problem);
             }
         },
-        Asked::Comment | Asked::Reply | Asked::Settle => threads::refused(port, *asked, problem),
-        Asked::Revisions => {
+        DriveAsked::Comment | DriveAsked::Reply | DriveAsked::Settle => {
+            threads::refused(port, *asked, problem)
+        },
+        DriveAsked::Revisions => {
             if let Some(reader) = s.reader.as_mut() {
                 reader.revisions_failed = Some(problem);
             }
         },
-        Asked::RestoreRevision => notify(s, NoticeTitle::Restored, problem),
-        Asked::Access | Asked::Share | Asked::CopyText => match &mut s.sheet {
+        DriveAsked::RestoreRevision => notify(s, DriveNoticeTitle::Restored, problem),
+        DriveAsked::Access | DriveAsked::Share | DriveAsked::CopyText => match &mut s.sheet {
             DriveSheet::Share(share) => {
                 share.working = false;
                 share.failed = Some(problem);
             },
-            _ => notify(s, NoticeTitle::Shared, problem),
+            _ => notify(s, DriveNoticeTitle::Shared, problem),
         },
-        Asked::People => {
+        DriveAsked::People => {
             if let DriveSheet::Share(share) = &mut s.sheet {
                 share.found.clear();
             }

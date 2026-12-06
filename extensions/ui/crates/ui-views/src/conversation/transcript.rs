@@ -17,7 +17,7 @@ use systemprompt_ui_sections::conversation::model::Line;
 use systemprompt_ui_sections::conversation::naming::agent_display;
 use systemprompt_ui_sections::conversation::transcript::{Transcript, TranscriptLoad};
 use systemprompt_ui_sections::conversation::{
-    Capability, ConversationIntent as I, ConversationPort, ConversationState, Follow,
+    ConversationCapability, ConversationIntent as I, ConversationPort, ConversationState, Follow,
 };
 
 use super::strings::ConversationWords as W;
@@ -67,7 +67,7 @@ fn drawn<P: ConversationPort + 'static>(
         },
         Line::Plan(steps) => cards::plan(t, locale, (index, look.size), steps),
         Line::Artifact(made) => {
-            let opens = state.can(Capability::Artifacts);
+            let opens = state.can(ConversationCapability::Artifacts);
             cards::artifact(t, locale, (index, look.size, opens), made, host.send)
         },
     }

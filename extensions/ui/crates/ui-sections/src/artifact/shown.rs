@@ -2,8 +2,10 @@
 
 use std::cmp::Ordering;
 
-use super::body::{Column, Value};
-use super::state::{Look, SortDir, Sorting};
+use systemprompt_artifact_wire::Column;
+
+use super::body::Value;
+use super::state::{ArtifactLook, SortDir, Sorting};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShownRow {
@@ -12,7 +14,7 @@ pub struct ShownRow {
 }
 
 #[must_use]
-pub fn shown_rows(columns: &[Column], rows: &[Vec<Value>], look: &Look) -> Vec<ShownRow> {
+pub fn shown_rows(columns: &[Column], rows: &[Vec<Value>], look: &ArtifactLook) -> Vec<ShownRow> {
     let needle = look.filter.trim().to_lowercase();
     let mut shown: Vec<ShownRow> = rows
         .iter()

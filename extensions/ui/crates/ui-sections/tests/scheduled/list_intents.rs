@@ -5,7 +5,7 @@ use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::scheduled::model::{DeleteAsk, RoutineSort, ScheduledTab};
 use systemprompt_ui_sections::scheduled::{
-    NoticeTitle, ScheduledIntent as I, ScheduledNotice, ScheduledPage, ScheduledProblem,
+    ScheduledIntent as I, ScheduledNotice, ScheduledNoticeTitle, ScheduledPage, ScheduledProblem,
     ScheduledRequest as R, enter,
 };
 
@@ -154,7 +154,7 @@ fn runs_are_the_hosts_to_show() {
 fn a_notice_is_gone_once_the_person_acts() {
     let mut fake = Fake::read(&["a"]);
     fake.state.notice = Some(ScheduledNotice {
-        title: NoticeTitle::NotRun,
+        title: ScheduledNoticeTitle::NotRun,
         problem: ScheduledProblem::Cloud,
     });
     fake.press(I::CloseMenu);

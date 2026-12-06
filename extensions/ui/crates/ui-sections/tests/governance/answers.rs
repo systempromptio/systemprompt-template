@@ -2,13 +2,13 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::governance::{
-    Asked, Capability, GovernanceAnswer as A, GovernanceIntent as I, GovernanceLoad,
-    GovernanceProblem, GovernanceRequest as R, GovernanceState, Outcome,
+    GovernanceAnswer as A, GovernanceAsked, GovernanceCapability, GovernanceIntent as I,
+    GovernanceLoad, GovernanceProblem, GovernanceRequest as R, GovernanceState, Outcome,
 };
 
 use super::{Fake, at, decision, noon, read, three};
 
-fn refused(asked: Asked, problem: GovernanceProblem) -> A {
+fn refused(asked: GovernanceAsked, problem: GovernanceProblem) -> A {
     A::Refused { asked, problem }
 }
 
@@ -25,7 +25,10 @@ fn the_load_follows_the_read() {
 #[test]
 fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
     let mut fake = Fake::default();
-    fake.hear(refused(Asked::Read, GovernanceProblem::Unreachable));
+    fake.hear(refused(
+        GovernanceAsked::Read,
+        GovernanceProblem::Unreachable,
+    ));
     assert_eq!(
         fake.state.load(),
         GovernanceLoad::Failed {
@@ -35,7 +38,7 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
     fake.hear(A::Read(Box::new(read(three(), false))));
     assert_eq!(fake.state.load(), GovernanceLoad::Ready);
     fake.hear(refused(
-        Asked::Read,
+        GovernanceAsked::Read,
         GovernanceProblem::Unreadable(Some(502)),
     ));
     assert_eq!(
@@ -51,9 +54,9 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
 #[test]
 fn a_host_that_serves_no_decisions_reads_as_refused_with_the_reason() {
     let mut fake = Fake::default();
-    let capability = Capability::Decisions;
+    let capability = GovernanceCapability::Decisions;
     fake.hear(refused(
-        Asked::Read,
+        GovernanceAsked::Read,
         GovernanceProblem::Withheld { capability },
     ));
     assert_eq!(
@@ -83,7 +86,7 @@ fn a_read_settles_older_and_closes_a_decision_it_no_longer_lists() {
 fn a_refused_older_read_is_said_and_can_be_asked_again() {
     let mut fake = Fake::read(three(), true);
     fake.press(I::More);
-    fake.hear(refused(Asked::Older, GovernanceProblem::Limit));
+    fake.hear(refused(GovernanceAsked::Older, GovernanceProblem::Limit));
     assert!(!fake.state.reading_older);
     assert_eq!(fake.state.notice, Some(GovernanceProblem::Limit));
     assert_eq!(fake.state.load(), GovernanceLoad::Ready);
@@ -114,7 +117,7 @@ fn every_problem_is_said_in_every_language() {
         GovernanceProblem::SettingsUnreadable("a.json".to_owned()),
         GovernanceProblem::SettingsInvalid("a.json".to_owned()),
         GovernanceProblem::Withheld {
-            capability: Capability::Rules,
+            capability: GovernanceCapability::Rules,
         },
     ];
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {

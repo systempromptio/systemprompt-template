@@ -7,7 +7,9 @@ use systemprompt_identifiers::{DocumentCommentId, DocumentRevisionId};
 use systemprompt_mobile::{ContentFormat, DocumentView, MobileError, PageView};
 use systemprompt_models::documents::client::CommentRequest;
 use systemprompt_ui_sections::drive::model::{DocKind, Reading, RenderedPage};
-use systemprompt_ui_sections::drive::{Asked, Body, DriveAnswer, DriveProblem, DriveRequest};
+use systemprompt_ui_sections::drive::{
+    DriveAnswer, DriveAsked, DriveBody, DriveProblem, DriveRequest,
+};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::{Heard, Inner, document, documents, id, read};
@@ -17,7 +19,7 @@ fn revision(at: Option<&RowRef>) -> Result<Option<DocumentRevisionId>, MobileErr
         .transpose()
 }
 
-fn refused(asked: Asked, problem: DriveProblem) -> Vec<DriveAnswer> {
+fn refused(asked: DriveAsked, problem: DriveProblem) -> Vec<DriveAnswer> {
     vec![DriveAnswer::Refused { asked, problem }]
 }
 
@@ -35,7 +37,7 @@ async fn open(inner: &Arc<Inner>, at: RowRef) -> Heard {
     view.refresh().await?;
     let snapshot = view.state();
     if let Some(problem) = read::failed(&snapshot.phase) {
-        return Ok(refused(Asked::Open, problem));
+        return Ok(refused(DriveAsked::Open, problem));
     }
     let Some(opened) = read::opened(&snapshot) else {
         return Err(MobileError::NotFound);
@@ -68,18 +70,19 @@ async fn stored(
 async fn body(inner: &Arc<Inner>, at: RowRef, kind: DocKind, of: Option<RowRef>) -> Heard {
     let of = of.as_ref();
     let body = match kind.reading() {
-        Reading::Unreadable => Body::Unreadable,
-        Reading::Markdown => stored(inner, &at, ContentFormat::Stored, of)
-            .await?
-            .map_or(Body::Failed(DriveProblem::NotText), Body::Markdown),
+        Reading::Unreadable => DriveBody::Unreadable,
+        Reading::Markdown => stored(inner, &at, ContentFormat::Stored, of).await?.map_or(
+            DriveBody::Failed(DriveProblem::NotText),
+            DriveBody::Markdown,
+        ),
         Reading::Text => stored(inner, &at, ContentFormat::Stored, of)
             .await?
-            .map_or(Body::Failed(DriveProblem::NotText), Body::Text),
+            .map_or(DriveBody::Failed(DriveProblem::NotText), DriveBody::Text),
         Reading::Page => {
             let page = documents(inner)?
                 .page(document(&at)?, PageView::Rendered, revision(of)?)
                 .await?;
-            Body::Page(RenderedPage {
+            DriveBody::Page(RenderedPage {
                 html: page.html,
                 policy: page.content_security_policy,
             })
@@ -91,7 +94,10 @@ async fn body(inner: &Arc<Inner>, at: RowRef, kind: DocKind, of: Option<RowRef>)
 pub(super) async fn converted(inner: &Arc<Inner>, at: RowRef, of: Option<RowRef>) -> Heard {
     let body = stored(inner, &at, ContentFormat::Markdown, of.as_ref())
         .await?
-        .map_or(Body::Failed(DriveProblem::NotText), Body::Markdown);
+        .map_or(
+            DriveBody::Failed(DriveProblem::NotText),
+            DriveBody::Markdown,
+        );
     Ok(vec![DriveAnswer::Body { id: at, body }])
 }
 
@@ -109,7 +115,7 @@ async fn comment(inner: &Arc<Inner>, at: RowRef, body: String) -> Heard {
         let error = MobileError::Faulted {
             fault: fault.clone(),
         };
-        return Ok(refused(Asked::Comment, read::problem(&error)));
+        return Ok(refused(DriveAsked::Comment, read::problem(&error)));
     }
     Ok(vec![
         DriveAnswer::Commented,
@@ -133,7 +139,7 @@ async fn settle(inner: &Arc<Inner>, at: RowRef, comment: &RowRef, reopen: bool) 
         let error = MobileError::Faulted {
             fault: held.fault.clone(),
         };
-        return Ok(refused(Asked::Settle, read::problem(&error)));
+        return Ok(refused(DriveAsked::Settle, read::problem(&error)));
     }
     Ok(vec![DriveAnswer::Comments {
         id: at,

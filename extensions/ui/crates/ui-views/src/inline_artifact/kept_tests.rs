@@ -5,8 +5,8 @@
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_sections::artifact::{
-    ActionKind, ArtifactIntent, Consent, Declared, Freshness, KeepPhase, KeptRef, LiveAction,
-    LiveRefusal, LiveSource, Look, Stamp,
+    ActionKind, ArtifactIntent, ArtifactLook, Consent, Declared, Freshness, KeepPhase, KeptRef,
+    LiveAction, LiveRefusal, LiveSource, Stamp,
 };
 
 use super::edit_tests::{Rec, click, disabled, look, rec, run};
@@ -32,7 +32,7 @@ fn source(declared: Declared) -> LiveSource {
     }
 }
 
-fn bound(size: SizeClass, f: impl FnOnce(&mut Look)) -> Rec {
+fn bound(size: SizeClass, f: impl FnOnce(&mut ArtifactLook)) -> Rec {
     let mut r = rec(size, table());
     look(&mut r, |l| {
         l.kept.phase = kept();

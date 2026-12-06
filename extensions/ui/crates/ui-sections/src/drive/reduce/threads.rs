@@ -5,8 +5,8 @@
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::super::intent::DriveIntent;
-use super::super::port::{Asked, DrivePort, DriveRequest};
-use super::super::problem::{DriveNotice, DriveProblem, NoticeTitle};
+use super::super::port::{DriveAsked, DrivePort, DriveRequest};
+use super::super::problem::{DriveNotice, DriveNoticeTitle, DriveProblem};
 use super::super::state::DriveState;
 use super::reader::reopen;
 use crate::row::RowRef;
@@ -117,13 +117,13 @@ pub(super) fn replied<P: DrivePort>(port: &mut P) {
 
 // Why: a refused comment or reply keeps what was typed so it can be sent
 // again; a refused settle puts each thread back as it was.
-pub(super) fn refused<P: DrivePort>(port: &mut P, asked: Asked, problem: DriveProblem) {
+pub(super) fn refused<P: DrivePort>(port: &mut P, asked: DriveAsked, problem: DriveProblem) {
     let s = port.drive();
-    let settle = asked == Asked::Settle;
+    let settle = asked == DriveAsked::Settle;
     if let Some(reader) = s.reader.as_mut() {
         match asked {
-            Asked::Reply => reader.answering = false,
-            Asked::Comment => reader.sending = false,
+            DriveAsked::Reply => reader.answering = false,
+            DriveAsked::Comment => reader.sending = false,
             _ => {},
         }
         if settle {
@@ -136,7 +136,7 @@ pub(super) fn refused<P: DrivePort>(port: &mut P, asked: Asked, problem: DrivePr
         }
     }
     s.notice = Some(DriveNotice {
-        title: NoticeTitle::Commented,
+        title: DriveNoticeTitle::Commented,
         problem,
     });
     if !settle {

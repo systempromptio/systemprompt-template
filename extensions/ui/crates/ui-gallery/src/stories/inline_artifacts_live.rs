@@ -4,13 +4,14 @@
 //! connector's consent, and an action asked with its buttons held. Each state
 //! is drawn at Compact, Regular and Wide.
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, ArtifactState, Body, Consent, Declared, Freshness, Item, KeepPhase, KeptRef, Live,
-    LiveAction, LiveRefusal, LiveSource, Look, Stamp,
+    ActionKind, ArtifactBody, ArtifactLook, ArtifactState, Consent, Declared, Freshness, KeepPhase,
+    KeptRef, Live, LiveAction, LiveRefusal, LiveSource, Stamp,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::inline_artifact::{
@@ -26,13 +27,13 @@ const fn edits(gallery: &mut Gallery) -> &mut ArtifactEdits {
     &mut gallery.artifact_edits
 }
 
-fn pipeline() -> Body {
-    let item = |title: &str, detail: &str| Item {
+fn pipeline() -> ArtifactBody {
+    let item = |title: &str, detail: &str| ListItem {
         title: title.to_owned(),
         detail: Some(detail.to_owned()),
         done: None,
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![
             item("Halden Logistics", "Renewal, 640k, notice by 14 January"),
             item("Castellan Freight", "Renewal, 410k, notice by 2 February"),
@@ -76,7 +77,7 @@ fn kept(f: impl FnOnce(&mut Live)) -> ArtifactState {
     let id = RowRef(ID.to_owned());
     state.hold(id.clone(), "Renewal pipeline".to_owned(), 1, pipeline());
     if let Some(art) = state.items.get_mut(&id) {
-        let look: &mut Look = &mut art.look;
+        let look: &mut ArtifactLook = &mut art.look;
         look.expanded = true;
         look.kept.phase = KeepPhase::Kept(KeptRef {
             document: "doc-renewals".to_owned(),
@@ -123,6 +124,7 @@ macro_rules! sized {
             tabs: 0,
             view: |t, _| $draw(t, $size),
             diff: None,
+            size: $size,
         }
     };
 }

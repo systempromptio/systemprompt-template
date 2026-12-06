@@ -8,7 +8,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::editor::collab::CollabMode;
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::sheet::{SheetHost, SheetIntent, SheetState, sheet_view};
+use systemprompt_ui_views::sheet::{SheetHost, SheetIntent, SheetReport, SheetState, sheet_view};
 use systemprompt_ui_views::slides::{
     SlideOp, SlidesAccess, SlidesHost, SlidesIntent, SlidesRequest, SlidesRoom, dispatch,
     slides_present, slides_view,
@@ -65,6 +65,10 @@ impl SheetHost for LiveApp {
     fn sheet_intent(&mut self, intent: SheetIntent) {
         live_sheet::sheet_intent(self, intent);
     }
+
+    fn sheet_report(&mut self, report: SheetReport) {
+        live_sheet::sheet_report(self, report);
+    }
 }
 
 impl DeckSeat for LiveApp {
@@ -117,12 +121,8 @@ pub(super) const fn deck_open(app: &LiveApp) -> bool {
 }
 
 pub(super) fn presenting(app: &LiveApp) -> bool {
-    app.drive
-        .ui
-        .desks
-        .deck
-        .as_ref()
-        .is_some_and(|desk| desk.state().presenting().is_some())
+    let deck = app.drive.ui.desks.deck.as_ref();
+    deck.is_some_and(|desk| desk.state().presenting().is_some())
 }
 
 // Why: the key the sheet view gives its grid.
@@ -263,12 +263,8 @@ pub(super) fn pdf_jobs(app: &mut LiveApp, jobs: Vec<PdfJob>) {
 }
 
 pub(super) fn thumb(app: &LiveApp, row: &RowRef) -> Option<El> {
-    let item = app
-        .drive
-        .actions
-        .items
-        .iter()
-        .find(|i| i.id.as_str() == row.0)?;
+    let items = &app.drive.actions.items;
+    let item = items.iter().find(|i| i.id.as_str() == row.0)?;
     thumb_slot(&app.drive.ui.thumbs, item)
 }
 

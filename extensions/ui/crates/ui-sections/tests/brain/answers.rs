@@ -2,14 +2,14 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::brain::{
-    Asked, BrainAnswer as A, BrainIntent as I, BrainLoad, BrainNotice, BrainProblem,
-    BrainRequest as R, Capability, Done, FactAct, FactRead, FactStatus, Over, ProposalState,
+    BrainAnswer as A, BrainAsked, BrainCapability, BrainIntent as I, BrainLoad, BrainNotice,
+    BrainProblem, BrainRequest as R, Done, FactAct, FactRead, FactStatus, Over, ProposalState,
     Ruling,
 };
 
 use super::{Fake, at, fact, facts, noon, proposal, three};
 
-fn refused(asked: Asked, problem: BrainProblem) -> A {
+fn refused(asked: BrainAsked, problem: BrainProblem) -> A {
     A::Refused { asked, problem }
 }
 
@@ -26,7 +26,7 @@ fn the_load_follows_the_read() {
 #[test]
 fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
     let mut fake = Fake::default();
-    fake.hear(refused(Asked::Read, BrainProblem::Unreachable));
+    fake.hear(refused(BrainAsked::Read, BrainProblem::Unreachable));
     assert_eq!(
         fake.state.load(),
         BrainLoad::Failed {
@@ -34,7 +34,7 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
         }
     );
     fake.hear(A::Facts(Box::new(facts(three(), false))));
-    fake.hear(refused(Asked::Read, BrainProblem::Limit));
+    fake.hear(refused(BrainAsked::Read, BrainProblem::Limit));
     assert_eq!(
         fake.state.load(),
         BrainLoad::Stale {
@@ -48,7 +48,7 @@ fn a_failed_first_read_is_a_failure_and_a_later_one_leaves_the_rows_stale() {
 #[test]
 fn a_brain_not_enabled_and_a_host_that_withholds_it_are_reasons_not_failures() {
     let mut fake = Fake::default();
-    fake.hear(refused(Asked::Read, BrainProblem::Disabled));
+    fake.hear(refused(BrainAsked::Read, BrainProblem::Disabled));
     assert_eq!(
         fake.state.load(),
         BrainLoad::Refused {
@@ -56,8 +56,11 @@ fn a_brain_not_enabled_and_a_host_that_withholds_it_are_reasons_not_failures() {
         }
     );
     let mut fake = Fake::read(three(), false);
-    let capability = Capability::Facts;
-    fake.hear(refused(Asked::Read, BrainProblem::Withheld { capability }));
+    let capability = BrainCapability::Facts;
+    fake.hear(refused(
+        BrainAsked::Read,
+        BrainProblem::Withheld { capability },
+    ));
     assert_eq!(
         fake.state.load(),
         BrainLoad::Refused {
@@ -84,7 +87,7 @@ fn the_open_fact_takes_its_read_and_another_facts_read_is_dropped() {
         timeline: Vec::new(),
     })));
     assert!(fake.state.open_row().is_some_and(|row| row.pinned));
-    fake.hear(refused(Asked::Fact, BrainProblem::NotFound));
+    fake.hear(refused(BrainAsked::Fact, BrainProblem::NotFound));
     let failed = fake.state.opened.as_ref().and_then(|open| open.failed);
     assert_eq!(failed, Some(BrainProblem::NotFound));
 }
@@ -100,7 +103,7 @@ fn an_act_carried_out_or_refused_frees_the_fact_and_is_said() {
     fake.press(I::Act(FactAct::Confirm));
     assert_eq!(fake.state.notice, None, "the next press clears it");
     fake.hear(refused(
-        Asked::Act(FactAct::Confirm),
+        BrainAsked::Act(FactAct::Confirm),
         BrainProblem::Conflict,
     ));
     assert_eq!(fake.state.acting, None);
@@ -118,7 +121,7 @@ fn a_refused_entry_keeps_its_form_and_an_accepted_one_puts_it_away() {
     fake.state.subject.text = "client:acme".to_owned();
     fake.state.fields.text = "statement: Acme pays late".to_owned();
     fake.press(I::SubmitFact);
-    fake.hear(refused(Asked::Enter, BrainProblem::Invalid));
+    fake.hear(refused(BrainAsked::Enter, BrainProblem::Invalid));
     assert_eq!(fake.state.saving, None);
     assert_eq!(fake.state.over, Some(Over::Enter), "to be sent again");
     assert_eq!(fake.state.kind.text, "decision");
@@ -147,7 +150,7 @@ fn a_refused_erasure_keeps_the_fact_open_and_says_why() {
     fake.press(I::AskErase);
     fake.press(I::Erase);
     assert_eq!(
-        fake.hear(refused(Asked::Erase, BrainProblem::Forbidden)),
+        fake.hear(refused(BrainAsked::Erase, BrainProblem::Forbidden)),
         []
     );
     assert!(fake.state.opened.is_some());
@@ -167,7 +170,7 @@ fn a_decision_answered_frees_the_queue_and_the_proposals_are_replaced() {
     assert_eq!(fake.state.deciding, None);
     fake.hear(A::Proposals(vec![proposal("p1", ProposalState::Approved)]));
     assert_eq!(fake.state.open_proposals(), 0);
-    fake.hear(refused(Asked::Proposals, BrainProblem::Forbidden));
+    fake.hear(refused(BrainAsked::Proposals, BrainProblem::Forbidden));
     assert_eq!(fake.state.proposals_failed, Some(BrainProblem::Forbidden));
     assert_eq!(fake.state.proposals.as_ref().map(Vec::len), Some(1), "kept");
 }
@@ -176,7 +179,7 @@ fn a_decision_answered_frees_the_queue_and_the_proposals_are_replaced() {
 fn more_facts_refused_frees_the_ask_and_is_said() {
     let mut fake = Fake::read(three(), true);
     fake.press(I::More);
-    fake.hear(refused(Asked::More, BrainProblem::Limit));
+    fake.hear(refused(BrainAsked::More, BrainProblem::Limit));
     assert!(!fake.state.reading_more);
     assert_eq!(
         fake.state.notice,

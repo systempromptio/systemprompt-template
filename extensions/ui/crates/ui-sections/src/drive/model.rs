@@ -252,7 +252,7 @@ pub struct Revision {
 
 /// What opening a document answered about it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Opened {
+pub struct DriveOpened {
     pub id: RowRef,
     pub name: String,
     pub kind: DocKind,

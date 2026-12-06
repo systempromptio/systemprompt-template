@@ -91,9 +91,8 @@ fn toolbar(t: &Tokens, size: SizeClass) -> El {
         .build(t)
 }
 
-// Why: the gallery draws every story at a pointer viewport, where a
-// compact toolbar's touch-height controls break the pointer density rule
-// (N9); the compact story shows the page without it.
+// Why: the compact story pins the page's list and its focus order alone;
+// the regular stories pin the toolbar.
 fn list_page(t: &Tokens, size: SizeClass) -> El {
     let page = Page::new("runs", "Runs")
         .description("Every scheduled run on this instance.")
@@ -136,7 +135,7 @@ pub(super) const STORIES: &[Story] = &[
         "Title, one line, cards of facts and settings at the form measure.",
         |t, _| settings(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page/settings-compact",
         "Page, settings-like, compact",
         "account",
@@ -150,7 +149,7 @@ pub(super) const STORIES: &[Story] = &[
         "A list under a toolbar of chips, a segmented switch and one action.",
         |t, _| list_page(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page/list-compact",
         "Page, list with toolbar, compact",
         "runs",
@@ -164,7 +163,7 @@ pub(super) const STORIES: &[Story] = &[
         "The list at its readable width, the detail growing, a hairline between.",
         |t, _| split_page(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page/list-detail-compact",
         "Page, list and detail, compact",
         "inbox",

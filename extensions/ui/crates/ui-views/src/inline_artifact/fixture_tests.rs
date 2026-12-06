@@ -1,12 +1,13 @@
 //! The app, host and artifact fixtures the inline artifact tests share.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_sections::artifact::{
-    ArtifactIntent, ArtifactProblem, ArtifactState, Body, Column, SortDir, Sorting, Value,
+    ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactState, SortDir, Sorting, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_tour::probe::{has, tokens};
@@ -43,14 +44,14 @@ pub(super) fn id() -> RowRef {
     RowRef("art_1".to_owned())
 }
 
-pub(super) fn table() -> Body {
+pub(super) fn table() -> ArtifactBody {
     let column = |key: &str, numeric| Column {
         key: key.to_owned(),
         label: key.to_owned(),
         numeric,
     };
     let line = |region: &str, revenue| vec![Value::Text(region.to_owned()), Value::Number(revenue)];
-    Body::Table {
+    ArtifactBody::Table {
         columns: vec![column("region", false), column("revenue", true)],
         rows: vec![
             line("eu-west", 120.0),
@@ -60,7 +61,7 @@ pub(super) fn table() -> Body {
     }
 }
 
-pub(super) fn app(size: SizeClass, body: Option<Body>) -> App {
+pub(super) fn app(size: SizeClass, body: Option<ArtifactBody>) -> App {
     let mut state = ArtifactState::default();
     match body {
         Some(body) => state.hold(id(), "Revenue".to_owned(), 2, body),

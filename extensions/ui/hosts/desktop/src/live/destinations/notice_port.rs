@@ -5,8 +5,8 @@
 //! ask access of, and says so.
 
 use systemprompt_ui_sections::notifications::{
-    Asked, Capability, MarkScope, NoticesProblem, NotificationsAnswer, NotificationsPort,
-    NotificationsRequest, NotificationsState, PushAsk, answer,
+    MarkScope, NoticesProblem, NotificationsAnswer, NotificationsAsked, NotificationsCapability,
+    NotificationsPort, NotificationsRequest, NotificationsState, PushAsk, answer,
 };
 use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 use systemprompt_ui_views::transcript::RowRef;
@@ -19,15 +19,15 @@ fn push(app: &mut LiveApp, effect: NoticeEffect) {
     app.push(Effect::Notifications(effect));
 }
 
-fn refuse(app: &mut LiveApp, asked: Asked, problem: NoticesProblem) {
+fn refuse(app: &mut LiveApp, asked: NotificationsAsked, problem: NoticesProblem) {
     answer(app, NotificationsAnswer::Refused { asked, problem });
 }
 
 const fn withheld(ask: PushAsk) -> NoticesProblem {
     NoticesProblem::Withheld {
         capability: match ask {
-            PushAsk::Settings => Capability::PushSettings,
-            PushAsk::Allow | PushAsk::Register | PushAsk::Revoke => Capability::Push,
+            PushAsk::Settings => NotificationsCapability::PushSettings,
+            PushAsk::Allow | PushAsk::Register | PushAsk::Revoke => NotificationsCapability::Push,
         },
     }
 }
@@ -86,12 +86,14 @@ impl NotificationsPort for LiveApp {
             },
             NotificationsRequest::AskAccess => refuse(
                 self,
-                Asked::Access,
+                NotificationsAsked::Access,
                 NoticesProblem::Withheld {
-                    capability: Capability::Access,
+                    capability: NotificationsCapability::Access,
                 },
             ),
-            NotificationsRequest::Push(ask) => refuse(self, Asked::Push(ask), withheld(ask)),
+            NotificationsRequest::Push(ask) => {
+                refuse(self, NotificationsAsked::Push(ask), withheld(ask))
+            },
         }
     }
 }

@@ -237,7 +237,7 @@ pub(super) const STORIES: &[Story] = &[
         "A disabled editor keeps its rows and takes no input.",
         |t, g| rows(t, g, 2, |e| e.disabled(true))
     ),
-    story!(
+    compact_story!(
         "row-editor/compact",
         "Row editor, compact",
         "variables",

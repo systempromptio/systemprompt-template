@@ -5,7 +5,7 @@
 use systemprompt_models::session::run::Delivery;
 use systemprompt_ui_screens::build::composer::Submission;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactProblem, Asked, EditNote, answer, tell_text,
+    ArtifactAnswer, ArtifactAsked, ArtifactProblem, EditNote, answer, tell_text,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -18,7 +18,7 @@ fn untold(app: &mut LiveApp, id: RowRef) {
     answer(
         &mut Port(app),
         ArtifactAnswer::Refused {
-            asked: Asked::Tell(id),
+            asked: ArtifactAsked::Tell(id),
             problem: ArtifactProblem::Untold,
         },
     );

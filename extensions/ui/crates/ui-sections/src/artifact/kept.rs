@@ -8,7 +8,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::Hash;
 
-use super::body::Body;
+use super::body::ArtifactBody;
 use super::problem::ArtifactProblem;
 use super::state::{Artifact, ArtifactState};
 use super::words::ArtifactSay;
@@ -185,7 +185,7 @@ pub struct Kept {
 pub struct KeptItem {
     pub id: RowRef,
     pub title: String,
-    pub body: Body,
+    pub body: ArtifactBody,
     pub kept: KeptRef,
     pub pinned: bool,
     pub source: Option<LiveSource>,

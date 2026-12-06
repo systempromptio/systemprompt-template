@@ -8,7 +8,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{
-    Comment, CommentFilter, Crumb, DocKind, DriveScope, Entry, Opened, Order, RenderedPage,
+    Comment, CommentFilter, Crumb, DocKind, DriveOpened, DriveScope, Entry, Order, RenderedPage,
     Revision, Target,
 };
 use super::problem::{DriveNotice, DriveProblem};
@@ -96,7 +96,7 @@ pub enum DrivePending {
 
 /// The body of the open document, as its kind reads.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Body {
+pub enum DriveBody {
     #[default]
     Loading,
     Markdown(String),
@@ -117,8 +117,8 @@ pub struct Reader {
     pub name: String,
     pub kind: DocKind,
     // Why: `None` until the host's read of the document answers.
-    pub opened: Option<Opened>,
-    pub body: Body,
+    pub opened: Option<DriveOpened>,
+    pub body: DriveBody,
     pub comments: Option<Vec<Comment>>,
     pub sending: bool,
     // Why: a reply on its way, apart from a new comment's.

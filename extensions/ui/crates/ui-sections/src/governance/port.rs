@@ -22,7 +22,7 @@ pub enum GovernanceRequest {
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Asked {
+pub enum GovernanceAsked {
     Read,
     Older,
     Rules,
@@ -37,7 +37,7 @@ pub enum GovernanceAnswer {
     // was read belongs to a page that is gone.
     Rescoped,
     Refused {
-        asked: Asked,
+        asked: GovernanceAsked,
         problem: GovernanceProblem,
     },
 }

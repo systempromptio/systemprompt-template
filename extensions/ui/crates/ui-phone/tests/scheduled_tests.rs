@@ -18,8 +18,8 @@ use systemprompt_ui_sections::scheduled::form::{
 };
 use systemprompt_ui_sections::scheduled::model::{RoutinePlace, RoutineState, ScheduledLoad};
 use systemprompt_ui_sections::scheduled::{
-    Asked, Capability, InstanceFault, NoticeTitle, ScheduledIntent, ScheduledPage, ScheduledPort,
-    ScheduledProblem, ScheduledRequest, ScheduledState, Ticket,
+    InstanceFault, ScheduledAsked, ScheduledCapability, ScheduledIntent, ScheduledNoticeTitle,
+    ScheduledPage, ScheduledPort, ScheduledProblem, ScheduledRequest, ScheduledState, Ticket,
 };
 
 use crate::scenes::scheduled::{
@@ -54,7 +54,7 @@ pub(crate) fn report(state: &mut PhoneState, flying: Option<&str>, change: Sched
     hear(state, done);
 }
 
-pub(crate) fn notice(state: &PhoneState) -> Option<(NoticeTitle, ScheduledProblem)> {
+pub(crate) fn notice(state: &PhoneState) -> Option<(ScheduledNoticeTitle, ScheduledProblem)> {
     state.scheduled.notice.map(|n| (n.title, n.problem))
 }
 
@@ -137,7 +137,7 @@ fn a_refused_change_is_put_back_felt_and_said_in_the_instances_words() {
     assert_eq!(
         notice(&state),
         Some((
-            NoticeTitle::NotChanged,
+            ScheduledNoticeTitle::NotChanged,
             ScheduledProblem::Instance(InstanceFault::Policy)
         ))
     );
@@ -299,7 +299,7 @@ fn every_request_has_its_route_and_what_the_client_lacks_is_withheld_by_name() {
     what_the_client_lacks_is_withheld(ticket, id);
 }
 
-fn withheld(asked: Asked, capability: Capability) -> Route {
+fn withheld(asked: ScheduledAsked, capability: ScheduledCapability) -> Route {
     Route::Refused(asked, ScheduledProblem::Withheld { capability })
 }
 
@@ -396,7 +396,7 @@ fn what_the_client_lacks_is_withheld(ticket: Ticket, id: RowRef) {
             ticket,
             id: id.clone()
         }),
-        withheld(Asked::Edit(ticket), Capability::MoveHere)
+        withheld(ScheduledAsked::Edit(ticket), ScheduledCapability::MoveHere)
     );
     assert_eq!(
         route(ScheduledRequest::Save {
@@ -404,7 +404,7 @@ fn what_the_client_lacks_is_withheld(ticket: Ticket, id: RowRef) {
             editing: None,
             draft: draft(cron("Europe/Amsterdam"))
         }),
-        withheld(Asked::Edit(ticket), Capability::TimeZone)
+        withheld(ScheduledAsked::Edit(ticket), ScheduledCapability::TimeZone)
     );
     let mut paused = draft(cron("UTC"));
     paused.enabled = false;
@@ -414,16 +414,19 @@ fn what_the_client_lacks_is_withheld(ticket: Ticket, id: RowRef) {
             editing: None,
             draft: paused
         }),
-        withheld(Asked::Edit(ticket), Capability::StartPaused)
+        withheld(
+            ScheduledAsked::Edit(ticket),
+            ScheduledCapability::StartPaused
+        )
     );
     assert_eq!(
         route(ScheduledRequest::ShowRuns(id.clone())),
-        withheld(Asked::Runs, Capability::Runs)
+        withheld(ScheduledAsked::Runs, ScheduledCapability::Runs)
     );
     assert_eq!(route(ScheduledRequest::Credentials), Route::NoCredentials);
     assert_eq!(
         route(ScheduledRequest::Revoke(id)),
-        withheld(Asked::Revoke, Capability::Credentials)
+        withheld(ScheduledAsked::Revoke, ScheduledCapability::Credentials)
     );
 }
 
@@ -440,9 +443,9 @@ fn a_withheld_change_is_put_back_and_the_page_names_what_is_withheld() {
     assert_eq!(
         notice(&state),
         Some((
-            NoticeTitle::NotChanged,
+            ScheduledNoticeTitle::NotChanged,
             ScheduledProblem::Withheld {
-                capability: Capability::MoveHere
+                capability: ScheduledCapability::MoveHere
             }
         ))
     );

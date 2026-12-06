@@ -7,10 +7,11 @@ use systemprompt_ui_components::locale::Locale;
 use super::intent::NotificationIntent;
 use super::model::NoticeMark;
 use super::port::{
-    Asked, MarkScope, NotificationsAnswer, NotificationsPort, NotificationsRequest, PushAsk,
+    MarkScope, NotificationsAnswer, NotificationsAsked, NotificationsPort, NotificationsRequest,
+    PushAsk,
 };
 use super::problem::NoticesProblem;
-use super::state::{Feed, NotificationsState, Opened, PushStanding, Retry};
+use super::state::{Feed, NotificationsOpened, NotificationsState, PushStanding, Retry};
 use crate::row::RowRef;
 
 // Why: the inbox came on screen: it speaks the app's language, shows its
@@ -147,16 +148,16 @@ fn mark_refused(s: &mut NotificationsState, scope: MarkScope, problem: NoticesPr
     s.retry = Some(Retry::Mark(scope));
 }
 
-fn refused(s: &mut NotificationsState, asked: Asked, problem: NoticesProblem) {
+fn refused(s: &mut NotificationsState, asked: NotificationsAsked, problem: NoticesProblem) {
     match asked {
-        Asked::Read => s.read_failed = Some(problem),
-        Asked::Older => {
+        NotificationsAsked::Read => s.read_failed = Some(problem),
+        NotificationsAsked::Older => {
             s.failed = Some(problem);
             s.retry = Some(Retry::Older);
         },
-        Asked::Mark(scope) => mark_refused(s, scope, problem),
-        Asked::Open(_) | Asked::Access => s.failed = Some(problem),
-        Asked::Push(_) => {
+        NotificationsAsked::Mark(scope) => mark_refused(s, scope, problem),
+        NotificationsAsked::Open(_) | NotificationsAsked::Access => s.failed = Some(problem),
+        NotificationsAsked::Push(_) => {
             s.push = Some(PushStanding::Failed {
                 problem,
                 can_register: true,
@@ -176,7 +177,9 @@ pub fn answer<P: NotificationsPort>(port: &mut P, answer: NotificationsAnswer) {
                 s.failed = None;
             }
         },
-        NotificationsAnswer::Stays { row, stay } => s.opening = Some(Opened { row, stay }),
+        NotificationsAnswer::Stays { row, stay } => {
+            s.opening = Some(NotificationsOpened { row, stay })
+        },
         NotificationsAnswer::Push(standing) => s.push = standing,
         NotificationsAnswer::Refused { asked, problem } => refused(s, asked, problem),
     }

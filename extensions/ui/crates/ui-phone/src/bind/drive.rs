@@ -15,7 +15,7 @@ use systemprompt_models::documents::client::{
 };
 use systemprompt_ui_sections::drive::DriveProblem;
 use systemprompt_ui_sections::drive::model::{
-    Access, Comment, Crumb, DocKind, DriveScope, Entry, EntryKind, Listing, Opened, Revision,
+    Access, Comment, Crumb, DocKind, DriveOpened, DriveScope, Entry, EntryKind, Listing, Revision,
 };
 use systemprompt_ui_sections::drive::sharing::{Grant, Invite, Person, PublicLink, Sharing};
 use systemprompt_ui_sections::row::RowRef;
@@ -172,10 +172,10 @@ pub fn folders(snapshot: &DocumentListSnapshot) -> Vec<Crumb> {
 }
 
 #[must_use]
-pub fn opened(snapshot: &DocumentSnapshot) -> Option<Opened> {
+pub fn opened(snapshot: &DocumentSnapshot) -> Option<DriveOpened> {
     let detail = snapshot.detail.as_ref()?;
     let document = &detail.document;
-    Some(Opened {
+    Some(DriveOpened {
         id: at(&document.id),
         name: document.name.clone(),
         kind: DocKind::of(&document.format, &document.mime_type),

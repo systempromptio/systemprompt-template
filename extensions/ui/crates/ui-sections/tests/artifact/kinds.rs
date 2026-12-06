@@ -1,13 +1,14 @@
 // The kinds a kept artifact adds, and which kinds a person can edit.
 
 use systemprompt_ui_sections::artifact::{
-    Block, BlockSpan, Body, BodyKind, Picture, PictureSource, Polarity, Tile, Value, editable,
+    ArtifactBody, Block, BlockSpan, BodyKind, Picture, PictureSource, Polarity, Tile, Value,
+    editable,
 };
 
 use super::{table, text};
 
-fn picture() -> Body {
-    Body::Image(Picture {
+fn picture() -> ArtifactBody {
+    ArtifactBody::Image(Picture {
         source: PictureSource::Url("u".into()),
         alt: "A map".into(),
         caption: None,
@@ -16,8 +17,8 @@ fn picture() -> Body {
     })
 }
 
-fn metrics() -> Body {
-    Body::Metrics {
+fn metrics() -> ArtifactBody {
+    ArtifactBody::Metrics {
         tiles: vec![Tile {
             label: "Open".into(),
             value: Value::Number(4.0),
@@ -28,7 +29,7 @@ fn metrics() -> Body {
     }
 }
 
-fn block(body: Body) -> Block {
+fn block(body: ArtifactBody) -> Block {
     Block {
         title: None,
         span: BlockSpan::default(),
@@ -40,7 +41,7 @@ fn block(body: Body) -> Block {
 fn the_three_new_kinds_name_themselves() {
     assert_eq!(metrics().kind(), BodyKind::Metrics);
     assert_eq!(picture().kind(), BodyKind::Image);
-    let board = Body::Dashboard {
+    let board = ArtifactBody::Dashboard {
         blocks: vec![block(metrics())],
     };
     assert_eq!(board.kind(), BodyKind::Dashboard);
@@ -49,7 +50,7 @@ fn the_three_new_kinds_name_themselves() {
 #[test]
 fn only_a_dashboard_block_is_nested() {
     assert!(!block(table()).nested());
-    assert!(block(Body::Dashboard { blocks: vec![] }).nested());
+    assert!(block(ArtifactBody::Dashboard { blocks: vec![] }).nested());
     assert_eq!(BlockSpan::default(), BlockSpan::One);
 }
 

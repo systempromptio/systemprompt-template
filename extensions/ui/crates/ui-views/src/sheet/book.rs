@@ -5,7 +5,7 @@
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-use super::intent::SheetIntent;
+use super::intent::{SheetIntent, SheetReport};
 use super::model::SheetEdit;
 use super::selection::GridSelection;
 use super::state::SheetState;
@@ -19,12 +19,18 @@ impl SheetState {
             SheetIntent::RenameSheet => self.start_rename(self.active),
             SheetIntent::DeleteSheet => self.delete_sheet(self.active),
             SheetIntent::EndRename { keep } => self.finish_rename(*keep),
-            SheetIntent::MoveSheet { from, to } => self.move_sheet(*from, *to),
             SheetIntent::NextSheet if len > 0 => self.select_sheet((self.active + 1) % len),
             SheetIntent::PreviousSheet if len > 0 => {
                 self.select_sheet((self.active + len - 1) % len);
             },
             _ => {},
+        }
+    }
+
+    pub fn report(&mut self, report: SheetReport) {
+        match report {
+            SheetReport::Moved { from, to } => self.move_sheet(from, to),
+            SheetReport::Pasted(text) => self.paste(&text),
         }
     }
 

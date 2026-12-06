@@ -4,7 +4,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{AgentChoice, Attachment, Mention, SessionRow};
-use super::problem::{Capability, ConversationProblem, Serves};
+use super::problem::{ConversationCapability, ConversationProblem, Serves};
 use super::sessions::SessionList;
 use super::transcript::Transcript;
 use crate::row::RowRef;
@@ -99,7 +99,7 @@ impl ConversationState {
     }
 
     #[must_use]
-    pub fn can(&self, capability: Capability) -> bool {
+    pub fn can(&self, capability: ConversationCapability) -> bool {
         self.serves.has(capability)
     }
 

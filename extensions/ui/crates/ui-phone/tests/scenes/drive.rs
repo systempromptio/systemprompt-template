@@ -6,10 +6,13 @@ use chrono::TimeDelta;
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::{Destination, PhoneState, bind};
 use systemprompt_ui_sections::drive::model::{
-    Access, Comment, DocKind, DriveScope, Entry, EntryKind, Listing, Opened, RenderedPage, Revision,
+    Access, Comment, DocKind, DriveOpened, DriveScope, Entry, EntryKind, Listing, RenderedPage,
+    Revision,
 };
 use systemprompt_ui_sections::drive::sharing::{Grant, Invite, PublicLink, Sharing};
-use systemprompt_ui_sections::drive::{Asked, Body, DriveAnswer, DriveIntent, DriveProblem};
+use systemprompt_ui_sections::drive::{
+    DriveAnswer, DriveAsked, DriveBody, DriveIntent, DriveProblem,
+};
 use systemprompt_ui_sections::row::RowRef;
 
 use crate::support::{COMPACT, minutes_ago, now, signed_in};
@@ -119,7 +122,7 @@ pub(crate) fn drive_error() -> PhoneState {
     hear(
         &mut state,
         DriveAnswer::Refused {
-            asked: Asked::Read,
+            asked: DriveAsked::Read,
             problem: DriveProblem::Unreachable,
         },
     );
@@ -178,12 +181,12 @@ pub(crate) fn drive_refused() -> PhoneState {
     state
 }
 
-pub(crate) fn opened(id: &str, name: &str, kind: DocKind, body: Body) -> PhoneState {
+pub(crate) fn opened(id: &str, name: &str, kind: DocKind, body: DriveBody) -> PhoneState {
     let mut state = drive();
     state.drive_intent(DriveIntent::Open(at(id)));
     hear(
         &mut state,
-        DriveAnswer::Opened(Box::new(Opened {
+        DriveAnswer::Opened(Box::new(DriveOpened {
             id: at(id),
             name: name.to_owned(),
             kind,
@@ -229,12 +232,12 @@ pub(crate) fn drive_markdown() -> PhoneState {
         NOTES,
         "Launch notes.md",
         DocKind::Markdown,
-        Body::Markdown(PROSE.to_owned()),
+        DriveBody::Markdown(PROSE.to_owned()),
     )
 }
 
 pub(crate) fn drive_text() -> PhoneState {
-    let body = Body::Text("host = acme.example\nretries = 3\ntimeout_s = 30\n".to_owned());
+    let body = DriveBody::Text("host = acme.example\nretries = 3\ntimeout_s = 30\n".to_owned());
     opened(NOTES, "settings.txt", DocKind::Text, body)
 }
 
@@ -247,16 +250,21 @@ pub(crate) fn drive_page() -> PhoneState {
         BRIEF,
         "Customer brief.docx",
         DocKind::Word,
-        Body::Page(page),
+        DriveBody::Page(page),
     )
 }
 
 pub(crate) fn drive_document_loading() -> PhoneState {
-    opened(NOTES, "Launch notes.md", DocKind::Markdown, Body::Loading)
+    opened(
+        NOTES,
+        "Launch notes.md",
+        DocKind::Markdown,
+        DriveBody::Loading,
+    )
 }
 
 pub(crate) fn drive_no_preview() -> PhoneState {
-    opened("d5", "Contract.pdf", DocKind::Pdf, Body::Unreadable)
+    opened("d5", "Contract.pdf", DocKind::Pdf, DriveBody::Unreadable)
 }
 
 pub(crate) fn drive_comments() -> PhoneState {

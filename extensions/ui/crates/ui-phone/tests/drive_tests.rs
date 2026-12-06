@@ -11,7 +11,8 @@ use systemprompt_ui_phone::state::drive::PickedFile;
 use systemprompt_ui_phone::{Destination, Intent, MemoryPlatform, PhoneState, Screen};
 use systemprompt_ui_sections::drive::model::{DocKind, DriveScope};
 use systemprompt_ui_sections::drive::{
-    Body, Capability, DriveAnswer, DriveIntent, DrivePage, DriveProblem, DriveRequest, DriveSheet,
+    DriveAnswer, DriveBody, DriveCapability, DriveIntent, DrivePage, DriveProblem, DriveRequest,
+    DriveSheet,
 };
 use systemprompt_ui_views::drive::section::{DRIVE_NOTICE_KEY, DRIVE_PAGE_FRAME_KEY, entry_key};
 
@@ -119,7 +120,7 @@ fn a_document_is_pushed_over_the_list_and_back_leaves_it() {
         &mut rt.state,
         DriveAnswer::Body {
             id: at(NOTES),
-            body: Body::Markdown("# Notes\n\nHello".to_owned()),
+            body: DriveBody::Markdown("# Notes\n\nHello".to_owned()),
         },
     );
     rt.invalidate();
@@ -173,7 +174,7 @@ fn an_upload_on_a_device_with_no_picker_is_refused_with_what_is_missing() {
     assert_eq!(
         notice.problem,
         DriveProblem::Withheld {
-            capability: Capability::Upload
+            capability: DriveCapability::Upload
         }
     );
     let rt = run(state, COMPACT, false);
@@ -191,7 +192,13 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
         bytes: b"# Notes".to_vec(),
     }));
     assert_eq!(state.drive.uploads[0].name, "notes.md");
-    assert!(state.drive.is_uploading());
+    assert!(
+        state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     let sent = calls(&mut state);
     let ticket = match sent.as_slice() {
         [
@@ -215,7 +222,13 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
     state.drive_intent(DriveIntent::Upload);
     state.file_picked(None);
     assert_eq!(calls(&mut state).len(), 0);
-    assert!(!state.drive.is_uploading());
+    assert!(
+        !state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     state.file_picked(None);
     assert!(
         calls(&mut state).is_empty(),
@@ -264,8 +277,8 @@ fn a_sheet_that_has_no_page_viewer_is_refused_by_name() {
     let reader = state.drive.reader.as_ref().expect("the document is open");
     assert_eq!(
         reader.body,
-        Body::Failed(DriveProblem::Withheld {
-            capability: Capability::PageView
+        DriveBody::Failed(DriveProblem::Withheld {
+            capability: DriveCapability::PageView
         })
     );
 }

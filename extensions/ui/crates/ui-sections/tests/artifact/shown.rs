@@ -1,13 +1,13 @@
 // Filtering and sorting a table's rows, and the text Copy writes.
 
 use systemprompt_ui_sections::artifact::{
-    Look, ShownRow, SortDir, Sorting, next_sort, shown_rows, table_text,
+    ArtifactLook, ShownRow, SortDir, Sorting, next_sort, shown_rows, table_text,
 };
 
 use super::{columns, rows};
 
-fn sorted(column: &str, dir: SortDir) -> Look {
-    Look {
+fn sorted(column: &str, dir: SortDir) -> ArtifactLook {
+    ArtifactLook {
         sort: Some(Sorting {
             column: column.into(),
             dir,
@@ -23,19 +23,19 @@ fn order(shown: &[ShownRow]) -> Vec<usize> {
 #[test]
 fn an_empty_filter_keeps_every_row_in_body_order() {
     assert_eq!(
-        order(&shown_rows(&columns(), &rows(), &Look::default())),
+        order(&shown_rows(&columns(), &rows(), &ArtifactLook::default())),
         [0, 1, 2, 3]
     );
 }
 
 #[test]
 fn the_filter_matches_any_cell_ignoring_case_and_spaces_round_it() {
-    let look = Look {
+    let look = ArtifactLook {
         filter: "  EU ".into(),
         ..Look::default()
     };
     assert_eq!(order(&shown_rows(&columns(), &rows(), &look)), [0, 3]);
-    let number = Look {
+    let number = ArtifactLook {
         filter: "7.5".into(),
         ..Look::default()
     };
@@ -88,7 +88,7 @@ fn an_unknown_column_leaves_the_rows_unsorted() {
 
 #[test]
 fn the_copied_text_is_a_header_then_the_shown_rows_tab_separated() {
-    let look = Look {
+    let look = ArtifactLook {
         filter: "eu".into(),
         ..Look::default()
     };

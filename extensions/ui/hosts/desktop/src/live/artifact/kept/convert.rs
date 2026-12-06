@@ -3,7 +3,7 @@
 
 use systemprompt_artifact_wire as wire;
 use systemprompt_ui_sections::artifact::{
-    Block, BlockSpan, Body, Column, Field, FieldControl, Item, Picture, PictureSource, Plot, Point,
+    ArtifactBody, Block, BlockSpan, Field, FieldControl, Picture, PictureSource, Plot, Point,
     Polarity, Series, Tile, Value,
 };
 
@@ -118,38 +118,24 @@ pub(super) fn picture_of(source: &PictureSource) -> wire::ImageSource {
 }
 
 #[must_use]
-pub(crate) fn wire_body(body: &wire::Body) -> Body {
+pub(crate) fn wire_body(body: &wire::Body) -> ArtifactBody {
     match body {
-        wire::Body::Text { markdown } => Body::Text {
+        wire::Body::Text { markdown } => ArtifactBody::Text {
             markdown: markdown.clone(),
         },
-        wire::Body::Table { columns, rows } => Body::Table {
-            columns: columns
-                .iter()
-                .map(|c| Column {
-                    key: c.key.clone(),
-                    label: c.label.clone(),
-                    numeric: c.numeric,
-                })
-                .collect(),
+        wire::Body::Table { columns, rows } => ArtifactBody::Table {
+            columns: columns.clone(),
             rows: rows.iter().map(|r| r.iter().map(value).collect()).collect(),
         },
-        wire::Body::List { items } => Body::List {
-            items: items
-                .iter()
-                .map(|i| Item {
-                    title: i.title.clone(),
-                    detail: i.detail.clone(),
-                    done: i.done,
-                })
-                .collect(),
+        wire::Body::List { items } => ArtifactBody::List {
+            items: items.clone(),
         },
         wire::Body::Chart {
             kind,
             x_label,
             y_label,
             series,
-        } => Body::Chart {
+        } => ArtifactBody::Chart {
             plot: plot(*kind),
             x_label: x_label.clone(),
             y_label: y_label.clone(),
@@ -158,14 +144,14 @@ pub(crate) fn wire_body(body: &wire::Body) -> Body {
         wire::Body::Form {
             fields,
             submit_label,
-        } => Body::Form {
+        } => ArtifactBody::Form {
             fields: fields_of(fields),
             submit_label: submit_label.clone(),
         },
-        wire::Body::Metrics { tiles } => Body::Metrics {
+        wire::Body::Metrics { tiles } => ArtifactBody::Metrics {
             tiles: tiles_of(tiles),
         },
-        wire::Body::Dashboard { blocks } => Body::Dashboard {
+        wire::Body::Dashboard { blocks } => ArtifactBody::Dashboard {
             blocks: blocks
                 .iter()
                 .map(|b| Block {
@@ -181,7 +167,7 @@ pub(crate) fn wire_body(body: &wire::Body) -> Body {
             caption,
             width,
             height,
-        } => Body::Image(Picture {
+        } => ArtifactBody::Image(Picture {
             source: picture(source),
             alt: alt.clone(),
             caption: caption.clone(),

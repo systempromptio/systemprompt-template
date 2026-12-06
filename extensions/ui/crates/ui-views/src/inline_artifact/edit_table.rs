@@ -4,6 +4,7 @@
 //! row, which opens the row sheet, and Remove row; Add row sits at the foot.
 //! A cell's row is its source row, so an edit lands under any sort or filter.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::table::{Cell, ColumnWidth, ViewColumn, ViewRow};
@@ -12,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, row, text};
 use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Column, EditOp, EditTarget, ShownRow, Value,
+    Artifact, ArtifactIntent, ArtifactSay, EditOp, EditTarget, ShownRow, Value,
 };
 
 use systemprompt_ui_sections::row::RowRef;

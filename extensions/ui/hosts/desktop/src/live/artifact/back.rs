@@ -3,7 +3,7 @@
 //! dashboard or image body has no stored form and gives `None`.
 
 use systemprompt_models::session::{self as stored};
-use systemprompt_ui_sections::artifact::{Body, Field, FieldControl, Plot, Series, Value};
+use systemprompt_ui_sections::artifact::{ArtifactBody, Field, FieldControl, Plot, Series, Value};
 
 fn cell(value: &Value) -> stored::Cell {
     match value {
@@ -59,12 +59,12 @@ fn series(series: &Series) -> stored::Series {
 }
 
 #[must_use]
-pub(crate) fn body(body: &Body) -> Option<stored::ArtifactBody> {
+pub(crate) fn body(body: &ArtifactBody) -> Option<stored::ArtifactBody> {
     let stored = match body {
-        Body::Text { markdown } => stored::ArtifactBody::Text {
+        ArtifactBody::Text { markdown } => stored::ArtifactBody::Text {
             markdown: markdown.clone(),
         },
-        Body::Table { columns, rows } => stored::ArtifactBody::Table {
+        ArtifactBody::Table { columns, rows } => stored::ArtifactBody::Table {
             columns: columns
                 .iter()
                 .map(|c| stored::TableColumn {
@@ -78,7 +78,7 @@ pub(crate) fn body(body: &Body) -> Option<stored::ArtifactBody> {
                 .map(|row| row.iter().map(cell).collect())
                 .collect(),
         },
-        Body::List { items } => stored::ArtifactBody::List {
+        ArtifactBody::List { items } => stored::ArtifactBody::List {
             items: items
                 .iter()
                 .map(|i| stored::ListItem {
@@ -88,7 +88,7 @@ pub(crate) fn body(body: &Body) -> Option<stored::ArtifactBody> {
                 })
                 .collect(),
         },
-        Body::Chart {
+        ArtifactBody::Chart {
             plot: p,
             x_label,
             y_label,
@@ -99,14 +99,16 @@ pub(crate) fn body(body: &Body) -> Option<stored::ArtifactBody> {
             y_label: y_label.clone(),
             series: all.iter().map(series).collect(),
         },
-        Body::Form {
+        ArtifactBody::Form {
             fields,
             submit_label,
         } => stored::ArtifactBody::Form {
             fields: fields.iter().map(field).collect(),
             submit_label: submit_label.clone(),
         },
-        Body::Metrics { .. } | Body::Dashboard { .. } | Body::Image(_) => return None,
+        ArtifactBody::Metrics { .. } | ArtifactBody::Dashboard { .. } | ArtifactBody::Image(_) => {
+            return None;
+        },
     };
     Some(stored)
 }

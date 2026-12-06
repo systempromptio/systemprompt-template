@@ -5,8 +5,8 @@ use systemprompt_ui_components::locale::Elapsed;
 use systemprompt_ui_components::locale::parity::assert_parity;
 use systemprompt_ui_sections::approvals::model::{QueueLoad, RequestFace};
 use systemprompt_ui_sections::approvals::{
-    ApprovalsAnswer as A, ApprovalsIntent as I, ApprovalsProblem, ApprovalsRequest as R,
-    ApprovalsSay, Asked, Capability, QueueStanding, Verdict,
+    ApprovalsAnswer as A, ApprovalsAsked, ApprovalsCapability, ApprovalsIntent as I,
+    ApprovalsProblem, ApprovalsRequest as R, ApprovalsSay, QueueStanding, Verdict,
 };
 
 use super::{Fake, at, decided, queue, ticket_of, waiting, widening};
@@ -25,7 +25,7 @@ fn the_load_follows_the_read() {
         RequestFace::Loading
     ));
     fake.hear(A::Refused {
-        asked: Asked::Read,
+        asked: ApprovalsAsked::Read,
         problem: ApprovalsProblem::Unreachable,
     });
     assert_eq!(
@@ -56,9 +56,9 @@ fn the_load_follows_the_read() {
 fn a_host_with_no_queue_is_a_stated_refusal() {
     let mut fake = Fake::default();
     fake.hear(A::Refused {
-        asked: Asked::Read,
+        asked: ApprovalsAsked::Read,
         problem: ApprovalsProblem::Withheld {
-            capability: Capability::Queue,
+            capability: ApprovalsCapability::Queue,
         },
     });
     assert_eq!(
@@ -107,7 +107,7 @@ fn a_refused_answer_from_the_host_rolls_back_by_its_ticket() {
     fake.press(I::Deny(at("b")));
     let ticket = ticket_of(&first[0]).expect("a decision carries its ticket");
     fake.hear(A::Refused {
-        asked: Asked::Decide(ticket),
+        asked: ApprovalsAsked::Decide(ticket),
         problem: ApprovalsProblem::Said("The session has ended.".to_owned()),
     });
     assert_eq!(fake.state.sending(&at("a")), None);
@@ -125,9 +125,9 @@ fn a_detail_the_host_cannot_open_is_stated_on_the_request() {
     let mut fake = Fake::read(vec![waiting("a")]);
     fake.press(I::Open(at("a")));
     fake.hear(A::Refused {
-        asked: Asked::Detail(at("a")),
+        asked: ApprovalsAsked::Detail(at("a")),
         problem: ApprovalsProblem::Withheld {
-            capability: Capability::Detail,
+            capability: ApprovalsCapability::Detail,
         },
     });
     let RequestFace::Waiting(page) = fake.state.request(&at("a")).face else {

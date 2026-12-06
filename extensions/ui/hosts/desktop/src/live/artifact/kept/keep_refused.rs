@@ -1,7 +1,7 @@
 //! A refused Keep answered to the section: the write it carried, if any, is
 //! put back, and the Keep itself fails with the reason.
 
-use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactProblem, Asked, answer};
+use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactAsked, ArtifactProblem, answer};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::super::LiveApp;
@@ -32,7 +32,7 @@ pub(super) fn refused(
     answer(
         &mut Port(app),
         ArtifactAnswer::Refused {
-            asked: Asked::Keep(row),
+            asked: ArtifactAsked::Keep(row),
             problem,
         },
     );

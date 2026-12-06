@@ -12,8 +12,9 @@ use systemprompt_ui_sections::approvals::{
     self, ApprovalFeel, ApprovalsIntent, ApprovalsPort, ApprovalsRequest, ApprovalsState,
 };
 use systemprompt_ui_sections::notifications::{
-    self, Asked, Capability, NoticesProblem, NotificationIntent, NotificationsAnswer,
-    NotificationsPort, NotificationsRequest, NotificationsState, PushAsk, Stay,
+    self, NoticesProblem, NotificationIntent, NotificationsAnswer, NotificationsAsked,
+    NotificationsCapability, NotificationsPort, NotificationsRequest, NotificationsState, PushAsk,
+    Stay,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -64,11 +65,11 @@ impl NotificationsPort for PhoneState {
                 notifications::answer(self, NotificationsAnswer::Stays { row, stay });
             },
             NotificationsRequest::AskAccess => {
-                let capability = Capability::Access;
+                let capability = NotificationsCapability::Access;
                 notifications::answer(
                     self,
                     NotificationsAnswer::Refused {
-                        asked: Asked::Access,
+                        asked: NotificationsAsked::Access,
                         problem: NoticesProblem::Withheld { capability },
                     },
                 );

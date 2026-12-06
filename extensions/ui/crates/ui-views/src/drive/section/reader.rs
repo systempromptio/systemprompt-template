@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::drive::model::Access;
-use systemprompt_ui_sections::drive::{Body, DriveIntent, DrivePort, DriveState, Reader};
+use systemprompt_ui_sections::drive::{DriveBody, DriveIntent, DrivePort, DriveState, Reader};
 
 use super::kit::{act, failure, press};
 use super::words::DriveWords as W;
@@ -136,7 +136,7 @@ fn body<P: DrivePort + 'static>(
         .label(open.name.clone())
         .w_full();
     // Why: prose reads at a measure; a rendered page takes the width it has.
-    if matches!(open.body, Body::Page(_)) {
+    if matches!(open.body, DriveBody::Page(_)) {
         return whole.grow(1.0).child(page_frame.unwrap_or_else(|| {
             el().key(DRIVE_PAGE_FRAME_KEY)
                 .role("document")
@@ -148,29 +148,29 @@ fn body<P: DrivePort + 'static>(
     let slot = whole.max_w(PREVIEW_MEASURE);
     let plain = |key: &str, words: W| EmptyState::new(key.to_owned(), words.text(l)).build(t);
     match &open.body {
-        Body::Loading => slot.busy(true).child(
+        DriveBody::Loading => slot.busy(true).child(
             Skeleton::new("drive-document-lines", W::DocLoading.text(l))
                 .lines(BODY_LINES)
                 .build(t),
         ),
-        Body::Markdown(source) | Body::Text(source) if source.trim().is_empty() => {
+        DriveBody::Markdown(source) | DriveBody::Text(source) if source.trim().is_empty() => {
             slot.child(plain("drive-document-empty", W::EmptyDoc))
         },
-        Body::Markdown(source) => slot.child(
+        DriveBody::Markdown(source) => slot.child(
             Markdown::new("drive-document-markdown", source.clone())
                 .label(open.name.clone())
                 .selectable(true)
                 .view(t, |_: &mut P, _| {}),
         ),
-        Body::Text(source) => slot.child(
+        DriveBody::Text(source) => slot.child(
             typography::mono(t, size, source.clone())
                 .key("drive-document-text")
                 .wrap(),
         ),
-        Body::Unreadable | Body::Page(_) | Body::Desk(_) => {
+        DriveBody::Unreadable | DriveBody::Page(_) | DriveBody::Desk(_) => {
             slot.child(plain("drive-document-none", W::NoPreview))
         },
-        Body::Failed(problem) => slot.child(failure(
+        DriveBody::Failed(problem) => slot.child(failure(
             t,
             ("drive-document-failed", W::DocFailed),
             (*problem, l),

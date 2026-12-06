@@ -3,7 +3,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::locale::parity::assert_parity;
 use systemprompt_ui_sections::scheduled::{
-    Capability, InstanceFault, ScheduledProblem, ScheduledSay,
+    InstanceFault, ScheduledCapability, ScheduledProblem, ScheduledSay,
 };
 
 #[test]
@@ -14,7 +14,7 @@ fn every_language_answers_every_key_with_the_same_placeholders() {
 #[test]
 fn a_withheld_capability_is_named_in_the_reason() {
     let problem = ScheduledProblem::Withheld {
-        capability: Capability::Credentials,
+        capability: ScheduledCapability::Credentials,
     };
     assert_eq!(
         problem.text(Locale::En),

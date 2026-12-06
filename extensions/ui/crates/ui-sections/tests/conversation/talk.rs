@@ -5,8 +5,8 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::conversation::model::{Day, Mention, MentionKind};
 use systemprompt_ui_sections::conversation::transcript::Turn;
 use systemprompt_ui_sections::conversation::{
-    Capability, ComposerSheet, ConversationAnswer, ConversationIntent as I, ConversationProblem,
-    ConversationRequest as R, Feel, Follow, MessageAct, PassingWord, Serves,
+    ComposerSheet, ConversationAnswer, ConversationCapability, ConversationIntent as I,
+    ConversationProblem, ConversationRequest as R, Feel, Follow, MessageAct, PassingWord, Serves,
 };
 
 use super::{Fake, agent, at, chat, mine, reply, transcript};
@@ -149,11 +149,11 @@ fn a_mention_is_searched_for_and_joins_the_draft() {
 fn what_a_host_withholds_is_never_asked_of_it() {
     let mut fake = talking();
     fake.state.serves = Serves::all_but(&[
-        Capability::Mentions,
-        Capability::Attachments,
-        Capability::Retry,
-        Capability::EditResend,
-        Capability::Revert,
+        ConversationCapability::Mentions,
+        ConversationCapability::Attachments,
+        ConversationCapability::Retry,
+        ConversationCapability::EditResend,
+        ConversationCapability::Revert,
     ]);
     for intent in [
         I::OpenMentions,

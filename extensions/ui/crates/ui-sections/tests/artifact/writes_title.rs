@@ -2,8 +2,8 @@
 // keeps the title it had, and a failed tell no longer reads saved.
 
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, Asked, EditOp, answer,
-    dispatch,
+    ArtifactAnswer, ArtifactAsked, ArtifactIntent, ArtifactProblem, ArtifactRequest, EditOp,
+    answer, dispatch,
 };
 
 use super::{Fake, holding, id, text};
@@ -109,7 +109,7 @@ fn a_failed_tell_reads_not_saved_and_untold() {
     answer(
         &mut fake,
         ArtifactAnswer::Refused {
-            asked: Asked::Tell(id("t")),
+            asked: ArtifactAsked::Tell(id("t")),
             problem: ArtifactProblem::Unwritable,
         },
     );

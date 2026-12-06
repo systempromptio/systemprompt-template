@@ -58,7 +58,7 @@ fn a_long_title_is_cut_to_the_bar() {
         scenes::drive::NOTES,
         "Quarterly platform reliability review and the follow-up actions for every team",
         systemprompt_ui_sections::drive::model::DocKind::Markdown,
-        systemprompt_ui_sections::drive::Body::Loading,
+        systemprompt_ui_sections::drive::DriveBody::Loading,
     );
     let rt = run(state, COMPACT, false);
     let title = find(&rt, PAGE_TITLE_KEY).rect;

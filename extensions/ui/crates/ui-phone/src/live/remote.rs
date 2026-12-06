@@ -21,6 +21,7 @@ use systemprompt_remote::RemoteProtocol;
 use systemprompt_ui_components::theme::rune::Waker;
 
 use super::remote_faults::{action_fault, pair_failure, refusal_failure};
+use super::tasks::Tasks;
 use crate::state::remote::{
     PhoneRemoteIntent, RemoteActionFault, RemotePairFailure, RemotePairOffer, RemotePairedDesktop,
 };
@@ -60,6 +61,7 @@ struct Inner {
     offer: Mutex<Option<Arc<DesktopPairing>>>,
     open: Mutex<Option<SessionId>>,
     work: Mutex<Work>,
+    tasks: Tasks,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -120,6 +122,7 @@ impl RemoteJoin {
             offer: Mutex::new(None),
             open: Mutex::new(None),
             work: Mutex::new(Work::default()),
+            tasks: Tasks::default(),
         });
         let follow: Arc<dyn RemoteListener> = Arc::new(Follow(Arc::downgrade(&inner)));
         inner.control.watch(follow);
@@ -144,16 +147,11 @@ impl RemoteJoin {
         if !start {
             return;
         }
-        let inner = Arc::clone(&self.inner);
-        match systemprompt_mobile::runtime::runtime() {
-            Ok(runtime) => {
-                // Why: discard-ok: each intent reports its own failure.
-                drop(runtime.spawn(async move { drain_work(inner).await }));
-            },
-            Err(_gone) => {
-                locked(&inner.work).working = false;
-                inner.push(RemoteUpdate::Failed(RemoteActionFault::Link));
-            },
+        let work = drain_work(Arc::clone(&self.inner));
+        if self.inner.tasks.spawn("phone remote work", work).is_err() {
+            locked(&self.inner.work).working = false;
+            self.inner
+                .push(RemoteUpdate::Failed(RemoteActionFault::Link));
         }
     }
 }

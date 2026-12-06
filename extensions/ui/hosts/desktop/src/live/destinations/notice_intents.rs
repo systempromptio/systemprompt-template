@@ -14,7 +14,8 @@ use systemprompt_harness::client::screen::brain::FactDetail;
 use systemprompt_identifiers::BrainFactId;
 use systemprompt_messaging_wire::ConversationId;
 use systemprompt_ui_sections::notifications::{
-    Asked, MarkScope, NoticesProblem, NotificationsAnswer, Stay, answer, dispatch, enter,
+    MarkScope, NoticesProblem, NotificationsAnswer, NotificationsAsked, Stay, answer, dispatch,
+    enter,
 };
 use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
 use systemprompt_ui_views::notifications::NotificationIntent;
@@ -128,14 +129,14 @@ impl LiveApp {
                 match result {
                     Ok(()) => NotificationsAnswer::Marked(scope),
                     Err(cause) => NotificationsAnswer::Refused {
-                        asked: Asked::Mark(scope),
+                        asked: NotificationsAsked::Mark(scope),
                         problem: said(&cause),
                     },
                 }
             },
             NoticeEvent::Older(Ok(())) => NotificationsAnswer::Older,
             NoticeEvent::Older(Err(cause)) => NotificationsAnswer::Refused {
-                asked: Asked::Older,
+                asked: NotificationsAsked::Older,
                 problem: said(&cause),
             },
         };
