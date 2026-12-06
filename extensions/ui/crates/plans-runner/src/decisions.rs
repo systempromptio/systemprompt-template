@@ -9,11 +9,11 @@
 use std::fs;
 use std::path::Path;
 
-use systemprompt_device_members::routines::{
-    DecisionAnswer, DecisionFile, answer_decision, read_decisions,
-};
 use systemprompt_device_members::routines::plans::{
     DecisionFront, DecisionHow, DecisionOption, DecisionOrigin, DecisionStatus,
+};
+use systemprompt_device_members::routines::{
+    DecisionAnswer, DecisionFile, answer_decision, read_decisions,
 };
 
 use crate::store::{Plan, PlanError, PlanErrorKind, locked, write_atomic};

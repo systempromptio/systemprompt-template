@@ -26,10 +26,10 @@ pub use model::{
     AddProbe, ExpiryNotice, InstanceRow, InstanceStatus, InstancesPage, LapseCause, LapseNotice,
     PillInstance, PillModel, RenameProblem, SignInOutcome, Synced,
 };
-pub use status::synced_line;
 pub use notices::{EXPIRY_KEY, LAPSE_KEY, expiry_dialog, lapse_banner};
 pub use page::{ADD_KEY, INSTANCES_KEY, REMOVE_KEY, instances_page};
 pub use pill::{PILL_KEY, instance_pill};
+pub use status::synced_line;
 
 use systemprompt_ui_components::drag_list::DragState;
 use systemprompt_ui_components::theme::rune::TextEdit;

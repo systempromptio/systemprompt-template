@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use systemprompt_device_members::routines::config::RoutinesConfig;
-use systemprompt_device_members::routines::write_plan_front;
 use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
+use systemprompt_device_members::routines::write_plan_front;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::plans::{PlanModel, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;

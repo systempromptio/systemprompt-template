@@ -1,8 +1,7 @@
 //! The observer, the marker and the restorer as scripts: what they report
 //! and through what, the blocks they number and the bounds they keep.
 
-use super::driver::PaneEvent;
-use super::driver::PaneHost;
+use super::driver::{PaneEvent, PaneHost};
 use super::fake::{DriverCall, RecordingDriver};
 use super::observer::{BLOCK_ATTRIBUTE, MarkThread, marker, observer, restorer};
 use super::pane::{Frame, Request, Seen};

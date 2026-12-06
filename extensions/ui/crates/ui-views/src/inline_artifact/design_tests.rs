@@ -37,7 +37,10 @@ fn opened(body: ArtifactBody, f: impl FnOnce(&mut InlineFixture)) -> InlineFixtu
     fixture
 }
 
-fn look(fixture: &mut InlineFixture, f: impl FnOnce(&mut systemprompt_ui_sections::artifact::ArtifactLook)) {
+fn look(
+    fixture: &mut InlineFixture,
+    f: impl FnOnce(&mut systemprompt_ui_sections::artifact::ArtifactLook),
+) {
     if let Some(art) = fixture.state.items.get_mut(&id()) {
         f(&mut art.look);
     }

@@ -7,10 +7,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use systemprompt_device::view::AccountStatus;
+use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
 use systemprompt_device_members::routines::write_plan_front;
 use systemprompt_plans_runner::verify::load_approval;
 use systemprompt_plans_runner::{PlanRunScope, PlansHandle};
-use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
 use systemprompt_ui_views::plans::PlansPanelIntent;
 use systemprompt_ui_views::transcript::RowRef;
 

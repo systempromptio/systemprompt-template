@@ -24,7 +24,6 @@
 //! `update_machine`, `update_intents`, `update_marker`, `whats_new` and
 //! `update_e2e` the desktop update.
 
-mod fake_chats;
 mod account;
 mod account_menu;
 mod accounts_instances;
@@ -80,6 +79,7 @@ mod drive_two_windows;
 mod edits;
 mod effort;
 mod empty_session;
+mod fake_chats;
 
 mod gate_cover;
 mod gate_update;

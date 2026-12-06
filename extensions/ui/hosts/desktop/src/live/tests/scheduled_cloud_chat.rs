@@ -6,13 +6,13 @@
 
 use std::sync::Arc;
 
+use super::fake_chats::FakeChats;
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::json;
 use systemprompt_device_members::routines::chats::{
     ChatLogEvent, ChatMessageId, ChatModels, ChatPromptRequest, ChatThreadId, ChatsApi, ChatsError,
     ThreadPatch,
 };
-use super::fake_chats::FakeChats;
 use systemprompt_device_members::routines::farm::{FakeFarm, FarmClient, FarmLaunch};
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;

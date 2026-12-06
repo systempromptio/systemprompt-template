@@ -1,6 +1,7 @@
 //! The text and motion groups of the appearance section: the interface
-//! and code fonts, the font size, the conversation's text size and zoom, and whether motion is reduced,
-//! each where the host offers it; a group with nothing in it is left out.
+//! and code fonts, the font size, the conversation's text size and zoom, and
+//! whether motion is reduced, each where the host offers it; a group with
+//! nothing in it is left out.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;

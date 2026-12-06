@@ -26,12 +26,12 @@ pub mod verify;
 
 use std::sync::Arc;
 
+use systemprompt_device_members::routines::RoutinesHandle;
+use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_harness::contract::{
     BackgroundServicesSlot, DeviceContributions, EngineExtensionsSlot, SpExtension,
 };
 use systemprompt_harness::extension::{ExtensionId, ExtensionMetadata, extension_id};
-use systemprompt_device_members::routines::RoutinesHandle;
-use systemprompt_device_members::routines::config::RoutinesConfig;
 
 pub use handle::{
     ChangeKind, PlanChange, PlanRunMode, PlanRunScope, PlansCommand, PlansError, PlansHandle,

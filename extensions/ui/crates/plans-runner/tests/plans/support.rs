@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 
+use systemprompt_device_members::routines::plans::{
+    Executor, PhaseFront, PlanLevel, Verify, VerifyKind,
+};
 use systemprompt_plans_runner::store::{self, NewPlan};
-use systemprompt_device_members::routines::plans::{Executor, PhaseFront, PlanLevel, Verify, VerifyKind};
 
 pub(crate) const PLANS: &str = ".dynwork/plans";
 

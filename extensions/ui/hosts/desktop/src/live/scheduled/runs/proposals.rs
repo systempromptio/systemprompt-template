@@ -20,7 +20,6 @@ use systemprompt_ui_views::scheduled::proposals::{
     ProposalStage, RoutineProposal, RoutineProposalIntent,
 };
 
-
 use super::proposals_chat::{cloud_unavailable, enrich, lookup_answer};
 use systemprompt_ui_views::transcript::RowRef;
 

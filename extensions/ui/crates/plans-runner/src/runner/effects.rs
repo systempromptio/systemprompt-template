@@ -7,8 +7,8 @@
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
-use systemprompt_device_members::routines::{ExecOrigin, ExecRef, ExecStart, RunPlace};
 use systemprompt_device_members::routines::plans::{Activity, PhaseStatus};
+use systemprompt_device_members::routines::{ExecOrigin, ExecRef, ExecStart, RunPlace};
 
 use super::brief::{model_of, phase_brief, title};
 use super::drive::{Drive, Work};

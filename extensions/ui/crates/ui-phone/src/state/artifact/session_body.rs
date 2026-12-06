@@ -4,8 +4,8 @@
 //! section's body so the phone draws it inline. Text that does not decode keeps
 //! the reference.
 
-use systemprompt_models::session as stored;
 use systemprompt_artifact_wire::{Column, ListItem};
+use systemprompt_models::session as stored;
 use systemprompt_ui_sections::artifact::{
     ArtifactBody, Field, FieldControl, Plot, Point, Series, Value,
 };

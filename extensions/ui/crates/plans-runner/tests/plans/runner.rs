@@ -2,10 +2,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
-use systemprompt_harness::extension::BackgroundService;
+use systemprompt_device_members::routines::plans::{Executor, PhaseStatus};
 use systemprompt_device_members::routines::{
     ExecError, ExecRef, ExecStart, ExecUpdate, RunExecutor, RunPlace,
 };
+use systemprompt_harness::extension::BackgroundService;
 use systemprompt_plans_runner::handle::{
     ChangeKind, PlanChange, PlanRunMode, PlansError, PlansHandle,
 };
@@ -13,7 +14,6 @@ use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::runner::{PlansRunner, load_runs};
 use systemprompt_plans_runner::store::{read_plan, write_phase};
 use systemprompt_routines::model::{QuestionId, RoutineRunState, RunId};
-use systemprompt_device_members::routines::plans::{Executor, PhaseStatus};
 use systemprompt_traits::CancellationToken;
 use tokio::sync::broadcast;
 

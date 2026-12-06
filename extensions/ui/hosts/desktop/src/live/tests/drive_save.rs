@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_ui_sections::drive::{DriveProblem, DriveNoticeTitle};
+use systemprompt_ui_sections::drive::{DriveNoticeTitle, DriveProblem};
 use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::rune::FileDialogError;

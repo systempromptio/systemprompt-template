@@ -89,9 +89,17 @@ impl ConversationPort for PhoneState {
             R::RetrySend => self.send(Intent::ChatRetry),
             R::Copy { text } => self.copying = Some(text),
             R::OpenArtifact(row) => self.routes.push(Screen::Artifact(row.0)),
-            R::SearchMentions { .. } => self.withhold(ConversationAsked::Mentions, ConversationCapability::Mentions),
-            R::Attach => self.withhold(ConversationAsked::Attach, ConversationCapability::Attachments),
-            R::Message { act, .. } => self.withhold(ConversationAsked::Message(act), act.capability()),
+            R::SearchMentions { .. } => self.withhold(
+                ConversationAsked::Mentions,
+                ConversationCapability::Mentions,
+            ),
+            R::Attach => self.withhold(
+                ConversationAsked::Attach,
+                ConversationCapability::Attachments,
+            ),
+            R::Message { act, .. } => {
+                self.withhold(ConversationAsked::Message(act), act.capability())
+            },
         }
     }
 }

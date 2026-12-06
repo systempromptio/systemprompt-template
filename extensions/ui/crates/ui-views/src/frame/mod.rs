@@ -89,12 +89,10 @@ pub use session_menu::{
     MenuPlace, SessionMenu, SessionMenuAccess, SessionMenuAction, delete_dialog, delete_dialog_in,
 };
 pub use sidebar::{
-    Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
-    admission_reason_in, availability_reason, availability_reason_in, projects, sidebar,
-    sidebar_layered, sidebar_with,
-};
-pub use sidebar::{
-    AccountTrouble, CHANNEL_TAG_KEY, FOOT_STATUS_KEY, FootStatus, pressable, sidebar_layered_status,
+    AccountTrouble, CHANNEL_TAG_KEY, Destination, FOOT_STATUS_KEY, FootStatus, ListExtras,
+    MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason, admission_reason_in,
+    availability_reason, availability_reason_in, pressable, projects, sidebar, sidebar_layered,
+    sidebar_layered_status, sidebar_with,
 };
 pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;

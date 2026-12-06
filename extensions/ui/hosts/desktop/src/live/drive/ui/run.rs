@@ -261,7 +261,10 @@ fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
             Ok(client) => Some(client.content(&document, ContentFormat::Stored, None).await),
             Err(_) => None,
         };
-        if matches!(read, Some(Err(systemprompt_drive::DriveError::NotFound { .. }))) {
+        if matches!(
+            read,
+            Some(Err(systemprompt_drive::DriveError::NotFound { .. }))
+        ) {
             link.post(Event::DriveUi(DriveUiEvent::DownloadMissing));
             return;
         }

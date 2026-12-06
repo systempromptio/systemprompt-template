@@ -10,7 +10,9 @@ use super::intent::ScheduledIntent;
 use super::list::visible;
 use super::model::{DeleteAsk, RoutineSort};
 use super::port::{ScheduledPort, ScheduledRequest};
-use super::problem::{ScheduledCapability, ScheduledNoticeTitle, ScheduledNotice, ScheduledProblem};
+use super::problem::{
+    ScheduledCapability, ScheduledNotice, ScheduledNoticeTitle, ScheduledProblem,
+};
 use super::state::{ScheduledPage, ScheduledState};
 use crate::row::RowRef;
 use systemprompt_ui_components::locale::Locale;

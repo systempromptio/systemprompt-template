@@ -109,11 +109,16 @@ fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
     }
     match reader(app, id).map(|r| &r.body) {
         None | Some(DriveBody::Loading) => DocBody::Loading,
-        Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => DocBody::Unknown,
+        Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => {
+            DocBody::Unknown
+        },
         Some(DriveBody::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
         Some(DriveBody::Text(text)) => {
             let (format, mime) = format_of(app, id);
-            DocBody::Text(paragraphs(&super::text_view::shown(text, (format.as_str(), mime.as_str()))))
+            DocBody::Text(paragraphs(&super::text_view::shown(
+                text,
+                (format.as_str(), mime.as_str()),
+            )))
         },
         Some(DriveBody::Page(_) | DriveBody::Unreadable | DriveBody::Desk(_)) => DocBody::Unknown,
         Some(DriveBody::Failed(problem)) => DocBody::Failed {

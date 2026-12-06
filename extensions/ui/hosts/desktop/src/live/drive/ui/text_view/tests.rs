@@ -37,7 +37,11 @@ fn laying_out_keeps_every_token_as_written() {
         assert!(said.contains(token), "{token} in {said}");
     }
     let squeezed: String = said.chars().filter(|c| !c.is_whitespace()).collect();
-    assert_eq!(squeezed, text.replace(' ', ""), "nothing but spacing changed");
+    assert_eq!(
+        squeezed,
+        text.replace(' ', ""),
+        "nothing but spacing changed"
+    );
 }
 
 #[test]

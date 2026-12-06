@@ -1,5 +1,5 @@
-use systemprompt_harness::contract::{SpExtensionRegistration, SpExtensions};
 use systemprompt_device_members::routines::RoutinesExtension;
+use systemprompt_harness::contract::{SpExtensionRegistration, SpExtensions};
 use systemprompt_plans_runner::PlansExtension;
 
 // Why: the desktop's WIRED list is the host's own (crate-private); the

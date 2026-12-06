@@ -4,8 +4,8 @@
 use systemprompt_artifact_wire as wire;
 use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, Block, BlockSpan, Field, FieldControl, Picture, PictureSource,
-    Plot, Point, Polarity, Series, Tile, Value,
+    ArtifactBody, Block, BlockSpan, Field, FieldControl, Picture, PictureSource, Plot, Point,
+    Polarity, Series, Tile, Value,
 };
 
 fn value(cell: &wire::Cell) -> Value {

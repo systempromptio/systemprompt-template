@@ -1,13 +1,13 @@
 use std::sync::Mutex;
 
 use async_trait::async_trait;
+use systemprompt_device_members::routines::plans::{Executor, Verify, VerifyKind};
 use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::store::{read_plan, write_phase};
 use systemprompt_plans_runner::verify::{
     Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, check_of, checks_of,
     judge, kills, problem, project_of, run, same, verdict_of,
 };
-use systemprompt_device_members::routines::plans::{Executor, Verify, VerifyKind};
 
 use super::support::{PLANS, command, phase, plan};
 

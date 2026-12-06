@@ -45,7 +45,10 @@ fn filled(names: &[&str]) -> BTreeMap<String, String> {
 fn every_code_the_runner_writes_is_in_the_catalogue_once() {
     for written in WRITTEN {
         assert_eq!(
-            CATALOGUE.iter().filter(|entry| entry.code == *written).count(),
+            CATALOGUE
+                .iter()
+                .filter(|entry| entry.code == *written)
+                .count(),
             1,
             "{written}"
         );
@@ -61,7 +64,11 @@ fn every_code_has_an_english_sentence_naming_each_of_its_values() {
             .unwrap_or_else(|| panic!("{} has no sentence", entry.code));
         assert!(!text.is_empty(), "{}", entry.code);
         for name in entry.values {
-            assert!(text.contains(&format!("<{name}>")), "{} leaves out {name}", entry.code);
+            assert!(
+                text.contains(&format!("<{name}>")),
+                "{} leaves out {name}",
+                entry.code
+            );
         }
     }
 }
@@ -81,7 +88,11 @@ fn the_activity_keeps_the_code_its_values_and_the_english_of_it_and_its_cause() 
     let reason = Reason::code(code::CHECK_FAILED)
         .with("round", &2)
         .with("rounds", &3)
-        .caused(Reason::code(code::FEWER).with("count", &4).with("expect", &9));
+        .caused(
+            Reason::code(code::FEWER)
+                .with("count", &4)
+                .with("expect", &9),
+        );
     let message = reason.activity();
     assert_eq!(message.code, code::CHECK_FAILED);
     assert_eq!(message.values.get("round").map(String::as_str), Some("2"));
@@ -91,7 +102,10 @@ fn the_activity_keeps_the_code_its_values_and_the_english_of_it_and_its_cause() 
     );
     let cause = message.cause.unwrap_or_else(|| panic!("the cause is kept"));
     assert_eq!(cause.code, code::FEWER);
-    assert_eq!(cause.text, "the check ran 4 tests, fewer than the 9 expected");
+    assert_eq!(
+        cause.text,
+        "the check ran 4 tests, fewer than the 9 expected"
+    );
 }
 
 #[test]

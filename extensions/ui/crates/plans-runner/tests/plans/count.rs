@@ -1,6 +1,6 @@
+use systemprompt_device_members::routines::plans::PhaseStatus;
 use systemprompt_plans_runner::machine::{State, counted, from_disk, short, to_disk};
 use systemprompt_plans_runner::reason::code;
-use systemprompt_device_members::routines::plans::PhaseStatus;
 
 fn running(attempt: u64, round: u32) -> State {
     State::Running {

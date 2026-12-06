@@ -73,7 +73,11 @@ pub fn missing(code: &str, values: &BTreeMap<String, String>) -> Vec<&'static st
 // Why: the English of a known code with its values and the text of its
 // cause; None for a code the catalogue does not hold or a value it lacks.
 #[must_use]
-pub fn english(code: &str, values: &BTreeMap<String, String>, cause: Option<&str>) -> Option<String> {
+pub fn english(
+    code: &str,
+    values: &BTreeMap<String, String>,
+    cause: Option<&str>,
+) -> Option<String> {
     if !missing(code, values).is_empty() {
         return None;
     }

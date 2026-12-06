@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use systemprompt_engine::tools::{ToolError, ToolOutput};
 use systemprompt_device_members::routines::plans::{
     DecisionOption, Executor, PhaseFront, PlanLevel, PlanState, Verify,
 };
+use systemprompt_engine::tools::{ToolError, ToolOutput};
 
 use super::{PlanTool, PlanToolKind};
 use crate::decisions::{self, Ask, Decide};
@@ -113,7 +113,10 @@ fn status_line(plan: &Plan) -> String {
     let pending = plan
         .decisions
         .iter()
-        .filter(|file| file.front.status == systemprompt_device_members::routines::plans::DecisionStatus::Pending)
+        .filter(|file| {
+            file.front.status
+                == systemprompt_device_members::routines::plans::DecisionStatus::Pending
+        })
         .count();
     let name = plan
         .dir

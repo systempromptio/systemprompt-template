@@ -13,11 +13,10 @@ use systemprompt_harness::client::instances::{FileLedgerStore, InstanceBook, Ins
 use systemprompt_ui_views::accounts::Synced;
 use systemprompt_ui_views::components::theme::rune::Tx;
 
-use super::super::Effect;
-use super::super::LiveApp;
 use super::super::error::LiveError;
 use super::super::runner::{ServiceLink, settle};
 use super::super::services::Services;
+use super::super::{Effect, LiveApp};
 use super::effect::{InstancesEffect, InstancesEvent};
 
 // Why: the ledger's file sits beside the window's state, opened on the

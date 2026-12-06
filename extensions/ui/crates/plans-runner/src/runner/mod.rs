@@ -16,8 +16,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use systemprompt_harness::extension::BackgroundService;
 use systemprompt_device_members::routines::ExecUpdate;
+use systemprompt_harness::extension::BackgroundService;
 use systemprompt_traits::CancellationToken;
 use tokio::sync::broadcast;
 use tokio::sync::broadcast::error::RecvError;

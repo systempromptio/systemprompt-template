@@ -24,7 +24,9 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         },
         DriveSay::NotText => "Ce fichier n'est pas un texte que cette app peut afficher.",
         DriveSay::FileUnread => "Le fichier choisi n'a pas pu être lu. Choisissez-le à nouveau.",
-        DriveSay::NotSaved => "Le fichier n'a pas pu être écrit à cet endroit. Choisissez un autre emplacement.",
+        DriveSay::NotSaved => {
+            "Le fichier n'a pas pu être écrit à cet endroit. Choisissez un autre emplacement."
+        },
         DriveSay::CopyOf => "Copie de {{name}}",
         DriveSay::WithheldHere => "{{what}} n'est pas encore disponible sur cet appareil.",
         DriveSay::CanUpload => "L'envoi d'un fichier",

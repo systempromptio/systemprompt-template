@@ -7,10 +7,11 @@
 //!
 //! [`policy`] decides what a page may do, [`observer`] is the script each
 //! page runs in (reports, block numbers, marks, the scroll restored),
-//! [`report`] reads what it says, [`window`] holds the window's panes, [`pane`] is the plain-data contract between the app and the pane,
-//! and [`driver`] is the host loop's side: a [`driver::PaneDriver`] shows the
-//! views (over wry behind the `webview` feature) and a [`driver::PaneHost`]
-//! turns requests into its calls and its events into reports.
+//! [`report`] reads what it says, [`window`] holds the window's panes, [`pane`]
+//! is the plain-data contract between the app and the pane, and [`driver`] is
+//! the host loop's side: a [`driver::PaneDriver`] shows the views (over wry
+//! behind the `webview` feature) and a [`driver::PaneHost`] turns requests into
+//! its calls and its events into reports.
 
 pub mod driver;
 pub mod observer;

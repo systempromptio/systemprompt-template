@@ -3,10 +3,9 @@
 //! used least recently go. A new revision replaces the ones before it; a
 //! file kept another way (another suffix) goes when the cache is swept.
 
-use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
+use std::{fs, io};
 
 use super::ThumbKey;
 
@@ -134,13 +133,15 @@ impl DiskCache {
 fn touch(path: &Path) {
     let opened = fs::OpenOptions::new().write(true).open(path);
     if let Ok(file) = opened {
-        // Why: discard-ok: a picture whose time could not be moved is only used earlier than it was.
+        // Why: discard-ok: a picture whose time could not be moved is only used earlier
+        // than it was.
         let _moved = file.set_modified(SystemTime::now());
     }
 }
 
 fn remove(path: &Path) {
-    // Why: discard-ok: a file that cannot be removed is only litter the next sweep finds.
+    // Why: discard-ok: a file that cannot be removed is only litter the next sweep
+    // finds.
     let _gone = fs::remove_file(path);
 }
 

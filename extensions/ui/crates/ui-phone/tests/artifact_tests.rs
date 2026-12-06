@@ -34,9 +34,24 @@ fn the_fixtures_decode_as_kept_documents() {
 #[test]
 fn the_phone_serves_artifacts_and_still_withholds_the_rest() {
     let state = in_chat();
-    assert!(state.conversation.serves.has(ConversationCapability::Artifacts));
-    assert!(!state.conversation.serves.has(ConversationCapability::Mentions));
-    assert!(!state.conversation.serves.has(ConversationCapability::Attachments));
+    assert!(
+        state
+            .conversation
+            .serves
+            .has(ConversationCapability::Artifacts)
+    );
+    assert!(
+        !state
+            .conversation
+            .serves
+            .has(ConversationCapability::Mentions)
+    );
+    assert!(
+        !state
+            .conversation
+            .serves
+            .has(ConversationCapability::Attachments)
+    );
 }
 
 #[test]
