@@ -1,6 +1,7 @@
 //! The session header: the open session's title, run state and change
 //! summary.
 
+pub use systemprompt_models::session::DiffSummary;
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 
 /// The run as the header shows it; `Retry` waits `next_ms` for the next
@@ -30,18 +31,10 @@ pub enum HeaderState {
 pub struct SessionHeader {
     pub title: Option<String>,
     pub run: RunPhase,
-    pub changes: ChangeSummary,
+    pub changes: DiffSummary,
     pub reverted: bool,
     pub child: bool,
     pub failed: bool,
-}
-
-/// Lines and files a session changed, shown beside its title.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ChangeSummary {
-    pub additions: u64,
-    pub deletions: u64,
-    pub files: u64,
 }
 
 impl ScreenStates for HeaderState {

@@ -65,6 +65,7 @@ impl Answer {
 /// A session's stored messages, the docks holding the requests waiting on
 /// it and the records of those already settled.
 #[derive(Debug)]
+// Why: lint-ok: core-duplicate the tour's scripted session store, not the harness chat history
 pub struct History {
     session: SessionId,
     at: i64,

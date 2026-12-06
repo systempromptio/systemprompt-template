@@ -117,12 +117,14 @@ pub enum Plot {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+// Why: lint-ok: core-duplicate the section's chart series; ui-sections links no core models
 pub struct Series {
     pub name: String,
     pub points: Vec<Point>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+// Why: lint-ok: core-duplicate the section's chart point; ui-sections links no core models
 pub struct Point {
     pub label: String,
     pub value: f64,

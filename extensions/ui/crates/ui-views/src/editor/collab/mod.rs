@@ -16,8 +16,8 @@ mod view;
 mod words;
 
 pub use awareness::{
-    CollabCursor, CollabPeer, CollabPeerKey, CollabPeerState, CollabRoster, CollabThrottle,
-    STALE_MS, THROTTLE_MS, TRAILING_MS,
+    CollabPeer, CollabPeerKey, CollabPeerState, CollabRoster, CollabThrottle, STALE_MS,
+    THROTTLE_MS, TRAILING_MS,
 };
 pub use bindings::collab_bindings;
 pub use marks::{CollabMark, remote_marks};

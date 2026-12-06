@@ -6,9 +6,10 @@
 
 use systemprompt_drive::collab::session::PresenceMode;
 use systemprompt_identifiers::{DocumentNodeId, UserId};
+use systemprompt_models::documents::AwarenessCursor;
 use systemprompt_ui_views::editor::collab::{
-    CollabCursor, CollabPeer, CollabPeerKey, CollabPeerState, CollabRoster, CollabThrottle,
-    STALE_MS, THROTTLE_MS, TRAILING_MS, remote_marks,
+    CollabPeer, CollabPeerKey, CollabPeerState, CollabRoster, CollabThrottle, STALE_MS,
+    THROTTLE_MS, TRAILING_MS, remote_marks,
 };
 
 fn key(user: &str, agent: Option<&str>) -> CollabPeerKey {
@@ -26,7 +27,7 @@ fn state(name: &str, at: Option<(&str, &str, &str)>) -> CollabPeerState {
     CollabPeerState {
         name: name.to_owned(),
         mode: PresenceMode::Editing,
-        cursor: at.map(|(b, anchor, head)| CollabCursor {
+        cursor: at.map(|(b, anchor, head)| AwarenessCursor {
             block: block(b),
             anchor: anchor.to_owned(),
             head: head.to_owned(),

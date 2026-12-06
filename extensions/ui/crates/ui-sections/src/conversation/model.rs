@@ -161,6 +161,7 @@ pub enum AttachmentStanding {
 
 /// One file a draft carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate a draft's upload and its standing, not an LLM message attachment
 pub struct Attachment {
     pub name: String,
     pub standing: AttachmentStanding,

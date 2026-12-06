@@ -9,7 +9,7 @@ use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_screens::frame::ProjectEntry;
 use systemprompt_ui_screens::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+    DiffSummary, HeaderState, RunPhase, SessionHeader,
 };
 use systemprompt_ui_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
@@ -104,7 +104,7 @@ impl FrameDemo {
             } else {
                 RunPhase::Idle
             },
-            changes: ChangeSummary {
+            changes: DiffSummary {
                 additions: 42,
                 deletions: 7,
                 files: 3,

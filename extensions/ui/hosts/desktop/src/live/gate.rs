@@ -21,6 +21,7 @@ use super::{Effect, LiveApp};
 /// not work (`down`, set by `instance_down`), so it lets go when that instance
 /// answers again.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate the desktop sign-in gate over the window, not an engine tool gate
 pub struct Gate {
     pub stage: SignInStage,
     pub probed: Option<ProbedInstance>,

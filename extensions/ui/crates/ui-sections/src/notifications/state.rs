@@ -41,6 +41,7 @@ pub struct Feed {
 
 /// What Retry sends again.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate what the inbox Retry button resends, not a mobile retry timer
 pub enum Retry {
     Mark(MarkScope),
     Older,

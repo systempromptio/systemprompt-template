@@ -5,6 +5,7 @@
 
 use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_identifiers::ArtifactId;
+pub use systemprompt_models::session::{Point, Series};
 use systemprompt_ui_components::locale::Locale;
 
 /// An artifact as the working pane draws it.
@@ -95,22 +96,9 @@ pub enum ChartKind {
     Pie,
 }
 
-/// A named series.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Series {
-    pub name: String,
-    pub points: Vec<Point>,
-}
-
-/// One labelled value.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Point {
-    pub label: String,
-    pub value: f64,
-}
-
 /// One form field.
 #[derive(Debug, Clone, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate the pane's form field, Eq and its own FieldKind, not core's
 pub struct FormField {
     pub key: String,
     pub label: String,
@@ -131,6 +119,7 @@ pub enum FieldKind {
 
 /// A filled-in form, sent back to the agent at the version it answers.
 #[derive(Debug, Clone, PartialEq)]
+// Why: lint-ok: core-duplicate a pane submission over the pane's own Cell, not core's
 pub struct FormSubmission {
     pub artifact_id: ArtifactId,
     pub version: u32,
@@ -139,6 +128,7 @@ pub struct FormSubmission {
 
 /// One field's typed value.
 #[derive(Debug, Clone, PartialEq)]
+// Why: lint-ok: core-duplicate one pane form value over the pane's own Cell, not core's
 pub struct FormValue {
     pub key: String,
     pub value: Cell,

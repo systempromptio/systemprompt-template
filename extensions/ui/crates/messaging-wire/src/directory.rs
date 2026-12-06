@@ -25,6 +25,7 @@ pub struct AgentEntry {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+// Why: lint-ok: core-duplicate the messaging people directory, not an upload safety directory
 pub struct Directory {
     pub me: Person,
     #[serde(default)]

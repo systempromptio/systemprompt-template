@@ -32,6 +32,7 @@ const LIMIT: usize = 4 * 1024 * 1024;
 
 /// One request: its method, its path on the instance and its query.
 #[derive(Debug, Clone)]
+// Why: lint-ok: core-duplicate one instance request of the desktop members client, not an S3 call
 pub struct Call {
     pub method: Method,
     pub path: String,

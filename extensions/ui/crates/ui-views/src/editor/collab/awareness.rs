@@ -6,7 +6,8 @@
 //! last move, so the final position reaches the others. A peer silent for a
 //! minute is no longer drawn.
 
-use systemprompt_identifiers::{DocumentNodeId, UserId};
+use systemprompt_identifiers::UserId;
+use systemprompt_models::documents::AwarenessCursor;
 
 use systemprompt_drive::collab::session::PresenceMode;
 
@@ -33,20 +34,12 @@ impl CollabPeerKey {
     }
 }
 
-/// A caret and its selection in one block, as Loro cursor tokens.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CollabCursor {
-    pub block: DocumentNodeId,
-    pub anchor: String,
-    pub head: String,
-}
-
 /// What one awareness event says about a participant.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CollabPeerState {
     pub name: String,
     pub mode: PresenceMode,
-    pub cursor: Option<CollabCursor>,
+    pub cursor: Option<AwarenessCursor>,
 }
 
 /// A participant as last heard from.

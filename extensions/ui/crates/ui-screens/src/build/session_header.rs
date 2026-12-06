@@ -1,9 +1,9 @@
 //! The session header built from the engine store's session and the run
 //! status; the model itself is `crate::session_header`.
 
-pub use crate::session_header::{ChangeSummary, HeaderState, RunPhase, SessionHeader};
+pub use crate::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt::engine::run::RunStatus;
-use systemprompt_models::session::{DiffSummary, Session};
+use systemprompt_models::session::Session;
 
 #[must_use]
 pub const fn run_phase(status: &RunStatus) -> RunPhase {
@@ -20,15 +20,6 @@ pub const fn run_phase(status: &RunStatus) -> RunPhase {
 }
 
 #[must_use]
-pub const fn change_summary(summary: DiffSummary) -> ChangeSummary {
-    ChangeSummary {
-        additions: summary.additions,
-        deletions: summary.deletions,
-        files: summary.files,
-    }
-}
-
-#[must_use]
 pub fn header_state(
     loaded: bool,
     session: Option<&Session>,
@@ -41,7 +32,7 @@ pub fn header_state(
                 .filter(|title| !title.is_empty())
                 .map(str::to_owned),
             run: run_phase(status),
-            changes: change_summary(session.summary),
+            changes: session.summary,
             reverted: session.revert.is_some(),
             child: session.is_child(),
             failed,

@@ -5,6 +5,7 @@ use serde_json::Value;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
+// Why: lint-ok: core-duplicate a kept artifact's button (run a tool or ask), not a client action
 pub struct Action {
     pub id: String,
     pub label: String,

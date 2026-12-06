@@ -48,6 +48,7 @@ impl DriveOperation for Search {
 }
 
 #[derive(Deserialize)]
+// Why: lint-ok: core-duplicate the device Drive list tool's input, not the issues MCP list input
 pub(super) struct ListInput {
     scope: Option<DriveScope>,
     folder_id: Option<DocumentFolderId>,

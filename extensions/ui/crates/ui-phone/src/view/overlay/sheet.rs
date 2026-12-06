@@ -33,6 +33,7 @@ const TITLE_LINES: usize = 2;
 type Dismiss = Rc<dyn Fn(&mut PhoneState)>;
 
 /// A bottom sheet's title, content and the way it closes.
+// Why: lint-ok: core-duplicate the phone's bottom sheet widget, not an ODF spreadsheet sheet
 pub struct Sheet {
     key: String,
     title: String,

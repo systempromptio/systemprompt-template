@@ -202,6 +202,7 @@ pub struct FarmLimits {
 
 /// An MCP server a task uses through a credential of its owner, by name.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+// Why: lint-ok: core-duplicate the farm task wire MCP server; core's ServerOption is app/routines
 pub struct FarmMcpServer {
     pub name: String,
     pub credential: String,
