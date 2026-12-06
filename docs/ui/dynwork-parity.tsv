@@ -54,7 +54,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thumbs.ts	drive
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs extensions/ui/crates/ui-views/src/drive/workspace/formats.rs extensions/ui/crates/ui-views/tests/drive_workspace_states.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/workspace.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/documents.ts	drive	2	todo	(blocked on core: touch, import-wait and stale-session in core documents app)
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	done	core:crates/app/harness/src/members/drive/agent.rs core:crates/app/harness/src/members/drive/tools
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	done	extensions/ui/crates/device-members/src/drive/agent.rs extensions/ui/crates/device-members/src/drive/tools
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/answer.ts	drive	2	absent	2026-12-03 owner ruling: not ported. JSON encoder shim stripping undefined keys for the Effect RPC codec; serde handles this.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/artifacts.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/artifact/kept/record.rs extensions/ui/hosts/desktop/src/live/artifact/kept/listing.rs extensions/ui/hosts/desktop/src/live/tests/kept_artifacts.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/backend.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/error.rs
@@ -119,7 +119,7 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/thumbs.test.ts	d
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/viewer.test.ts	drive	2	todo	(2026-12-06 webview run (wry 0.58, WebKitGTK 4.1, Xvfb, a real live page from an isolated instance): the live bar and the pane load; HTML marks are not shown for threads)
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents-live.test.ts	drive	2	todo	(blocked on core: core harness agent tests)
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents.test.ts	drive	2	todo	(blocked on core: core documents and harness tests)
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	done	core:crates/tests/unit/app/harness/src/members/drive/agent_tests.rs
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	done	extensions/ui/crates/device-members/tests/drive/agent_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/answer.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the RPC encoder shim.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/artifacts.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/tests/kept_artifacts.rs extensions/ui/hosts/desktop/src/live/artifact/kept/listing.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/backend.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs
@@ -221,7 +221,7 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/rail.js	workspace	3	
 source	systemprompt-dynapps@next:storage/files/js/workspace/registry.js	workspace	3	absent	2026-12-03 owner ruling: not ported. The web workspace's runtime registration surface for editors, tabs and commands; the native views wire these statically through intent tables.
 source	systemprompt-dynapps@next:storage/files/js/workspace/shell.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_intents.rs
 contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/schema/dynwork.plans.json	plans	4	done	extensions/ui/crates/plans-runner/src/tools/schema.rs extensions/ui/crates/plans-runner/tests/plans/tools.rs
-contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/contract.ts	plans	4	done	core:crates/app/routines/src/plans/contract.rs core:crates/app/routines/src/plans/state.rs core:crates/tests/unit/app/routines/src/plans_tests.rs
+contract	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/contract.ts	plans	4	done	extensions/ui/crates/device-members/src/routines/plans/contract.rs extensions/ui/crates/device-members/src/routines/plans/state.rs extensions/ui/crates/device-members/tests/routines/plans_tests.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/actions.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/bindings.rs extensions/ui/crates/ui-views/src/plans/run.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/desk_run.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/changes.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/changes.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/files.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/controls.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/run.rs extensions/ui/crates/ui-views/src/plans/revise.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/desk_run.rs
@@ -311,27 +311,27 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/open.ts	schedule
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/panel.tsx	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/runs/panel.rs extensions/ui/hosts/desktop/src/live/scheduled/runs/desk.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/runs/runs.css	scheduled	4	absent	2026-12-03 owner ruling: not ported. Runs panel stylesheet replaced by theme tokens and Rune layout.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/cloud.ts	scheduled	4	absent	2026-12-06 owner ruling: not ported. cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages (owner's ruling 2026-12-06).
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs core:crates/app/routines/src/farm/mod.rs core:crates/app/routines/src/store/mod.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/backend.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/handle.rs extensions/ui/crates/device-members/src/routines/farm/mod.rs core:crates/app/routines/src/store/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/chat.ts	scheduled	4	done	core:crates/app/routines/src/proposals/tools/mod.rs core:crates/app/routines/src/proposals/tools/specs.rs core:crates/app/routines/src/proposals/tools/schema.rs core:crates/app/routines/src/proposals/desk.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/client.ts	scheduled	4	done	core:crates/app/harness/src/members/routines/handle.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/client.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/handle.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/cron.ts	scheduled	4	done	core:crates/app/routines/src/clock/cron.rs core:crates/tests/unit/app/routines/src/cron.rs core:crates/tests/unit/app/routines/src/clock_dst.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/definition.ts	scheduled	4	done	core:crates/app/routines/src/model/definition.rs core:crates/tests/unit/app/routines/src/model_roundtrip.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/demo.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. Fictional demo routines for a mockup; the port has fakes for tests and the app needs no demo backend.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	scheduled	4	done	core:crates/app/routines/src/farm/fake.rs core:crates/app/routines/src/farm/fake_runs.rs core:crates/app/routines/src/chats/fake.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/farm/fake.rs extensions/ui/crates/device-members/src/routines/farm/fake_runs.rs extensions/ui/crates/device-members/tests/routines/fake_chats/mod.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/agent.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/backend.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/cloud_chat extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/mod.rs extensions/ui/hosts/desktop/src/live/scheduled/desks_cloud.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	done	core:crates/app/routines/src/farm/client.rs core:crates/app/routines/src/farm/transport.rs core:crates/app/routines/src/farm/rpc.rs core:crates/tests/unit/app/routines/src/farm_tests.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/farm/client.rs extensions/ui/crates/device-members/src/routines/farm/transport.rs extensions/ui/crates/device-members/src/routines/farm/rpc.rs extensions/ui/crates/device-members/tests/routines/farm_tests.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cloud.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/mod.rs extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/desk.rs extensions/ui/hosts/desktop/src/live/tests/scheduled_cloud_chat.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credential-rules.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	done	core:crates/app/routines/src/farm/credentials.rs core:crates/app/routines/src/credentials/mod.rs core:crates/tests/unit/app/routines/src/farm_credentials.rs extensions/ui/crates/ui-views/tests/scheduled_credentials_rules.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	done	core:crates/app/routines/src/farm/error.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/farm/credentials.rs core:crates/app/routines/src/credentials/mod.rs extensions/ui/crates/device-members/tests/routines/farm_credentials.rs extensions/ui/crates/ui-views/tests/scheduled_credentials_rules.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	done	extensions/ui/crates/device-members/src/routines/farm/error.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/fields.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/backend.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/clock.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/command.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/events.ts	scheduled	4	todo	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/store.ts	scheduled	4	done	core:crates/app/routines/src/store/records.rs core:crates/app/routines/src/store/file.rs core:crates/app/routines/src/store/storage.rs core:crates/app/routines/src/store/outbox.rs core:crates/tests/unit/app/routines/src/store_file.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/sync.ts	scheduled	4	done	core:crates/app/routines/src/store/sync.rs core:crates/app/routines/src/store/sync_send.rs core:crates/app/routines/src/store/exchange.rs core:crates/app/routines/src/store/remote.rs core:crates/app/harness/src/members/routines/clock.rs core:crates/tests/unit/app/routines/src/sync.rs core:crates/tests/unit/app/routines/src/sync_conflict.rs core:crates/tests/unit/app/routines/src/sync_exchange.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/local/sync.ts	scheduled	4	done	core:crates/app/routines/src/store/sync.rs core:crates/app/routines/src/store/sync_send.rs core:crates/app/routines/src/store/exchange.rs core:crates/app/routines/src/store/remote.rs extensions/ui/crates/device-members/src/routines/clock.rs core:crates/tests/unit/app/routines/src/sync.rs core:crates/tests/unit/app/routines/src/sync_conflict.rs core:crates/tests/unit/app/routines/src/sync_exchange.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/once.ts	scheduled	4	done	core:crates/app/routines/src/clock/once.rs core:crates/tests/unit/app/routines/src/once.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/rpc.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. The dynwork.routines RPC schema between service and window; the native client calls RoutinesHandle in-process.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/service.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/cloud_chat extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/mod.rs extensions/ui/hosts/desktop/src/live/scheduled/desks_cloud.rs
@@ -693,7 +693,7 @@ test	dynwork-desktop@main:dynwork/packages/sp-client/test/person.test.ts	shell	6
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/plugins.test.ts	shell	6	todo	
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/signature.test.ts	shell	6	done	core:crates/tests/unit/infra/device/src/client/manifest_tests.rs core:crates/tests/unit/infra/device/src/protocol/names_tests.rs
 contract	dynwork-desktop@main:dynwork/packages/gui/src/remote/contract.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
-contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	done	core:crates/app/harness/src/members/remote/view.rs core:crates/app/harness/src/members/remote/handle.rs core:crates/app/harness/src/members/remote/ledger.rs
+contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/view.rs extensions/ui/crates/device-members/src/remote/handle.rs extensions/ui/crates/device-members/src/remote/ledger.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Reads the pre-service Electron main store for adoption; its own RUNE note says a Rune install has no such store.
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
@@ -707,26 +707,26 @@ source	dynwork-desktop@main:dynwork/packages/mobile-model/src/rules.ts	remote	7	
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/shapes.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Structure differ for the OpenCode session recorder script; the port reads core transcripts and keeps fixed fixtures, no recorder.
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/state.ts	remote	7	done	core:crates/app/mobile/src/model/state.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/view.ts	remote	7	done	core:crates/app/mobile/src/model/view.rs core:crates/app/mobile/src/model/view_cards.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/bytes.ts	remote	7	done	core:crates/shared/remote/src/bytes.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/control.ts	remote	7	done	core:crates/shared/remote/src/relay.rs core:crates/shared/remote/src/desktop/router.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/envelope.ts	remote	7	done	core:crates/shared/remote/src/envelope.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/errors.ts	remote	7	done	core:crates/shared/remote/src/error.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/frame.ts	remote	7	done	core:crates/shared/remote/src/frame.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/index.ts	remote	7	done	core:crates/shared/remote/src/lib.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/keys.ts	remote	7	done	core:crates/shared/remote/src/keys.rs core:crates/shared/remote/src/pairing.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/mux.ts	remote	7	done	core:crates/shared/remote/src/mux/mod.rs core:crates/shared/remote/src/mux/inbound.rs core:crates/shared/remote/src/mux/outbound.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/noise.ts	remote	7	done	core:crates/shared/remote/src/noise.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/peer.ts	remote	7	done	core:crates/shared/remote/src/peer.rs core:crates/shared/remote/src/phone.rs core:crates/shared/remote/src/desktop/mod.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/presence.ts	remote	7	done	core:crates/shared/remote/src/relay.rs core:crates/shared/remote/src/desktop/router.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	done	core:crates/shared/remote/src/session/mod.rs core:crates/shared/remote/src/session/handshake.rs core:crates/shared/remote/src/session/accept.rs
-source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	done	core:crates/shared/remote/src/socket.rs core:crates/shared/remote/src/channel.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	done	core:crates/app/harness/src/members/remote/access.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/bytes.ts	remote	7	done	core:crates/infra/remote/src/bytes.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/control.ts	remote	7	done	core:crates/infra/remote/src/relay.rs core:crates/infra/remote/src/desktop/router.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/envelope.ts	remote	7	done	core:crates/infra/remote/src/envelope.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/errors.ts	remote	7	done	core:crates/infra/remote/src/error.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/frame.ts	remote	7	done	core:crates/infra/remote/src/frame.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/index.ts	remote	7	done	core:crates/infra/remote/src/lib.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/keys.ts	remote	7	done	core:crates/infra/remote/src/keys.rs core:crates/infra/remote/src/pairing.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/mux.ts	remote	7	done	core:crates/infra/remote/src/mux/mod.rs core:crates/infra/remote/src/mux/inbound.rs core:crates/infra/remote/src/mux/outbound.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/noise.ts	remote	7	done	core:crates/infra/remote/src/noise.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/peer.ts	remote	7	done	core:crates/infra/remote/src/peer.rs core:crates/infra/remote/src/phone.rs core:crates/infra/remote/src/desktop/mod.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/presence.ts	remote	7	done	core:crates/infra/remote/src/relay.rs core:crates/infra/remote/src/desktop/router.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/session.ts	remote	7	done	core:crates/infra/remote/src/session/mod.rs core:crates/infra/remote/src/session/handshake.rs core:crates/infra/remote/src/session/accept.rs
+source	dynwork-desktop@main:dynwork/packages/remote/src/socket.ts	remote	7	done	core:crates/infra/remote/src/socket.rs core:crates/infra/remote/src/channel.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/allowlist.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/access.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/client.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Electron main typed RPC caller over loopback; its RUNE note says a Rune client calls the member directly.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	done	core:crates/app/harness/src/members/remote/serve.rs core:crates/app/harness/src/members/remote/access.rs core:crates/app/harness/src/members/remote/turns.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	done	core:crates/app/harness/src/members/remote/http_relay.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	done	core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/identity.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	done	core:crates/app/harness/src/members/remote/ledger.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	done	core:crates/app/harness/src/members/remote/tunnel.rs core:crates/app/harness/src/members/remote/service.rs core:crates/app/harness/src/members/remote/relay.rs core:crates/app/harness/src/members/remote/peers.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/proxy.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/serve.rs extensions/ui/crates/device-members/src/remote/access.rs extensions/ui/crates/device-members/src/remote/turns.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/relay.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/http_relay.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/service.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/service.rs extensions/ui/crates/device-members/src/remote/identity.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/store.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/ledger.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/tunnel.ts	remote	7	done	extensions/ui/crates/device-members/src/remote/tunnel.rs extensions/ui/crates/device-members/src/remote/service.rs extensions/ui/crates/device-members/src/remote/relay.rs extensions/ui/crates/device-members/src/remote/peers.rs
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	done	core:crates/app/mobile/src/sign_in/mod.rs core:crates/entry/relay/src/mobile/params.rs core:crates/entry/relay/src/mobile/token.rs
 strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/words extensions/ui/crates/ui-phone/src/view/remote/words
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the Electron window/main/service lease and legacy-store adoption, which the native harness does not have.
@@ -739,14 +739,14 @@ test	dynwork-desktop@main:dynwork/packages/mobile-model/test/rules.test.ts	remot
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/scenarios.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/shapes.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the recorder shape differ, which was not ported (see shapes.ts).
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/usage.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/control.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs core:crates/tests/unit/shared/remote/src/channel_tests.rs
-test	dynwork-desktop@main:dynwork/packages/remote/test/frame.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/codec_tests.rs
-test	dynwork-desktop@main:dynwork/packages/remote/test/keys.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/keys_tests.rs core:crates/tests/unit/shared/remote/src/codec_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/control.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/codec_tests.rs core:crates/tests/unit/infra/remote/src/channel_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/frame.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/codec_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/keys.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/keys_tests.rs core:crates/tests/unit/infra/remote/src/codec_tests.rs
 test	dynwork-desktop@main:dynwork/packages/remote/test/live/relay.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/mux.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/mux_tests.rs
-test	dynwork-desktop@main:dynwork/packages/remote/test/noise.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/noise_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/mux.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/mux_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/noise.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/noise_tests.rs
 test	dynwork-desktop@main:dynwork/packages/remote/test/peer.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/remote/test/session.test.ts	remote	7	done	core:crates/tests/unit/shared/remote/src/session_tests.rs
+test	dynwork-desktop@main:dynwork/packages/remote/test/session.test.ts	remote	7	done	core:crates/tests/unit/infra/remote/src/session_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/allowlist.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/live.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/remote/service.test.ts	remote	7	todo	
