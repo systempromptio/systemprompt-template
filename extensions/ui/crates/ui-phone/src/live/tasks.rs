@@ -1,6 +1,8 @@
-//! [`Tasks`]: the runtime tasks a live join spawns and owns. Each runs on
-//! the library's runtime; finished tasks are pruned on each spawn, and
-//! dropping the set or calling [`Tasks::abort_all`] aborts the rest.
+//! [`Tasks`]: the runtime tasks a live join spawns and owns.
+//!
+//! Each runs on the library's runtime; finished tasks are pruned on each
+//! spawn, and dropping the set or calling [`Tasks::abort_all`] aborts the
+//! rest.
 
 use std::sync::{Mutex, PoisonError};
 

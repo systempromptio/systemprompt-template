@@ -56,10 +56,11 @@ pub enum SheetEffect {
 }
 
 /// The host's state as the sheet view reaches it: the sheet it holds and
-/// where an intent and a report go. The host answers an intent with
-/// `SheetState::apply`, doing the [`SheetEffect`] it returns, and a
-/// [`SheetReport`] with `SheetState::report`; either way the edits it
-/// queues leave with it.
+/// where an intent and a report go.
+///
+/// The host answers an intent with `SheetState::apply`, doing the
+/// [`SheetEffect`] it returns, and a [`SheetReport`] with
+/// `SheetState::report`; either way the edits it queues leave with it.
 pub trait SheetHost: 'static {
     fn sheet(&mut self) -> &mut super::SheetState;
     fn sheet_intent(&mut self, intent: SheetIntent);
