@@ -28,7 +28,7 @@ const fn sync(connection: &Connection) -> (W, Status) {
 
 fn settings(c: &Ctx<'_>, s: &PhoneState) -> El {
     let destination = Destination::Preferences;
-    let button = IconButtonProps::new(
+    IconButtonProps::new(
         destination.key(),
         glyph(destination),
         label(destination, s.locale),
@@ -36,8 +36,7 @@ fn settings(c: &Ctx<'_>, s: &PhoneState) -> El {
     .kind(IconButtonKind::Ghost)
     .size(super::control(c.size))
     .pressed(*s.routes.root() == Screen::Preferences)
-    .view(c.t, move |s: &mut PhoneState| s.go(destination));
-    button
+    .view(c.t, move |s: &mut PhoneState| s.go(destination))
 }
 
 pub(super) fn account(c: &Ctx<'_>, s: &PhoneState) -> El {
