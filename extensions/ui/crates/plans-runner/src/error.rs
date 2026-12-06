@@ -28,8 +28,8 @@ impl PlansError {
             Self::NoEngine => crate::reason::code::NO_ENGINE,
             Self::Withheld => crate::reason::code::WITHHELD,
             Self::ModeUnavailable => crate::reason::code::MODE_UNAVAILABLE,
-            Self::NotActivated => "notActivated",
-            Self::Closed => "closed",
+            Self::NotActivated => crate::reason::code::NOT_ACTIVATED,
+            Self::Closed => crate::reason::code::CLOSED,
             Self::Store(_) => crate::reason::code::STORE,
             Self::Executor(_) => crate::reason::code::START_FAILED,
         }

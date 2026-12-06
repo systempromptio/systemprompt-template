@@ -5,7 +5,9 @@
 //! agent's plan tools, and [`PlansHandle`], the API the desktop host's plans
 //! views call.
 //!
-//! No person-visible text lives here, only codes; wording belongs to the views.
+//! No person-visible wording lives here: the runner writes codes with their
+//! values, and [`message`] holds the catalogue of those codes with the English
+//! kept as their reserve text; saying them in a language belongs to the views.
 
 pub mod decisions;
 pub mod error;
@@ -13,6 +15,7 @@ pub mod files;
 pub mod handle;
 pub mod here;
 pub mod machine;
+pub mod message;
 pub mod mode;
 pub mod reason;
 pub mod runner;

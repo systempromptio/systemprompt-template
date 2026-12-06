@@ -33,6 +33,8 @@ pub mod code {
     pub const MODE_UNAVAILABLE: &str = "modeUnavailable";
     pub const START_FAILED: &str = "startFailed";
     pub const STORE: &str = "store";
+    pub const NOT_ACTIVATED: &str = "notActivated";
+    pub const CLOSED: &str = "closed";
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -88,16 +90,25 @@ impl Reason {
         }
     }
 
-    // Why: the activity log keeps the code as its text; wording is the views'.
+    // Why: the reserve English of the catalogue, or the code and its values
+    // when the catalogue cannot say it.
+    pub fn text(&self) -> String {
+        let cause = self.cause.as_ref().map(|cause| cause.text());
+        crate::message::english(&self.code, &self.values, cause.as_deref())
+            .unwrap_or_else(|| self.for_model())
+    }
+
+    // Why: the activity log keeps the code, its values and the catalogue's
+    // English; wording in the person's language is the views'.
     pub fn activity(&self) -> ActivityMessage {
         ActivityMessage {
             code: self.code.clone(),
             values: self.values.clone(),
-            text: self.for_model(),
+            text: self.text(),
             cause: self.cause.as_ref().map(|cause| MessagePart {
                 code: cause.code.clone(),
                 values: cause.values.clone(),
-                text: cause.for_model(),
+                text: cause.text(),
             }),
         }
     }

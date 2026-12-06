@@ -7,6 +7,7 @@ mod count;
 mod decisions;
 mod files;
 mod machine;
+mod message;
 mod runner;
 mod scope;
 mod services;
