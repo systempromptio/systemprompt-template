@@ -7,7 +7,7 @@
 //! Listed in the sidebar while the instance admits the extension; one it does
 //! not admit is listed disabled with its reason by [`super::sidebar`]; absent
 //! while nothing has said. The page is the Governance section's, which this
-//! window hosts ([`super::governance_port`]): drawn in the working pane
+//! window hosts (`super::governance_port`): drawn in the working pane
 //! (`work::view`), with a decision opened alone over it.
 
 use std::collections::HashSet;
