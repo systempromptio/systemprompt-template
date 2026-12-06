@@ -14,6 +14,8 @@ use systemprompt_device_members::routines::{
     set_phase_status, write_plan_front,
 };
 
+use systemprompt_plans_runner::PlansError;
+
 use super::runner::PlanRunner;
 use super::{PlanChange, PlansEffect, PlansEvent};
 
@@ -33,6 +35,17 @@ pub enum PlansFault {
     Stale,
     #[error("this app has no plan runner")]
     NoRunner,
+    #[error("the plan runner refused the press")]
+    Refused(#[from] PlansError),
+}
+
+impl PlansFault {
+    pub fn shown(&self) -> String {
+        match self {
+            Self::Refused(error) => error.code().to_owned(),
+            other => other.to_string(),
+        }
+    }
 }
 
 /// One plan as read from its folder.
@@ -247,9 +260,12 @@ fn read_file(dir: &Path, name: &str) -> Option<String> {
 
 fn ran(
     runner: Option<&dyn PlanRunner>,
-    work: impl FnOnce(&dyn PlanRunner) -> Result<(), String>,
+    work: impl FnOnce(&dyn PlanRunner) -> Result<(), PlansError>,
 ) -> PlansEvent {
-    PlansEvent::Ran(runner.map_or_else(|| Err(PlansFault::NoRunner.to_string()), work))
+    let taken = runner.map_or(Err(PlansFault::NoRunner), |runner| {
+        work(runner).map_err(PlansFault::Refused)
+    });
+    PlansEvent::Ran(taken.map_err(Arc::new))
 }
 
 pub fn carry_with(effect: PlansEffect, runner: Option<&dyn PlanRunner>) -> PlansEvent {

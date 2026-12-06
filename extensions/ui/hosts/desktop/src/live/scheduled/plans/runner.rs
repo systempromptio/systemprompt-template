@@ -10,6 +10,9 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use systemprompt_plans_runner::PlansError;
+use systemprompt_traits::OwnedTask;
+
 use super::super::super::Event;
 use super::super::super::runner::link;
 use super::super::desks::DesksEvent;
@@ -31,13 +34,13 @@ pub type PlanWake = Box<dyn Fn(PathBuf) + Send + Sync>;
 /// has taken the work on (not until the work ends); its error is the
 /// runner's reason, said next to the press.
 pub trait PlanRunner: Send + Sync {
-    fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), String>;
-    fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), String>;
-    fn revise(&self, dir: &Path, text: &str) -> Result<(), String>;
-    fn changes(&self, wake: PlanWake);
+    fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), PlansError>;
+    fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), PlansError>;
+    fn revise(&self, dir: &Path, text: &str) -> Result<(), PlansError>;
+    fn changes(&self, wake: PlanWake) -> OwnedTask<()>;
     // Why: a runner that keeps no approvals answers the press Withheld.
-    fn approve(&self, _dir: &Path, _by: &str) -> Result<(), String> {
-        Err(systemprompt_plans_runner::reason::code::WITHHELD.to_owned())
+    fn approve(&self, _dir: &Path, _by: &str) -> Result<(), PlansError> {
+        Err(PlansError::Withheld)
     }
 }
 
@@ -63,6 +66,6 @@ fn moved(dir: &Path) {
     }
 }
 
-pub fn follow(runner: &dyn PlanRunner) {
-    runner.changes(Box::new(|dir| moved(&dir)));
+pub fn follow(runner: &dyn PlanRunner) -> OwnedTask<()> {
+    runner.changes(Box::new(|dir| moved(&dir)))
 }

@@ -3,6 +3,7 @@
 //! viewer, the runner's answer and a plan it changed.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_device::view::AccountStatus;
@@ -11,7 +12,7 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::plans::{PlanAnswerState, PlansPanelIntent as I, chosen_model};
 
 use super::desk::PlansDesk;
-use super::files::PlanRead;
+use super::files::{PlanRead, PlansFault};
 use super::map::asked_of;
 use super::{PlanRunMode, PlansEffect};
 
@@ -126,7 +127,7 @@ impl PlansDesk {
         }
     }
 
-    pub(super) fn ran(&mut self, ran: Result<(), String>) {
+    pub(super) fn ran(&mut self, ran: Result<(), Arc<PlansFault>>) {
         let pressed = self.panel.pressing.take();
         match ran {
             Ok(()) if pressed == Some(I::ReviseSend) => {
@@ -134,7 +135,7 @@ impl PlansDesk {
                 self.revise = TextEdit::default();
             },
             Ok(()) => {},
-            Err(reason) => self.panel.fault = Some(reason),
+            Err(fault) => self.panel.fault = Some(fault.shown()),
         }
     }
 

@@ -84,7 +84,7 @@ pub enum PlansEffect {
 pub enum PlansEvent {
     Listed(Result<Vec<PlanRead>, Arc<PlansFault>>),
     Changed(Result<Box<PlanRead>, Arc<PlansFault>>),
-    Ran(Result<(), String>),
+    Ran(Result<(), Arc<PlansFault>>),
     Moved(Box<PlanRead>),
     Read { name: String, text: Option<String> },
 }
