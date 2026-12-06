@@ -54,17 +54,21 @@ fn lead(t: &Tokens, notice: &Notice, key: &str, (unread, inner): (bool, bool)) -
         .radius(t.layout.radius_full)
         .a11y_hidden();
     let dot = if unread { dot.fill(k.c.bg_accent) } else { dot };
-    let mark = match notice.from.actor.as_ref().filter(|_| !inner) {
-        Some(actor) => row().key(format!("{key}-avatar")).a11y_hidden().child(
-            Avatar::new(actor.key.clone(), actor.name.clone())
-                .side(t.icons.sm)
-                .build(t),
-        ),
-        None => icon(glyph_of(&notice.subject), t.icons.sm)
-            .key(format!("{key}-glyph"))
-            .color(k.c.icon_muted)
-            .a11y_hidden(),
-    };
+    let mark = notice.from.actor.as_ref().filter(|_| !inner).map_or_else(
+        || {
+            icon(glyph_of(&notice.subject), t.icons.sm)
+                .key(format!("{key}-glyph"))
+                .color(k.c.icon_muted)
+                .a11y_hidden()
+        },
+        |actor| {
+            row().key(format!("{key}-avatar")).a11y_hidden().child(
+                Avatar::new(actor.key.clone(), actor.name.clone())
+                    .side(t.icons.sm)
+                    .build(t),
+            )
+        },
+    );
     row()
         .key(format!("{key}-lead"))
         .center_y()

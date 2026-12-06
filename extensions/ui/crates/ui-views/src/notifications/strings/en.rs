@@ -3,6 +3,10 @@
 use super::NoticeWords;
 
 #[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 pub(super) const fn text(key: NoticeWords) -> &'static str {
     match key {
         NoticeWords::Inbox => "Inbox",
@@ -17,7 +21,9 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::Open => "Open",
         NoticeWords::UnreadRow => "Unread: {{title}}",
         NoticeWords::AllRead => "All read",
-        NoticeWords::UnreadOne | NoticeWords::UnreadOther => "{{count}} unread",
+        NoticeWords::UnreadOne | NoticeWords::UnreadOther | NoticeWords::GroupUnread => {
+            "{{count}} unread"
+        },
         NoticeWords::UnreadCappedOne | NoticeWords::UnreadCappedOther => "{{count}}+ unread",
         NoticeWords::Today => "Today",
         NoticeWords::Yesterday => "Yesterday",
@@ -73,13 +79,12 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::StaleSince => "Shown from {{when}}. {{cause}}",
         NoticeWords::Refresh => "Refresh",
         NoticeWords::NotHere => "Not available here",
-        NoticeWords::UnreadMark => "Unread",
+        NoticeWords::UnreadMark | NoticeWords::FilterUnread => "Unread",
         NoticeWords::RowSaid => "{{title}}, {{body}}, {{when}}",
         NoticeWords::Detail => "Notification",
         NoticeWords::Received => "{{day}}, {{when}}",
         NoticeWords::FilterLabel => "Show",
         NoticeWords::FilterAll => "All",
-        NoticeWords::FilterUnread => "Unread",
         NoticeWords::Sources => "Sources",
         NoticeWords::SourceDrive => "Drive",
         NoticeWords::SourceMessages => "Messages",
@@ -93,7 +98,6 @@ pub(super) const fn text(key: NoticeWords) -> &'static str {
         NoticeWords::GroupIssueReported => "{{actor}} reported {{count}} issues",
         NoticeWords::GroupIssueChanged => "{{actor}} updated {{count}} issues",
         NoticeWords::GroupOther => "{{count}} notifications from {{actor}}",
-        NoticeWords::GroupUnread => "{{count}} unread",
         NoticeWords::MarkGroup => "Mark read",
         NoticeWords::Expand => "Show items",
         NoticeWords::Collapse => "Hide items",

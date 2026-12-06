@@ -234,7 +234,7 @@ pub(super) fn taxonomy<S: 'static>(
         M::TaxonomyIntro.text(locale),
         size,
     )];
-    let side = col()
+    let lists = col()
         .key("taxonomy-side")
         .w_full()
         .gap(s.lg)
@@ -254,7 +254,7 @@ pub(super) fn taxonomy<S: 'static>(
                         .min_w(s.none)
                         .child(kinds(t, page, size, send)),
                 )
-                .child(col().grow(1.0).min_w(s.none).child(side)),
+                .child(col().grow(1.0).min_w(s.none).child(lists)),
         );
     } else {
         out.push(
@@ -263,7 +263,7 @@ pub(super) fn taxonomy<S: 'static>(
                 .w_full()
                 .gap(s.lg)
                 .child(kinds(t, page, size, send))
-                .child(side),
+                .child(lists),
         );
     }
     out.push(muted_line(
