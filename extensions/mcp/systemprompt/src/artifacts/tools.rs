@@ -75,6 +75,7 @@ pub struct KeepInput {
     )]
     #[serde(default)]
     pub binding: Option<BindSpec>,
+    // JSON: each action is parsed into a typed action by keep, or refused
     #[schemars(description = "Optional actions, as in artifact_propose_actions")]
     #[serde(default)]
     pub actions: Vec<Value>,
@@ -84,9 +85,12 @@ pub struct KeepInput {
 pub struct BindSpec {
     pub server: String,
     pub tool: String,
+    // JSON: the bound tool's own input, whose shape that tool defines
     #[serde(default)]
     pub input: Value,
+    // JSON: parsed into the typed projection by bind, which reports a misfit
     pub projection: Value,
+    // JSON: parsed into the typed freshness by bind
     pub freshness: Option<Value>,
 }
 

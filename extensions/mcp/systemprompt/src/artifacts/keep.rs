@@ -1,9 +1,7 @@
-//! `artifact_keep`: write a body as a new HTML document holding the kept
-//! artifact's island, under Artifacts/<project>/<conversation>. A binding
-//! and actions given here are checked as `artifact_bind` and
-//! `artifact_propose_actions` check them and written undeclared in the same
-//! create, the one write an agent may make; the person's session declares
-//! them the first time they open it.
+//! A binding and actions given at keep time are checked as `artifact_bind`
+//! and `artifact_propose_actions` check them and written undeclared in the
+//! same create, because a create is the one write an agent may make; the
+//! person's session declares them the first time they open it.
 
 use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;
@@ -79,15 +77,15 @@ pub(super) async fn keep(
         Some(spec) => Some(check(t, bearer, spec).await?),
         None => None,
     };
-    let mut preview = None;
-    let mut unverified = Vec::new();
-    if let Some(checked) = checked {
-        kept.body = checked.body;
-        kept.binding = Some(checked.binding);
-        kept.refreshed_at = Some(chrono::Utc::now().to_rfc3339());
-        preview = Some(checked.preview);
-        unverified = checked.unverified;
-    }
+    let (preview, unverified) = match checked {
+        Some(checked) => {
+            kept.body = checked.body;
+            kept.binding = Some(checked.binding);
+            kept.refreshed_at = Some(chrono::Utc::now().to_rfc3339());
+            (Some(checked.preview), checked.unverified)
+        },
+        None => (None, Vec::new()),
+    };
     kept.actions = actions;
     let live = kept.binding.is_some() || !kept.actions.is_empty();
     kept.undeclared = live;

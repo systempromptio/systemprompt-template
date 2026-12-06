@@ -98,6 +98,8 @@ mod users_ai_request_summary;
 mod projects_members;
 #[cfg(test)]
 mod users_lookups;
+#[cfg(test)]
+mod users_role_lock;
 
 #[cfg(test)]
 mod dashboard_query_scaling;

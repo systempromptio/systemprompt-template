@@ -12,7 +12,8 @@ use std::sync::Arc;
 
 use systemprompt::database::{Database, DbPool};
 use systemprompt::events::services::durable::OutboxConsumer;
-use systemprompt::users::UserRepository;
+use systemprompt::security::authz::AdminAuthority;
+use systemprompt::users::{UserAdminReadsService, UserRepository};
 
 use super::all_managed;
 use super::ledger::measure;
@@ -203,12 +204,13 @@ async fn check_anonymous_users(
     pool: &PgPool,
     findings: &mut Vec<HealthFinding>,
 ) -> Result<(), JobError> {
-    let users = UserRepository::new(&db_pool(pool));
-    let total = users
-        .count_including_anonymous()
+    let reads = UserAdminReadsService::new(Arc::new(UserRepository::new(&db_pool(pool))));
+    let system = AdminAuthority::__from_system();
+    let total = reads
+        .count_including_anonymous(&system)
         .await
         .map_err(RepoError::from)?;
-    let anonymous = total - users.count().await.map_err(RepoError::from)?;
+    let anonymous = total - reads.count(&system).await.map_err(RepoError::from)?;
     if total > 0 && anonymous * 100 / total > 50 {
         findings.push(HealthFinding {
             rank: Rank::P2,

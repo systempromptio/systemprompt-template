@@ -33,8 +33,7 @@ impl crate::repositories::UsersRepository {
         let allowed = scope.as_sql();
         Ok(self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| !u.email.ends_with("@anonymous.local"))

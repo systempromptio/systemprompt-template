@@ -21,6 +21,8 @@ use systemprompt::identifiers::UserId;
 use crate::repositories::{RepoError, UsersRepository};
 use crate::types::constants::ROLE_PLATFORM_ADMIN;
 
+const ROLE_CHANGE_LOCK: i64 = 0x726f_6c65_5f63_6867;
+
 impl UsersRepository {
     pub async fn list_manual_roles(&self, user_id: &UserId) -> Result<Vec<String>, RepoError> {
         Ok(sqlx::query_scalar!(
@@ -77,16 +79,28 @@ impl UsersRepository {
         Ok(directory)
     }
 
-    pub async fn count_platform_admins(&self) -> Result<i64, RepoError> {
+    // Why: the last-admin rule reads a count and then writes, so two
+    // demotions of the last two admins would each see two and both land.
+    // Every role change holds this lock from the count until its write is
+    // done; dropping the guard without `release` rolls back and frees it.
+    pub async fn lock_role_changes(&self) -> Result<RoleChangeLock, RepoError> {
+        let mut tx = self.pool.begin().await?;
+        sqlx::query_scalar!(
+            r#"SELECT 1 AS "locked!" FROM (SELECT pg_advisory_xact_lock($1)) AS held"#,
+            ROLE_CHANGE_LOCK
+        )
+        .fetch_one(&mut *tx)
+        .await?;
+        Ok(RoleChangeLock { tx })
+    }
+
+    pub async fn count_active_platform_admins(&self) -> Result<i64, RepoError> {
         let admins = self
             .core
             .users
-            .list_all()
-            .await?
-            .into_iter()
-            .filter(|u| u.roles.iter().any(|r| r == ROLE_PLATFORM_ADMIN))
-            .count();
-        Ok(i64::try_from(admins).unwrap_or(i64::MAX))
+            .list_active_ids_with_role(ROLE_PLATFORM_ADMIN, i64::MAX)
+            .await?;
+        Ok(i64::try_from(admins.len()).unwrap_or(i64::MAX))
     }
 
     // Why: Replace this user's manual grants with `roles`.
@@ -218,6 +232,19 @@ impl UsersRepository {
     }
 }
 
+
+/// The role-change lock, held until [`RoleChangeLock::release`] or drop.
+#[derive(Debug)]
+pub struct RoleChangeLock {
+    tx: sqlx::Transaction<'static, sqlx::Postgres>,
+}
+
+impl RoleChangeLock {
+    pub async fn release(self) -> Result<(), RepoError> {
+        self.tx.commit().await?;
+        Ok(())
+    }
+}
 
 /// The effective roles after a sign-in, and whether it took a write-tier
 /// role away.

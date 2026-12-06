@@ -84,8 +84,7 @@ impl UsersRepository {
     pub async fn list_distinct_roles(&self) -> Result<Vec<String>, RepoError> {
         let mut roles: Vec<String> = self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .flat_map(|u| u.roles)

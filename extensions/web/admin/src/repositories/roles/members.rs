@@ -37,8 +37,7 @@ impl RolesRepository {
     ) -> Result<Vec<RoleHolderRow>, RepoError> {
         let mut holders: Vec<_> = self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| u.roles.iter().any(|r| roles.contains(r)))

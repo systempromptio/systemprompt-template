@@ -159,8 +159,7 @@ impl AnalysisRepository {
     ) -> Result<MarketplaceAudience, RepoError> {
         let mut members: Vec<MembershipRow> = self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .map(|u| MembershipRow {

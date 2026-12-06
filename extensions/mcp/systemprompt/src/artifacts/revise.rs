@@ -22,7 +22,7 @@ use systemprompt_artifact_wire::{KeptArtifact, data_owned, decode_html, page};
 use super::drive::{self, fault};
 use super::keep::clean;
 use super::source::source_call;
-use super::{ArtifactsToolset, context_of};
+use super::{ArtifactFault, ArtifactsToolset, context_of};
 
 const MESSAGE: &str = "Proposed from a conversation";
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -39,14 +39,12 @@ pub(super) struct Revised {
 pub(super) fn base64(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let n = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |acc, (i, b)| acc | (u32::from(*b) << (16 - 8 * i)));
+        let n = chunk.iter().enumerate().fold(0usize, |acc, (i, b)| {
+            acc | (usize::from(*b) << (16 - 8 * i))
+        });
         for i in 0..4 {
             if i <= chunk.len() {
-                let index = usize::try_from((n >> (18 - 6 * i)) & 63).unwrap_or_default();
-                out.push(char::from(ALPHABET[index]));
+                out.push(char::from(ALPHABET[(n >> (18 - 6 * i)) & 63]));
             } else {
                 out.push('=');
             }
@@ -55,6 +53,7 @@ pub(super) fn base64(bytes: &[u8]) -> String {
     out
 }
 
+// JSON: the documents API answers are read by pointer, one field each
 fn text_at(value: &Value, pointer: &str) -> Option<String> {
     value
         .pointer(pointer)
@@ -91,7 +90,9 @@ async fn propose_body(
     let data = data_owned(&edit);
     let proposal = text_at(&data, "/proposal_id")
         .ok_or_else(|| fault("documents_edit answered with no proposal_id"))?;
-    Ok((proposal, text_at(&data, "/revision_id").unwrap_or_default()))
+    let revision = text_at(&data, "/revision_id")
+        .ok_or_else(|| fault("documents_edit answered with no revision_id"))?;
+    Ok((proposal, revision))
 }
 
 // Why: the agent's open proposal, which core would supersede with the next.
@@ -154,10 +155,12 @@ pub(super) async fn revise(
         )));
     }
     let (html, base) = drive::read_html(t, bearer, id).await?;
-    let mut kept =
-        decode_html(&html).map_err(|e| fault(format!("{id} is not a kept artifact: {e}")))?;
+    let mut kept = decode_html(&html).map_err(|source| ArtifactFault::NotKept {
+        id: id.to_owned(),
+        source,
+    })?;
     change(&mut kept);
-    let page = page(&kept).map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+    let page = page(&kept).map_err(ArtifactFault::Page)?;
     let name = format!("{}.html", clean(&kept.title, "Artifact"));
     match propose_body(t, bearer, (id, &base, &name), &page).await {
         Ok((proposal, revision)) => Ok(Revised {

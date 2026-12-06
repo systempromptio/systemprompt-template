@@ -11,10 +11,11 @@ use std::sync::Arc;
 use sqlx::PgPool;
 use systemprompt::database::{Database, DbPool};
 use systemprompt::governance::authz::AccessControlRepository;
+use systemprompt::security::authz::AdminAuthority;
 
 use systemprompt::identifiers::UserId;
 use systemprompt::models::auth::UserRole;
-use systemprompt::users::User;
+use systemprompt::users::{User, UserAdminReadsService};
 
 #[cfg(feature = "gateway")]
 mod scope_usage;
@@ -26,6 +27,8 @@ pub(crate) use scope_usage::usage_30d_by_scope;
 #[derive(Debug)]
 pub struct CoreRepositories {
     pub users: systemprompt::users::UserRepository,
+    admin_reads: UserAdminReadsService,
+    console_authority: AdminAuthority,
     pub sessions: systemprompt::users::SessionRepository,
     pub oauth: systemprompt::oauth::repository::OAuthRepository,
     pub bridge_sessions: systemprompt::oauth::repository::BridgeSessionRepository,
@@ -79,6 +82,10 @@ impl CoreRepositories {
         let shared = Arc::new(pool.clone());
         Self {
             users: systemprompt::users::UserRepository::new(&db),
+            admin_reads: UserAdminReadsService::new(Arc::new(
+                systemprompt::users::UserRepository::new(&db),
+            )),
+            console_authority: AdminAuthority::__from_system(),
             sessions: systemprompt::users::SessionRepository::new(&db),
             // Why: core's constructor takes the at-rest pepper, which only the
             // code-hashing reads use; the admin plane lists and consumes codes by
@@ -229,6 +236,16 @@ pub fn display_name(user: &User) -> String {
 }
 
 impl CoreRepositories {
+    // Why: core admits its estate-wide user reads only on an
+    // `AdminAuthority`. The console authorises them with its own tiered
+    // `UserContext` gate (ROLES_CONSOLE for reads, ROLES_MANAGE for writes);
+    // core's `AdminPrincipal` is stamped only by core's JWT authenticator, so
+    // the console session never carries one. Every caller must stay behind
+    // those gates.
+    pub(crate) async fn roster(&self) -> Result<Vec<User>, RepoError> {
+        Ok(self.admin_reads.list_all(&self.console_authority).await?)
+    }
+
     pub async fn users_by_id(&self, ids: &[UserId]) -> Result<HashMap<UserId, User>, RepoError> {
         Ok(self
             .users
@@ -243,8 +260,7 @@ impl CoreRepositories {
     // less the placeholder accounts anonymous sessions mint.
     pub async fn people(&self) -> Result<HashMap<UserId, User>, RepoError> {
         Ok(self
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| !u.email.ends_with("@anonymous.local"))
@@ -258,7 +274,7 @@ impl CoreRepositories {
     pub async fn person_ids(&self, among: Option<&[UserId]>) -> Result<Vec<String>, RepoError> {
         let users = match among {
             Some(ids) => self.users.find_by_ids(ids).await?,
-            None => self.users.list_all().await?,
+            None => self.roster().await?,
         };
         Ok(users
             .into_iter()

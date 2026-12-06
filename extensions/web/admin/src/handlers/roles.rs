@@ -48,9 +48,10 @@ pub(crate) async fn set_user_roles_handler(
     Json(body): Json<SetUserRolesRequest>,
 ) -> AdminResult<Response> {
     let user_id = UserId::new(user_id);
+    let lock = repos.users.lock_role_changes().await?;
     let before = require_effective_roles(&repos, &user_id).await?;
     let directory_roles = repos.users.list_directory_roles(&user_id).await?;
-    let platform_admin_count = repos.users.count_platform_admins().await?;
+    let platform_admin_count = repos.users.count_active_platform_admins().await?;
 
     let after = normalized(&body.roles);
     authorize_role_change(
@@ -75,6 +76,7 @@ pub(crate) async fn set_user_roles_handler(
         .set_manual_roles(&user_id, &manual, &user_ctx.user_id, body.valid_until)
         .await?;
     let roles = repos.users.recompute_roles(&user_id, None).await?;
+    lock.release().await?;
 
     // Why: losing admin or executive access must revoke live credentials too.
     // A session minted while they were an admin carries that claim until it

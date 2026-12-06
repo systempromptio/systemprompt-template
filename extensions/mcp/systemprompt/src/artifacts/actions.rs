@@ -1,7 +1,6 @@
-//! `artifact_propose_actions`: add or replace action buttons on a kept
-//! artifact, marked undeclared until the person confirms them. The agent
-//! cannot replace a document's content, so the change goes to the person as
-//! a proposal (see [`super::revise`]).
+//! The agent cannot replace a document's content, so proposed action
+//! buttons go to the person as a proposal, marked undeclared until they
+//! confirm them (see [`super::revise`]).
 //!
 //! A tool action names a server and tool the operator's policy opens to
 //! artifacts; anything else is refused here with a reason before a write.
@@ -17,6 +16,7 @@ use super::policy::PolicyView;
 use super::tools::{ActionsInput, ProposedOutput};
 use super::{ArtifactsToolset, revise};
 
+// JSON: the agent's actions, each parsed into a typed action or refused
 pub(super) fn actions_of(values: &[Value], policy: &PolicyView) -> Result<Vec<Action>, McpError> {
     if values.is_empty() {
         return Err(McpError::invalid_params(
