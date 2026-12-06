@@ -58,11 +58,7 @@ pub(super) fn act<P: 'static>(
     (size, send): Cx<P>,
     intent: DriveIntent,
 ) -> El {
-    held(
-        t,
-        size,
-        props(face, glyph, size).view(t, press(send, intent)),
-    )
+    size.hold(t, props(face, glyph, size).view(t, press(send, intent)))
 }
 
 pub(super) const fn glyph(kind: EntryKind) -> &'static Icon {
