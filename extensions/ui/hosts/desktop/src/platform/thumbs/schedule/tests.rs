@@ -139,7 +139,7 @@ fn the_wake_is_the_nearest_retry_or_timeout() {
     let (mut asks, now) = (Asks::default(), Instant::now());
     let row = cards(&["a"], &[]);
     assert_eq!(asks.wake_in(now), None);
-    drop(asks.next(now, &row, none));
+    assert_eq!(asks.next(now, &row, none), vec![key("a")]);
     asks.missed(&key("a"), now);
     assert_eq!(asks.wake_in(now), Some(RETRY_AFTER));
     assert_eq!(
