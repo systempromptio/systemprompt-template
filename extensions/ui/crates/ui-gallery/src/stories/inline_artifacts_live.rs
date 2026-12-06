@@ -1,8 +1,10 @@
-//! Kept and live artifacts drawn inline: a kept copy with Pin and Open in
-//! Drive, a bound one fresh, stale and failed under its freshness badge, the
-//! one confirm line naming the connector and tools an agent proposed, the
-//! connector's consent, and an action asked with its buttons held. Each state
-//! is drawn at Compact, Regular and Wide.
+//! Kept and live artifacts drawn inline, each state drawn at Compact, Regular
+//! and Wide.
+//!
+//! A kept copy with Pin and Open in Drive, a bound one fresh, stale and
+//! failed under its freshness badge, the one confirm line naming the
+//! connector and tools an agent proposed, the connector's consent, and an
+//! action asked with its buttons held.
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;

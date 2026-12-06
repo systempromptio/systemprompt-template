@@ -1,7 +1,8 @@
-//! A list a person works in: each item with its tick when the list tracks
-//! done, its Edit and Remove, an item in edit as a field in its row (Enter
-//! saves, Escape cancels), and a field with Add item at the foot. A tick is
-//! an edit of its own, drawn at once.
+//! A list a person works in. A tick is an edit of its own, drawn at once.
+//!
+//! Each item has its tick when the list tracks done, its Edit and Remove, an
+//! item in edit as a field in its row (Enter saves, Escape cancels), and a
+//! field with Add item at the foot.
 
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::locale::{Catalogue, Locale};

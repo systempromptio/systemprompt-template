@@ -1,6 +1,8 @@
-//! The versions the head opens: one row per version, the current one and
-//! those never held drawn disabled, the preview under its banner, and Back
-//! to latest; Saving and Saved, and a stale write said with its version.
+//! The versions the head opens, and the write states said under them.
+//!
+//! One row per version, the current one and those never held drawn disabled,
+//! the preview under its banner, and Back to latest; Saving and Saved, and a
+//! stale write said with its version.
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_sections::artifact::{

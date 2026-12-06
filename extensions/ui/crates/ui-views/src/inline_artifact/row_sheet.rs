@@ -1,4 +1,5 @@
 //! The row sheet: one field per column for a table row, opened by Edit row.
+//!
 //! It is how a Compact table is edited, where a cell is too small to type
 //! in. Save sends one cell edit per changed field, which the section folds
 //! into one write; Cancel leaves the row as it was. Add row sits under the

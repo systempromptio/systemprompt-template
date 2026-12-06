@@ -1,8 +1,10 @@
-//! Artifacts worked in place in the conversation: a checklist with a tick
-//! being saved, a table cell open for typing, a table row in its sheet, text
-//! in edit, the versions held with one previewed, a stale write put back,
-//! and the three kinds that draw from a kept artifact (metrics, a dashboard
-//! of blocks, an image). Each state is drawn at Compact, Regular and Wide.
+//! Artifacts worked in place in the conversation, each state drawn at
+//! Compact, Regular and Wide.
+//!
+//! A checklist with a tick being saved, a table cell open for typing, a table
+//! row in its sheet, text in edit, the versions held with one previewed, a
+//! stale write put back, and the three kinds that draw from a kept artifact
+//! (metrics, a dashboard of blocks, an image).
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;

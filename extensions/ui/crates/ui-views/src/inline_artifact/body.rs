@@ -1,7 +1,8 @@
-//! An artifact's body by its kind: the table, form, list and text that a
-//! person can work in, the kinds that only draw, an earlier version shown
-//! read-only under its banner, and the small buttons every edit control
+//! An artifact's body by its kind, and the small buttons every edit control
 //! shares.
+//!
+//! The table, form, list and text that a person can work in, the kinds that
+//! only draw, and an earlier version shown read-only under its banner.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};

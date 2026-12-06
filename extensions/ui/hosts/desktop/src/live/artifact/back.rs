@@ -1,6 +1,8 @@
-//! The artifact section's bodies as core's stored bodies, the way back for an
-//! edit written to the session store. Core stores five kinds; a metrics,
-//! dashboard or image body has no stored form and gives `None`.
+//! The artifact section's bodies as core's stored bodies.
+//!
+//! This is the way back for an edit written to the session store. Core stores
+//! five kinds; a metrics, dashboard or image body has no stored form and gives
+//! `None`.
 
 use systemprompt_models::session::{self as stored};
 use systemprompt_ui_sections::artifact::{ArtifactBody, Field, FieldControl, Plot, Series, Value};

@@ -1,7 +1,8 @@
-//! The gallery's design rules over an inline block: the window is the
-//! surface so the block draws no edge (N5), nothing loops with no run in
-//! flight, a block still being read included (N1), and at Compact every
-//! control in each edit state is a touch target (N9).
+//! The gallery's design rules over an inline block.
+//!
+//! The window is the surface so the block draws no edge (N5), nothing loops
+//! with no run in flight, a block still being read included (N1), and at
+//! Compact every control in each edit state is a touch target (N9).
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactListItem, EditTarget};

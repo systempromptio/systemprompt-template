@@ -1,7 +1,9 @@
-//! A labelled push button on rune-kit's `Button`: five kinds, three sizes, and
-//! a busy state that keeps the label, draws the spinner's still form beside it
-//! and drops the press until the work ends. Busy is not a run in flight, so
-//! nothing in a busy button loops (native bar N1).
+//! A labelled push button on rune-kit's `Button`: five kinds, three sizes and
+//! a busy state.
+//!
+//! Busy keeps the label, draws the spinner's still form beside it and drops
+//! the press until the work ends. Busy is not a run in flight, so nothing in a
+//! busy button loops (native bar N1).
 //!
 //! Every kind has a visible shape on every container and none draws an outline
 //! (native bar N5): secondary is a fill that stands off the window ground and a

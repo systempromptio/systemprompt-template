@@ -1,7 +1,8 @@
-//! Editing in place: the controls each kind draws at each size class, the
-//! intent each press sends (a tick, a cell under sort and filter, a row
-//! sheet, the markdown), and Edit drawn disabled for a kind that cannot be
-//! edited.
+//! Editing in place.
+//!
+//! The controls each kind draws at each size class, the intent each press
+//! sends (a tick, a cell under sort and filter, a row sheet, the markdown),
+//! and Edit drawn disabled for a kind that cannot be edited.
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
