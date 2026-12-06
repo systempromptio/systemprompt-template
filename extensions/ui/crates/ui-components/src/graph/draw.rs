@@ -70,6 +70,16 @@ impl<'a> Scene<'a> {
         }
     }
 
+    // Why: a disc is a pressable control, so on a pointer no zoom or weight
+    // draws one past the class's control height (N9); on a phone it keeps
+    // its weighted size above the touch minimum.
+    pub(super) fn held_to(mut self, most: f32) -> Self {
+        for (_, radius) in self.at.values_mut() {
+            *radius = radius.min(most / 2.0);
+        }
+        self
+    }
+
     // Why: with a node emphasised, it and its neighbours stay whole and
     // every other node falls back.
     pub(super) fn opacity(&self, id: &str) -> f32 {
