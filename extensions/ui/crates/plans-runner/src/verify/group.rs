@@ -4,10 +4,10 @@
 //!
 //! On Linux the marker is the boot id with the leader's `starttime` from
 //! `/proc/<pid>/stat`, and the leader must still lead its group. On other
-//! Unix it is the leader's start time from `ps`, again only while it leads
-//! its group. Windows offers no marker here, so a recorded group is never
-//! signalled there. A group whose leader has exited cannot be verified and is
-//! not signalled.
+//! Unix it is the leader's start time from `/bin/ps` (one-second
+//! resolution), again only while it leads its group. Windows offers no
+//! marker here, so a recorded group is never signalled there. A group whose
+//! leader has exited cannot be verified and is not signalled.
 
 use serde::{Deserialize, Serialize};
 
@@ -51,6 +51,21 @@ pub enum StaleGroup {
     },
     #[error("group {group} now names a process this runner did not start")]
     NotOurs { group: u32 },
+    #[error("group {group} could not be signalled")]
+    Signal {
+        group: u32,
+        #[source]
+        source: std::io::Error,
+    },
+}
+
+impl StaleGroup {
+    pub const fn may_be_left_running(&self) -> bool {
+        matches!(
+            self,
+            Self::Unmarked { .. } | Self::Unverifiable { .. } | Self::Signal { .. }
+        )
+    }
 }
 
 pub fn spawn_mark(pid: u32) -> Result<SpawnMark, MarkError> {
@@ -66,8 +81,7 @@ pub fn stop_recorded(recorded: &GroupMark) -> Result<(), StaleGroup> {
     if now != *mark {
         return Err(StaleGroup::NotOurs { group });
     }
-    kill_group(group);
-    Ok(())
+    kill_group(group).map_err(|source| StaleGroup::Signal { group, source })
 }
 
 #[cfg(target_os = "linux")]
@@ -99,7 +113,7 @@ mod platform {
     use super::{MarkError, SpawnMark};
 
     pub(super) fn mark(pid: u32) -> Result<SpawnMark, MarkError> {
-        let out = std::process::Command::new("ps")
+        let out = std::process::Command::new("/bin/ps")
             .args(["-o", "pgid=,lstart=", "-p", &pid.to_string()])
             .env("LC_ALL", "C")
             .output()
