@@ -289,8 +289,8 @@ fn the_brand_half_opens_with_the_mark_build() {
                 assert!(has(&rt, key), "dark={dark} {size:?}: {key} is not drawn");
             }
             let panel = find(&rt, "signin-brand").rect;
-            let mark = find(&rt, "signin-mark").rect;
-            assert!(mark[0] >= panel[0] && mark[0] + mark[2] <= panel[0] + panel[2] + 0.5);
+            let emblem = find(&rt, "signin-mark").rect;
+            assert!(emblem[0] >= panel[0] && emblem[0] + emblem[2] <= panel[0] + panel[2] + 0.5);
         }
     }
 }

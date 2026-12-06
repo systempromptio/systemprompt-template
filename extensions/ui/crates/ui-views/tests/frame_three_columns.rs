@@ -63,9 +63,9 @@ fn every_combination_of_open_sides_draws_its_columns_and_toggles() {
                 assert!(!has(&rt, gone), "{case}: {gone} is drawn");
             }
             if sidebar {
-                let side = find(&rt, "column-sidebar");
+                let left = find(&rt, "column-sidebar");
                 let chat = find(&rt, "column-chat");
-                assert!(side.rect[0] + side.rect[2] <= chat.rect[0] + 0.5, "{case}");
+                assert!(left.rect[0] + left.rect[2] <= chat.rect[0] + 0.5, "{case}");
             }
             if pane {
                 let chat = find(&rt, "column-chat");

@@ -97,9 +97,9 @@ fn the_mark_and_the_columns_top_hold_still_while_steps_change() {
             host.stage = stage;
             let mut rt = run(host, view, REGULAR, dark);
             settle(&mut rt);
-            let mark = find(&rt, "signin-mark").rect;
+            let emblem = find(&rt, "signin-mark").rect;
             let column = find(&rt, COLUMN_KEY).rect;
-            rects.push((mark, [column[0], column[1], column[2]]));
+            rects.push((emblem, [column[0], column[1], column[2]]));
         }
         for pair in rects.windows(2) {
             assert_eq!(

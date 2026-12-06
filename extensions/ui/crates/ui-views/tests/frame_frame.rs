@@ -190,9 +190,9 @@ fn the_pane_docks_after_the_conversation_and_is_pushed_at_compact() {
     host.size = SizeClass::Compact;
     host.open = false;
     let rt = run(host, frame_view, PHONE);
-    let page = find(&rt, "pane-page");
+    let pushed = find(&rt, "pane-page");
     assert!(
-        (width(&page) - PHONE.0).abs() < 0.5,
+        (width(&pushed) - PHONE.0).abs() < 0.5,
         "a compact window pushes it as a page"
     );
 }
@@ -235,12 +235,15 @@ fn screen_reader_order_is_sidebar_main_pane_at_every_size() {
         host.header = Some(host.ready(0));
         host.pane = true;
         let rt = run(host, frame_view, window);
-        let (side, main, pane) = (
+        let (sidebar, main, pane) = (
             index(&rt, "sidebar").unwrap(),
             index(&rt, "main").unwrap(),
             index(&rt, "column-pane").unwrap(),
         );
-        assert!(side < main && main < pane, "{size:?}: {side} {main} {pane}");
+        assert!(
+            sidebar < main && main < pane,
+            "{size:?}: {sidebar} {main} {pane}"
+        );
     }
     let mut host = Host::new(BRAND, false);
     host.size = SizeClass::Compact;
