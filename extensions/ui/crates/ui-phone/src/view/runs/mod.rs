@@ -171,13 +171,12 @@ pub(super) fn list(c: &Ctx<'_>, s: &PhoneState) -> El {
         &Screen::Runs,
     )));
     if model.has_more && model.phase.shows_rows() {
-        children.push(super::touch(
+        children.push(
             ButtonProps::new("more-runs", W::ShowOlder.text(c.locale))
                 .size(super::control(c.size))
                 .kind(ButtonKind::Ghost)
                 .view(c.t, |s: &mut PhoneState| s.send(Intent::MoreRuns)),
-            c,
-        ));
+        );
     }
     scroll_page(c, s, "runs-list", W::Runs.text(c.locale), children)
 }

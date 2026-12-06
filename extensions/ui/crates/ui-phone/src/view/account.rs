@@ -37,7 +37,7 @@ fn settings(c: &Ctx<'_>, s: &PhoneState) -> El {
     .size(super::control(c.size))
     .pressed(*s.routes.root() == Screen::Preferences)
     .view(c.t, move |s: &mut PhoneState| s.go(destination));
-    super::touch(button, c)
+    button
 }
 
 pub(super) fn account(c: &Ctx<'_>, s: &PhoneState) -> El {

@@ -24,15 +24,12 @@ const fn indent(t: &Tokens) -> f32 {
     t.layout.space.md
 }
 
-// Why: touch size classes take max(theme value, 44 pt), as the frame's rows do.
-const TOUCH: f32 = 44.0;
-
 // Why: at Compact a row reads as two lines (the name over its time and
 // access), so it is the tall row; elsewhere it is a tool's one-line row.
 #[must_use]
 pub const fn height(t: &Tokens, size: SizeClass) -> f32 {
     if size.is_compact() {
-        t.layout.row_tall.max(TOUCH)
+        t.layout.row_tall.max(size.hit_target(t))
     } else {
         size.row_height(t)
     }
@@ -41,11 +38,7 @@ pub const fn height(t: &Tokens, size: SizeClass) -> f32 {
 // Why: the touch target of a control in a row, which is not the row.
 #[must_use]
 pub const fn target(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
-        size.row_height(t).max(TOUCH)
-    } else {
-        size.row_height(t)
-    }
+    size.hit_target(t)
 }
 
 #[must_use]

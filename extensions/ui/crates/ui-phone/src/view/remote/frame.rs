@@ -13,7 +13,7 @@ use systemprompt_ui_components::scroll::ScrollArea;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography::{TextRole, page_title, role};
 
-use super::super::{Ctx, control, touch};
+use super::super::{Ctx, control};
 use super::words::PhoneRemoteWords as W;
 use crate::state::remote::{PhoneRemoteHost, PhoneRemoteLoad, PhoneRemoteState, RemoteScreen};
 
@@ -59,13 +59,10 @@ pub(super) fn button<S: PhoneRemoteHost>(
     kind: ButtonKind,
     f: impl Fn(&mut PhoneRemoteState) + 'static,
 ) -> El {
-    touch(
-        ButtonProps::new(key, label)
-            .size(control(c.size))
-            .kind(kind)
-            .view(c.t, press::<S>(f)),
-        c,
-    )
+    ButtonProps::new(key, label)
+        .size(control(c.size))
+        .kind(kind)
+        .view(c.t, press::<S>(f))
 }
 
 // Why: one muted line in a list's place, said as a status.
@@ -111,14 +108,13 @@ fn header<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState, back: bool) -> 
     let sp = &c.t.layout.space;
     let mut head = row().key("remote-head").w_full().gap(sp.sm).center_y();
     if back {
-        head = head.child(touch(
+        head = head.child(
             ButtonProps::new("remote-back", word(r, W::Back))
                 .size(control(c.size))
                 .kind(ButtonKind::Ghost)
                 .glyph(&CHEVRON_LEFT)
                 .view(c.t, press::<S>(PhoneRemoteState::back)),
-            c,
-        ));
+        );
     }
     head.child(page_title(c.t, c.size, title(r)).role("heading").shrink())
 }

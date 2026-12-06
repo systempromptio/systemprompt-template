@@ -26,7 +26,6 @@ pub struct TabsProps {
     panel: Option<String>,
     shown: Vec<(usize, State)>,
     compact: bool,
-    touch: bool,
     keys: Vec<String>,
 }
 
@@ -40,7 +39,6 @@ impl TabsProps {
             panel: None,
             shown: Vec::new(),
             compact: false,
-            touch: false,
             keys: Vec::new(),
         }
     }
@@ -72,13 +70,6 @@ impl TabsProps {
         self
     }
 
-    // Why: on a touch screen each segment is a full touch target tall.
-    #[must_use]
-    pub const fn touch(mut self) -> Self {
-        self.touch = true;
-        self
-    }
-
     pub fn disabled_tab(self, index: usize) -> Self {
         self.tab_shown(index, State::Disabled)
     }
@@ -103,7 +94,6 @@ impl TabsProps {
             tabs: true,
             controls: self.panel.as_deref(),
             compact: self.compact,
-            touch: self.touch,
         }
         .build(tokens, on_select)
     }

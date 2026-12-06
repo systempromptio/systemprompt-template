@@ -171,11 +171,11 @@ pub fn view(app: &LiveApp, cx: &mut Cx<LiveApp>) -> El {
         super::members::messages::known_references(app),
     );
     crate::platform::show_tray(app.tray_status(), app.locale);
-    let t = current().tokens(app.dark(cx.system_dark()));
     let width = cx
         .layout_with("frame", |r| r[2])
         .unwrap_or(app.window.frame.width);
     let size = SizeClass::from_width(width);
+    let t = size.tokens(current().tokens(app.dark(cx.system_dark())));
     // Why: what the system's own window buttons take at each end of the
     // bar; a compact window stands for a phone, which has none.
     let chrome = cx.chrome_insets();

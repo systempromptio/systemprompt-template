@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::theme::rune_kit::Markdown as KitMarkdown;
 use systemprompt_ui_components::typography::{TextRole, mono, role};
 
-use super::super::{Ctx, control, touch};
+use super::super::{Ctx, control};
 use super::frame::{press, say, status, word};
 use super::model::{RemoteBlock, RemoteTool, RemoteToolStatus};
 use super::words::PhoneRemoteWords as W;
@@ -27,13 +27,12 @@ fn fold<S: PhoneRemoteHost>(
         .key(key.to_owned())
         .w_full()
         .gap(c.t.layout.space.xs)
-        .child(touch(
+        .child(
             ButtonProps::new(format!("{key}-toggle"), words)
                 .size(control(c.size))
                 .kind(ButtonKind::Ghost)
                 .view(c.t, press::<S>(move |r| r.toggle_open(toggle.clone()))),
-            c,
-        ));
+        );
     if open {
         el = el.children(body);
     }

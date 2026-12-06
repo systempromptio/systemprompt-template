@@ -42,11 +42,6 @@ pub enum PageLoad {
     },
 }
 
-// Why: touch size classes take max(theme value, 44 pt): a theme's row is a
-// density choice for a pointer, and a finger on a compact width needs 44 pt
-// whatever the brand says.
-const TOUCH: f32 = 44.0;
-
 // Why: a row that reads as two lines (a subject over its source or age)
 // is that tall, and never under a touch target.
 #[must_use]
@@ -79,11 +74,7 @@ pub const fn icon_hit(t: &Tokens, size: SizeClass) -> f32 {
 
 #[must_use]
 pub const fn touch_height(t: &Tokens, size: SizeClass) -> f32 {
-    if size.is_compact() {
-        size.row_height(t).max(TOUCH)
-    } else {
-        size.row_height(t)
-    }
+    size.hit_target(t)
 }
 
 // Why: `n` placeholder rows, each `height` tall: the height the content

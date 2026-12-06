@@ -55,17 +55,14 @@ fn enter<S: PhoneRemoteHost>(c: &Ctx<'_>, r: &PhoneRemoteState) -> Vec<El> {
                     ButtonKind::Ghost,
                     PhoneRemoteState::cancel_pairing,
                 ),
-                super::super::touch(
-                    systemprompt_ui_components::button::ButtonProps::new(
-                        "pair-read",
-                        word(r, W::ReadCode),
-                    )
-                    .size(super::super::control(c.size))
-                    .kind(ButtonKind::Secondary)
-                    .disabled(empty)
-                    .view(c.t, press::<S>(PhoneRemoteState::read_code)),
-                    c,
-                ),
+                systemprompt_ui_components::button::ButtonProps::new(
+                    "pair-read",
+                    word(r, W::ReadCode),
+                )
+                .size(super::super::control(c.size))
+                .kind(ButtonKind::Secondary)
+                .disabled(empty)
+                .view(c.t, press::<S>(PhoneRemoteState::read_code)),
             ],
         ),
     ]

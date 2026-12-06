@@ -118,7 +118,7 @@ fn leading(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
     } else {
         return None;
     };
-    Some(super::touch(button, c))
+    Some(button)
 }
 
 // Why: the open conversation's row, when the list holds it and the phone
@@ -151,7 +151,7 @@ fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
             .view(c.t, move |s: &mut PhoneState| {
                 s.conversation_intent(menu.clone());
             });
-        return Some(super::touch(button, c));
+        return Some(button);
     }
     if *screen != Screen::Inbox {
         return super::page_action::create(c, s, screen);
@@ -169,7 +169,7 @@ fn action(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El> {
     .view(c.t, |s: &mut PhoneState| {
         s.notice_intent(NotificationIntent::MarkAllRead);
     });
-    Some(super::touch(button, c))
+    Some(button)
 }
 
 fn dot(c: &Ctx<'_>, connection: &Connection) -> El {

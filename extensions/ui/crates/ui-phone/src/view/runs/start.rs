@@ -14,7 +14,7 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::rune::El;
 
 use super::super::states::scroll_page;
-use super::super::{Ctx, control, touch};
+use super::super::{Ctx, control};
 use super::form;
 use super::words::PhoneRunsWords as W;
 use crate::bind::run_words::RunWords;
@@ -71,15 +71,12 @@ fn outcome(c: &Ctx<'_>, s: &PhoneState) -> Option<El> {
 fn send(c: &Ctx<'_>, s: &PhoneState) -> El {
     let sending = s.start_draft.asked && s.runs.starting;
     let blocked = s.runs.start_blocked.is_some();
-    touch(
-        ButtonProps::new("start-send", W::StartRun.text(c.locale))
-            .size(control(c.size))
-            .kind(ButtonKind::Primary)
-            .busy(sending)
-            .disabled(sending || blocked)
-            .view(c.t, PhoneState::start_run),
-        c,
-    )
+    ButtonProps::new("start-send", W::StartRun.text(c.locale))
+        .size(control(c.size))
+        .kind(ButtonKind::Primary)
+        .busy(sending)
+        .disabled(sending || blocked)
+        .view(c.t, PhoneState::start_run)
 }
 
 pub(crate) fn start(c: &Ctx<'_>, s: &PhoneState) -> El {

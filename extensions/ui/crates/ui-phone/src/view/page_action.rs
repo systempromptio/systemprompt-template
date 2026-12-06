@@ -69,5 +69,5 @@ pub(super) fn create(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> Option<El>
         .kind(IconButtonKind::Ghost)
         .size(super::control(c.size))
         .view(c.t, move |s: &mut PhoneState| create.press(s));
-    Some(super::touch(button, c))
+    Some(button)
 }
