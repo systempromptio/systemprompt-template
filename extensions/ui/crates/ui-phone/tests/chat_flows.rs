@@ -12,7 +12,7 @@ use systemprompt_ui_sections::conversation::model::SessionKind;
 use systemprompt_ui_sections::row::RowRef;
 
 use crate::flows::{phone, session_in, sign_in, until};
-use crate::support::{has, tap};
+use crate::support::{has, settle, tap};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_conversation_is_renamed_archived_restored_from_the_archive_and_deleted() {
@@ -74,8 +74,10 @@ async fn a_conversation_is_renamed_archived_restored_from_the_archive_and_delete
     );
 }
 
-// Why: the press, the request reaching the instance and the answer reaching
-// the list are waited on apart, so a stall names the half that stalled.
+// Why: each sheet rises on its spring before a row in it is pressed, so the
+// press lands on the row and not where the rising sheet has not reached; the
+// press, the request reaching the instance and the answer reaching the list
+// are waited on apart, so a stall names the half that stalled.
 #[expect(
     clippy::future_not_send,
     reason = "the test drives its runtime on one thread"
@@ -87,7 +89,7 @@ async fn the_conversation_is_renamed(
 ) {
     let menu = row.clone();
     rt.update(move |s, _| s.conversation_intent(I::OpenMenu(menu)));
-    rt.frame(1.0 / 60.0);
+    settle(rt);
     assert!(has(rt, "session-rename") && has(rt, "session-archive") && has(rt, "session-delete"));
     tap(rt, "session-rename");
     let opened = row.clone();
@@ -95,6 +97,7 @@ async fn the_conversation_is_renamed(
         s.conversation.renaming.as_ref() == Some(&opened) && s.conversation.menu.is_none()
     })
     .await;
+    settle(rt);
     rt.update(|s, _| s.conversation.rename = TextEdit::new("Green build"));
     rt.frame(1.0 / 60.0);
     tap(rt, "rename-save");
