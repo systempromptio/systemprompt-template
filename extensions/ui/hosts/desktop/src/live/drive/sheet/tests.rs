@@ -11,7 +11,7 @@ use systemprompt_ui_views::editor::collab::{
     FLUSH_MS,
 };
 use systemprompt_ui_views::sheet::{
-    NumberFormat, SheetAccess, SheetEdit, SheetHost, SheetIntent, SheetState,
+    NumberFormat, SheetAccess, SheetEdit, SheetHost, SheetIntent, SheetReport, SheetState,
 };
 
 use super::{SheetDesk, SheetOut, SheetSeat, pasted, sheet_state, write};
@@ -167,6 +167,10 @@ impl SheetHost for Window {
 
     fn sheet_intent(&mut self, intent: SheetIntent) {
         super::sheet_intent(self, intent);
+    }
+
+    fn sheet_report(&mut self, report: SheetReport) {
+        super::sheet_report(self, report);
     }
 }
 

@@ -33,7 +33,7 @@ mod words;
 pub use bindings::sheet_bindings;
 pub use calc::{CellShown, SheetCalcError, ShownKind};
 pub use format::NumberFormat;
-pub use intent::{SheetEffect, SheetHost, SheetIntent};
+pub use intent::{SheetEffect, SheetHost, SheetIntent, SheetReport};
 pub use model::{SheetAccess, SheetCellInput, SheetCellWrite, SheetEdit, SheetLine, SheetPage};
 pub use selection::{GridPos, GridRange, GridSelection, GridStep, cell_ref, column_name};
 pub use state::SheetState;

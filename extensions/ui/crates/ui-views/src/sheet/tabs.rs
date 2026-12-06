@@ -13,7 +13,7 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, r
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
-use super::intent::{SheetHost, SheetIntent};
+use super::intent::{SheetHost, SheetIntent, SheetReport};
 use super::model::SheetAccess;
 use super::state::SheetState;
 use super::words::SheetWords as W;
@@ -23,7 +23,7 @@ fn drag<S: SheetHost>(s: &mut S) -> &mut DragState {
 }
 
 fn moved<S: SheetHost>(s: &mut S, from: usize, to: usize) {
-    s.sheet_intent(SheetIntent::MoveSheet { from, to });
+    s.sheet_report(SheetReport::Moved { from, to });
 }
 
 fn rename_edit<S: SheetHost>(s: &mut S) -> &mut TextEdit {

@@ -14,7 +14,7 @@ mod tests;
 
 pub use book::{pages, write};
 pub use copy::{LiveCopy, LiveCopyError, LiveCopyStep, clock};
-pub use seat::{SheetSeat, pasted, sheet_intent, sheet_state};
+pub use seat::{SheetSeat, pasted, sheet_intent, sheet_report, sheet_state};
 
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Tokens;
@@ -22,7 +22,7 @@ use systemprompt_ui_views::editor::collab::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode,
 };
 use systemprompt_ui_views::sheet::{
-    SheetAccess, SheetCalcError, SheetEffect, SheetIntent, SheetState,
+    SheetAccess, SheetCalcError, SheetEffect, SheetIntent, SheetReport, SheetState,
 };
 
 /// What the open workbook asks of the window: a collab effect for the
@@ -113,6 +113,15 @@ impl SheetDesk {
             SheetEffect::Nothing => {},
         }
         Ok(out)
+    }
+
+    pub fn report(
+        &mut self,
+        now: u64,
+        report: SheetReport,
+    ) -> Result<Vec<SheetOut>, SheetDeskError> {
+        self.state.report(report);
+        self.flush(now)
     }
 
     pub fn paste(&mut self, now: u64, text: &str) -> Result<Vec<SheetOut>, SheetDeskError> {

@@ -4,7 +4,7 @@
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::editor::collab::CollabMode;
-use systemprompt_ui_views::sheet::{SheetIntent, SheetState};
+use systemprompt_ui_views::sheet::{SheetIntent, SheetReport, SheetState};
 
 use super::{SheetDesk, SheetOut, clock};
 
@@ -39,6 +39,14 @@ pub fn sheet_intent<S: SheetSeat>(app: &mut S, intent: SheetIntent) {
         return;
     };
     let outs = desk.intent(clock(), intent);
+    deliver(app, outs);
+}
+
+pub fn sheet_report<S: SheetSeat>(app: &mut S, report: SheetReport) {
+    let Some(desk) = app.sheet_seat().as_mut() else {
+        return;
+    };
+    let outs = desk.report(clock(), report);
     deliver(app, outs);
 }
 

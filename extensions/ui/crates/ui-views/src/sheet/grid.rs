@@ -13,7 +13,7 @@ use systemprompt_ui_components::theme::rune::{
 use systemprompt_ui_components::typography;
 
 use super::calc::ShownKind;
-use super::intent::{SheetHost, SheetIntent};
+use super::intent::{SheetHost, SheetReport};
 use super::keys::{CELL_FIELD, GRID, field_key, grid_key};
 use super::look::{Inks, inks};
 use super::scroll::GridWindow;
@@ -190,6 +190,6 @@ pub(crate) fn cells<S: SheetHost>(t: &Tokens, s: &SheetState) -> El {
         .on_drag(pointer::<S>)
         .on_key(grid_key::<S>)
         .on_paste(|s: &mut S, text: &str, _| {
-            s.sheet_intent(SheetIntent::PasteText(text.to_owned()));
+            s.sheet_report(SheetReport::Pasted(text.to_owned()));
         })
 }

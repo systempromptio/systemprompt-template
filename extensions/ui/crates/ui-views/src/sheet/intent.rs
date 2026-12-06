@@ -33,12 +33,16 @@ pub enum SheetIntent {
     DeleteSheet,
     NextSheet,
     PreviousSheet,
-    // Why: what the tabs and the grid do with no key of their own goes
-    // through the host like every other change, so the edit it queues
-    // leaves with it and does not wait for the next intent.
     EndRename { keep: bool },
-    MoveSheet { from: usize, to: usize },
-    PasteText(String),
+}
+
+/// What the tabs and the grid report that no person asked for by name: a tab
+/// dragged to another place, text the platform pasted. It reaches the state
+/// through `SheetState::report`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum SheetReport {
+    Moved { from: usize, to: usize },
+    Pasted(String),
 }
 
 /// What the host does after an intent: put text on the clipboard, read the
@@ -52,9 +56,12 @@ pub enum SheetEffect {
 }
 
 /// The host's state as the sheet view reaches it: the sheet it holds and
-/// where an intent goes. The host answers an intent with
-/// `SheetState::apply` and does the [`SheetEffect`] it returns.
+/// where an intent and a report go. The host answers an intent with
+/// `SheetState::apply`, doing the [`SheetEffect`] it returns, and a
+/// [`SheetReport`] with `SheetState::report`; either way the edits it
+/// queues leave with it.
 pub trait SheetHost: 'static {
     fn sheet(&mut self) -> &mut super::SheetState;
     fn sheet_intent(&mut self, intent: SheetIntent);
+    fn sheet_report(&mut self, report: SheetReport);
 }
