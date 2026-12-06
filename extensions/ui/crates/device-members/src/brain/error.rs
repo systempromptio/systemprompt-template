@@ -24,7 +24,7 @@ const TOMBSTONED_KEY: &str = "fact_tombstoned";
 
 /// Every way a brain call can fail.
 #[derive(Debug, thiserror::Error)]
-// Why: lint-ok: core-duplicate the device brain member's client errors, not the server brain domain
+// Why: lint-ok: core-duplicate device brain client errors, not the domain
 pub enum BrainError {
     #[error(transparent)]
     Client(#[from] ClientError),

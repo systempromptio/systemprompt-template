@@ -10,7 +10,7 @@ use super::format::NumberFormat;
 /// One cell as the document holds it: what was typed (a formula starts with
 /// `=`), its number format code and its stored style.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-// Why: lint-ok: core-duplicate the sheet view's cell input; ui-views links no domain drive sheet
+// Why: lint-ok: core-duplicate sheet view cell input; no drive dep
 pub struct SheetCellInput {
     pub input: String,
     pub fmt: Option<String>,
@@ -44,7 +44,7 @@ pub enum SheetLine {
 
 /// One cell input to write; an empty value clears the cell.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate the sheet view's cell write; ui-views links no domain drive sheet
+// Why: lint-ok: core-duplicate sheet view cell write; no drive dep
 pub struct SheetCellWrite {
     pub row: usize,
     pub col: usize,

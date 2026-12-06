@@ -11,7 +11,7 @@ use systemprompt::device::view::SyncErrorKind;
 /// not enable the extension. `NotServed` means the instance answered 404, so
 /// it serves no notifications feed at all.
 #[derive(Debug, thiserror::Error)]
-// Why: lint-ok: core-duplicate the device notifications feed's errors, not the server domain's
+// Why: lint-ok: core-duplicate device notification feed errors, not domain
 pub enum NotificationsError {
     #[error("notifications are withheld: no instance enables them")]
     Withheld,

@@ -53,7 +53,7 @@ impl PollCadence {
 
 /// Keeps a [`NotificationsHandle`]'s inbox current for as long as it runs.
 #[derive(Debug, Clone)]
-// Why: lint-ok: core-duplicate the device feed poller, not the server notifications service
+// Why: lint-ok: core-duplicate device feed poller, not the server service
 pub struct NotificationsService {
     handle: NotificationsHandle,
     cadence: PollCadence,

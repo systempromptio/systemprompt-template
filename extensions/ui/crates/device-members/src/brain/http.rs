@@ -26,7 +26,7 @@ pub(crate) const TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) const SMALL_BODY: usize = 1024 * 1024;
 
 #[derive(Debug)]
-// Why: lint-ok: core-duplicate the brain member's raw HTTP reply, private to its client
+// Why: lint-ok: core-duplicate the brain client's raw HTTP reply
 pub(crate) struct Answer {
     pub(crate) status: u16,
     pub(crate) headers: HeaderMap,
@@ -34,7 +34,7 @@ pub(crate) struct Answer {
 }
 
 #[derive(Debug)]
-// Why: lint-ok: core-duplicate the brain member's outgoing HTTP request, private to its client
+// Why: lint-ok: core-duplicate the brain client's outgoing HTTP request
 pub(crate) struct Call {
     pub(crate) method: Method,
     pub(crate) url: Url,

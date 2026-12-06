@@ -33,7 +33,7 @@ pub enum FieldKind {
 
 /// One field of a form.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate the form widget's field, with Eq and the kit's own FieldKind
+// Why: lint-ok: core-duplicate form widget field, Eq, kit's own FieldKind
 pub struct FormField {
     pub key: String,
     pub label: String,

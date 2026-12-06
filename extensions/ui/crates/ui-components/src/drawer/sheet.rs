@@ -16,7 +16,7 @@ pub const SHEET: &str = "-sheet";
 
 crate::opaque_debug!(Sheet<S>; S);
 
-// Why: lint-ok: core-duplicate a slide-in drawer widget, not an ODF spreadsheet sheet
+// Why: lint-ok: core-duplicate a drawer widget, not an ODF spreadsheet
 pub struct Sheet<S> {
     key: String,
     label: String,

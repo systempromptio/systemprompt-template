@@ -8,7 +8,7 @@ use super::model::{CredentialKind, HeldCredential};
 
 /// The add form's fields.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-// Why: lint-ok: core-duplicate the credential add form's fields; core's rules are app/routines
+// Why: lint-ok: core-duplicate credential form fields; core's is app/routines
 pub enum CredentialField {
     Name,
     Value,
@@ -16,7 +16,7 @@ pub enum CredentialField {
 
 /// What keeps a credential from being saved.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate the add form's validation problems; core's rules are app/routines
+// Why: lint-ok: core-duplicate credential form problems; core's: app/routines
 pub enum CredentialProblem {
     NameEmpty,
     NameLong,

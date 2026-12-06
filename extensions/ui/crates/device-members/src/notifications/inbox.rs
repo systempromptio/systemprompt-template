@@ -51,7 +51,7 @@ pub enum FeedStatus {
 /// The reader's inbox: at most [`INBOX_CAPACITY`] notifications, newest first
 /// by creation time, the unread count and the feed's status.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate the device reader's notification inbox, not a chat or run inbox
+// Why: lint-ok: core-duplicate the reader's notification inbox, not a chat
 pub struct Inbox {
     status: FeedStatus,
     items: Vec<Notification>,

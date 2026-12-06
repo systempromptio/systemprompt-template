@@ -68,7 +68,7 @@ pub struct BrainReads {
 }
 
 #[derive(Debug, Clone)]
-// Why: lint-ok: core-duplicate the desktop window's brain destination state, not the client one
+// Why: lint-ok: core-duplicate the window's brain destination state
 pub struct BrainState {
     pub feed: BrainFeed,
     pub listing: FactListing,

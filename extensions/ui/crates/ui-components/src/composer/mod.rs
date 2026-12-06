@@ -69,7 +69,7 @@ crate::opaque_debug!(Composer);
 
 /// What the composer shows. The caller owns the draft and the handlers.
 #[derive(Clone)]
-// Why: lint-ok: core-duplicate the prompt composer widget, not the harness chat composer model
+// Why: lint-ok: core-duplicate the prompt composer widget, not a chat model
 pub struct Composer {
     key: String,
     label: String,

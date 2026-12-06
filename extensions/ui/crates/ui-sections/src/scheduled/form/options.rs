@@ -33,7 +33,7 @@ pub struct VariableRow {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
-// Why: lint-ok: core-duplicate a schedule form's editable connector draft, not a credential ref
+// Why: lint-ok: core-duplicate a schedule form connector draft
 pub struct DraftConnector {
     pub name: String,
     pub url: Option<String>,

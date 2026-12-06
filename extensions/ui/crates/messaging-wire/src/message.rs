@@ -61,7 +61,7 @@ pub struct MessageView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
-// Why: lint-ok: core-duplicate a page of messaging DMs, not engine session messages
+// Why: lint-ok: core-duplicate a page of messaging DMs, not session messages
 pub struct MessagePage {
     pub messages: Vec<MessageView>,
 }
