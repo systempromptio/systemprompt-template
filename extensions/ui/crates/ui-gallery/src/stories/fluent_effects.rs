@@ -1,13 +1,15 @@
 //! The signature moments (section 4.2), each with effects on and off, so
 //! each can be seen and gated. Each lies where the bar lists it, so the
-//! native rules pass: the shimmer in a session header while a run is in
-//! flight, the wash on the empty session page, the Surfaces figure on the
-//! splash, the arrival glow on a permission request's card and the drop
-//! glow on the composer.
+//! native rules pass: the shimmer on the transcript's thinking line while the
+//! session header shows a run in flight by its run dot, the wash on the empty
+//! session page, the Surfaces figure on the splash, the arrival glow on a
+//! permission request's card and the drop glow on the composer.
 
 use systemprompt_ui_components::ambient;
 use systemprompt_ui_components::effects::{self, Extras};
 use systemprompt_ui_components::environment::{self, Environment};
+use systemprompt_ui_components::feedback::Tone;
+use systemprompt_ui_components::indicators::StatusDot;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, text};
 
@@ -45,12 +47,18 @@ fn card(t: &Tokens, key: &str) -> El {
         .fill(t.kit.c.layer_01)
 }
 
+// Why: the header's one indicator is its run dot (NF-43); the shimmer runs
+// on the thinking line below it. With effects off no run is drawn, so the
+// label stands as it is.
 fn shimmer(t: &Tokens, on: bool) -> El {
     env(on);
-    let header = col()
-        .key("session-header")
-        .child(effects::shimmer(t, label(t)));
-    page(t, header)
+    if !on {
+        return page(t, col().key("session-header").child(label(t)));
+    }
+    let dot = StatusDot::new("run", Tone::Accent, "Running").build(t);
+    let header = col().key("session-header").child(dot);
+    let thinking = col().key("transcript").child(effects::shimmer(t, label(t)));
+    page(t, col().child(header).child(thinking))
 }
 
 fn aurora(t: &Tokens, on: bool) -> El {
@@ -73,7 +81,8 @@ fn surfaces(t: &Tokens, on: bool) -> El {
 
 fn arrival(t: &Tokens, on: bool) -> El {
     env(on);
-    page(t, effects::arrival(t, card(t, "dock-card")))
+    let request = col().key("dock-frame");
+    page(t, request.child(effects::arrival(t, card(t, "dock-card"))))
 }
 
 fn drop_target(t: &Tokens, on: bool) -> El {
@@ -86,7 +95,7 @@ pub(super) const STORIES: &[Story] = &[
         "effects/shimmer",
         "Effects, shimmer",
         "thinking",
-        "The thinking shimmer over the header's label while a run waits (S1).",
+        "The thinking shimmer on the transcript's label while the header's run dot shows a run waits (S1).",
         |t, _| shimmer(t, true)
     ),
     story!(

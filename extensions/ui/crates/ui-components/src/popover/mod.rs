@@ -2,14 +2,16 @@
 //!
 //! It sizes to its content, flips and clamps to stay inside the window, and
 //! fades in and out on the overlay motion. The trigger reads as expanded while
-//! it is open; Escape or a click outside asks the caller to close it.
+//! it is open; Escape, a click outside or the title row's close button asks
+//! the caller to close it. The title row is the kit's pointer height, its
+//! close button the small control.
 
 pub use crate::theme::rune_kit::Placement;
 
 use crate::motion;
 use crate::theme::Tokens;
-use crate::theme::rune::El;
-use crate::theme::rune_kit::Popover as KitPopover;
+use crate::theme::rune::{El, row, text};
+use crate::theme::rune_kit::{ControlSize, IconButton, IconButtonVariant, Popover as KitPopover};
 
 type Attach<T> = Box<dyn FnOnce(T) -> T>;
 
@@ -25,6 +27,7 @@ pub struct Popover {
     open: bool,
     placement: Placement,
     close: Option<Attach<KitPopover>>,
+    press: Option<Attach<El>>,
 }
 
 impl Popover {
@@ -38,6 +41,7 @@ impl Popover {
             open: false,
             placement: Placement::Bottom,
             close: None,
+            press: None,
         }
     }
 
@@ -73,7 +77,9 @@ impl Popover {
 
     #[must_use]
     pub fn on_close<S: 'static>(mut self, f: impl Fn(&mut S) + Clone + 'static) -> Self {
+        let press = f.clone();
         self.close = Some(Box::new(move |p: KitPopover| p.on_close(f)));
+        self.press = Some(Box::new(move |b: El| b.on_press(press)));
         self
     }
 
@@ -85,11 +91,13 @@ impl Popover {
             .placement(self.placement)
             .padding(s.md)
             .gutter(s.xs);
-        if let Some(title) = self.title {
-            popover = popover.title(title);
-        }
         if let Some(label) = self.label {
             popover = popover.label(label);
+        }
+        if let Some(title) = self.title {
+            popover = popover
+                .label(title.clone())
+                .child(title_row(t, title, self.press));
         }
         for child in self.body {
             popover = popover.child(child);
@@ -102,6 +110,35 @@ impl Popover {
         fade_from(t, layer, from);
         trigger
     }
+}
+
+fn title_row(t: &Tokens, title: String, press: Option<Attach<El>>) -> El {
+    let k = &t.kit;
+    let mut header = row()
+        .key("header")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .center_y()
+        .justify_between()
+        .child(
+            text(title)
+                .key("title")
+                .font(k.ty.body_medium)
+                .color(k.c.text_strong)
+                .truncate(),
+        );
+    if let Some(press) = press {
+        let close = IconButton::new(k.glyph.close)
+            .variant(IconButtonVariant::Ghost)
+            .control_size(ControlSize::Small)
+            .label(crate::theme::rune::labels::label(
+                crate::theme::rune::Label::Close,
+            ))
+            .build(k)
+            .key("close");
+        header = header.child(crate::focus::ring(t, press(close)));
+    }
+    header
 }
 
 // Why: rune-kit mounts its anchored surfaces at once and fades them out on
