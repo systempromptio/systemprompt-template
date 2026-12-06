@@ -3,7 +3,7 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::notifications::model::{NoticeMark, PushBanner};
 use systemprompt_ui_sections::notifications::{
-    MarkScope, NoticesProblem, NotificationIntent as I, NotificationsCapability,
+    InboxEntry, MarkScope, NoticesProblem, NotificationIntent as I, NotificationsCapability,
     NotificationsOpened, NotificationsRequest as R, PushAsk, PushStanding, Retry, Stay, enter,
 };
 
@@ -180,7 +180,7 @@ fn marking_a_group_read_marks_each_unread_notice_in_it() {
     let mut fake = Fake::read(&[("a", true), ("b", false), ("c", true)]);
     by_victor(&mut fake);
     let key = match fake.state.inbox().entries().first() {
-        Some(systemprompt_ui_sections::notifications::InboxEntry::Group(g)) => g.key.clone(),
+        Some(InboxEntry::Group(g)) => g.key.clone(),
         _ => panic!("one actor's notices are one group"),
     };
     let asked = fake.press(I::MarkGroupRead(key.clone()));
@@ -192,7 +192,7 @@ fn marking_a_group_read_marks_each_unread_notice_in_it() {
         ]
     );
     assert_eq!(fake.mark("a"), NoticeMark::Marking);
-    assert!(fake.press(I::ToggleGroup(key.clone())).is_empty());
+    assert_eq!(fake.press(I::ToggleGroup(key.clone())), []);
     assert!(fake.state.inbox().expanded(&key));
     fake.press(I::ToggleGroup(key.clone()));
     assert!(!fake.state.inbox().expanded(&key));
@@ -210,7 +210,7 @@ fn the_filter_and_hide_read_are_held_by_the_section() {
     assert!(fake.state.hides_read());
     assert_eq!(fake.state.inbox().entries().len(), 1);
     fake.press(I::ToggleSource(NoticeSource::Crm));
-    assert!(fake.state.inbox().entries().is_empty());
+    assert_eq!(fake.state.inbox().entries(), Vec::<InboxEntry>::new());
     fake.press(I::ToggleSource(NoticeSource::Crm));
     assert_eq!(fake.state.inbox().picked, Vec::<NoticeSource>::new());
 }
@@ -219,5 +219,5 @@ fn the_filter_and_hide_read_are_held_by_the_section() {
 fn read_rows_hide_by_default_once_everything_is_read() {
     let fake = Fake::read(&[("a", false), ("b", false)]);
     assert!(fake.state.hides_read());
-    assert!(fake.state.inbox().entries().is_empty());
+    assert_eq!(fake.state.inbox().entries(), Vec::<InboxEntry>::new());
 }
