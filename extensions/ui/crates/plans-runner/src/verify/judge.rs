@@ -3,13 +3,32 @@
 
 use async_trait::async_trait;
 use serde::Deserialize;
+use systemprompt_device_members::routines::ExecError;
+use tokio::time::error::Elapsed;
 
 use super::CheckOutcome;
 use crate::reason::{Reason, code};
 
+/// Why the judge model gave no text; its words are the check's detail.
+#[derive(Debug, thiserror::Error)]
+pub enum JudgeError {
+    #[error("{}", code::NO_ENGINE)]
+    NoEngine,
+    #[error(transparent)]
+    Start(#[from] ExecError),
+    #[error("{message}")]
+    Failed { message: String },
+    #[error("the judge's run updates closed")]
+    Closed,
+    #[error("{}", code::TIMED_OUT)]
+    TimedOut(#[source] Elapsed),
+}
+
+/// The model an `ai` check asks. `#[async_trait]`: a check run borrows it as
+/// `&dyn Judge`, so it is dyn-compatible.
 #[async_trait]
 pub trait Judge: Send + Sync {
-    async fn generate(&self, prompt: String) -> Result<String, String>;
+    async fn generate(&self, prompt: String) -> Result<String, JudgeError>;
 }
 
 pub const JUDGE: &str = "You are the reviewer of one phase of a plan. Do not do the work and do not call any tools.
@@ -90,8 +109,8 @@ pub async fn judge(criterion: &str, result: Option<&str>, model: &dyn Judge) -> 
                     break;
                 }
             },
-            Err(detail) => {
-                let reason = Reason::code(code::JUDGE_FAILED).with("detail", &detail);
+            Err(error) => {
+                let reason = Reason::code(code::JUDGE_FAILED).with("detail", &error.to_string());
                 return CheckOutcome::Unrunnable { reason, tail: None };
             },
         }

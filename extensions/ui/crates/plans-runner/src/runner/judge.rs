@@ -9,7 +9,7 @@ use async_trait::async_trait;
 use systemprompt_device_members::routines::{ExecStart, ExecUpdate, RunExecutor, RunPlace};
 use tokio::sync::broadcast::error::RecvError;
 
-use crate::verify::Judge;
+use crate::verify::{Judge, JudgeError};
 
 const JUDGE_WAIT: Duration = Duration::from_secs(300);
 
@@ -21,11 +21,8 @@ pub(crate) struct ExecJudge {
 
 #[async_trait]
 impl Judge for ExecJudge {
-    async fn generate(&self, prompt: String) -> Result<String, String> {
-        let executor = self
-            .executor
-            .clone()
-            .ok_or_else(|| crate::reason::code::NO_ENGINE.to_owned())?;
+    async fn generate(&self, prompt: String) -> Result<String, JudgeError> {
+        let executor = self.executor.clone().ok_or(JudgeError::NoEngine)?;
         let mut updates = executor.updates();
         let run = executor
             .start(ExecStart {
@@ -38,8 +35,7 @@ impl Judge for ExecJudge {
                 origin: None,
                 resume: None,
             })
-            .await
-            .map_err(|error| error.to_string())?;
+            .await?;
         let wait = async {
             loop {
                 match updates.recv().await {
@@ -49,17 +45,17 @@ impl Judge for ExecJudge {
                         failure,
                         ..
                     }) if ended == run => {
-                        return text.ok_or_else(|| {
-                            failure.map_or_else(String::new, |failure| failure.message)
+                        return text.ok_or_else(|| JudgeError::Failed {
+                            message: failure.map_or_else(String::new, |failure| failure.message),
                         });
                     },
                     Ok(_) | Err(RecvError::Lagged(_)) => {},
-                    Err(RecvError::Closed) => return Err(String::new()),
+                    Err(RecvError::Closed) => return Err(JudgeError::Closed),
                 }
             }
         };
         tokio::time::timeout(JUDGE_WAIT, wait)
             .await
-            .map_err(|_elapsed| crate::reason::code::TIMED_OUT.to_owned())?
+            .map_err(JudgeError::TimedOut)?
     }
 }
