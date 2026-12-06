@@ -71,7 +71,7 @@ const HOST: Section<Host> = Section {
 };
 
 fn view(host: &Host, _: &mut Cx<Host>) -> El {
-    let t = tokens(BRAND, host.dark);
+    let t = SizeClass::Compact.tokens(tokens(BRAND, host.dark));
     let cards = if host.fact {
         fact_cards(t, &host.state, noon(), SizeClass::Compact, HOST)
     } else {

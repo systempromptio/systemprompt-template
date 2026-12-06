@@ -33,7 +33,7 @@ impl BrainApp {
     }
 
     pub(crate) fn tokens(&self) -> &'static Tokens {
-        tokens(self.brand, self.dark)
+        self.size.tokens(tokens(self.brand, self.dark))
     }
 }
 

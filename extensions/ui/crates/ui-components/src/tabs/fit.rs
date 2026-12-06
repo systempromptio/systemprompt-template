@@ -8,7 +8,8 @@ use systemprompt_ui_theme::rune_kit::{Kit, SegmentedMetrics};
 
 // Why: the compact strip is one `space.xxs` under the theme's segmented
 // height with `space.xs` side padding, the kit's own small step for a pane
-// header; the regular strip keeps the theme's metrics untouched.
+// header, never under the touch tokens' hit floor (0 on pointer tokens); the
+// regular strip keeps the theme's metrics untouched.
 pub(crate) fn kit(t: &Tokens, compact: bool) -> Cow<'_, Kit> {
     if !compact {
         return Cow::Borrowed(&t.kit);
@@ -19,7 +20,7 @@ pub(crate) fn kit(t: &Tokens, compact: bool) -> Cow<'_, Kit> {
         .segmented
         .unwrap_or_else(|| SegmentedMetrics::kit(&t.kit));
     kit.metrics.segmented = Some(SegmentedMetrics {
-        height: base.height - t.layout.space.xxs,
+        height: (base.height - t.layout.space.xxs).max(t.hit_floor + base.inset + base.inset),
         padding_x: t.layout.space.xs,
         ..base
     });

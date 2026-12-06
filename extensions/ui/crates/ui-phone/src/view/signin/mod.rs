@@ -70,7 +70,7 @@ fn button(
 // Why: an action spans the page at Compact, a touch target under the thumb,
 // and is as wide as its label in the Regular card.
 fn action(c: &Ctx<'_>, el: El) -> El {
-    kit_button::fit(c.size, super::touch(el, c))
+    kit_button::fit(c.size, el)
 }
 
 fn back(c: &Ctx<'_>, label: &str) -> El {

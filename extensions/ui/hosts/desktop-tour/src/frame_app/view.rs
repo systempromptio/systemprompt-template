@@ -105,7 +105,6 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         reduced_motion: cx.is_reduced_motion(),
         ..environment::get()
     });
-    let t = app.tokens(cx.system_dark());
     // Why: a window reads its width from the frame's own layout; a tour cell
     // names it, so the first frame already lays out for its size class.
     let width = app
@@ -113,6 +112,7 @@ pub fn view(app: &FrameApp, cx: &mut Cx<FrameApp>) -> El {
         .or_else(|| cx.layout_with("frame", |r| r[2]))
         .unwrap_or_default();
     let size = app.size.unwrap_or_else(|| SizeClass::from_width(width));
+    let t = size.tokens(app.tokens(cx.system_dark()));
     let open = if size.is_compact() {
         app.drawer.is_open()
     } else {

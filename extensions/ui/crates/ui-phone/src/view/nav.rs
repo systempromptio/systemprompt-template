@@ -113,7 +113,7 @@ fn search(c: &Ctx<'_>, s: &PhoneState) -> El {
         .w_full()
         .px(sp.md)
         .py(sp.xs)
-        .child(super::touch(field, c).items_center().justify_center())
+        .child(field.min_h(c.t.hit_floor).items_center().justify_center())
 }
 
 // Why: the Conversation section's list as the shared view draws it: the

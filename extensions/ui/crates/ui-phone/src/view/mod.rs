@@ -95,15 +95,6 @@ pub const fn control(size: SizeClass) -> ButtonSize {
     }
 }
 
-// Why: A control held to the size class's touch target: the kit sizes a
-// button's box for the desktop's dense rows, and a phone holds everything
-// pressable to the touch minimum (NF-28).
-#[must_use]
-pub fn touch(el: El, c: &Ctx<'_>) -> El {
-    let hit = c.size.hit_target(c.t);
-    el.min_h(hit).min_w(hit)
-}
-
 // Why: A docked bottom (the composer, sign-in's actions) held clear of the
 // keyboard: its foot keeps [`Insets::lift`] free, and when that changes the
 // dock moves with the keyboard, on the duration the host reported
@@ -145,13 +136,14 @@ pub fn view(s: &PhoneState, cx: &mut Cx<PhoneState>) -> El {
     }
     let dark = s.dark.unwrap_or_else(|| cx.system_dark());
     let theme = current();
-    let t = tokens::with_hairline(theme.tokens(dark), cx.env().scale);
+    let size = SizeClass::from_width(s.viewport.0);
+    let t = size.tokens(tokens::with_hairline(theme.tokens(dark), cx.env().scale));
     let [top, right, bottom, left] = cx.safe_area();
     let reduced = cx.is_reduced_motion();
     let overlay = Overlay::new();
     let ctx = Ctx {
         t,
-        size: SizeClass::from_width(s.viewport.0),
+        size,
         now: s.now,
         locale: s.locale,
         reduced,

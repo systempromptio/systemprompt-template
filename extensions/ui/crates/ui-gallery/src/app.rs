@@ -20,7 +20,7 @@ fn tokens(s: &Gallery, cx: &Cx<Gallery>) -> &'static Tokens {
 // Why: every story starts from the headless environment, opaque and
 // still; a story that shows a material or an effect sets its own, and it
 // must not leak into the next story drawn on the same thread.
-fn stage(t: &Tokens, s: &Gallery) -> El {
+fn stage(t: &'static Tokens, s: &Gallery) -> El {
     environment::set(Environment::default());
     s.story.and_then(|i| all().get(i)).map_or_else(
         || {
@@ -29,7 +29,7 @@ fn stage(t: &Tokens, s: &Gallery) -> El {
                 EmptyState::new("no-story", "Choose a story from the list").build(t),
             )
         },
-        |story| (story.view)(&story.size.tokens(t), s),
+        |story| (story.view)(story.size.tokens(t), s),
     )
 }
 

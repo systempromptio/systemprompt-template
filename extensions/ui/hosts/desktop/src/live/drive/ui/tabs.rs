@@ -123,8 +123,8 @@ pub(crate) fn tab(app: &mut LiveApp, intent: TabIntent) {
 // indices are into the tabs the strip shows, read back through the split it
 // was drawn with; the split reads sizes only, which the scheme leaves alone.
 pub(crate) fn moved(app: &mut LiveApp, from: usize, to: usize) {
-    let t = current().tokens(app.dark(false));
     let size = SizeClass::from_width(app.window.frame.width);
+    let t = size.tokens(current().tokens(app.dark(false)));
     let (shown, _) = app.drive.ui.tabs.split(t, (super::draw::width(app), size));
     if let (Some(&from), Some(&to)) = (shown.get(from), shown.get(to)) {
         move_item(&mut app.drive.ui.tabs.tabs, from, to);

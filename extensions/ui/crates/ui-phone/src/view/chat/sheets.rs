@@ -74,7 +74,7 @@ fn rename(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
             .size(super::super::control(c.size))
             .kind(kind)
             .view(c.t, press(intent));
-        super::super::touch(built, c).grow(1.0)
+        built.grow(1.0)
     };
     let actions = row()
         .key("rename-actions")
@@ -93,7 +93,7 @@ fn rename(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState) {
             I::CommitRename,
         ));
     let sheet = Sheet::new("rename", W::RenameTitle.text(l), press(I::CancelRename))
-        .child(super::super::touch(field, c))
+        .child(field.min_h(c.t.hit_floor))
         .child(actions);
     c.overlay.sheet(c, s, sheet);
 }

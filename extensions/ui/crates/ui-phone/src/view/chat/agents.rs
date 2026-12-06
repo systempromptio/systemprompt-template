@@ -22,23 +22,18 @@ use crate::state::PhoneState;
 
 fn chips(c: &Ctx<'_>, s: &PhoneState) -> El {
     let chosen = s.history_agent.as_deref();
-    let touch = |chip: El| super::super::touch(chip, c);
-    let all = touch(
-        Chip::new("history-all", W::All.text(c.locale))
-            .selected(chosen.is_none())
-            .size_class(c.size)
-            .on_press(|s: &mut PhoneState| s.filter_history(None))
-            .build(c.t),
-    );
+    let all = Chip::new("history-all", W::All.text(c.locale))
+        .selected(chosen.is_none())
+        .size_class(c.size)
+        .on_press(|s: &mut PhoneState| s.filter_history(None))
+        .build(c.t);
     let agents = s.conversation.agents.iter().map(|agent| {
         let name = agent.name.clone();
-        touch(
-            Chip::new(format!("history-{name}"), agent.label())
-                .selected(chosen == Some(name.as_str()))
-                .size_class(c.size)
-                .on_press(move |s: &mut PhoneState| s.filter_history(Some(name.clone())))
-                .build(c.t),
-        )
+        Chip::new(format!("history-{name}"), agent.label())
+            .selected(chosen == Some(name.as_str()))
+            .size_class(c.size)
+            .on_press(move |s: &mut PhoneState| s.filter_history(Some(name.clone())))
+            .build(c.t)
     });
     row()
         .key("history-filter")

@@ -87,13 +87,12 @@ fn controls(c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
             .soft()
             .view(c.t, &s.steer, |s: &mut PhoneState| &mut s.steer),
     );
-    out.push(super::super::touch(
+    out.push(
         ButtonProps::new("steer-send", W::Send.text(c.locale))
             .size(super::super::control(c.size))
             .kind(ButtonKind::Primary)
             .view(c.t, PhoneState::steer_run),
-        c,
-    ));
+    );
     out.push(grouped::section_label(
         c.t,
         "cancel-heading",

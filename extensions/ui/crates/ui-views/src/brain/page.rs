@@ -155,9 +155,7 @@ fn tabs<S: 'static>(t: &Tokens, page: &BrainPage, size: SizeClass, send: Dispatc
         .map(|tab| format!("brain-section-{}", tab_name(*tab)))
         .collect();
     let mut strip = TabsProps::new(TABS_KEY, W::Tabs.text(locale), names).tab_keys(keys);
-    if size.is_compact() {
-        strip = strip.touch();
-    } else if page.place == Place::Pane || size != SizeClass::Wide {
+    if !size.is_compact() && (page.place == Place::Pane || size != SizeClass::Wide) {
         strip = strip.compact();
     }
     strip
