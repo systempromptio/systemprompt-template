@@ -166,8 +166,8 @@ fn entitlement_groups(
 // that no tab or tile already shows — whether the estate is down to the one
 // platform admin it must never drop below, how much was granted by hand rather
 // than by the directory, and how many role rules deny. Head counts per role and
-// in total live on the role tiles and the tab counts, so the meta line stays one
-// line at desktop widths.
+// in total live on the role tiles and the tab counts, so the meta line stays
+// one line at desktop widths.
 fn facts(
     cards: &[view::RoleCardView],
     entitlements: &[entitlements::RoleEntitlementRow],
