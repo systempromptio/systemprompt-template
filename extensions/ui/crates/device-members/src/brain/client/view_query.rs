@@ -57,6 +57,7 @@ pub struct GraphQuery {
 
 /// Which disputes to list: a status, a page size, the cursor and the project.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+// Why: lint-ok: core-duplicate the device's dispute filter; core's DisputeParams is entry/brain
 pub struct DisputeQuery {
     pub status: Option<DisputeState>,
     pub limit: Option<u32>,

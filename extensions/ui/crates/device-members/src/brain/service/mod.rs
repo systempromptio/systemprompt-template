@@ -69,6 +69,7 @@ enum Change {
 /// The brain of the applied instance. Cheap to clone; every clone shares the
 /// attached client, the feed and the per-session memory record.
 #[derive(Clone)]
+// Why: lint-ok: core-duplicate the device brain member's service over the instance API
 pub struct BrainService {
     inner: Arc<Inner>,
 }

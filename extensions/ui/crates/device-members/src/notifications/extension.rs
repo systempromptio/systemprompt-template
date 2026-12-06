@@ -23,6 +23,7 @@ use crate::notifications::service::{NotificationsService, PollCadence};
 /// `notifications` and withholds the handle otherwise; its service polls the
 /// feed with the default [`PollCadence`].
 #[derive(Debug, Default)]
+// Why: lint-ok: core-duplicate the device-side notifications member, not the server extension
 pub struct NotificationsExtension {
     handle: NotificationsHandle,
 }

@@ -113,6 +113,7 @@ pub enum DeskReportState {
 
 /// A permission request the engine put to the person.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+// Why: lint-ok: core-duplicate desk remote wire permission; core's PairedPermission is app/mobile
 pub struct DeskPermission {
     pub id: PermissionId,
     pub session_id: SessionId,
@@ -127,6 +128,7 @@ pub struct DeskPermission {
 
 /// A question form the engine opened for a question tool call.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+// Why: lint-ok: core-duplicate the desk remote wire question; core's PairedAsk is app/mobile
 pub struct DeskQuestion {
     pub id: QuestionId,
     pub session_id: SessionId,
