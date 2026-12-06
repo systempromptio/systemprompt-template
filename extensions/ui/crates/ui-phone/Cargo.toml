@@ -39,6 +39,8 @@ systemprompt-models = { workspace = true }
 # Why: the remote-control protocol the paired desktop speaks.
 systemprompt-remote = { workspace = true }
 systemprompt-identifiers = { workspace = true }
+# Why: the owned-task primitive the live joins spawn their runtime work through.
+systemprompt-traits = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 serde_json = "1"
 
