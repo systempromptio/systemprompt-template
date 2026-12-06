@@ -200,6 +200,13 @@ jobs:
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      # Why: the tests workspace links nine test binaries, each carrying the
+      # whole platform; four GNU ld links at once exhaust the runner's 16 GB and
+      # the runner is shut down mid-compile (exit 143). Three jobs and mold, the
+      # linker the apt step installs, keep the peak inside the runner.
+      CARGO_BUILD_JOBS: "3"
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS: "-C link-arg=-fuse-ld=mold"
       # The harness accepts a maintenance DB named test, postgres, or *_test.
       SYSTEMPROMPT_TEST_DATABASE_URL: postgres://test:test@localhost:5432/postgres
     services:
