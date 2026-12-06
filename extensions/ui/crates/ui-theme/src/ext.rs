@@ -7,6 +7,7 @@ use rune::{Color, Curve, Easing, Spring, TextStyle};
 use rune_kit::Kit;
 
 use crate::chart::ChartColors;
+use crate::kit_metrics::TouchVariant;
 use crate::phone::PhoneColors;
 
 /// The diff view's colours.
@@ -280,4 +281,5 @@ pub struct Tokens {
     pub corners: BTreeMap<String, [f32; 4]>,
     pub shapes: Shapes,
     pub phone: PhoneColors,
+    pub(crate) touch: TouchVariant,
 }

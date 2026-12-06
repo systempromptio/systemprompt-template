@@ -16,7 +16,7 @@ use crate::chart::chart_colors;
 use crate::ext::{Headings, Icons, Tokens};
 use crate::fixed::CONTROL_RADIUS;
 use crate::kit_groups::{density, diff, extra_colors, layout, shapes, syntax};
-use crate::kit_metrics::metrics;
+use crate::kit_metrics::{TouchVariant, metrics};
 use crate::kit_motion::{kit_motion, motion};
 use crate::materials::{effects, materials};
 use crate::phone::phone_colors;
@@ -87,6 +87,7 @@ pub(crate) fn build(
         corners: r.corners(),
         shapes: shapes(r),
         phone,
+        touch: TouchVariant::default(),
     }
 }
 

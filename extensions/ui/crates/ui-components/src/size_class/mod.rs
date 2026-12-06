@@ -2,15 +2,11 @@
 //! given: Compact (a phone, a narrow window), Regular (a desktop window) and
 //! Wide (a large display with room for a third column).
 
-use std::sync::{Mutex, PoisonError};
-
 use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which
 // the harness screens and these views both lay out by.
 use systemprompt_ui_screens::size_class::{COMPACT_BELOW, WIDE_FROM};
-
-static TOUCH: Mutex<Vec<(usize, &'static Tokens)>> = Mutex::new(Vec::new());
 
 /// Compact rows and controls meet the touch minimum; Regular and Wide use
 /// the dense desktop row. Every height comes from `Tokens::density`.
@@ -66,22 +62,12 @@ impl SizeClass {
     }
 
     // Why: the tokens a view of this class draws with, taken once at its
-    // root: at Compact every control is a touch target (`Tokens::touch`),
-    // built once per base tokens and kept, because a root's tokens live for
-    // the process; Regular and Wide keep the theme's pointer metrics.
+    // root: at Compact every control is a touch target (`Tokens::touch`,
+    // built once and kept by the tokens it is derived from); Regular and
+    // Wide keep the theme's pointer metrics.
     #[must_use]
-    pub fn tokens(self, t: &'static Tokens) -> &'static Tokens {
-        if !self.is_compact() {
-            return t;
-        }
-        let from = std::ptr::from_ref(t).addr();
-        let mut kept = TOUCH.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, touch)) = kept.iter().find(|(f, _)| *f == from) {
-            return touch;
-        }
-        let touch: &'static Tokens = Box::leak(Box::new(t.touch()));
-        kept.push((from, touch));
-        touch
+    pub fn tokens(self, t: &Tokens) -> &Tokens {
+        if self.is_compact() { t.touch() } else { t }
     }
 
     // Why: a toolbar, title bar or header row.
