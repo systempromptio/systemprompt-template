@@ -158,7 +158,7 @@ async fn a_changed_command_needs_approval_again() {
     })
     .await;
     assert!(matches!(outcome, CheckOutcome::Unapproved { .. }));
-    assert!(watch.0.lock().unwrap().is_empty());
+    assert_eq!(*watch.0.lock().unwrap(), Vec::<(bool, u32)>::new());
 }
 
 #[cfg(unix)]

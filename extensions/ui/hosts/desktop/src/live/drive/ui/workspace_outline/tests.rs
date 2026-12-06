@@ -42,7 +42,11 @@ fn atx_and_setext_headings_come_in_reading_order_without_their_marks() {
 fn a_closing_run_of_marks_counts_only_after_a_space() {
     assert_eq!(read("# C#"), [(1, "C#".to_owned())]);
     assert_eq!(read("# Name #"), [(1, "Name".to_owned())]);
-    assert!(read("#").is_empty(), "marks with no words are no heading");
+    assert_eq!(
+        read("#"),
+        Vec::<(u8, String)>::new(),
+        "marks with no words are no heading"
+    );
 }
 
 #[test]

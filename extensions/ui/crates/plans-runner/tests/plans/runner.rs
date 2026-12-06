@@ -186,7 +186,7 @@ async fn a_withheld_place_starts_nothing() {
     rig.handle.activate(&dir, "user").unwrap();
     let refused = rig.handle.run(&dir, PlanRunMode::Farm, None).await;
     assert!(matches!(refused, Err(PlansError::Withheld)));
-    assert!(fake.starts.lock().unwrap().is_empty());
+    assert_eq!(*fake.starts.lock().unwrap(), Vec::<ExecStart>::new());
     rig.cancel.cancel();
 }
 
@@ -246,7 +246,7 @@ async fn a_here_phase_with_no_conversation_port_is_withheld_and_a_person_phase_w
     })
     .await;
     assert_eq!(refused.phase.as_deref(), Some("01-a"));
-    assert!(fake.starts.lock().unwrap().is_empty());
+    assert_eq!(*fake.starts.lock().unwrap(), Vec::<ExecStart>::new());
     let read = read_plan(&dir).unwrap();
     assert!(
         read.phases[0]
