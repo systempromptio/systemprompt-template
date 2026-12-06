@@ -80,7 +80,9 @@ suspend fun trustFirstKey(app: App) {
                 session.acceptKey()
                 return
             }
+
             trust is KeyTrust.Trusted || trust is KeyTrust.Changed -> return
+
             else -> delay(TRUST_WAIT_MILLIS)
         }
     }
