@@ -18,6 +18,8 @@ use serde_json::Value;
 use systemprompt_engine::run::extension::{EngineExtension, ExtensionMetadata, ExtensionTool};
 use systemprompt_engine::tools::{Tool, ToolContext, ToolError, ToolOutput};
 
+use crate::store::PlanLocks;
+
 pub const PERMISSION: &str = "plans";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,6 +61,7 @@ impl PlanToolKind {
 pub struct PlanTool {
     pub kind: PlanToolKind,
     pub plans: PathBuf,
+    pub locks: Arc<PlanLocks>,
 }
 
 #[async_trait]
@@ -93,6 +96,7 @@ impl Tool for PlanTool {
 #[derive(Debug, Clone)]
 pub struct PlansEngine {
     pub plans: PathBuf,
+    pub locks: Arc<PlanLocks>,
 }
 
 impl EngineExtension for PlansEngine {
@@ -107,6 +111,7 @@ impl EngineExtension for PlansEngine {
                 let tool: Arc<dyn Tool> = Arc::new(PlanTool {
                     kind: *kind,
                     plans: self.plans.clone(),
+                    locks: Arc::clone(&self.locks),
                 });
                 ExtensionTool::gated(tool, PERMISSION)
             })

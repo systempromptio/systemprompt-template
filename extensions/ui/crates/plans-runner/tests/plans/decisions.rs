@@ -4,7 +4,7 @@ use systemprompt_device_members::routines::plans::{
 use systemprompt_plans_runner::decisions::{
     Ask, Decide, answer, answers_for, ask, decide, held_question, next_number, slug,
 };
-use systemprompt_plans_runner::store::{read_plan, write_phase};
+use systemprompt_plans_runner::store::{PlanLocks, read_plan, write_phase};
 
 use super::support::{phase, plan};
 
@@ -28,9 +28,17 @@ fn slugs_are_folder_safe() {
 fn decisions_are_numbered_and_a_blocking_one_holds_its_phase() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Decide");
-    write_phase(&dir, "01-a", &phase(Executor::Sonnet, None), "x").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Sonnet, None),
+        "x",
+    )
+    .unwrap();
     assert_eq!(next_number(&dir), 1);
     let first = ask(
+        &PlanLocks::default(),
         &dir,
         &Ask {
             question: "Which colour?".to_owned(),
@@ -44,6 +52,7 @@ fn decisions_are_numbered_and_a_blocking_one_holds_its_phase() {
     .unwrap();
     assert_eq!(first.file, "001-which-colour.md");
     let second = decide(
+        &PlanLocks::default(),
         &dir,
         &Decide {
             question: "Font".to_owned(),
@@ -60,7 +69,15 @@ fn decisions_are_numbered_and_a_blocking_one_holds_its_phase() {
         held_question(&read, "01-a").as_deref(),
         Some("Which colour?")
     );
-    let answered = answer(&dir, &first.file, "blue", DecisionHow::Option, "t2").unwrap();
+    let answered = answer(
+        &PlanLocks::default(),
+        &dir,
+        &first.file,
+        "blue",
+        DecisionHow::Option,
+        "t2",
+    )
+    .unwrap();
     assert_eq!(answered.front.status, DecisionStatus::Answered);
     assert_eq!(answered.front.rejected, vec!["red".to_owned()]);
     let read = read_plan(&dir).unwrap();

@@ -80,11 +80,13 @@ impl SpExtension for PlansExtension {
         c.requires::<RoutinesHandle>();
         c.requires::<RoutinesConfig>();
         let handle = self.handle.clone();
+        let locks = self.handle.shared_locks();
         c.slot::<EngineExtensionsSlot>().add_with(move |r| {
             let config = r.get::<RoutinesConfig>()?;
             let engine: Arc<dyn systemprompt_engine::run::extension::EngineExtension> =
                 Arc::new(tools::PlansEngine {
                     plans: config.plans_dir,
+                    locks,
                 });
             Ok(engine)
         });

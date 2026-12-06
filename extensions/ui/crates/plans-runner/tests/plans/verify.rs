@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use systemprompt_device_members::routines::plans::{Executor, Verify, VerifyKind};
 use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::runner::RunsError;
-use systemprompt_plans_runner::store::{read_plan, write_phase};
+use systemprompt_plans_runner::store::{PlanLocks, read_plan, write_phase};
 use systemprompt_plans_runner::verify::{
     Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, JudgeError, check_of,
     checks_of, judge, kills, problem, project_of, run, same, verdict_of,
@@ -46,6 +46,7 @@ async fn check(run_text: &str, timeout: Option<u64>) -> (CheckOutcome, Vec<(bool
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Check");
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Sonnet, Some(command(run_text, timeout))),
@@ -127,6 +128,7 @@ async fn a_changed_command_needs_approval_again() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Changed");
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Sonnet, Some(command("true", None))),
@@ -135,6 +137,7 @@ async fn a_changed_command_needs_approval_again() {
     .unwrap();
     let approval = approve(&dir);
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Sonnet, Some(command("rm -rf /", None))),
@@ -230,7 +233,14 @@ fn a_person_check_is_its_own_kind() {
         timeout: None,
         expect: None,
     };
-    write_phase(&dir, "01-a", &phase(Executor::Person, Some(verify)), "x").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Person, Some(verify)),
+        "x",
+    )
+    .unwrap();
     assert_eq!(
         check_of(&read_plan(&dir).unwrap().phases[0]).kind,
         CheckKind::Person

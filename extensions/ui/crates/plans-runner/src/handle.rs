@@ -17,7 +17,7 @@ use crate::here::HerePrompt;
 use crate::machine::Milestone;
 pub use crate::mode::{PlanRunMode, PlanRunScope};
 use crate::reason::Reason;
-use crate::store::{read_plan, update_plan};
+use crate::store::{PlanLocks, read_plan, update_plan};
 use crate::verify::{Approval, checks_of, save_approval};
 use crate::{decisions, now};
 
@@ -74,6 +74,7 @@ struct Inner {
     receiver: Mutex<Option<mpsc::UnboundedReceiver<PlansCommand>>>,
     changes: broadcast::Sender<PlanChange>,
     state: RwLock<Option<PathBuf>>,
+    locks: Arc<PlanLocks>,
 }
 
 #[derive(Clone)]
@@ -98,6 +99,7 @@ impl Default for PlansHandle {
                 receiver: Mutex::new(Some(receiver)),
                 changes: broadcast::channel(CHANGES).0,
                 state: RwLock::new(None),
+                locks: Arc::default(),
             }),
         }
     }
@@ -118,6 +120,14 @@ impl PlansHandle {
             .state
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Some(state);
+    }
+
+    pub fn locks(&self) -> &PlanLocks {
+        &self.inner.locks
+    }
+
+    pub fn shared_locks(&self) -> Arc<PlanLocks> {
+        Arc::clone(&self.inner.locks)
     }
 
     pub fn executor(&self) -> Option<Arc<dyn RunExecutor>> {
@@ -230,7 +240,7 @@ impl PlansHandle {
         text: &str,
         how: DecisionHow,
     ) -> Result<DecisionFile, PlansError> {
-        let answered = decisions::answer(dir, file, text, how, &now())?;
+        let answered = decisions::answer(self.locks(), dir, file, text, how, &now())?;
         self.publish(PlanChange {
             dir: dir.to_path_buf(),
             phase: None,
@@ -250,7 +260,7 @@ impl PlansHandle {
     pub fn activate(&self, dir: &Path, by: &str) -> Result<(), PlansError> {
         self.approve(dir, by)?;
         let at = now();
-        update_plan(dir, |front| {
+        update_plan(self.locks(), dir, |front| {
             if !front.is_activated() {
                 front.activated = Some(at.clone());
                 front.activated_by = Some(by.to_owned());

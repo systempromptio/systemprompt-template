@@ -169,7 +169,8 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             let input: Named = input(value)?;
             let dir = plan_dir(tool, at, input.plan.as_deref().unwrap_or_default())?;
             draft(&dir)?;
-            store::write_body(&dir, input.body.as_deref().unwrap_or_default()).map_err(failed)?;
+            store::write_body(&tool.locks, &dir, input.body.as_deref().unwrap_or_default())
+                .map_err(failed)?;
             Ok(ToolOutput::new("plan", "The draft's text was replaced."))
         },
         PlanToolKind::Status => {
@@ -200,6 +201,7 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
                 })
                 .collect();
             let asked = decisions::ask(
+                &tool.locks,
                 &dir,
                 &Ask {
                     question: input.question,
@@ -223,6 +225,7 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             let input: DecideIn = input(value)?;
             let dir = plan_dir(tool, at, &input.plan)?;
             let decided = decisions::decide(
+                &tool.locks,
                 &dir,
                 &Decide {
                     question: input.question,
@@ -268,15 +271,20 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             })) {
                 return Err(ToolError::invalid(reason.for_model()));
             }
-            store::write_phase(&dir, &input.phase, &front, &input.body).map_err(failed)?;
+            store::write_phase(&tool.locks, &dir, &input.phase, &front, &input.body)
+                .map_err(failed)?;
             Ok(ToolOutput::new(input.phase, "Phase written."))
         },
         PlanToolKind::PhaseRemove => {
             let input: Named = input(value)?;
             let dir = plan_dir(tool, at, input.plan.as_deref().unwrap_or_default())?;
             draft(&dir)?;
-            store::remove_phase(&dir, input.phase.as_deref().unwrap_or_default())
-                .map_err(failed)?;
+            store::remove_phase(
+                &tool.locks,
+                &dir,
+                input.phase.as_deref().unwrap_or_default(),
+            )
+            .map_err(failed)?;
             Ok(ToolOutput::new("phase", "Phase removed."))
         },
     }

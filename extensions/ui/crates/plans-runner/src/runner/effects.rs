@@ -69,7 +69,7 @@ impl Drive {
         };
         let place = to_disk(&live.state);
         let at = now();
-        let written = update_phase(dir, phase, |front| {
+        let written = update_phase(self.handle.locks(), dir, phase, |front| {
             front.status = Some(place.status);
             front.round = place.round;
             front.session.clone_from(&place.session);
@@ -104,7 +104,7 @@ impl Drive {
             reference: Some(phase.to_owned()),
             message,
         };
-        if let Err(error) = append_activity(dir, &activity) {
+        if let Err(error) = append_activity(self.handle.locks(), dir, &activity) {
             tracing::warn!(%error, "a phase's activity could not be written");
         }
         self.handle.publish(PlanChange {
@@ -164,7 +164,13 @@ impl Drive {
     pub(crate) fn notify(&self, dir: &Path, phase: &str, milestone: Milestone) {
         if let (Milestone::Blocked, Some(State::Blocked { reason, .. })) =
             (milestone, self.live.get(dir).map(|live| &live.state))
-            && let Err(error) = append_result(dir, phase, &reason.for_model(), BLOCKED_MARK)
+            && let Err(error) = append_result(
+                self.handle.locks(),
+                dir,
+                phase,
+                &reason.for_model(),
+                BLOCKED_MARK,
+            )
         {
             tracing::warn!(%error, "a blocked phase's reason could not be written");
         }

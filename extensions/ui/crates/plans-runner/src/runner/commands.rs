@@ -103,7 +103,7 @@ impl Drive {
             reference: Some(phase.to_owned()),
             message: None,
         };
-        if let Err(error) = append_activity(dir, &activity) {
+        if let Err(error) = append_activity(self.handle.locks(), dir, &activity) {
             tracing::warn!(%error, "a stepped plan's activity could not be written");
         }
         self.handle.publish(PlanChange {

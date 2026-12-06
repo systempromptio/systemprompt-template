@@ -6,6 +6,7 @@
 use systemprompt_device_members::routines::plans::DecisionHow;
 use systemprompt_plans_runner::decisions::{Ask, ask};
 use systemprompt_plans_runner::handle::{ChangeKind, PlansHandle};
+use systemprompt_plans_runner::store::PlanLocks;
 use systemprompt_plans_runner::{files, now, store, verify};
 
 use super::support::plan;
@@ -85,6 +86,7 @@ fn an_answer_emits_the_changed_event() {
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Asked");
     let asked = ask(
+        &PlanLocks::default(),
         &dir,
         &Ask {
             question: "Which format?".to_owned(),

@@ -21,7 +21,7 @@ use systemprompt_device_members::routines::{DecisionFile, read_decisions};
 
 pub use activity::{ACTIVITY_FILE, append_activity};
 pub use write::{
-    BLOCKED_MARK, NewPlan, append_result, create_plan, locked, remove_phase, update_phase,
+    BLOCKED_MARK, NewPlan, PlanLocks, append_result, create_plan, remove_phase, update_phase,
     update_plan, write_atomic, write_body, write_phase, write_result,
 };
 
