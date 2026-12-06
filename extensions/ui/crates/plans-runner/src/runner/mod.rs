@@ -24,9 +24,10 @@ use tokio::sync::broadcast::error::RecvError;
 
 pub use brief::{REVISE, model_of, phase_brief};
 pub use drive::next_phase;
-pub use runs::{RUNS_FILE, RunEntry, RunsError, RunsFile, RunsStore, load as load_runs};
+pub use runs::{RUNS_FILE, RunEntry, RunsError, RunsFile, RunsStore, SET_ASIDE, load as load_runs};
 
 use crate::handle::PlansHandle;
+use crate::reason::{Reason, code};
 use drive::Drive;
 
 pub const SERVICE: &str = "plans-runner";
@@ -64,6 +65,25 @@ async fn next_update(updates: &mut Option<broadcast::Receiver<ExecUpdate>>) -> E
     }
 }
 
+impl PlansRunner {
+    fn open_runs(&self) -> Option<RunsStore> {
+        let error = match RunsStore::open(&self.state) {
+            Ok(runs) => return Some(runs),
+            Err(error) => error,
+        };
+        let reason = Reason::code(code::RUNS_UNREADABLE).with("kind", error.kind());
+        self.handle.report_fault(&self.state, reason);
+        match RunsStore::set_aside(&self.state) {
+            Ok(runs) => Some(runs),
+            Err(error) => {
+                let reason = Reason::code(code::STORE).with("kind", error.kind());
+                self.handle.report_fault(&self.state, reason);
+                None
+            },
+        }
+    }
+}
+
 #[async_trait]
 impl BackgroundService for PlansRunner {
     fn name(&self) -> &'static str {
@@ -75,7 +95,10 @@ impl BackgroundService for PlansRunner {
             return;
         };
         self.handle.attach_state(self.state.clone());
-        let runs = Arc::new(RunsStore::open(&self.state));
+        let Some(runs) = self.open_runs() else {
+            return;
+        };
+        let runs = Arc::new(runs);
         let mut drive = Drive::new(self.handle.clone(), self.plans.clone(), runs);
         let mut updates = self.handle.executor().map(|executor| executor.updates());
         drive.resume();

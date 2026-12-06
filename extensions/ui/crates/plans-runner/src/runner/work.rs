@@ -77,7 +77,7 @@ impl Drive {
         let Some(own) = plan.phase(phase) else { return };
         let kept = merge(&Kept::of(&own.front), &read, &session);
         if let Err(error) = update_phase(self.handle.locks(), dir, phase, |front| {
-            kept.into_front(front)
+            kept.into_front(front);
         }) {
             tracing::warn!(%error, "a phase's files could not be written");
         }

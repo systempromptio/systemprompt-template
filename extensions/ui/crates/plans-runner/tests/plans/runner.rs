@@ -165,7 +165,7 @@ async fn a_run_drives_each_phase_to_done_through_the_executor() {
     assert_eq!(starts[0].model.as_deref(), Some("sonnet"));
     assert_eq!(starts[1].model.as_deref(), Some("haiku"));
     assert_eq!(starts[0].directory, project.path());
-    assert_eq!(load_runs(rig.state.path()).plans.len(), 0);
+    assert_eq!(load_runs(rig.state.path()).unwrap().plans.len(), 0);
     rig.cancel.cancel();
 }
 
@@ -186,7 +186,7 @@ async fn a_withheld_place_starts_nothing() {
     rig.handle.activate(&dir, "user").unwrap();
     let refused = rig.handle.run(&dir, PlanRunMode::Farm, None).await;
     assert!(matches!(refused, Err(PlansError::Withheld)));
-    assert!(fake.starts.lock().unwrap().is_empty());
+    assert_eq!(*fake.starts.lock().unwrap(), Vec::<ExecStart>::new());
     rig.cancel.cancel();
 }
 
@@ -246,7 +246,7 @@ async fn a_here_phase_with_no_conversation_port_is_withheld_and_a_person_phase_w
     })
     .await;
     assert_eq!(refused.phase.as_deref(), Some("01-a"));
-    assert!(fake.starts.lock().unwrap().is_empty());
+    assert_eq!(*fake.starts.lock().unwrap(), Vec::<ExecStart>::new());
     let read = read_plan(&dir).unwrap();
     assert!(
         read.phases[0]

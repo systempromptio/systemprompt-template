@@ -79,7 +79,7 @@ fn faulted(code: String) {
     }
 }
 
-pub fn follow(runner: &dyn PlanRunner) -> OwnedTask<()> {
+pub(super) fn follow(runner: &dyn PlanRunner) -> OwnedTask<()> {
     runner.changes(Box::new(|news| match news {
         PlanNews::Moved(dir) => moved(&dir),
         PlanNews::Faulted(code) => faulted(code),

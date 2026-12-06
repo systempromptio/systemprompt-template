@@ -51,6 +51,8 @@ pub const CATALOGUE: &[MessageCode] = &[
     entry(code::STORE, &["kind"]),
     entry(code::NOT_ACTIVATED, &[]),
     entry(code::CLOSED, &[]),
+    entry(code::LEFT_RUNNING, &["count"]),
+    entry(code::RUNS_UNREADABLE, &["kind"]),
 ];
 
 #[must_use]
@@ -138,6 +140,14 @@ pub fn english(
         code::STORE => format!("the plan files could not be read ({})", v("kind")),
         code::NOT_ACTIVATED => "the plan is not active".to_owned(),
         code::CLOSED => "the runner is not running".to_owned(),
+        code::LEFT_RUNNING => format!(
+            "{} checks from the last run could not be verified and may still be running",
+            v("count")
+        ),
+        code::RUNS_UNREADABLE => format!(
+            "the runs file could not be read ({}); it was set aside and no run resumed",
+            v("kind")
+        ),
         _ => return None,
     };
     Some(text)

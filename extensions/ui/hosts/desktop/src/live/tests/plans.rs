@@ -11,7 +11,7 @@ use systemprompt_ui_views::governance::PageLoad;
 use systemprompt_ui_views::plans::{PlanStanding, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};
+use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry_with};
 
 struct Work(PathBuf);
 
@@ -62,7 +62,7 @@ fn work() -> (Work, PathBuf) {
 
 fn apply(desk: &mut PlansDesk, effects: Vec<PlansEffect>) {
     for effect in effects {
-        desk.on_event(carry(effect));
+        desk.on_event(carry_with(effect, None));
     }
 }
 

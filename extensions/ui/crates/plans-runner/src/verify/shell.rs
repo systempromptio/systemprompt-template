@@ -26,24 +26,34 @@ pub const fn kills(windows: bool, timed_out: bool, running: bool) -> bool {
     !windows || (timed_out && running)
 }
 
-// Why: a group already empty is not an error; the exit is not read.
-pub fn kill_group(group: u32) {
-    let status = if cfg!(windows) {
-        std::process::Command::new("taskkill")
-            .args(["/pid", &group.to_string(), "/t", "/f"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-    } else {
-        std::process::Command::new("kill")
-            .args(["-KILL", "--", &format!("-{group}")])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-    };
-    if let Err(error) = status {
-        tracing::debug!(%error, group, "the check's process group could not be stopped");
+// Why: Windows programs are started by absolute path so neither PATH nor
+// the application's own folder can stand in for them; resolving the system
+// folder through GetSystemDirectoryW needs unsafe code the workspace denies.
+const SYSTEM32: &str = r"C:\Windows\System32";
+
+// Why: a group already empty (ESRCH) is not an error.
+#[cfg(unix)]
+pub fn kill_group(group: u32) -> std::io::Result<()> {
+    use rustix::process::{Pid, Signal, kill_process_group};
+    let raw = i32::try_from(group).map_err(std::io::Error::other)?;
+    let pid =
+        Pid::from_raw(raw).ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
+    match kill_process_group(pid, Signal::KILL) {
+        Ok(()) | Err(rustix::io::Errno::SRCH) => Ok(()),
+        Err(error) => Err(error.into()),
     }
+}
+
+// Why: taskkill exits non-zero for a tree that is already gone, so only a
+// failure to start it is an error.
+#[cfg(not(unix))]
+pub fn kill_group(group: u32) -> std::io::Result<()> {
+    std::process::Command::new(Path::new(SYSTEM32).join("taskkill.exe"))
+        .args(["/pid", &group.to_string(), "/t", "/f"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(drop)
 }
 
 fn marked(group: u32) -> GroupMark {
@@ -60,7 +70,7 @@ fn marked(group: u32) -> GroupMark {
 
 fn command_for(text: &str) -> Command {
     if cfg!(windows) {
-        let mut command = Command::new("cmd.exe");
+        let mut command = Command::new(Path::new(SYSTEM32).join("cmd.exe"));
         command.args(["/d", "/s", "/c", text]);
         command
     } else {
@@ -157,7 +167,7 @@ async fn run_logged(
     if let Some(group) = group
         && let Err(error) = watch.started(marked(group))
     {
-        kill_group(group);
+        kill_group(group)?;
         return Err(std::io::Error::other(error));
     }
     let waited = tokio::time::timeout(Duration::from_secs(seconds), child.wait()).await;
@@ -166,7 +176,7 @@ async fn run_logged(
     if let Some(group) = group
         && kills(cfg!(windows), timed_out, running)
     {
-        kill_group(group);
+        kill_group(group)?;
     }
     let status = match waited {
         Ok(status) => Some(status?),

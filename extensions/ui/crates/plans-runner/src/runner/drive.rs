@@ -105,10 +105,16 @@ impl Drive {
     }
 
     pub(crate) fn stop_checks(&self) {
+        let mut left = 0_usize;
         for recorded in self.runs.snapshot().groups {
             if let Err(fault) = crate::verify::stop_recorded(&recorded) {
                 tracing::warn!(%fault, "a recorded check group was not signalled");
+                left += usize::from(fault.may_be_left_running());
             }
+        }
+        if left > 0 {
+            let reason = Reason::code(code::LEFT_RUNNING).with("count", &left);
+            self.handle.report_fault(self.runs.state(), reason);
         }
         if let Err(error) = self.runs.clear_checks() {
             let reason = Reason::code(code::STORE).with("kind", error.kind());

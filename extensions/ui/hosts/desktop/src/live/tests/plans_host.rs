@@ -12,6 +12,8 @@ use std::sync::{Arc, Mutex};
 use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
 use systemprompt_device_members::routines::write_plan_front;
+use systemprompt_plans_runner::PlansError;
+use systemprompt_traits::OwnedTask;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::plans::{PlanModel, PlanStepStatus, PlansPanelIntent};
 use systemprompt_ui_views::transcript::RowRef;
@@ -19,7 +21,8 @@ use systemprompt_ui_views::transcript::RowRef;
 use super::super::Effect;
 use super::super::scheduled::desks::{self, DesksEffect};
 use super::super::scheduled::plans::{
-    PlanRunMode, PlanRunner, PlanWake, PlansDesk, PlansEffect, PlansEvent, carry_with, read_plan,
+    PlanNews, PlanRunMode, PlanRunner, PlanWake, PlansDesk, PlansEffect, PlansEvent, carry_with,
+    read_plan,
 };
 use super::signed_in;
 
@@ -43,32 +46,33 @@ impl FakeRunner {
     fn wake(&self, dir: &Path) {
         if let Ok(wakes) = self.wakes.lock() {
             for wake in wakes.iter() {
-                wake(dir.to_path_buf());
+                wake(PlanNews::Moved(dir.to_path_buf()));
             }
         }
     }
 }
 
 impl PlanRunner for FakeRunner {
-    fn run(&self, _dir: &Path, mode: &PlanRunMode) -> Result<(), String> {
+    fn run(&self, _dir: &Path, mode: &PlanRunMode) -> Result<(), PlansError> {
         self.note(format!("run {mode:?}"));
         Ok(())
     }
 
-    fn retry(&self, _dir: &Path, phase: &str, model: Option<&str>) -> Result<(), String> {
+    fn retry(&self, _dir: &Path, phase: &str, model: Option<&str>) -> Result<(), PlansError> {
         self.note(format!("retry {phase} {}", model.unwrap_or("-")));
         Ok(())
     }
 
-    fn revise(&self, _dir: &Path, text: &str) -> Result<(), String> {
+    fn revise(&self, _dir: &Path, text: &str) -> Result<(), PlansError> {
         self.note(format!("revise {text}"));
         Ok(())
     }
 
-    fn changes(&self, wake: PlanWake) {
+    fn changes(&self, wake: PlanWake) -> OwnedTask<()> {
         if let Ok(mut wakes) = self.wakes.lock() {
             wakes.push(wake);
         }
+        OwnedTask::spawn("fake plans changes", std::future::pending())
     }
 }
 
@@ -134,11 +138,15 @@ fn opened(work: &Path, runner: bool) -> PlansDesk {
 fn a_run_press_reaches_the_runner_once_and_a_change_redraws_the_panel() {
     let (held, dir) = active_plan();
     let runner = Arc::new(FakeRunner::default());
-    let moved: Arc<Mutex<Vec<PathBuf>>> = Arc::default();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap_or_else(|e| panic!("{e}"));
+    let _entered = runtime.enter();
+    let moved: Arc<Mutex<Vec<PlanNews>>> = Arc::default();
     let seen = Arc::clone(&moved);
-    runner.changes(Box::new(move |dir| {
+    let _follower = runner.changes(Box::new(move |news| {
         if let Ok(mut all) = seen.lock() {
-            all.push(dir);
+            all.push(news);
         }
     }));
     let mut desk = opened(&held.0, true);
@@ -161,8 +169,8 @@ fn a_run_press_reaches_the_runner_once_and_a_change_redraws_the_panel() {
     );
     runner.wake(&dir);
     let woken = moved.lock().map(|m| m.clone()).unwrap_or_default();
-    assert_eq!(woken, vec![dir]);
-    let read = read_plan(&woken[0]).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(woken, vec![PlanNews::Moved(dir.clone())]);
+    let read = read_plan(&dir).unwrap_or_else(|e| panic!("{e}"));
     desk.on_event(PlansEvent::Moved(Box::new(read)));
     let open = desk.panel.open.clone().unwrap_or_else(|| panic!("open"));
     assert_eq!(open.steps[1].status, PlanStepStatus::Running);

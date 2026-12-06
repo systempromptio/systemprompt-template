@@ -225,6 +225,7 @@ pub(crate) fn brain_fact() -> PhoneState {
         change,
         actor: Some("Ada Lovelace".to_owned()),
         status: FactStatus::Confirmed,
+        moved: None,
         at: minutes_ago(minutes),
     };
     let read = FactRead {

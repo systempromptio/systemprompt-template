@@ -14,7 +14,7 @@ use systemprompt_ui_sections::brain::{
     BrainIntent, BrainState, FactAct, FactOpen, FactRow, TimelineLine,
 };
 
-use super::look::{act_key, act_words, change_words, mark, origin_words, when};
+use super::look::{act_key, act_words, change_words, mark, moved_words, origin_words, when};
 use super::words::BrainCards as W;
 use super::{At, Section, action, notice};
 use crate::compact::{empty_line, skeleton_card};
@@ -111,9 +111,13 @@ fn fields(t: &Tokens, fact: &FactRow, (_, size, l): At) -> Vec<El> {
 fn revision(t: &Tokens, line: &TimelineLine, (now, _, l): At) -> El {
     let change = change_words(line.change).text(l);
     let age = when(l, line.at, now);
-    let under = match &line.actor {
+    let by = match &line.actor {
         Some(actor) => format!("{actor} · {age}"),
         None => age,
+    };
+    let under = match &line.moved {
+        Some(moved) => format!("{} · {by}", moved_words(moved, l)),
+        None => by,
     };
     GroupedRow::new(format!("fact-revision-{}", line.revision), change)
         .subtitle(under.clone())

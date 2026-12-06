@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -40,8 +41,27 @@ pub fn write_atomic(file: &Path, text: &str) -> Result<(), PlanError> {
         fs::create_dir_all(parent).map_err(io)?;
     }
     let staged = file.with_extension("next");
-    fs::write(&staged, text).map_err(io)?;
-    fs::rename(&staged, file).map_err(io)
+    let mut written = fs::File::create(&staged).map_err(io)?;
+    written.write_all(text.as_bytes()).map_err(io)?;
+    written.sync_all().map_err(io)?;
+    drop(written);
+    fs::rename(&staged, file).map_err(io)?;
+    sync_parent(file).map_err(io)
+}
+
+// Why: a rename is durable only once its directory is; Windows cannot open a
+// directory as a file, and there NTFS journals the rename itself.
+#[cfg(unix)]
+fn sync_parent(file: &Path) -> std::io::Result<()> {
+    match file.parent() {
+        Some(parent) => fs::File::open(parent)?.sync_all(),
+        None => Ok(()),
+    }
+}
+
+#[cfg(not(unix))]
+const fn sync_parent(_file: &Path) -> std::io::Result<()> {
+    Ok(())
 }
 
 fn render<T: Serialize>(file: &Path, front: &T, body: &str) -> Result<String, PlanError> {
