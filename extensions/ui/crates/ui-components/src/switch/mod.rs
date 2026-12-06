@@ -77,7 +77,10 @@ impl SwitchProps {
         } else if let Some(d) = &self.description {
             switch = switch.description(d.clone());
         }
-        let mut el = switch.build(&tokens.kit).key(self.key.clone());
+        let mut el = switch
+            .build(&tokens.kit)
+            .key(self.key.clone())
+            .min_h(tokens.hit_floor);
         if bare && let Some(d) = &self.description {
             el = el.description(d.clone());
         }

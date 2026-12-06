@@ -63,6 +63,7 @@ pub(crate) fn build(
     let syntax = syntax(r);
     let chart = chart_colors(&kit);
     let phone = phone_colors(r, &kit.c);
+    let layout = layout(r);
     Tokens {
         kit,
         material,
@@ -73,7 +74,8 @@ pub(crate) fn build(
         colors: extra_colors(r),
         motion: motion(r),
         headings,
-        layout: layout(r),
+        hit_floor: layout.space.none,
+        layout,
         density: density(r),
         icons: Icons {
             set: r.icon_set(),
