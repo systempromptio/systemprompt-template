@@ -173,7 +173,7 @@ impl DevicePublishing {
         let publishing = sessions.attach(local).await?;
         let mut states = publishing.state();
         held.attached.insert(id.clone(), publishing);
-        link.runtime.spawn(async move {
+        link.follow_task("publishing state", async move {
             loop {
                 let state = *states.borrow_and_update();
                 link.post(Event::Publishing(PublishingEvent::State {
@@ -195,7 +195,7 @@ impl DevicePublishing {
 
 pub fn run(link: &'static ServiceLink, effect: PublishingEffect) {
     let publishing = &link.services.publishing;
-    link.runtime.spawn(async move {
+    link.spawn_task("publishing", async move {
         match effect {
             PublishingEffect::Evaluate => {
                 let admitted = publishing.evaluate().await.unwrap_or_else(|error| {

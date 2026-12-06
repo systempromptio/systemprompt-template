@@ -19,7 +19,7 @@ use super::paths::LivePaths;
 use super::runner::{self, ServiceLink, settle};
 use super::services::Services;
 use super::start_error::StartError;
-use super::{Drafts, LiveApp, Prefs, Start, destinations, intents, links, view};
+use super::{Clock, Drafts, LiveApp, Prefs, Start, destinations, intents, links, view};
 
 const RUNTIME_THREAD: &str = "harness-runtime";
 const RUNTIME_DRAIN: Duration = Duration::from_secs(2);
@@ -173,7 +173,10 @@ pub struct Stopper {
 
 impl Stopper {
     pub fn stop(self) {
-        self.runtime.block_on(self.link.services.shutdown());
+        self.runtime.block_on(async {
+            self.link.stop_tasks().await;
+            self.link.services.shutdown().await;
+        });
         self.runtime.shutdown_timeout(RUNTIME_DRAIN);
     }
 }
@@ -210,6 +213,7 @@ pub fn open(
         prefs: prefs.clone(),
         drafts: Drafts::load(&services.paths.drafts_file()),
         update: super::update::policy::of(identity),
+        clock: Clock::System,
     };
     if START.set(start).is_err() {
         return Err(LaunchError::Twice);

@@ -5,7 +5,6 @@
 //! window back.
 
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::rune::{
@@ -107,17 +106,14 @@ pub(super) fn major_of(version: &str) -> Option<u32> {
     version.trim().split('.').next()?.parse().ok()
 }
 
-// Why: read once from the kernel's product version; an answer that does not
-// read keeps the vibrancy.
+// Why: the kernel's product version; an answer that does not read keeps
+// the vibrancy. The window reads it once, as it is built.
 fn macos_major() -> Option<u32> {
-    static MAJOR: OnceLock<Option<u32>> = OnceLock::new();
-    *MAJOR.get_or_init(|| {
-        let out = std::process::Command::new("sysctl")
-            .args(["-n", "kern.osproductversion"])
-            .output()
-            .ok()?;
-        major_of(&String::from_utf8_lossy(&out.stdout))
-    })
+    let out = std::process::Command::new("sysctl")
+        .args(["-n", "kern.osproductversion"])
+        .output()
+        .ok()?;
+    major_of(&String::from_utf8_lossy(&out.stdout))
 }
 
 pub(super) fn glass() -> bool {

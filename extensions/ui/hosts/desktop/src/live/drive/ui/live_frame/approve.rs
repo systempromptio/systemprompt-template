@@ -34,6 +34,7 @@ fn request(d: &LiveDesk, frame: u64) -> Option<CallRequest> {
 }
 
 // Why: a call's answer settles it; one held for approval waits instead.
+// JSON: an MCP tool's input and result are free-form JSON.
 #[must_use]
 pub(super) fn held(app: &mut LiveApp, frame: u64, result: &Result<Value, LiveProblem>) -> bool {
     let d = desk(app);
@@ -59,6 +60,7 @@ pub(super) fn waiting(d: &LiveDesk) -> Option<CallRequest> {
     d.confirm.first().and_then(|frame| request(d, *frame))
 }
 
+// JSON: an MCP tool's input and result are free-form JSON.
 #[must_use]
 pub(super) fn summary(input: Option<&Value>) -> Vec<(String, String)> {
     let Some(Value::Object(fields)) = input else {

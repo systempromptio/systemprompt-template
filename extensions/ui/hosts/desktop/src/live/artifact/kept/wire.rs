@@ -223,6 +223,7 @@ impl KeptSeam for Wire {
         })
     }
 
+    // JSON: an MCP tool's input and result are free-form JSON.
     fn call(
         &self,
         on: On,

@@ -16,6 +16,8 @@ pub(crate) const PROTOCOL: &str = "governance-live/1";
 const APPS_VERSION: &str = "2026-01-26";
 const CONTRACT: &str = "0.2.99";
 const HOST: &str = "systemprompt.io";
+const PROGRESS: &str = "notifications/progress";
+const UNENCODED: &str = "the reply did not encode";
 // Why: how long a page may wait on one call before it is told it failed.
 pub(crate) const BUDGET_MS: u64 = 130_000;
 // Why: the tallest a page may say it is, in logical pixels.
@@ -47,7 +49,6 @@ pub(crate) enum FrameMessage {
     Unknown { id: u64 },
 }
 
-/// What the page runtime (`window.governance`) asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RuntimeMessage {
     Hello,
@@ -55,7 +56,6 @@ pub(crate) enum RuntimeMessage {
     Cancel { id: u64 },
 }
 
-/// The runtime methods this window serves; any other is withheld.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RuntimeAsk {
     Me,
@@ -65,11 +65,12 @@ pub(crate) enum RuntimeAsk {
     Other,
 }
 
+// JSON: governance-live/1 request params are free-form per method.
 fn ask_of(method: Option<&str>, params: Option<&Value>) -> RuntimeAsk {
     let text = |key: &str| params.and_then(|p| p.get(key)).and_then(Value::as_str);
     match method {
         Some("user.me") => RuntimeAsk::Me,
-        Some("user.can") => RuntimeAsk::Can(text("capability").unwrap_or_default().to_owned()),
+        Some("user.can") => RuntimeAsk::Can(text("capability").unwrap_or("").to_owned()),
         Some("permissions.state") => RuntimeAsk::State(text("name").map(str::to_owned)),
         Some("artifact.publish") => text("html").map_or(RuntimeAsk::Other, |html| {
             RuntimeAsk::Publish(html.to_owned())
@@ -89,6 +90,7 @@ struct Governed {
     height: Option<f64>,
     #[serde(default)]
     method: Option<String>,
+    // JSON: governance-live/1 request params are free-form per method.
     #[serde(default)]
     params: Option<Value>,
 }
@@ -206,7 +208,6 @@ pub(crate) struct Initialized<'a> {
     pub budget_ms: u64,
 }
 
-/// Who answers the frame.
 #[derive(Debug, Serialize)]
 pub(crate) struct HostInfo {
     pub name: &'static str,
@@ -230,6 +231,17 @@ impl<'a> Initialized<'a> {
     }
 }
 
+// Why: a reply that does not encode still settles the call: the frame is
+// told it failed, as a JSON-RPC error, rather than sent a message it cannot
+// read and left waiting out its budget.
+fn encoded<T: Serialize>(id: u64, reply: &Reply<'_, T>) -> String {
+    serde_json::to_string(reply).unwrap_or_else(|error| {
+        tracing::error!(%error, id, "a frame reply did not encode");
+        let failed = format!("{{\"code\":{FAILED},\"message\":\"{UNENCODED}\"}}");
+        format!("{{\"jsonrpc\":\"{VERSION}\",\"id\":{id},\"error\":{failed}}}")
+    })
+}
+
 #[must_use]
 pub(crate) fn reply<T: Serialize>(id: u64, result: &T) -> String {
     let reply = Reply {
@@ -238,47 +250,25 @@ pub(crate) fn reply<T: Serialize>(id: u64, result: &T) -> String {
         result: Some(result),
         error: None,
     };
-    // Why: discard-ok: a reply of plain fields always serialises.
-    serde_json::to_string(&reply).unwrap_or_default()
+    encoded(id, &reply)
 }
 
 #[must_use]
 pub(crate) fn refuse(id: u64, code: i32, message: &str) -> String {
-    let reply: Reply<'_, Value> = Reply {
+    let reply: Reply<'_, ()> = Reply {
         jsonrpc: VERSION,
         id,
         result: None,
         error: Some(ReplyError { code, message }),
     };
-    // Why: discard-ok: a reply of plain fields always serialises.
-    serde_json::to_string(&reply).unwrap_or_default()
-}
-
-#[derive(Serialize)]
-struct Progress {
-    #[serde(rename = "progressToken")]
-    token: u64,
-    progress: u32,
-}
-
-#[derive(Serialize)]
-struct Notification<T> {
-    jsonrpc: &'static str,
-    method: &'static str,
-    params: T,
+    encoded(id, &reply)
 }
 
 // Why: a call still running is said to be alive each heartbeat, so the page
-// does not give up on it before its budget.
+// does not give up on it before its budget. Its fields are numbers, so it is
+// written directly and cannot fail to encode.
 #[must_use]
 pub(crate) fn progress(id: u64, beats: u32) -> String {
-    let said = Notification {
-        jsonrpc: VERSION,
-        method: "notifications/progress",
-        params: Progress {
-            token: id,
-            progress: beats,
-        },
-    };
-    serde_json::to_string(&said).unwrap_or_default()
+    let params = format!("{{\"progressToken\":{id},\"progress\":{beats}}}");
+    format!("{{\"jsonrpc\":\"{VERSION}\",\"method\":\"{PROGRESS}\",\"params\":{params}}}")
 }

@@ -16,40 +16,34 @@ use systemprompt_device::accounts::{
     Accounts, AccountsConfig, Browser, BrowserError, FileAccountStore, computer_name,
 };
 use systemprompt_device::client::HttpClient;
-use systemprompt_device_members::brain::{BRAIN_EXTENSION, BrainExtension, BrainService};
+use systemprompt_device_members::brain::BrainService;
 use systemprompt_device_members::drive::{DriveExtension, DriveHandle};
-use systemprompt_device_members::notifications::{NotificationsExtension, NotificationsHandle};
-use systemprompt_device_members::remote::{RemoteDeskExtension, RemoteDeskHandle};
+use systemprompt_device_members::notifications::NotificationsHandle;
+use systemprompt_device_members::remote::RemoteDeskHandle;
+use systemprompt_device_members::routines::RoutinesHandle;
 use systemprompt_device_members::routines::config::RoutinesConfig;
-use systemprompt_device_members::routines::{RoutinesExtension, RoutinesHandle};
-use systemprompt_device_members::work::{WorkBindings, WorkExtension};
+use systemprompt_device_members::work::WorkBindings;
 use systemprompt_engine::config::Layout;
 use systemprompt_engine::llm::HttpTransport;
 use systemprompt_engine::mcp::ClientInfo;
-use systemprompt_engine::run::extension::ExtensionSet;
 use systemprompt_engine::run::{Engine, EngineOptions, Governor};
 use systemprompt_engine::store::Store;
-use systemprompt_harness::contract::{
-    Dependencies, EngineExtensions, SpExtensionRegistration, SpExtensions,
-};
+use systemprompt_harness::contract::{Dependencies, SpExtensions};
 use systemprompt_harness::extension::{
-    Enablement, ExtensionError, ExtensionSettings, HostInfo, ManifestAppliers, SettingsAccess,
-    SpContext, SpPaths,
+    Enablement, ExtensionSettings, HostInfo, SettingsAccess, SpContext, SpPaths,
 };
-use systemprompt_harness::governance::{Governance, GovernanceExtension};
-use systemprompt_harness::members::SessionToolsExtension;
+use systemprompt_harness::governance::Governance;
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
 use systemprompt_identifiers::InstallId;
-use systemprompt_plans_runner::PlansExtension;
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use url::Url;
 
 use super::extension_prefs::ExtensionPrefs;
 use super::extension_services;
 use super::held::Held;
-use super::members::{MembersExtension, MembersHandle};
+use super::members::MembersHandle;
 use super::paths::LivePaths;
 use super::person::PersonDrive;
 use super::product::{self, HOST};
@@ -57,21 +51,10 @@ use super::publishing_run::DevicePublishing;
 use super::scheduled::plans::PlanRunner;
 use super::start_error::StartError;
 
-// Why: core's members in `core_members` order, then only the extensions this
-// window wires end to end (N13); a headless command links the same set, so a
-// run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 10] = [
-    SpExtensionRegistration::core::<GovernanceExtension>(GovernanceExtension::ID),
-    SpExtensionRegistration::core::<SessionToolsExtension>(SessionToolsExtension::ID),
-    SpExtensionRegistration::core::<NotificationsExtension>(NotificationsExtension::ID),
-    SpExtensionRegistration::core::<BrainExtension>(BRAIN_EXTENSION),
-    SpExtensionRegistration::core::<DriveExtension>(DriveExtension::ID),
-    SpExtensionRegistration::core::<WorkExtension>(WorkExtension::ID),
-    SpExtensionRegistration::core::<RoutinesExtension>(RoutinesExtension::ID),
-    SpExtensionRegistration::core::<RemoteDeskExtension>(RemoteDeskExtension::ID),
-    SpExtensionRegistration::of::<MembersExtension>(MembersExtension::ID),
-    SpExtensionRegistration::of::<PlansExtension>(PlansExtension::ID),
-];
+#[path = "services_assembly.rs"]
+mod assembly;
+pub(crate) use assembly::WIRED;
+use assembly::{appliers, engine_extensions, shared};
 
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
 const TASKS_DRAIN: Duration = Duration::from_secs(3);
@@ -115,33 +98,6 @@ pub struct Services {
     pub(super) held: Held,
     tasks: BackgroundTasks,
     cancel: CancellationToken,
-}
-
-fn shared<T: Clone + Send + Sync + 'static>(
-    resolved: &Dependencies,
-    name: &'static str,
-) -> Result<T, StartError> {
-    resolved
-        .get::<T>()
-        .cloned()
-        .map_err(|_missing| StartError::Unshared(name))
-}
-
-fn engine_extensions(resolved: &Dependencies) -> Result<ExtensionSet, StartError> {
-    resolved
-        .find::<Arc<EngineExtensions>>()
-        .map_or_else(
-            || Ok(ExtensionSet::default()),
-            |extensions| extensions.resolve(),
-        )
-        .map_err(|source| StartError::Extensions(ExtensionError::Resolve(source)))
-}
-
-fn appliers(resolved: &Dependencies, enablement: &Enablement) -> Arc<ManifestAppliers> {
-    resolved.find::<Arc<ManifestAppliers>>().map_or_else(
-        || Arc::new(ManifestAppliers::new(Vec::new(), enablement.clone())),
-        Arc::clone,
-    )
 }
 
 impl Services {

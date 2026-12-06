@@ -135,6 +135,7 @@ pub(crate) async fn run(seam: &dyn KeptSeam, job: &LiveJob) -> LiveOutcome {
     done.unwrap_or_else(|r| LiveOutcome::Refused(refusal::of(r)))
 }
 
+// JSON: an MCP tool's input and result are free-form JSON.
 async fn read(seam: &dyn KeptSeam, on: On, binding: &Binding) -> Result<Value, Refusal> {
     seam.call(
         on,
@@ -147,6 +148,7 @@ async fn read(seam: &dyn KeptSeam, on: On, binding: &Binding) -> Result<Value, R
 
 // Why: the person pressed Refresh, so a tool the operator has not pinned as
 // a read is approved and spent as their act.
+// JSON: an MCP tool's input and result are free-form JSON.
 async fn read_or_approve(seam: &dyn KeptSeam, on: On, binding: &Binding) -> Result<Value, Refusal> {
     match read(seam, on.clone(), binding).await {
         Err(Refusal::Code(LivePageCode::ApprovalRequired)) => {

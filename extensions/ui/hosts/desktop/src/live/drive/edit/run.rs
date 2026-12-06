@@ -157,7 +157,7 @@ fn answer(
     link: &'static ServiceLink,
     job: impl Future<Output = Option<EditEvent>> + Send + 'static,
 ) {
-    link.runtime.spawn(async move {
+    link.spawn_task("drive edit", async move {
         if let Some(event) = job.await {
             link.post(Event::DriveEdit(event));
         }

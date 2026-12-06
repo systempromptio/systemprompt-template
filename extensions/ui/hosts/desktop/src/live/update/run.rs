@@ -188,32 +188,32 @@ fn run_install(
 pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
     match effect {
         UpdateEffect::Wake { round, after } => {
-            link.runtime.spawn(async move {
+            link.follow_task("update wake", async move {
                 tokio::time::sleep(after).await;
                 post(link, UpdateEvent::Due(round));
             });
         },
         UpdateEffect::Check { fresh } => {
-            link.runtime.spawn(async move {
+            link.spawn_task("update check", async move {
                 post(link, UpdateEvent::Checked(run_check(link, fresh).await));
             });
         },
         UpdateEffect::Download { manifest, cancel } => {
-            link.runtime.spawn(async move {
+            link.spawn_task("update download", async move {
                 let result = run_download(link, &manifest, &cancel).await;
                 post(link, UpdateEvent::Downloaded(result));
             });
         },
         UpdateEffect::Cancel(cancel) => cancel.cancel(),
         UpdateEffect::Remind { round, after } => {
-            link.runtime.spawn(async move {
+            link.follow_task("update remind", async move {
                 tokio::time::sleep(after).await;
                 post(link, UpdateEvent::Remind(round));
             });
         },
         UpdateEffect::Hide => link.handle.hide(),
         UpdateEffect::Install { artifact, manifest } => {
-            link.runtime.spawn(async move {
+            link.spawn_task("update install", async move {
                 let result =
                     tokio::task::spawn_blocking(move || run_install(link, &artifact, &manifest))
                         .await
@@ -232,7 +232,7 @@ pub fn run(link: &'static ServiceLink, effect: UpdateEffect) {
 pub fn start(link: &'static ServiceLink) {
     let root = link.services.paths.root.clone();
     let id_file = super::install_id::path(&root);
-    link.runtime.spawn(async move {
+    link.spawn_task("install id", async move {
         let id =
             tokio::task::spawn_blocking(move || super::install_id::load_or_make(&id_file)).await;
         match id {
@@ -242,7 +242,7 @@ pub fn start(link: &'static ServiceLink) {
         }
     });
     let running = systemprompt_harness_brand::identity().version().to_owned();
-    link.runtime.spawn(async move {
+    link.spawn_task("update marker", async move {
         let marker = tokio::task::spawn_blocking(move || super::marker::take(&root, &running))
             .await
             .unwrap_or_else(|error| {

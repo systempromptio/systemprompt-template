@@ -4,7 +4,6 @@ src/live/drive/mod.rs:DRIVE — debt: move onto an owner built at the compositio
 src/live/launch.rs:START — debt: move onto an owner built at the composition root
 src/live/motion.rs:FORCED — debt: move onto an owner built at the composition root
 src/live/runner_link.rs:LINK — debt: move onto an owner built at the composition root
-src/live/work/effects.rs:WATCH — debt: move onto an owner built at the composition root
 src/platform/macos.rs:TRANSPARENT — debt: move onto an owner built at the composition root
 src/platform/pdf/raster.rs:LIBRARY — external: pdfium binds its library once per process and documents borrow it for their life
 src/platform/mod.rs:FOCUSED — debt: move onto an owner built at the composition root

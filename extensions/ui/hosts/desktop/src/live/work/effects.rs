@@ -9,7 +9,7 @@
 //! aborted when it shows none.
 
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::PoisonError;
 
 use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_device_members::work::bind_work;
@@ -20,8 +20,8 @@ use systemprompt_engine::store::SessionId;
 use systemprompt_identifiers::DocumentId;
 use systemprompt_models::documents::client::{DocumentLiveEvent, DriveProposalDetail};
 use systemprompt_models::session::{Artifact, ArtifactBody};
+use systemprompt_traits::OwnedTask;
 use systemprompt_ui_screens::build::drive::DriveFailure;
-use tokio::task::JoinHandle;
 
 use super::super::Event;
 use super::super::composer::deliver;
@@ -126,22 +126,13 @@ pub enum WorkEvent {
     },
 }
 
-static WATCH: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
-
-// Why: one live channel at a time: the one it replaces is aborted, which
-// drops the channel and stops its task.
-fn swap_watch(next: Option<JoinHandle<()>>) {
-    match WATCH.lock() {
-        Ok(mut held) => {
-            if let Some(old) = std::mem::replace(&mut *held, next) {
-                old.abort();
-            }
-        },
-        Err(_) => {
-            if let Some(next) = next {
-                next.abort();
-            }
-        },
+fn swap_watch(link: &ServiceLink, next: Option<OwnedTask<()>>) {
+    let mut held = link
+        .document_watch
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if let Some(old) = std::mem::replace(&mut *held, next) {
+        old.abort();
     }
 }
 
@@ -210,8 +201,7 @@ async fn watch(link: &'static ServiceLink, drive: DriveClient, id: DocumentId) {
 }
 
 fn spawn(link: &'static ServiceLink, job: impl Future<Output = WorkEvent> + Send + 'static) {
-    link.runtime
-        .spawn(async move { link.post(Event::Work(job.await)) });
+    link.spawn_task("work", async move { link.post(Event::Work(job.await)) });
 }
 
 pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
@@ -221,10 +211,10 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
         WorkEffect::WatchDocument(document) => {
             let started = document_id(&document)
                 .and_then(|id| client(&s.drive).map(|drive| (drive, id)))
-                .map(|(drive, id)| link.runtime.spawn(watch(link, drive, id)));
-            swap_watch(started.ok());
+                .map(|(drive, id)| link.owned_task("document watch", watch(link, drive, id)));
+            swap_watch(link, started.ok());
         },
-        WorkEffect::Unwatch => swap_watch(None),
+        WorkEffect::Unwatch => swap_watch(link, None),
         WorkEffect::LoadProposals(document) => spawn(link, async move {
             let result = proposals(&s.drive, &document).await;
             WorkEvent::Proposals { document, result }
@@ -245,7 +235,7 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
         // Why: the store reads its file in place; that waits on a blocking
         // thread, not a runtime worker.
         WorkEffect::LoadArtifacts(session) => {
-            link.runtime.spawn_blocking(move || {
+            link.blocking_task("artifacts load", move || {
                 let result = s.store.artifacts(&session).map_err(LiveError::from);
                 link.post(Event::Work(WorkEvent::Artifacts { session, result }));
             });
@@ -266,7 +256,7 @@ pub fn run(link: &'static ServiceLink, effect: WorkEffect) {
             title,
             body,
         } => {
-            link.runtime.spawn_blocking(move || {
+            link.blocking_task("artifact write", move || {
                 let result = super::super::artifact::write::store_write(
                     &s.store,
                     &id,

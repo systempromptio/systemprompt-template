@@ -108,7 +108,7 @@ fn deliver(link: &'static ServiceLink, heard: RemoteEvent) {
 
 pub fn run(link: &'static ServiceLink, effect: RemoteEffect) {
     let handle = link.services.remote.clone();
-    link.runtime.spawn(async move {
+    link.spawn_task("remote answer", async move {
         let heard = answer(&handle, effect).await;
         deliver(link, heard);
     });
@@ -118,7 +118,7 @@ pub fn run(link: &'static ServiceLink, effect: RemoteEffect) {
 // presence, a pairing used) reaches the window as a fresh view.
 pub fn watch(link: &'static ServiceLink) {
     let handle = link.services.remote.clone();
-    link.runtime.spawn(async move {
+    link.follow_task("remote watch", async move {
         let mut changes = handle.changes();
         loop {
             deliver(link, RemoteEvent::View(Box::new(handle.view())));

@@ -37,7 +37,7 @@ use systemprompt_engine::store::{Change, IdClock, MessageId, SessionId};
 use systemprompt_models::session::run::ModelSpec;
 use systemprompt_models::session::{AssistantMessage, Part, PartBody, Session, UserMessage};
 use systemprompt_ui_desktop::live::effect::{Listed, Loaded};
-use systemprompt_ui_desktop::live::{Event, LiveApp, Start, intents};
+use systemprompt_ui_desktop::live::{Clock, Event, LiveApp, Start, intents};
 use systemprompt_ui_screens::build::destinations::DestinationsModel;
 use systemprompt_ui_tour::cell::{Cell, Motion, SizeClass};
 use systemprompt_ui_views::components::theme::Embedded;
@@ -128,11 +128,19 @@ pub const SCENES: &[Scene] = &[
     },
 ];
 
+// Why: 2026-12-01 13:00 UTC; the tour runs under TZ=UTC (scripts/ui/tour.sh).
+const TOUR_NOW: i64 = 1_796_130_000;
+
+fn tour_clock() -> Clock {
+    chrono::DateTime::from_timestamp(TOUR_NOW, 0).map_or(Clock::System, Clock::Pinned)
+}
+
 fn start(o: &Observed, accounts: AccountsSnapshot) -> LiveApp {
     LiveApp::new(Start {
         accounts,
         project: Some(o.project.clone()),
         default_instance: o.default_instance.clone(),
+        clock: tour_clock(),
         ..Start::default()
     })
 }

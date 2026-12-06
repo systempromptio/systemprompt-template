@@ -13,6 +13,7 @@ use std::time::Duration;
 use rune::FileDialogOptions;
 
 use super::error::LiveError;
+use systemprompt_traits::{BackgroundTasks, OwnedTask};
 use systemprompt_ui_views::components::theme::rune::{AppHandle, Tx};
 use systemprompt_ui_views::composer::INPUT_KEY;
 use systemprompt_ui_views::docks::DOCK_FOCUS;
@@ -42,6 +43,12 @@ pub struct ServiceLink {
     // Why: the person-session follower starts with the first ledger read,
     // once for the window's life.
     pub(super) people_followed: Once,
+    pub(super) resume_watched: Once,
+    pub(super) thumbs_swept: Once,
+    // Why: one document's live channel at a time; the one it replaces is
+    // aborted, which drops the channel and stops its task.
+    pub(super) document_watch: Mutex<Option<OwnedTask<()>>>,
+    pub(super) tasks: BackgroundTasks,
 }
 
 impl ServiceLink {
@@ -56,7 +63,7 @@ impl ServiceLink {
     }
 
     fn spawn(&'static self, job: impl Future<Output = Event> + Send + 'static) {
-        self.runtime.spawn(async move { self.post(job.await) });
+        self.spawn_task("window effect", async move { self.post(job.await) });
     }
 
     #[expect(

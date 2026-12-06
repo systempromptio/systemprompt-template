@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use chrono::{DateTime, Utc};
 use systemprompt_device::accounts::AccountsSnapshot;
 
 use super::update::UpdatePolicy;
@@ -21,4 +22,24 @@ pub struct Start {
     pub drafts: Drafts,
     pub default_instance: Option<String>,
     pub update: UpdatePolicy,
+    pub clock: Clock,
+}
+
+/// The wall clock the window reads: the system's, or one pinned instant so
+/// a label that reads the time draws the same on every run of the tour.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Clock {
+    #[default]
+    System,
+    Pinned(DateTime<Utc>),
+}
+
+impl Clock {
+    #[must_use]
+    pub fn now(self) -> DateTime<Utc> {
+        match self {
+            Self::System => Utc::now(),
+            Self::Pinned(at) => at,
+        }
+    }
 }

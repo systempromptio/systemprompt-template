@@ -84,7 +84,7 @@ async fn follow(link: &'static ServiceLink, chats: &CloudChats, id: &ChatThreadI
 
 pub fn run(link: &'static ServiceLink, effect: ChatEffect) {
     if let ChatEffect::Wake(after) = effect {
-        link.runtime.spawn(async move {
+        link.follow_task("cloud chat wake", async move {
             tokio::time::sleep(after).await;
             post(link, ChatEvent::Due);
         });
@@ -93,7 +93,7 @@ pub fn run(link: &'static ServiceLink, effect: ChatEffect) {
     let Ok(chats) = link.services.routines.chats() else {
         return post(link, ChatEvent::Unready);
     };
-    link.runtime.spawn(async move {
+    link.follow_task("cloud chat", async move {
         match effect {
             ChatEffect::Follow(id, after) => follow(link, &chats, &id, after).await,
             effect => {

@@ -40,9 +40,6 @@ use systemprompt_ui_views::hello::{self, State, TITLE};
 
 use crate::cli::{Cli, CliError, Run, parse};
 
-// Why: 2026-12-01 13:00 UTC; the tour runs under TZ=UTC (scripts/ui/tour.sh).
-const TOUR_NOW: i64 = 1796130000;
-
 #[derive(Debug, thiserror::Error)]
 enum RunError {
     #[error(transparent)]
@@ -220,9 +217,6 @@ fn tour_live(root: &std::path::Path, brand: Embedded) -> Result<(), RunError> {
 }
 
 fn main() {
-    if let Some(at) = chrono::DateTime::from_timestamp(TOUR_NOW, 0) {
-        systemprompt_ui_desktop::clock::pin(at);
-    }
     let done = parse(std::env::args().skip(1))
         .map_err(RunError::from)
         .and_then(|cli| match &cli.run {

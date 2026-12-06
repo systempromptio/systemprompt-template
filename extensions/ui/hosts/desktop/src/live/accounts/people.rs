@@ -30,7 +30,7 @@ pub(super) fn follow(link: &'static ServiceLink) {
     link.people_followed.call_once(|| {
         let s = &link.services;
         let mut accounts = s.accounts.subscribe();
-        link.runtime.spawn(async move {
+        link.follow_task("person sessions", async move {
             loop {
                 deliver(link, InstancesEvent::People(s.accounts.person_sessions()));
                 if let Ok(Err(_closed)) = tokio::time::timeout(LOOK_AGAIN, accounts.changed()).await
@@ -40,7 +40,7 @@ pub(super) fn follow(link: &'static ServiceLink) {
             }
         });
         let mut counts = s.sync.subscribe_counts();
-        link.runtime.spawn(async move {
+        link.follow_task("sync counts", async move {
             loop {
                 let held = counts.borrow_and_update().clone();
                 deliver(link, InstancesEvent::Counts(held));

@@ -15,7 +15,7 @@ use super::{Effect, LiveApp, SettingsState};
 
 mod chat;
 
-pub use chat::{SavedChatSize, chat_scaled};
+pub use chat::{ChatTokens, SavedChatSize, chat_scaled};
 
 // Why: the save-state keys of the layout's controls, the keys Settings
 // reads them by (`Pref::key`).

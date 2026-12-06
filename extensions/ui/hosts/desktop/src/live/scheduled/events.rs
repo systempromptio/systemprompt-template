@@ -12,8 +12,8 @@ use super::super::LiveApp;
 use super::effect::ScheduledEvent;
 use super::{credentials, forms, is_open, rows};
 
-fn now_ms() -> i64 {
-    crate::clock::now().timestamp_millis()
+fn now_ms(app: &LiveApp) -> i64 {
+    app.clock.now().timestamp_millis()
 }
 
 fn told(
@@ -24,8 +24,9 @@ fn told(
 }
 
 fn read_store(app: &mut LiveApp, store: StoredRoutines) -> ScheduledAnswer {
+    let now = now_ms(app);
     let source = &mut app.scheduled_source;
-    source.now = now_ms();
+    source.now = now;
     source.store = Some(store);
     ScheduledAnswer::Rows(rows::rows(source, app.scheduled.locale))
 }
@@ -55,7 +56,7 @@ pub fn on_event(app: &mut LiveApp, event: ScheduledEvent) {
     let heard = match event {
         ScheduledEvent::Read(store) => read_store(app, *store),
         ScheduledEvent::Ticked => {
-            app.scheduled_source.now = now_ms();
+            app.scheduled_source.now = now_ms(app);
             ScheduledAnswer::Ticked {
                 shown: is_open(app),
             }

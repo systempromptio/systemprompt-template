@@ -2,7 +2,7 @@
 //! the tokens the transcript and the composer draw with, the theme's type
 //! roles moved up its own scale while the rest of the window keeps them.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use systemprompt_ui_views::components::theme::Tokens;
@@ -88,9 +88,17 @@ pub fn chat_scaled(t: &Tokens, size: ChatSize) -> Tokens {
     out
 }
 
+/// The window's scaled copies of the theme's tokens, one per scheme and size.
 // Why: views take `&'static Tokens`; one scaled copy per scheme and size is
-// made once and kept, so a frame never builds tokens.
-static CHAT_TOKENS: Mutex<Vec<(usize, ChatSize, &'static Tokens)>> = Mutex::new(Vec::new());
+// made once and kept for the window's life, so a frame never builds tokens.
+#[derive(Default)]
+pub struct ChatTokens(Mutex<Vec<(usize, ChatSize, &'static Tokens)>>);
+
+impl std::fmt::Debug for ChatTokens {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ChatTokens").finish_non_exhaustive()
+    }
+}
 
 impl LiveApp {
     // Why: the transcript and the composer draw with these; Normal is the
@@ -102,9 +110,11 @@ impl LiveApp {
             return t;
         }
         let base = std::ptr::from_ref(t).addr();
-        let Ok(mut kept) = CHAT_TOKENS.lock() else {
-            return t;
-        };
+        let mut kept = self
+            .chat_tokens
+            .0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         if let Some((_, _, scaled)) = kept.iter().find(|(b, s, _)| *b == base && *s == size) {
             return scaled;
         }

@@ -122,8 +122,10 @@ fn answer_with(
     link: &'static ServiceLink,
     job: impl Future<Output = ComposerEvent> + Send + 'static,
 ) {
-    link.runtime
-        .spawn(async move { link.post(Event::Composer(job.await)) });
+    link.spawn_task(
+        "composer",
+        async move { link.post(Event::Composer(job.await)) },
+    );
 }
 
 pub fn run(link: &'static ServiceLink, effect: ComposerEffect) {

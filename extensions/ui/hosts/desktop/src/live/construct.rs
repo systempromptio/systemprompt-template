@@ -33,6 +33,7 @@ impl LiveApp {
             mut drafts,
             default_instance,
             update,
+            clock,
         } = start;
         let locale = prefs.locale();
         let window = prefs.window.clone().unwrap_or_else(prefs::first_window);
@@ -124,6 +125,9 @@ impl LiveApp {
             remote: super::remote::RemoteDesk::default(),
             shell_extras: shell_extras::ShellExtras::default(),
             kept: super::artifact::kept::KeptHost::default(),
+            chat_tokens: super::layout::ChatTokens::default(),
+            glass: crate::platform::glass(),
+            clock,
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };

@@ -65,6 +65,7 @@ pub mod remote;
 pub mod rules;
 pub mod runner;
 mod runner_link;
+mod runner_tasks;
 pub mod scheduled;
 pub mod services;
 pub mod session_menu;
@@ -121,7 +122,7 @@ pub use open::OpenSession;
 pub use prefs::Prefs;
 pub use session_menu::SessionAction;
 pub use settings::SettingsState;
-pub use start::Start;
+pub use start::{Clock, Start};
 pub use tabs::Page;
 
 #[derive(Debug)]
@@ -234,5 +235,8 @@ pub struct LiveApp {
     pub shell_extras: shell_extras::ShellExtras,
     // Why: kept artifacts: the chats' record, held islands and live results.
     pub(crate) kept: artifact::kept::KeptHost,
+    chat_tokens: layout::ChatTokens,
+    glass: bool,
+    pub clock: Clock,
     outbox: Vec<Effect>,
 }
