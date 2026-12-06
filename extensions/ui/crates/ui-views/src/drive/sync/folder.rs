@@ -15,7 +15,7 @@ use super::SyncAct;
 use crate::drive::model::SyncFolder;
 use crate::drive::row::target;
 use crate::drive::strings;
-use crate::drive::strings::DriveWords as W;
+use crate::drive::strings::DrivePageWords as W;
 use crate::look;
 use crate::transcript::explain;
 

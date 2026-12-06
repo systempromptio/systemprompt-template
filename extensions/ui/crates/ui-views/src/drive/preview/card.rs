@@ -12,7 +12,7 @@ use systemprompt_ui_components::typography;
 
 use super::super::model::DrivePreview;
 use super::super::row::{glyph, target};
-use super::super::strings::DriveWords as W;
+use super::super::strings::DrivePageWords as W;
 use super::super::{Dispatch, DriveIntent};
 use crate::look;
 

@@ -176,6 +176,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} movidos a la papelera, {{skipped}} no se pudieron mover"
         },
         BrowserWords::CmdUndoTrash => "Deshacer el paso a la papelera",
+        BrowserWords::CmdRetryLeave => "Volver a intentar guardar los últimos cambios",
         BrowserWords::ColName => "Nombre",
         BrowserWords::ColOwner => "Propietario",
         BrowserWords::ColEditing => "Editando ahora",

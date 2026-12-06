@@ -9,9 +9,7 @@ use super::sessions::SessionList;
 use super::transcript::Transcript;
 use crate::row::RowRef;
 
-/// One change on its way to the host, so its refusal finds what it changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ticket(u64);
+pub use crate::ticket::Ticket;
 
 /// The feel of a moment, for a host that has haptics to play.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

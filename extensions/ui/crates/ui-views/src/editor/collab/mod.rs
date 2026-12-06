@@ -32,7 +32,7 @@ pub use session::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabLink, CollabLiveSignal, CollabPushRefusal,
     CollabSession, FIRST_BACKOFF_MS, FLUSH_MS, MAX_BACKOFF_MS, RETRY_MS, backoff,
 };
-pub use view::{caret_tags, collab_notice, presence_faces, with_remote_marks};
+pub use view::{collab_notice, presence_faces};
 
 use crate::transcript::RowRef;
 

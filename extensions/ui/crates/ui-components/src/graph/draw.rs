@@ -78,7 +78,11 @@ impl<'a> Scene<'a> {
         } else {
             DIM
         };
-        let found = if self.is_found(id) { 1.0 } else { DIM };
+        let found = if self.is_found(id) == Some(false) {
+            DIM
+        } else {
+            1.0
+        };
         let spotted = if self.spotted(id) { 1.0 } else { FADED };
         lit.min(found).min(spotted)
     }
@@ -87,12 +91,8 @@ impl<'a> Scene<'a> {
         self.spot.as_ref().is_none_or(|set| set.contains(id))
     }
 
-    pub(super) fn is_found(&self, id: &str) -> bool {
-        self.matches.as_ref().is_none_or(|set| set.contains(id))
-    }
-
-    pub(super) const fn searching(&self) -> bool {
-        self.matches.is_some()
+    pub(super) fn is_found(&self, id: &str) -> Option<bool> {
+        self.matches.as_ref().map(|set| set.contains(id))
     }
 
     pub(super) fn lit(&self, id: &str) -> bool {

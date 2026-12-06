@@ -6,7 +6,7 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::reference::Reference;
 
 use super::DriveIntent;
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use crate::transcript::{Binding, IntoMake, Make, RowRef, chord, palette};
 
 impl IntoMake<Self> for DriveIntent {

@@ -27,7 +27,7 @@ fn rank(id: &str, role: NodeRole, scene: &Scene<'_>, state: &GraphState) -> Rank
         Rank::Selected
     } else if state.hovered.as_deref() == Some(id) {
         Rank::Hovered
-    } else if scene.searching() && scene.is_found(id) {
+    } else if scene.is_found(id) == Some(true) {
         Rank::Matched
     } else {
         match role {

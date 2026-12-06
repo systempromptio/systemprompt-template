@@ -26,5 +26,5 @@ pub use problem::{
     Capability, InstanceFault, NoticeTitle, ScheduleFault, ScheduledNotice, ScheduledProblem,
 };
 pub use reduce::{answer, dispatch, enter, enter_at_list};
-pub use state::{Optimism, Pending, RoutineFacts, ScheduledPage, ScheduledState, Ticket};
+pub use state::{RoutineFacts, ScheduledPage, ScheduledPending, ScheduledState, Ticket};
 pub use words::ScheduledSay;

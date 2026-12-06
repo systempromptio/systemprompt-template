@@ -176,6 +176,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} naar de prullenbak verplaatst, {{skipped}} konden niet worden verplaatst"
         },
         BrowserWords::CmdUndoTrash => "Het verplaatsen naar de prullenbak ongedaan maken",
+        BrowserWords::CmdRetryLeave => "Opnieuw proberen de laatste wijzigingen op te slaan",
         BrowserWords::ColName => "Naam",
         BrowserWords::ColOwner => "Eigenaar",
         BrowserWords::ColEditing => "Nu aan het bewerken",

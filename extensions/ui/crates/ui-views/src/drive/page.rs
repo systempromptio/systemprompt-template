@@ -15,7 +15,7 @@ use super::crumbs::crumbs;
 use super::model::{DrivePage, DriveRead};
 use super::row::{frame, height};
 use super::states::{StateWords, button, denied, failed, more, offline, placeholder_rows};
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use super::sync::{SyncAct, Tray, folder_line, sync_line};
 use super::tree::{toolbar, tree};
 use super::{DriveHost, DriveIntent, strings};

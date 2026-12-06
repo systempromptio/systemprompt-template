@@ -66,6 +66,8 @@ systemprompt_ui_components::catalogue_keys! {
         CmdShorter,
         CmdAddSheet,
         CmdRenameSheet,
+        CmdSaveSheetName,
+        CmdKeepSheetName,
         CmdDeleteSheet,
         CmdNextSheet,
         CmdPreviousSheet,

@@ -15,9 +15,7 @@ use super::port::Verdict;
 use super::problem::ApprovalsProblem;
 use crate::row::RowRef;
 
-/// One answer on its way to the host, so its refusal finds what it answered.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ticket(u64);
+pub use crate::ticket::Ticket;
 
 /// An answer sent and not yet recorded.
 #[derive(Debug, Clone, PartialEq, Eq)]

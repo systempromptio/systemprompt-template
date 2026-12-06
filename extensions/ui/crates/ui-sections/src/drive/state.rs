@@ -16,18 +16,9 @@ use super::sharing::ShareState;
 use super::shown::{Filters, Layout, Upload};
 use crate::chrome::PageChrome;
 use crate::row::RowRef;
+use crate::ticket::Optimism;
 
-/// One change on its way to the host, so its answer finds what it changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct Ticket(pub(super) u64);
-
-impl Ticket {
-    // Why: a host names a ticket in a row key or a press it hands back.
-    #[must_use]
-    pub const fn number(self) -> u64 {
-        self.0
-    }
-}
+pub use crate::ticket::Ticket;
 
 /// Which of the Drive's pages is shown.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -96,21 +87,11 @@ impl DriveSheet {
     }
 }
 
-/// A change drawn before the host has kept it.
+/// A Drive change drawn before the host has kept it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Pending {
+pub enum DrivePending {
     Renamed(String),
     Removed,
-}
-
-/// One change sent to the host, kept until its answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Optimism {
-    pub ticket: Ticket,
-    pub id: RowRef,
-    pub pending: Pending,
-    // Why: kept by the host; drawn until its next read shows it.
-    pub settled: bool,
 }
 
 /// The body of the open document, as its kind reads.
@@ -230,7 +211,7 @@ pub struct DriveState {
     pub replying: TextEdit,
     pub page: DrivePage,
     pub reader: Option<Reader>,
-    pub optimism: Vec<Optimism>,
+    pub optimism: Vec<Optimism<DrivePending>>,
     pub uploads: Vec<Upload>,
     pub trashed: Option<Trashed>,
     pub notice: Option<DriveNotice>,
@@ -274,7 +255,7 @@ impl DriveState {
         self.scope == DriveScope::Mine && !self.is_searching()
     }
 
-    pub(super) fn pending(&self, id: &RowRef) -> Option<&Pending> {
+    pub(super) fn pending(&self, id: &RowRef) -> Option<&DrivePending> {
         self.optimism
             .iter()
             .rev()

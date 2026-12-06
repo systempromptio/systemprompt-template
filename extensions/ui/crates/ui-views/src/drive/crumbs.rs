@@ -14,7 +14,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::model::Crumb;
 use super::row::height;
 use super::strings;
-use super::strings::DriveWords as W;
+use super::strings::DrivePageWords as W;
 use crate::transcript::RowRef;
 
 pub(crate) const CRUMBS_KEY: &str = "drive-path";

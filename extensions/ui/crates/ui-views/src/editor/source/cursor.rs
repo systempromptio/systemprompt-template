@@ -69,7 +69,7 @@ impl LiveSource {
     }
 
     // Why: the others' carets and selections in one block's first cell, in
-    // byte offsets of its text, ready for `with_remote_marks`.
+    // byte offsets of its text, ready for the editor kit's peer marks.
     #[must_use]
     pub fn marks_in(&self, block: &EditBlock, peers: &[&CollabPeer]) -> Vec<CollabMark> {
         let Some(id) = self.text_node(block.key, 0) else {

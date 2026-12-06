@@ -59,8 +59,8 @@ impl GraphState {
     }
 
     #[must_use]
-    pub fn is_match(&self, id: &str) -> bool {
-        self.matches.as_ref().is_none_or(|set| set.contains(id))
+    pub fn is_match(&self, id: &str) -> Option<bool> {
+        self.matches.as_ref().map(|set| set.contains(id))
     }
 
     pub fn fit_to(&mut self, placed: &GraphLayout, ids: &BTreeSet<String>, size: [f32; 2]) -> bool {

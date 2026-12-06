@@ -189,9 +189,10 @@ fn the_state_tracks_expansion_focus_and_matches() {
     assert_eq!(state.cycle_focus("a"), None);
     state.focus_on("b", FocusDepth::One);
     assert!(state.clear_focus() && !state.clear_focus());
-    assert!(state.is_match("x"));
+    assert_eq!(state.is_match("x"), None);
     state.set_matches(["a".to_owned()]);
-    assert!(state.is_match("a") && !state.is_match("x"));
+    assert_eq!(state.is_match("a"), Some(true));
+    assert_eq!(state.is_match("x"), Some(false));
     assert!(state.clear_matches());
 }
 

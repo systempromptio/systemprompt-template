@@ -21,7 +21,7 @@ use super::items::touch;
 use super::model::{BrowserPage, BrowserScope};
 use super::strings::BrowserWords as W;
 use super::{BrowserHost, BrowserInput, BrowserIntent};
-use crate::drive::strings::DriveWords as D;
+use crate::drive::strings::DrivePageWords as D;
 use crate::transcript::RowRef;
 
 pub(super) const SEARCH_KEY: &str = "browser-search";

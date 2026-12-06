@@ -4,7 +4,7 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
 use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 
-use super::DriveWords as W;
+use super::DrivePageWords as W;
 use crate::drive::model::{DriveEntry, DriveSort, EntryKind, EntrySync};
 use crate::transcript::explain;
 

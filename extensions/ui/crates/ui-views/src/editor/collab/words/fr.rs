@@ -48,7 +48,6 @@ pub(super) const fn text(key: CollabWords) -> &'static str {
         CollabWords::Face => "{{name}} ({{state}})",
         CollabWords::FacePlace => "{{name}} ({{state}}), à « {{place}} »",
         CollabWords::Assistant => "Claude Code pour {{name}}",
-        CollabWords::CaretHere => "{{name}} est ici",
         CollabWords::CmdRetry => "Se reconnecter maintenant au document en direct",
         CollabWords::CmdFollow => "Aller là où se trouve cette personne dans le document",
         CollabWords::CmdSignIn => "Se connecter avec votre compte pour modifier ce document",
