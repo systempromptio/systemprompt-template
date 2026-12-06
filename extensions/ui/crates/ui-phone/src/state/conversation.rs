@@ -72,7 +72,7 @@ impl ConversationPort for PhoneState {
             } => match ContextId::try_new(row.0) {
                 Ok(id) => self.send(Intent::ChangeChat { id, change }),
                 Err(_) => {
-                    self.refuse_talk(ConversationAsked::Change(ticket), ConversationProblem::Gone)
+                    self.refuse_talk(ConversationAsked::Change(ticket), ConversationProblem::Gone);
                 },
             },
             R::Open(row) => self.show_session(&row),
@@ -98,7 +98,7 @@ impl ConversationPort for PhoneState {
                 ConversationCapability::Attachments,
             ),
             R::Message { act, .. } => {
-                self.withhold(ConversationAsked::Message(act), act.capability())
+                self.withhold(ConversationAsked::Message(act), act.capability());
             },
         }
     }
