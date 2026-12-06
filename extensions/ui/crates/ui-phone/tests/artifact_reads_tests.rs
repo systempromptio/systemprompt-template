@@ -54,6 +54,7 @@ fn found(island: KeptArtifact, state: &str) -> Found {
         revision: Some("rev-1".to_owned()),
         island,
         live: (Some(view), permissions),
+        unread: None,
     }
 }
 
