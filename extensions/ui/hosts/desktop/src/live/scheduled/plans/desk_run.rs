@@ -4,6 +4,8 @@
 
 use std::path::PathBuf;
 
+use systemprompt_device::accounts::AccountsSnapshot;
+use systemprompt_device::view::AccountStatus;
 use systemprompt_device_members::routines::plans::DecisionStatus;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::plans::{PlanAnswerState, PlansPanelIntent as I, chosen_model};
@@ -30,6 +32,15 @@ pub(super) const fn acts(intent: &I) -> bool {
             | I::Revise
             | I::ReviseClose
     )
+}
+
+// Why: the person an approval names: the signed-in account's user.
+#[must_use]
+pub fn signed_person(accounts: &AccountsSnapshot) -> Option<String> {
+    accounts
+        .active_account()
+        .filter(|account| matches!(account.status, AccountStatus::SignedIn))
+        .and_then(|account| account.user.clone())
 }
 
 impl PlansDesk {
@@ -101,11 +112,14 @@ impl PlansDesk {
             I::RunNext => self.run(PlanRunMode::Next),
             I::RunStep(phase) => self.run(PlanRunMode::From(phase.0)),
             I::RetryStep(phase) => self.retry(phase.0),
-            // Why: the runner's handle offers no approval of a changed check
-            // yet; the press is answered Withheld.
-            I::ApproveStep(_) => {
-                self.panel.withheld = true;
-                Vec::new()
+            // Why: an approval is recorded as the signed-in person's; with
+            // no one signed in the press is answered Withheld.
+            I::ApproveStep(_) => match self.person.clone() {
+                Some(by) => self.with_dir(|dir| PlansEffect::Approve { dir, by }),
+                None => {
+                    self.panel.withheld = true;
+                    Vec::new()
+                },
             },
             _ => Vec::new(),
         }

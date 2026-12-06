@@ -32,6 +32,7 @@ pub fn run_view_bindings_in(locale: Locale) -> Vec<Binding<RunViewIntent>> {
         palette(RunViewIntent::OpenChat, say(W::CmdOpenChat)),
         palette(RunViewIntent::Retry, say(W::CmdRetry)),
         palette(RunViewIntent::AskAccess, say(W::CmdAskAccess)),
+        palette(RunViewIntent::Edit, say(W::CmdEditTask)),
     ]
 }
 

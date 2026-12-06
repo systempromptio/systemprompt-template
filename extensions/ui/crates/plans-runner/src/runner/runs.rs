@@ -9,7 +9,7 @@ use std::sync::{Mutex, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
-use crate::handle::PlanRunMode;
+use crate::handle::{PlanRunMode, PlanRunScope};
 use crate::store::write_atomic;
 use crate::verify::CheckWatch;
 
@@ -21,6 +21,8 @@ pub struct RunEntry {
     pub mode: PlanRunMode,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    #[serde(default)]
+    pub scope: PlanRunScope,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

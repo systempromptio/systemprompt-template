@@ -10,6 +10,8 @@
 mod draw;
 mod effect;
 mod intents;
+#[cfg(test)]
+mod log_tests;
 mod model;
 mod run;
 mod words;
@@ -60,6 +62,7 @@ pub struct RemoteDesk {
     pub known_key: Option<String>,
     pub key_changed: Option<String>,
     pub shares: Vec<LiveShare>,
+    pub log_open: bool,
 }
 
 #[must_use]

@@ -10,11 +10,28 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::typography;
 
+use super::log::indicator_text;
 use super::words::RemoteWords as W;
 use super::{LiveShare, RemoteIntent as I, RemotePageModel};
 use crate::governance::touch_height;
 
 pub const REMOTE_LIVE_KEY: &str = "remote-live";
+pub const REMOTE_INDICATOR_KEY: &str = "remote-indicator";
+
+// Why: with no session driven, the header still says a phone is connected,
+// and says nothing once none is.
+fn connected(t: &Tokens, model: &RemotePageModel, size: SizeClass) -> Option<El> {
+    let words = indicator_text(model)?;
+    Some(
+        row()
+            .key(REMOTE_INDICATOR_KEY)
+            .gap(t.layout.space.sm)
+            .items_center()
+            .live_region(LiveRegion::Polite)
+            .child(StatusDot::new("remote-indicator-dot", Tone::Success, words.clone()).build(t))
+            .child(typography::body(t, size, words).key("remote-indicator-words")),
+    )
+}
 
 fn share<S: 'static>(
     t: &Tokens,
@@ -81,7 +98,7 @@ pub fn remote_live<S: 'static>(
     size: SizeClass,
 ) -> Option<El> {
     if model.live.is_empty() {
-        return None;
+        return connected(t, model, size);
     }
     let shares = model
         .live

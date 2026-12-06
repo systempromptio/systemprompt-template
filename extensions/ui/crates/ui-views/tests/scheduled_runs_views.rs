@@ -362,7 +362,7 @@ fn scheduled_runs_the_panel_speaks_each_language() {
 #[test]
 fn scheduled_runs_every_intent_has_a_palette_entry_in_each_language() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(run_view_bindings_in(locale).len(), 9);
+        assert_eq!(run_view_bindings_in(locale).len(), 10);
         assert_eq!(runs_panel_bindings_in(locale).len(), 11);
     }
 }

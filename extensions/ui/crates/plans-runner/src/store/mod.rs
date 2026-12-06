@@ -19,7 +19,7 @@ use systemprompt_device_members::routines::plans::{
     PhaseFront, PhaseStatus, PlanFacts, PlanFront, PlanState, plan_state, split_front,
 };
 
-pub use activity::{ACTIVITY_FILE, append_activity, read_activity};
+pub use activity::{ACTIVITY_FILE, append_activity};
 pub use write::{
     BLOCKED_MARK, NewPlan, append_result, create_plan, locked, remove_phase, update_phase,
     update_plan, write_atomic, write_body, write_phase, write_result,

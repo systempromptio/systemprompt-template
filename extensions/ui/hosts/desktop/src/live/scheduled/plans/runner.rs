@@ -36,6 +36,10 @@ pub trait PlanRunner: Send + Sync {
     fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), String>;
     fn revise(&self, dir: &Path, text: &str) -> Result<(), String>;
     fn changes(&self, wake: PlanWake);
+    // Why: a runner that keeps no approvals answers the press Withheld.
+    fn approve(&self, _dir: &Path, _by: &str) -> Result<(), String> {
+        Err(systemprompt_plans_runner::reason::code::WITHHELD.to_owned())
+    }
 }
 
 impl fmt::Debug for dyn PlanRunner {

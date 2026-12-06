@@ -272,6 +272,7 @@ pub fn carry_with(effect: PlansEffect, runner: Option<&dyn PlanRunner>) -> Plans
             ran(runner, |r| r.retry(&dir, &phase, model.as_deref()))
         },
         PlansEffect::Revise { dir, text } => ran(runner, |r| r.revise(&dir, &text)),
+        PlansEffect::Approve { dir, by } => ran(runner, |r| r.approve(&dir, &by)),
         PlansEffect::Read { dir, name } => PlansEvent::Read {
             text: read_file(&dir, &name),
             name,

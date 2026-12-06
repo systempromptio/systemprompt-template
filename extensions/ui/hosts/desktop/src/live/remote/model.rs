@@ -1,14 +1,14 @@
 //! The Remote control page's model, read from the handle's view and the
 //! window's own asks, with the times said in the app's language.
 
-use systemprompt_device_members::remote::ledger::DeskAuditEvent;
+use systemprompt_device_members::remote::ledger::{DeskAudit, DeskAuditEvent};
 use systemprompt_device_members::remote::{
     DeskFailure, DeskPhone, DeskStatus, RemoteDeskView, ShownQr,
 };
 use systemprompt_ui_views::components::locale::{Elapsed, Locale, ago};
 use systemprompt_ui_views::remote::{
-    PairedPhone, PairingPanel, RelayState, RemoteLoad, RemoteNotOffered, RemotePageModel,
-    RemotePlatform, ShownPairingCode,
+    LogEntry, LogEvent, PairedPhone, PairingPanel, RelayState, RemoteLoad, RemoteNotOffered,
+    RemotePageModel, RemotePlatform, ShownPairingCode,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -91,6 +91,32 @@ fn last_seen(desk: &RemoteDesk, phone: &DeskPhone, locale: Locale) -> Option<Str
         .map(|at| said(locale, desk.now_ms, at))
 }
 
+const fn log_event(event: DeskAuditEvent) -> LogEvent {
+    match event {
+        DeskAuditEvent::Paired => LogEvent::Paired,
+        DeskAuditEvent::Connected => LogEvent::Connected,
+        DeskAuditEvent::Disconnected => LogEvent::Disconnected,
+        DeskAuditEvent::Revoked => LogEvent::Revoked,
+        DeskAuditEvent::Refused => LogEvent::Refused,
+    }
+}
+
+// Why: the log's times move into the person's own time zone here, so the
+// page formats wall-clock times and reads no clock of its own.
+pub(super) fn log(audit: &[DeskAudit]) -> Vec<LogEntry> {
+    let offset = i64::from(chrono::Local::now().offset().local_minus_utc()) * 1000;
+    audit
+        .iter()
+        .map(|entry| LogEntry {
+            phone: entry.phone.clone(),
+            event: log_event(entry.event),
+            at: entry.at.saturating_add(offset),
+            since: entry.since.saturating_add(offset),
+            count: entry.count,
+        })
+        .collect()
+}
+
 fn phones(desk: &RemoteDesk, locale: Locale) -> Vec<PairedPhone> {
     desk.view
         .phones
@@ -130,5 +156,7 @@ pub fn page_model(app: &LiveApp) -> RemotePageModel {
         rename_empty: desk.rename_empty,
         revoking: desk.revoking.clone(),
         live: desk.shares.clone(),
+        log: log(&desk.view.audit),
+        log_open: desk.log_open,
     }
 }

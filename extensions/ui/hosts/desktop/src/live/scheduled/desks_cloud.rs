@@ -20,7 +20,7 @@ pub(super) fn heard(app: &mut LiveApp, events: Vec<DeskEvent>) {
     for event in events {
         if desk
             .as_ref()
-            .is_some_and(|desk| ProposalCards::answer_lookup(desk, &event))
+            .is_some_and(|desk| ProposalCards::answer_lookup(desk, &event, app.locale))
         {
             continue;
         }

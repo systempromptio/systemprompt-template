@@ -305,7 +305,7 @@ fn remote_security_notes_key_warning_and_live_sharing() {
 #[test]
 fn remote_every_language_names_every_command_and_draws() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert_eq!(remote_bindings_in(locale).len(), 18);
+        assert_eq!(remote_bindings_in(locale).len(), 19);
         let mut a = app(SizeClass::Regular);
         a.page.locale = locale;
         a.page.pairing = shown();

@@ -6,26 +6,29 @@
 //! window answers at once.
 
 use systemprompt_routines::model::{ChatProposal, ChatRequest, ChatRequestKind, ChatWhere};
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::scheduled::proposals::{
     ProposalChange, ProposalField, ProposalStage, ProposalValue, ProposalWarning, RoutineProposal,
 };
 
+use super::super::words::ScheduledHostWords;
 use super::proposals_definition::whole;
-
-// Why: what the agent hears when Cloud stays out of reach, so it offers
-// this computer instead of proposing to Cloud again.
-pub(super) const CLOUD_UNAVAILABLE: &str = "Cloud is not available to this account right now, so the task was not created. Offer to create it on this computer instead, or ask the user to try again later.";
 
 // Why: core's routines carry no list of events a task can follow and no
 // runner follows one, so the honest answer is that there are none.
-const NO_EVENTS: &str = "No events can be followed here: no connected server offers an event a task can follow. Do not propose an event task; propose a schedule or a one-time task instead.";
-
 #[must_use]
-pub(super) const fn lookup_answer(kind: ChatRequestKind) -> Option<&'static str> {
+pub(super) fn lookup_answer(kind: ChatRequestKind, locale: Locale) -> Option<&'static str> {
     match kind {
-        ChatRequestKind::Events => Some(NO_EVENTS),
+        ChatRequestKind::Events => Some(ScheduledHostWords::NoEvents.text(locale)),
         _ => None,
     }
+}
+
+// Why: what the agent hears when Cloud stays out of reach, so it offers
+// this computer instead of proposing to Cloud again.
+#[must_use]
+pub(super) fn cloud_unavailable(locale: Locale) -> &'static str {
+    ScheduledHostWords::CloudUnavailable.text(locale)
 }
 
 fn some<T: Clone>(value: Option<&Option<T>>) -> Option<T> {

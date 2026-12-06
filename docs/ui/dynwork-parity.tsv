@@ -235,7 +235,7 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/registe
 source	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/viewers.tsx	plans	4	done	extensions/ui/crates/ui-views/src/plans/changes.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/files.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/before.ts	plans	4	todo	
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/decisions.ts	plans	4	done	extensions/ui/crates/plans-runner/src/decisions.rs extensions/ui/crates/plans-runner/tests/plans/decisions.rs
-source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/definition.ts	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/definition.ts	plans	4	done	extensions/ui/crates/plans-runner/src/handle.rs extensions/ui/crates/plans-runner/tests/plans/contract.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/files.ts	plans	4	done	extensions/ui/crates/plans-runner/src/files.rs extensions/ui/crates/plans-runner/tests/plans/files.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/flag.ts	plans	4	absent	2026-12-03 owner ruling: not ported. Release-channel flag gating plans to canary/dev; a build-channel seam, not behaviour.
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/machine.ts	plans	4	done	extensions/ui/crates/plans-runner/src/machine extensions/ui/crates/plans-runner/tests/plans/machine.rs
@@ -246,7 +246,7 @@ source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/pla
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/skills.ts	plans	4	done	extensions/ui/crates/plans-runner/src/skills.rs extensions/ui/crates/plans-runner/tests/plans/skills.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/store.ts	plans	4	done	extensions/ui/crates/plans-runner/src/store extensions/ui/crates/plans-runner/tests/plans/store.rs
 source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/tools.ts	plans	4	done	extensions/ui/crates/plans-runner/src/tools extensions/ui/crates/plans-runner/tests/plans/tools.rs
-source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/verify.ts	plans	4	todo	
+source	dynwork-desktop@conversation-plans:dynwork/packages/server-plugin/src/plans/verify.ts	plans	4	done	extensions/ui/hosts/desktop/src/live/scheduled/plans/desk_run.rs extensions/ui/hosts/desktop/src/live/scheduled/plans/runner_handle.rs extensions/ui/hosts/desktop/src/live/tests/scheduled_plans_lane.rs
 strings	dynwork-desktop@conversation-plans:dynwork/packages/gui/src/plans/i18n/en.ts	plans	4	done	extensions/ui/crates/ui-views/src/plans/words
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/actions.test.tsx	plans	4	done	extensions/ui/crates/ui-views/tests/plans_views.rs extensions/ui/hosts/desktop/src/live/tests/plans_host.rs
 test	dynwork-desktop@conversation-plans:dynwork/packages/gui/test/plans/changes.test.tsx	plans	4	done	extensions/ui/crates/ui-views/tests/plans_views.rs
@@ -286,7 +286,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.css	sch
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/editor.tsx	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/escape.ts	scheduled	4	absent	2026-12-03 owner ruling: not ported. DOM shim marking dropdowns as Escape owners in the web dialog stack; Rune bindings route Escape per layer.
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/fields.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/focus.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/desks.rs extensions/ui/hosts/desktop/src/live/tests/scheduled_desks.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/form.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form extensions/ui/hosts/desktop/src/live/scheduled/forms.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/format.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/agents/guard.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/form/bindings.rs extensions/ui/crates/ui-sections/src/scheduled/form/intent.rs
@@ -321,7 +321,7 @@ source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/fake.ts	
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/agent.ts	scheduled	4	done	extensions/ui/crates/ui-sections/src/scheduled/form/fields.rs extensions/ui/crates/ui-sections/src/scheduled/form/options.rs extensions/ui/crates/ui-sections/src/scheduled/form/options_validate.rs extensions/ui/crates/ui-views/src/scheduled/form/draw/options.rs extensions/ui/hosts/desktop/src/live/scheduled/form_options.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/backend.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/cloud_chat extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/mod.rs extensions/ui/hosts/desktop/src/live/scheduled/desks_cloud.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/client.ts	scheduled	4	done	core:crates/app/routines/src/farm/client.rs core:crates/app/routines/src/farm/transport.rs core:crates/app/routines/src/farm/rpc.rs core:crates/tests/unit/app/routines/src/farm_tests.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cloud.ts	scheduled	4	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/cloud.ts	scheduled	4	done	extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/mod.rs extensions/ui/hosts/desktop/src/live/scheduled/cloud_chat/desk.rs extensions/ui/hosts/desktop/src/live/tests/scheduled_cloud_chat.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credential-rules.ts	scheduled	4	done	extensions/ui/crates/ui-views/src/scheduled/credentials extensions/ui/hosts/desktop/src/live/scheduled/credentials.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/credentials.ts	scheduled	4	done	core:crates/app/routines/src/farm/credentials.rs core:crates/app/routines/src/credentials/mod.rs core:crates/tests/unit/app/routines/src/farm_credentials.rs extensions/ui/crates/ui-views/tests/scheduled_credentials_rules.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/routines/farm/errors.ts	scheduled	4	done	core:crates/app/routines/src/farm/error.rs
@@ -697,7 +697,7 @@ contract	dynwork-desktop@main:dynwork/packages/server-plugin/src/remote/contract
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/bridge.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/legacy.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Reads the pre-service Electron main store for adoption; its own RUNE note says a Rune install has no such store.
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/main.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/remote/run.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/model.ts	remote	7	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/model.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/log.rs extensions/ui/hosts/desktop/src/live/remote/model.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/page.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/remote/ui/register.tsx	remote	7	done	extensions/ui/crates/ui-views/src/remote/page.rs extensions/ui/hosts/desktop/src/live/remote/draw.rs
 source	dynwork-desktop@main:dynwork/packages/mobile-model/src/index.ts	remote	7	done	core:crates/app/mobile/src/model/mod.rs
@@ -731,8 +731,8 @@ source	dynwork-desktop@main:dynwork/packages/sp-client/src/mobile.ts	remote	7	do
 strings	dynwork-desktop@main:dynwork/packages/gui/src/remote/i18n/en.ts	remote	7	done	extensions/ui/crates/ui-views/src/remote/words extensions/ui/crates/ui-phone/src/view/remote/words
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/bridge.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the Electron window/main/service lease and legacy-store adoption, which the native harness does not have.
 test	dynwork-desktop@main:dynwork/packages/gui/test/remote/isolation.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Tests the macOS install-channel script and the DynWork service port override, build tooling with no native counterpart.
-test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model-selection.test.ts	remote	7	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model.test.ts	remote	7	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model-selection.test.ts	remote	7	done	extensions/ui/hosts/desktop/src/live/tests/stream_model.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/remote/model.test.ts	remote	7	done	extensions/ui/crates/ui-views/tests/remote_log.rs extensions/ui/hosts/desktop/src/live/remote/log_tests.rs
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/fixtures.test.ts	remote	7	absent	2026-12-03 owner ruling: not ported. Checks the Hermes bundle and the OpenCode recorder output; the port ships converted fixtures read by remote_model tests.
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/reduce.test.ts	remote	7	todo	
 test	dynwork-desktop@main:dynwork/packages/mobile-model/test/rules.test.ts	remote	7	todo	

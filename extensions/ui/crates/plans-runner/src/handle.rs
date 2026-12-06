@@ -15,6 +15,7 @@ use tokio::sync::{broadcast, mpsc};
 pub use crate::error::PlansError;
 use crate::here::HerePrompt;
 use crate::machine::Milestone;
+pub use crate::mode::{PlanRunMode, PlanRunScope};
 use crate::reason::Reason;
 use crate::store::{read_plan, update_plan};
 use crate::verify::{Approval, checks_of, save_approval};
@@ -22,27 +23,12 @@ use crate::{decisions, now};
 
 const CHANGES: usize = 64;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PlanRunMode {
-    Local,
-    Farm,
-}
-
-impl PlanRunMode {
-    pub const fn place(self) -> RunPlace {
-        match self {
-            Self::Local => RunPlace::Local,
-            Self::Farm => RunPlace::Farm,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlansCommand {
     Run {
         dir: PathBuf,
         mode: PlanRunMode,
+        scope: PlanRunScope,
         model: Option<String>,
     },
     Retry {
@@ -70,6 +56,7 @@ pub enum ChangeKind {
     Refused(Reason),
     Revised,
     Answered,
+    Stepped,
     Ended,
 }
 
@@ -123,14 +110,6 @@ impl PlansHandle {
             .executor
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Some(executor);
-    }
-
-    pub fn attach_here(&self, here: Arc<dyn HerePrompt>) {
-        *self
-            .inner
-            .here
-            .write()
-            .unwrap_or_else(PoisonError::into_inner) = Some(here);
     }
 
     pub fn attach_state(&self, state: PathBuf) {
@@ -203,6 +182,16 @@ impl PlansHandle {
         mode: PlanRunMode,
         model: Option<String>,
     ) -> Result<(), PlansError> {
+        self.run_scoped(dir, mode, PlanRunScope::All, model).await
+    }
+
+    pub async fn run_scoped(
+        &self,
+        dir: &Path,
+        mode: PlanRunMode,
+        scope: PlanRunScope,
+        model: Option<String>,
+    ) -> Result<(), PlansError> {
         if !read_plan(dir)?.front.is_activated() {
             return Err(PlansError::NotActivated);
         }
@@ -210,6 +199,7 @@ impl PlansHandle {
         self.send(PlansCommand::Run {
             dir: dir.to_path_buf(),
             mode,
+            scope,
             model,
         })
     }

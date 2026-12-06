@@ -21,7 +21,7 @@ use systemprompt_ui_views::scheduled::proposals::{
 };
 
 
-use super::proposals_chat::{CLOUD_UNAVAILABLE, enrich, lookup_answer};
+use super::proposals_chat::{cloud_unavailable, enrich, lookup_answer};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::proposals_definition::definition_of;
@@ -84,11 +84,11 @@ impl ProposalCards {
 
     // Why: a lookup the agent asks (the events a task can follow) has no
     // card: it is answered at once, before the tool gives up waiting.
-    pub fn answer_lookup(desk: &ProposalDesk, event: &DeskEvent) -> bool {
+    pub fn answer_lookup(desk: &ProposalDesk, event: &DeskEvent, locale: Locale) -> bool {
         let DeskEvent::Request(request) = event else {
             return false;
         };
-        lookup_answer(request.kind).is_some_and(|text| {
+        lookup_answer(request.kind, locale).is_some_and(|text| {
             desk.accept(request.id.clone(), text);
             true
         })
@@ -121,7 +121,7 @@ impl ProposalCards {
             .collect();
         for row in gone {
             if let Some(request) = self.take(&row) {
-                desk.reject(request.id, CLOUD_UNAVAILABLE);
+                desk.reject(request.id, cloud_unavailable(self.locale));
             }
             self.stage(&row, ProposalStage::CloudUnavailable);
         }

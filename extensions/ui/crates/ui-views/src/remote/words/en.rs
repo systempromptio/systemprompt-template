@@ -138,5 +138,24 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
             "Pairing opens once remote control is connected to your instance."
         },
         RemoteWords::DevicesEmptyTitle => "No paired phones",
+        RemoteWords::LogTitle => "Connection log",
+        RemoteWords::LogEmptyTitle => "No connections yet",
+        RemoteWords::LogEmpty => {
+            "Each time a paired phone connects, disconnects or is refused, it is noted here."
+        },
+        RemoteWords::LogMore => "Show more",
+        RemoteWords::CmdShowMoreLog => "Show the whole connection log",
+        RemoteWords::LogPaired => "{{name}} paired",
+        RemoteWords::LogConnected => "{{name}} connected",
+        RemoteWords::LogDisconnected => "{{name}} disconnected",
+        RemoteWords::LogRevoked => "{{name}} revoked",
+        RemoteWords::LogRefused => "{{name}} refused",
+        RemoteWords::LogOnce => "{{line}}, {{at}}",
+        RemoteWords::LogTimes => "{{line}} {{count}} times, {{from}} – {{to}}",
+        RemoteWords::LogStamp => "{{date}}, {{time}}",
+        RemoteWords::LogAm => "AM",
+        RemoteWords::LogPm => "PM",
+        RemoteWords::IndicatorOne => "{{name}} is connected",
+        RemoteWords::IndicatorMany => "{{count}} phones are connected",
     }
 }

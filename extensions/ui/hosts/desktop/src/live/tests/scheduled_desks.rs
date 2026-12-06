@@ -114,6 +114,7 @@ mod chat_proposals {
     use systemprompt_routines::model::{ChatRequest, RoutineId};
     use systemprompt_routines::proposals::{DeskEvent, ProposalDesk};
     use systemprompt_routines::settings::TaskSettings;
+    use systemprompt_ui_views::components::locale::Locale;
     use systemprompt_ui_views::scheduled::ScheduledIntent;
     use systemprompt_ui_views::scheduled::proposals::{
         ProposalField, ProposalStage, ProposalValue, ProposalWarning, RoutineProposalIntent,
@@ -251,7 +252,7 @@ mod chat_proposals {
             let Ok(event) = events.recv().await else {
                 panic!("the desk tells the window");
             };
-            assert!(ProposalCards::answer_lookup(&desk, &event));
+            assert!(ProposalCards::answer_lookup(&desk, &event, Locale::En));
             let said = answer
                 .await
                 .ok()
@@ -336,5 +337,30 @@ mod chat_proposals {
         desks::focus_routine(&mut app, at.clone());
         assert_eq!(app.page, Page::Destination(ID.to_owned()));
         assert_eq!(app.scheduled.page, ScheduledPage::Detail(at));
+    }
+
+    #[test]
+    fn edit_on_a_run_opens_the_routine_it_names() {
+        let mut app = opened();
+        app.page = Page::Session;
+        let task: systemprompt_device_members::routines::farm::FarmTask =
+            serde_json::from_value(serde_json::json!({
+                "task_id": "run-edit",
+                "state": "succeeded",
+                "origin_context": { "routineId": "rtn_morning" },
+            }))
+            .unwrap_or_else(|e| panic!("{e}"));
+        let id = task.task_id.clone();
+        app.desks.runs.tasks.insert(id.clone(), task);
+        app.desks.runs.open = Some(id);
+        desks::run_view(
+            &mut app,
+            systemprompt_ui_views::scheduled::runs::RunViewIntent::Edit,
+        );
+        assert_eq!(app.page, Page::Destination(ID.to_owned()));
+        assert_eq!(
+            app.scheduled.page,
+            ScheduledPage::Detail(RowRef("rtn_morning".to_owned()))
+        );
     }
 }

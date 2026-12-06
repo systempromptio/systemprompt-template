@@ -1,7 +1,7 @@
 use std::fs;
 
 use systemprompt_plans_runner::store::{
-    self, PlanErrorKind, append_activity, list, read_activity, read_plan, update_phase, write_phase,
+    self, PlanErrorKind, append_activity, list, read_plan, update_phase, write_phase,
 };
 use systemprompt_device_members::routines::plans::{Activity, Executor, PhaseStatus, PlanState};
 
@@ -85,7 +85,11 @@ fn an_activity_append_after_a_half_written_line_starts_a_new_one() {
     text.push_str("{\"at\":\"cut");
     fs::write(&file, text).unwrap();
     append_activity(&dir, &event("second")).unwrap();
-    let read = read_activity(&dir);
+    let read: Vec<Activity> = fs::read_to_string(&file)
+        .unwrap()
+        .lines()
+        .filter_map(|line| serde_json::from_str(line).ok())
+        .collect();
     assert_eq!(
         read.iter().map(|a| a.what.as_str()).collect::<Vec<_>>(),
         ["first", "second"]

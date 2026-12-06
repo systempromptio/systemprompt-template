@@ -16,6 +16,8 @@ use systemprompt_ui_views::scheduled::cloud_chat::{
     CloudUnavailable as U, notes_of,
 };
 
+use super::lookups::route_missing;
+
 // Why: DynWork waits for Cloud access while the instance gets ready, then
 // gives up; a dropped stream is followed again as often before it reads as
 // stranded.
@@ -43,6 +45,7 @@ pub enum ChatEvent {
     Withdrawn(Heard<()>),
     Unready,
     Due,
+    Late,
 }
 
 #[derive(Debug, Default)]
@@ -57,8 +60,9 @@ pub struct CloudChatDesk {
     drops: u32,
 }
 
-const fn unavailable(error: &ChatsError) -> P {
+fn unavailable(error: &ChatsError) -> P {
     match error {
+        error if route_missing(error) => P::Unavailable(U::Withheld),
         ChatsError::NotFound => P::Gone,
         ChatsError::TooManyReplies => P::Unavailable(U::Unpaid),
         ChatsError::Instance(ClientError::Unauthorized { .. }) => P::Unavailable(U::Revoked),
@@ -209,6 +213,10 @@ impl CloudChatDesk {
                 vec![ChatEffect::Load(thread)]
             },
             ChatEvent::Due => Vec::new(),
+            ChatEvent::Late => {
+                self.model.phase = P::Unavailable(U::Unreachable);
+                Vec::new()
+            },
             ChatEvent::Loaded(Ok((messages, log))) => {
                 self.model.lines.clear();
                 for message in messages.iter().rev() {

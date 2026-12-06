@@ -49,6 +49,10 @@ impl Drive {
             return;
         };
         match live.state {
+            State::Done { .. } if self.stops_here(dir) => {
+                let phase = live.phase.clone();
+                self.stepped(dir, &phase);
+            },
             State::Done { .. } => {
                 let (mode, model) = (live.mode, live.model.clone());
                 self.live.remove(dir);

@@ -2,21 +2,30 @@
 
 use std::path::Path;
 
-use super::drive::{Drive, Live};
+use systemprompt_device_members::routines::plans::Activity;
+
+use super::drive::{Drive, Live, next_phase};
 use super::runs::RunEntry;
 use crate::decisions::held_question;
-use crate::handle::{PlanRunMode, PlansCommand};
+use crate::handle::{ChangeKind, PlanChange, PlanRunMode, PlanRunScope, PlansCommand};
 use crate::machine::{Event, from_disk};
-use crate::store::read_plan;
+use crate::now;
+use crate::store::{append_activity, read_plan};
 
 impl Drive {
     pub(crate) fn command(&mut self, command: PlansCommand) {
         match command {
-            PlansCommand::Run { dir, mode, model } => {
+            PlansCommand::Run {
+                dir,
+                mode,
+                scope,
+                model,
+            } => {
                 self.runs.add_plan(RunEntry {
                     dir: dir.clone(),
                     mode,
                     model: model.clone(),
+                    scope,
                 });
                 if !self.live.contains_key(&dir) {
                     self.begin(&dir, mode, model, false);
@@ -66,6 +75,36 @@ impl Drive {
             },
         );
         true
+    }
+
+    // Why: a run of the next phase stops once that phase is done while
+    // another is left; the plan waits on its next pending phase.
+    pub(crate) fn stops_here(&self, dir: &Path) -> bool {
+        let stepping = self
+            .runs
+            .entry(dir)
+            .is_some_and(|entry| entry.scope == PlanRunScope::NextPhase);
+        stepping && read_plan(dir).is_ok_and(|plan| next_phase(&plan).is_some())
+    }
+
+    pub(crate) fn stepped(&mut self, dir: &Path, phase: &str) {
+        self.live.remove(dir);
+        self.runs.remove_plan(dir);
+        let activity = Activity {
+            at: now(),
+            who: "runner".to_owned(),
+            what: "plan.stepped".to_owned(),
+            reference: Some(phase.to_owned()),
+            message: None,
+        };
+        if let Err(error) = append_activity(dir, &activity) {
+            tracing::warn!(%error, "a stepped plan's activity could not be written");
+        }
+        self.handle.publish(PlanChange {
+            dir: dir.to_path_buf(),
+            phase: Some(phase.to_owned()),
+            kind: ChangeKind::Stepped,
+        });
     }
 
     pub(crate) fn retry(&mut self, dir: &Path, phase: &str, model: Option<String>) {

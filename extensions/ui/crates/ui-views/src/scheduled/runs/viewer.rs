@@ -1,6 +1,7 @@
 //! One run: its title and state, timing, the question it waits on with the
 //! reply field, its conversation and result, the log on demand, and Stop,
-//! Run again and Open in chat. At Wide the facts stand beside the body.
+//! Run again, Edit task and Open in chat. At Wide the facts stand beside the
+//! body.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -65,6 +66,13 @@ fn actions<S: 'static>(
             (send, RunViewIntent::Rerun),
         ));
     }
+    line = line.child(press(
+        t,
+        ("run-view-edit", W::Edit.text(l), ButtonKind::Ghost),
+        (busy.is_some(), false),
+        size,
+        (send, RunViewIntent::Edit),
+    ));
     if run.conversation == super::RunConversation::Chat {
         line = line.child(press(
             t,

@@ -2,11 +2,13 @@
 // part's tests live in their own file under plans/.
 #![cfg(test)]
 
+mod contract;
 mod count;
 mod decisions;
 mod files;
 mod machine;
 mod runner;
+mod scope;
 mod services;
 mod skills;
 mod store;

@@ -23,10 +23,11 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use desk::PlansDesk;
+pub use desk_run::signed_person;
 pub use files::{PhaseRead, PlanRead, PlansFault, carry, carry_with, list_plans, read_plan};
 pub use map::{detail_among, detail_of, summary_of};
 pub use runner::{PlanRunMode, PlanRunner, PlanWake, install, installed};
-pub use runner_handle::{HandleRunner, install_handle};
+pub use runner_handle::{HandleRunner, install_handle, scope_of};
 
 /// A change a person makes to a plan's files: its front, a decision's
 /// answer, or a phase they mark done or cancel.
@@ -67,6 +68,10 @@ pub enum PlansEffect {
     Revise {
         dir: PathBuf,
         text: String,
+    },
+    Approve {
+        dir: PathBuf,
+        by: String,
     },
     Read {
         dir: PathBuf,

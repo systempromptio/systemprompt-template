@@ -10,6 +10,7 @@
 //! waits a few times for Cloud to get ready, then says it is not available.
 
 mod desk;
+mod lookups;
 
 use std::sync::Arc;
 
@@ -26,10 +27,21 @@ use super::super::{Effect, Event, LiveApp};
 use super::desks::{DesksEffect, DesksEvent};
 
 pub use desk::{ChatEffect, ChatEvent, CloudChatDesk, PAUSE, TRIES};
+pub use lookups::{
+    BUDGET, CloudConversation, Lookup, get, is_running, list, route_missing, running,
+};
 
 // Why: one call of the chats API; a follow over it reads the log back once
 // and ends, so the desk asks again while the reply is in flight.
+// Why: each call answers within the budget; one that does not reads as Late
+// so the page offers Retry instead of waiting out the transport.
 pub async fn carry(api: &dyn ChatsApi, effect: ChatEffect) -> Option<ChatEvent> {
+    tokio::time::timeout(BUDGET, carry_unbounded(api, effect))
+        .await
+        .unwrap_or(Some(ChatEvent::Late))
+}
+
+async fn carry_unbounded(api: &dyn ChatsApi, effect: ChatEffect) -> Option<ChatEvent> {
     Some(match effect {
         ChatEffect::Load(id) => {
             let read = async {

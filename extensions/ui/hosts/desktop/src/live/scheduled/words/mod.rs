@@ -16,6 +16,8 @@ systemprompt_ui_views::components::catalogue_keys! {
         ShowPlans,
         PagesGroup,
         NotConnected,
+        CloudUnavailable,
+        NoEvents,
     }
 }
 
@@ -34,9 +36,18 @@ impl Catalogue for ScheduledHostWords {
 mod tests {
     use super::ScheduledHostWords;
     use systemprompt_ui_views::components::locale::parity::assert_parity;
+    use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 
     #[test]
     fn every_language_answers_every_key_with_the_same_placeholders() {
         assert_parity::<ScheduledHostWords>();
+    }
+
+    #[test]
+    fn the_agent_sentences_are_written_in_every_language() {
+        for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+            assert!(!ScheduledHostWords::CloudUnavailable.text(locale).is_empty());
+            assert!(!ScheduledHostWords::NoEvents.text(locale).is_empty());
+        }
     }
 }

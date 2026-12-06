@@ -149,6 +149,7 @@ pub enum RunViewIntent {
     OpenChat,
     Retry,
     AskAccess,
+    Edit,
 }
 
 /// Which runs the panel lists.

@@ -20,7 +20,7 @@ use systemprompt_ui_components::typography;
 use super::words::RemoteWords as W;
 use super::{
     RelayState, RemoteHost, RemoteIntent as I, RemoteLoad, RemoteNotOffered, RemotePageModel,
-    RevokeAsk, devices, live, pairing, security,
+    RevokeAsk, devices, live, log, pairing, security,
 };
 use crate::governance::touch_height;
 
@@ -269,6 +269,7 @@ pub fn remote_page<S: 'static>(
         .children(live::remote_live(t, model, host.send, size))
         .children(pairing::section(t, model, host, size))
         .child(devices::section(t, model, host, size))
+        .child(log::section(t, model, host, size))
         .child(security::section(t, model, host, size))
         .build(t)
 }

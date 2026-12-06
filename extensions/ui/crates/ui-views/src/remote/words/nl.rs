@@ -150,5 +150,24 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
             "Koppelen wordt mogelijk zodra bediening op afstand met je instantie verbonden is."
         },
         RemoteWords::DevicesEmptyTitle => "Geen gekoppelde telefoons",
+        RemoteWords::LogTitle => "Verbindingslogboek",
+        RemoteWords::LogEmptyTitle => "Nog geen verbindingen",
+        RemoteWords::LogEmpty => {
+            "Elke keer dat een gekoppelde telefoon verbinding maakt, verbreekt of wordt geweigerd, staat het hier."
+        },
+        RemoteWords::LogMore => "Meer tonen",
+        RemoteWords::CmdShowMoreLog => "Het hele verbindingslogboek tonen",
+        RemoteWords::LogPaired => "{{name}} gekoppeld",
+        RemoteWords::LogConnected => "{{name}} maakte verbinding",
+        RemoteWords::LogDisconnected => "{{name}} verbrak de verbinding",
+        RemoteWords::LogRevoked => "{{name}} ingetrokken",
+        RemoteWords::LogRefused => "{{name}} geweigerd",
+        RemoteWords::LogOnce => "{{line}}, {{at}}",
+        RemoteWords::LogTimes => "{{line}} {{count}} keer, {{from}} – {{to}}",
+        RemoteWords::LogStamp => "{{date}}, {{time}}",
+        RemoteWords::LogAm => "a.m.",
+        RemoteWords::LogPm => "p.m.",
+        RemoteWords::IndicatorOne => "{{name}} is verbonden",
+        RemoteWords::IndicatorMany => "{{count}} telefoons zijn verbonden",
     }
 }

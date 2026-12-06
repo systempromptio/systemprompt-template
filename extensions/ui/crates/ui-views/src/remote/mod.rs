@@ -11,13 +11,18 @@
 mod bindings;
 mod devices;
 mod live;
+mod log;
 mod page;
 mod pairing;
 mod security;
 mod words;
 
 pub use bindings::remote_bindings_in;
-pub use live::{REMOTE_LIVE_KEY, remote_live};
+pub use live::{REMOTE_INDICATOR_KEY, REMOTE_LIVE_KEY, remote_live};
+pub use log::{
+    LOG_LENGTH, LogEntry, LogEvent, LogLine, REMOTE_LOG_KEY, connections, indicator,
+    indicator_text, line_text, shown_lines, span, stamp,
+};
 pub use page::{REMOTE_PAGE_KEY, remote_page};
 
 use systemprompt_ui_components::locale::Locale;
@@ -137,6 +142,8 @@ pub struct RemotePageModel {
     pub rename_empty: bool,
     pub revoking: Option<RevokeAsk>,
     pub live: Vec<LiveShare>,
+    pub log: Vec<LogEntry>,
+    pub log_open: bool,
 }
 
 impl RemotePageModel {
@@ -168,6 +175,7 @@ pub enum RemoteIntent {
     AcknowledgeKey,
     OpenShared(RowRef),
     StopSharing(RowRef),
+    ShowMoreLog,
 }
 
 impl RemoteIntent {

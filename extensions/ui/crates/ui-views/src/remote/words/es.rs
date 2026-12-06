@@ -150,5 +150,24 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
             "El emparejamiento se abre cuando el control remoto está conectado a tu instancia."
         },
         RemoteWords::DevicesEmptyTitle => "Ningún teléfono emparejado",
+        RemoteWords::LogTitle => "Registro de conexiones",
+        RemoteWords::LogEmptyTitle => "Aún no hay conexiones",
+        RemoteWords::LogEmpty => {
+            "Cada vez que un teléfono emparejado se conecta, se desconecta o es rechazado, se anota aquí."
+        },
+        RemoteWords::LogMore => "Mostrar más",
+        RemoteWords::CmdShowMoreLog => "Mostrar todo el registro de conexiones",
+        RemoteWords::LogPaired => "{{name}} emparejado",
+        RemoteWords::LogConnected => "{{name}} se conectó",
+        RemoteWords::LogDisconnected => "{{name}} se desconectó",
+        RemoteWords::LogRevoked => "{{name}} revocado",
+        RemoteWords::LogRefused => "{{name}} rechazado",
+        RemoteWords::LogOnce => "{{line}}, {{at}}",
+        RemoteWords::LogTimes => "{{line}} {{count}} veces, {{from}} – {{to}}",
+        RemoteWords::LogStamp => "{{date}}, {{time}}",
+        RemoteWords::LogAm => "a. m.",
+        RemoteWords::LogPm => "p. m.",
+        RemoteWords::IndicatorOne => "{{name}} está conectado",
+        RemoteWords::IndicatorMany => "{{count}} teléfonos están conectados",
     }
 }

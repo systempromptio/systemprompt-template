@@ -5,7 +5,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use systemprompt_plans_runner::{PlanRunMode as Place, PlansError, PlansHandle};
+use systemprompt_plans_runner::{PlanRunMode as Place, PlanRunScope, PlansError, PlansHandle};
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
@@ -31,15 +31,26 @@ fn said(error: &PlansError) -> String {
     error.code().to_owned()
 }
 
-// Why: a local run is the one the window offers; running one phase is the
-// handle's retry of that phase, with the phase's own model.
+#[must_use]
+pub const fn scope_of(mode: &PlanRunMode) -> PlanRunScope {
+    match mode {
+        PlanRunMode::Next => PlanRunScope::NextPhase,
+        PlanRunMode::All | PlanRunMode::From(_) => PlanRunScope::All,
+    }
+}
+
+// Why: a local run is the one the window offers; Run next runs the next
+// pending phase and stops; running one phase is the handle's retry of that
+// phase, with the phase's own model.
 impl PlanRunner for HandleRunner {
     fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), String> {
         let taken = match mode {
-            PlanRunMode::All | PlanRunMode::Next => {
-                self.runtime
-                    .block_on(self.plans.run(dir, Place::Local, None))
-            },
+            PlanRunMode::All | PlanRunMode::Next => self.runtime.block_on(self.plans.run_scoped(
+                dir,
+                Place::Local,
+                scope_of(mode),
+                None,
+            )),
             PlanRunMode::From(phase) => self.runtime.block_on(self.plans.retry(dir, phase, None)),
         };
         taken.map_err(|error| said(&error))
@@ -55,6 +66,10 @@ impl PlanRunner for HandleRunner {
         self.runtime
             .block_on(self.plans.revise(dir, text))
             .map_err(|error| said(&error))
+    }
+
+    fn approve(&self, dir: &Path, by: &str) -> Result<(), String> {
+        self.plans.approve(dir, by).map_err(|error| said(&error))
     }
 
     fn changes(&self, wake: PlanWake) {

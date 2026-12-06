@@ -28,6 +28,7 @@ pub struct PlansDesk {
     pub own: TextEdit,
     pub revise: TextEdit,
     pub work: Option<PathBuf>,
+    pub person: Option<String>,
     pub(super) plans: Vec<PlanRead>,
     pub(super) open: Option<RowRef>,
     // Why: the last answer sent, sent again by Try again after a failure.

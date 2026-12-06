@@ -44,13 +44,3 @@ pub fn append_activity(dir: &Path, event: &Activity) -> Result<(), PlanError> {
             .map_err(io)
     })
 }
-
-pub fn read_activity(dir: &Path) -> Vec<Activity> {
-    let Ok(text) = fs::read_to_string(dir.join(ACTIVITY_FILE)) else {
-        return Vec::new();
-    };
-    text.lines()
-        .filter(|line| !line.trim().is_empty())
-        .filter_map(|line| serde_json::from_str(line).ok())
-        .collect()
-}

@@ -110,6 +110,7 @@ mod plans_look;
 mod plans_views;
 mod remote_functional;
 mod remote_layout;
+mod remote_log;
 mod remote_page;
 #[path = "dp/requests.rs"]
 mod requests;

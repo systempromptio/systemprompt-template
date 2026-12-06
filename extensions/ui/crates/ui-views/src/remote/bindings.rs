@@ -36,5 +36,6 @@ pub fn remote_bindings_in(locale: Locale) -> Vec<Binding<RemoteIntent>> {
         palette(RemoteIntent::AcknowledgeKey, say(W::CmdAcknowledge)),
         palette(RemoteIntent::open_shared, say(W::CmdOpenShared)),
         palette(RemoteIntent::stop_sharing, say(W::CmdStopSharing)),
+        palette(RemoteIntent::ShowMoreLog, say(W::CmdShowMoreLog)),
     ]
 }

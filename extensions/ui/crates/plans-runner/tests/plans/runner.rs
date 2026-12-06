@@ -19,15 +19,15 @@ use tokio::sync::broadcast;
 
 use super::support::{PLANS, command, phase, plan};
 
-struct Fake {
+pub(crate) struct Fake {
     refuse: bool,
     text: &'static str,
     updates: broadcast::Sender<ExecUpdate>,
-    starts: Mutex<Vec<ExecStart>>,
+    pub(crate) starts: Mutex<Vec<ExecStart>>,
 }
 
 impl Fake {
-    fn new(refuse: bool, text: &'static str) -> Arc<Self> {
+    pub(crate) fn new(refuse: bool, text: &'static str) -> Arc<Self> {
         Arc::new(Self {
             refuse,
             text,
@@ -85,13 +85,13 @@ impl RunExecutor for Fake {
     }
 }
 
-struct Rig {
-    handle: PlansHandle,
-    cancel: CancellationToken,
-    state: tempfile::TempDir,
+pub(crate) struct Rig {
+    pub(crate) handle: PlansHandle,
+    pub(crate) cancel: CancellationToken,
+    pub(crate) state: tempfile::TempDir,
 }
 
-fn rig(fake: &Arc<Fake>) -> Rig {
+pub(crate) fn rig(fake: &Arc<Fake>) -> Rig {
     let handle = PlansHandle::default();
     let executor: Arc<dyn RunExecutor> = Arc::<Fake>::clone(fake);
     handle.attach_executor(executor);
@@ -108,7 +108,7 @@ fn rig(fake: &Arc<Fake>) -> Rig {
     }
 }
 
-async fn until(
+pub(crate) async fn until(
     changes: &mut broadcast::Receiver<PlanChange>,
     wanted: impl Fn(&PlanChange) -> bool + Send + Sync,
 ) -> PlanChange {

@@ -183,7 +183,30 @@ pub fn show_runs(app: &mut LiveApp, routine: Option<RunsRoutine>) {
 // Scheduled opens on its detail, as a press on its row does.
 pub fn focus_routine(app: &mut LiveApp, at: RowRef) {
     super::open(app);
-    super::intent(app, systemprompt_ui_views::scheduled::ScheduledIntent::Open(at));
+    super::intent(
+        app,
+        systemprompt_ui_views::scheduled::ScheduledIntent::Open(at),
+    );
+}
+
+// Why: Edit on a run opens the routine its launch names, else the one the
+// panel is scoped to; a run that names none opens Scheduled's list.
+pub fn edit_routine(app: &mut LiveApp) {
+    let runs = &app.desks.runs;
+    let named = runs
+        .open
+        .as_ref()
+        .and_then(|id| runs.tasks.get(id)?.origin_context.as_ref())
+        .and_then(|context| {
+            ["routineId", "routine"]
+                .iter()
+                .find_map(|key| context.get(*key)?.as_str().map(str::to_owned))
+        })
+        .or_else(|| runs.routine.as_ref().map(|routine| routine.id.to_string()));
+    match named {
+        Some(id) => focus_routine(app, RowRef(id)),
+        None => super::open(app),
+    }
 }
 
 pub fn open_run(app: &mut LiveApp, at: &RowRef) {
@@ -210,6 +233,10 @@ pub fn show_plans(app: &mut LiveApp) {
 
 pub fn run_view(app: &mut LiveApp, intent: RunViewIntent) {
     super::super::intents::pressed("run-view", &intent);
+    if intent == RunViewIntent::Edit {
+        edit_routine(app);
+        return;
+    }
     if intent == RunViewIntent::Back {
         app.scheduled.page = ScheduledPage::Runs;
     }
@@ -260,6 +287,7 @@ pub fn proposal(app: &mut LiveApp, intent: RoutineProposalIntent) {
 
 pub fn plans_panel(app: &mut LiveApp, intent: PlansPanelIntent) {
     super::super::intents::pressed("plans-panel", &intent);
+    app.desks.plans.person = super::plans::signed_person(&app.accounts);
     let out = app.desks.plans.on_panel(intent);
     push_plans(app, out);
 }

@@ -113,6 +113,23 @@ systemprompt_ui_components::catalogue_keys! {
         UnavailableTitle,
         PairNeedsRelay,
         DevicesEmptyTitle,
+        LogTitle,
+        LogEmptyTitle,
+        LogEmpty,
+        LogMore,
+        CmdShowMoreLog,
+        LogPaired,
+        LogConnected,
+        LogDisconnected,
+        LogRevoked,
+        LogRefused,
+        LogOnce,
+        LogTimes,
+        LogStamp,
+        LogAm,
+        LogPm,
+        IndicatorOne,
+        IndicatorMany,
     }
 }
 

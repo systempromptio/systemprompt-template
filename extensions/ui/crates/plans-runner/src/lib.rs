@@ -13,6 +13,7 @@ pub mod files;
 pub mod handle;
 pub mod here;
 pub mod machine;
+pub mod mode;
 pub mod reason;
 pub mod runner;
 pub mod skills;
@@ -29,7 +30,9 @@ use systemprompt_harness::extension::{ExtensionId, ExtensionMetadata, extension_
 use systemprompt_device_members::routines::RoutinesHandle;
 use systemprompt_device_members::routines::config::RoutinesConfig;
 
-pub use handle::{ChangeKind, PlanChange, PlanRunMode, PlansCommand, PlansError, PlansHandle};
+pub use handle::{
+    ChangeKind, PlanChange, PlanRunMode, PlanRunScope, PlansCommand, PlansError, PlansHandle,
+};
 pub use here::HerePrompt;
 pub use runner::PlansRunner;
 

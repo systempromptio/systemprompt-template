@@ -105,6 +105,7 @@ impl RunsDesk {
                 .map(|chat| vec![RunsEffect::OpenChat(chat)])
                 .unwrap_or_default(),
             RunViewIntent::Retry | RunViewIntent::AskAccess => Vec::new(),
+            RunViewIntent::Edit => Vec::new(),
         }
     }
 

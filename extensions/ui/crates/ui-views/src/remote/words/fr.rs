@@ -160,5 +160,24 @@ pub(super) const fn text(key: RemoteWords) -> &'static str {
             "L'association s'ouvre une fois le contrôle à distance connecté à votre instance."
         },
         RemoteWords::DevicesEmptyTitle => "Aucun téléphone associé",
+        RemoteWords::LogTitle => "Journal des connexions",
+        RemoteWords::LogEmptyTitle => "Aucune connexion pour l’instant",
+        RemoteWords::LogEmpty => {
+            "Chaque fois qu’un téléphone associé se connecte, se déconnecte ou est refusé, c’est noté ici."
+        },
+        RemoteWords::LogMore => "Afficher plus",
+        RemoteWords::CmdShowMoreLog => "Afficher tout le journal des connexions",
+        RemoteWords::LogPaired => "{{name}} associé",
+        RemoteWords::LogConnected => "{{name}} s’est connecté",
+        RemoteWords::LogDisconnected => "{{name}} s’est déconnecté",
+        RemoteWords::LogRevoked => "{{name}} révoqué",
+        RemoteWords::LogRefused => "{{name}} refusé",
+        RemoteWords::LogOnce => "{{line}}, {{at}}",
+        RemoteWords::LogTimes => "{{line}} {{count}} fois, {{from}} – {{to}}",
+        RemoteWords::LogStamp => "{{date}} {{time}}",
+        RemoteWords::LogAm => "AM",
+        RemoteWords::LogPm => "PM",
+        RemoteWords::IndicatorOne => "{{name}} est connecté",
+        RemoteWords::IndicatorMany => "{{count}} téléphones sont connectés",
     }
 }

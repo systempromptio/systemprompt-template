@@ -124,6 +124,7 @@ pub fn intent(app: &mut LiveApp, intent: RemoteIntent) {
         // Why: core's remote member names no session a phone drives and has
         // no call to end one; the window stops showing the share.
         RemoteIntent::StopSharing(row) => app.remote.shares.retain(|s| s.session != row),
+        RemoteIntent::ShowMoreLog => app.remote.log_open = true,
     }
 }
 
