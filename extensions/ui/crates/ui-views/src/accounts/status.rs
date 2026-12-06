@@ -5,7 +5,7 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::words::AccountsWords as W;
-use super::{AccountsIntent, InstanceRow, InstanceStatus, LapseCause};
+use super::{AccountsIntent, InstanceRow, InstanceStatus, LapseCause, Synced};
 
 pub(super) const fn tone(status: &InstanceStatus) -> Tone {
     match status {
@@ -32,6 +32,27 @@ pub(super) fn too_old(l: Locale, version: &str, needs: &str) -> String {
 // Why: the sentence under an instance's name, which is also the status
 // dot's name for a reader.
 pub(super) fn line(l: Locale, row: &InstanceRow) -> String {
+    let status = status_line(l, row);
+    match &row.synced {
+        None => status,
+        Some(synced) => W::LineSynced.say(
+            l,
+            &[("status", &status), ("synced", &synced_line(l, synced))],
+        ),
+    }
+}
+
+#[must_use]
+pub fn synced_line(l: Locale, synced: &Synced) -> String {
+    match synced {
+        Synced::JustNow => W::SyncedJustNow.text(l).to_owned(),
+        Synced::Minutes(n) => W::SyncedMinutes.say(l, &[("count", &n.to_string())]),
+        Synced::Hours(n) => W::SyncedHours.say(l, &[("count", &n.to_string())]),
+        Synced::At(time) => W::SyncedAt.say(l, &[("time", time)]),
+    }
+}
+
+fn status_line(l: Locale, row: &InstanceRow) -> String {
     match &row.status {
         InstanceStatus::Checking => W::StatusChecking.text(l).to_owned(),
         InstanceStatus::SignedIn => row.user.as_deref().map_or_else(

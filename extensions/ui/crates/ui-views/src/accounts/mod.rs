@@ -24,8 +24,9 @@ pub use add::{UrlProblem, url_problem};
 pub use bindings::accounts_bindings;
 pub use model::{
     AddProbe, ExpiryNotice, InstanceRow, InstanceStatus, InstancesPage, LapseCause, LapseNotice,
-    PillInstance, PillModel, RenameProblem, SignInOutcome,
+    PillInstance, PillModel, RenameProblem, SignInOutcome, Synced,
 };
+pub use status::synced_line;
 pub use notices::{EXPIRY_KEY, LAPSE_KEY, expiry_dialog, lapse_banner};
 pub use page::{ADD_KEY, INSTANCES_KEY, REMOVE_KEY, instances_page};
 pub use pill::{PILL_KEY, instance_pill};

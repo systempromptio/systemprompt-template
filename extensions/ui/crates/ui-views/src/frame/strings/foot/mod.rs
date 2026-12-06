@@ -17,6 +17,18 @@ systemprompt_ui_components::catalogue_keys! {
         Canary,
         Dev,
         PreviewWithheld,
+        SignInAgain,
+        Expiring,
+        Unreachable,
+        PreviewCommand,
+        PreviewNow,
+        PreviewOff,
+        PreviewSimulated,
+        StateAccount,
+        StateInstall,
+        StateDownloading,
+        StateConnected,
+        StateQuiet,
     }
 }
 

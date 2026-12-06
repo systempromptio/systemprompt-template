@@ -254,7 +254,7 @@ pub const fn foot_fade(t: &Tokens) -> f32 {
     t.layout.space.xl
 }
 
-const fn chip_tone(tone: PillTone) -> ChipTone {
+pub(crate) const fn chip_tone(tone: PillTone) -> ChipTone {
     match tone {
         PillTone::Neutral => ChipTone::Neutral,
         PillTone::Success => ChipTone::Success,
@@ -265,12 +265,35 @@ const fn chip_tone(tone: PillTone) -> ChipTone {
 
 #[must_use]
 pub fn pill_view(t: &Tokens, pill: &Pill, fit: PillFit, size: SizeClass) -> El {
-    let words = match fit {
-        PillFit::Compact => pill.compact.clone().unwrap_or_else(|| pill.label.clone()),
-        PillFit::Full | PillFit::Icon => pill.label.clone(),
-    };
-    let chip = Chip::new(PILL_KEY.to_owned(), words)
+    let chip = Chip::new(PILL_KEY.to_owned(), fit_words(pill, fit))
         .tone(chip_tone(pill.tone))
         .size_class(size);
     chip.build(t).role("status").label(pill.label.clone())
+}
+
+fn fit_words(pill: &Pill, fit: PillFit) -> String {
+    match fit {
+        PillFit::Compact | PillFit::Icon => {
+            pill.compact.clone().unwrap_or_else(|| pill.label.clone())
+        },
+        PillFit::Full => pill.label.clone(),
+    }
+}
+
+// Why: a pill that does something (an account to see to, a staged update
+// to install) is a pressable, focusable chip named by its full label.
+#[must_use]
+pub fn pill_button<S: 'static>(
+    t: &Tokens,
+    pill: &Pill,
+    (fit, size): (PillFit, SizeClass),
+    press: fn(&mut S),
+) -> El {
+    Chip::new(PILL_KEY.to_owned(), fit_words(pill, fit))
+        .tone(chip_tone(pill.tone))
+        .size_class(size)
+        .command(true)
+        .on_press(press)
+        .build(t)
+        .label(pill.label.clone())
 }

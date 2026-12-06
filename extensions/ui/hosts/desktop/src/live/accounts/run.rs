@@ -1,12 +1,19 @@
 //! The instances' effects carried out on the tokio side: the account store's
 //! probe, browser sign-in, activation and removal, and the ledger's store.
 
-use std::sync::{Arc, PoisonError};
+use std::sync::{Arc, Once, PoisonError};
+use std::time::{Duration, Instant, SystemTime};
+
+use chrono::{Local, Utc};
+use systemprompt_device::protocol::ids::AccountId;
+use systemprompt_device::view::SyncStatus;
 
 use systemprompt_harness::client::instances::{FileLedgerStore, InstanceBook, InstanceLedger};
 
+use systemprompt_ui_views::accounts::Synced;
 use systemprompt_ui_views::components::theme::rune::Tx;
 
+use super::super::Effect;
 use super::super::LiveApp;
 use super::super::error::LiveError;
 use super::super::runner::{ServiceLink, settle};
@@ -78,6 +85,7 @@ pub fn run(link: &'static ServiceLink, effect: InstancesEffect) {
     }
     if matches!(effect, InstancesEffect::Load) {
         super::people::follow(link);
+        watch_resume(link);
     }
     let s = &link.services;
     link.runtime
@@ -90,4 +98,67 @@ pub(super) fn deliver(link: &'static ServiceLink, heard: InstancesEvent) {
         super::on_event(app, heard);
         settle(app);
     });
+}
+
+// Why: when the instance last synced, from the sync's last answer for it;
+// past a day it reads as the date and clock time in the person's locale.
+pub(super) fn synced(app: &LiveApp, id: &AccountId) -> Option<Synced> {
+    let Some(SyncStatus::Synced { account, at, .. }) = app.sync.as_ref() else {
+        return None;
+    };
+    (account == id).then(|| {
+        let at = *at;
+        Synced::since((Utc::now() - at).num_seconds(), || {
+            let day = at.with_timezone(&Local).format("%x").to_string();
+            format!("{day} {}", super::people::clock(at, app.locale))
+        })
+    })
+}
+
+const LOOK: Duration = Duration::from_secs(15);
+const SLEPT: Duration = Duration::from_secs(30);
+
+// Why: the monotonic clock stands still while the computer sleeps and the
+// wall clock does not, so a wall gap well past the monotonic one between two
+// looks is a resume from sleep (Electron's powerMonitor "resume").
+pub fn woke(wall: Duration, monotonic: Duration) -> bool {
+    wall.saturating_sub(monotonic) >= SLEPT
+}
+
+fn watch_resume(link: &'static ServiceLink) {
+    static STARTED: Once = Once::new();
+    STARTED.call_once(|| {
+        link.runtime.spawn(async move {
+            let (mut wall, mut mono) = (SystemTime::now(), Instant::now());
+            loop {
+                tokio::time::sleep(LOOK).await;
+                let (now_wall, now_mono) = (SystemTime::now(), Instant::now());
+                let gap = now_wall.duration_since(wall).unwrap_or_default();
+                if woke(gap, now_mono - mono) {
+                    link.handle.update(|app: &mut LiveApp, _: &mut Tx| {
+                        resumed(app);
+                        settle(app);
+                    });
+                }
+                (wall, mono) = (now_wall, now_mono);
+            }
+        });
+    });
+}
+
+// Why: on resume every instance is checked again and the active one syncs
+// now, instead of waiting for the next poll.
+pub fn resumed(app: &mut LiveApp) {
+    let checks: Vec<_> = app
+        .accounts
+        .accounts
+        .iter()
+        .map(|a| (a.id.clone(), a.url.clone()))
+        .collect();
+    for (account, url) in checks {
+        app.push(Effect::Instances(InstancesEffect::Recheck { account, url }));
+    }
+    if app.accounts.active_account().is_some() {
+        app.push(Effect::SyncNow);
+    }
 }

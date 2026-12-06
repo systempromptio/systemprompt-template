@@ -7,9 +7,11 @@
 //! (`look`), so every view and the environment read it.
 
 use std::sync::OnceLock;
+use std::time::Duration;
 
 use systemprompt_ui_views::components::environment::{self, Environment};
-use systemprompt_ui_views::components::theme::rune::{Cx, RendererKind};
+use systemprompt_ui_views::components::theme::current;
+use systemprompt_ui_views::components::theme::rune::{Cx, RendererKind, Tx};
 
 use super::LiveApp;
 
@@ -43,6 +45,7 @@ pub fn reduce_motion() -> bool {
 pub(super) fn environment(app: &LiveApp, cx: &mut Cx<LiveApp>) {
     super::look::apply(app, cx);
     environment::set_native_material(crate::platform::NATIVE_MATERIAL);
+    environment::set_glass(crate::platform::glass());
     environment::set(Environment::from_system(
         crate::platform::material_live(cx),
         crate::platform::window_focused(),
@@ -50,4 +53,26 @@ pub(super) fn environment(app: &LiveApp, cx: &mut Cx<LiveApp>) {
         cx.system_reduced_transparency(),
         cx.renderer_kind() == RendererKind::Cpu,
     ));
+}
+
+// Why: the composer's send lift and empty-Enter shake move on the frame
+// clock; a stamp from the key or press reaches here in that frame's poll.
+// Reduced motion is the person's choice or the walk's override (the
+// system's own setting only shortens the tint the view already draws).
+pub(super) fn step_send(app: &mut LiveApp, now: f64) -> bool {
+    if app.composer.motion.is_none() {
+        return false;
+    }
+    let reduced = app.look().reduce_motion.reduced(false) || reduce_motion();
+    app.composer.tick(current().tokens(false), now, reduced)
+}
+
+// Why: commit every frame the motion ran, one more as it ends, and ask for
+// the next frame while it still moves.
+pub(super) fn send(app: &mut LiveApp, now: f64, tx: &mut Tx) -> bool {
+    let ran = app.composer.motion.is_some();
+    if step_send(app, now) {
+        tx.wake_after(Duration::ZERO);
+    }
+    ran
 }

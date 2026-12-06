@@ -3,12 +3,21 @@
 // never doubled in the window title.
 
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::frame::channel::{Preview, ReleaseTrack, status_preview, titled};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, col, row};
+use systemprompt_ui_views::frame::channel::{
+    Preview, PreviewStep, ReleaseTrack, preview_next, preview_words, status_preview, titled,
+};
 use systemprompt_ui_views::frame::status_pill::{
-    FootFit, FootWidths, PillFit, fit_foot, foot_fade,
+    FootFit, FootWidths, PillFit, PillInputs, PillKind, PillTone, UpdateItem, fit_foot, foot_fade,
+    status_pill,
+};
+use systemprompt_ui_views::frame::{
+    CHANNEL_TAG_KEY, FOOT_STATUS_KEY, FootStatus, FrameIntent, ListExtras, SidebarParts, SizeClass,
+    sidebar_layered_status,
 };
 
-use crate::views_support::{BRAND, tokens};
+use crate::common::{Host, status};
+use crate::views_support::{BRAND, REGULAR, run, tokens};
 
 const WIDTHS: FootWidths = FootWidths {
     wordmark: 80.0,
@@ -112,4 +121,157 @@ fn sidebar_foot_simulator_is_withheld_in_release() {
         )
         .collect();
     assert_eq!(kinds.iter().flatten().count(), 4);
+}
+
+struct FootHost {
+    host: Host,
+    foot: FootStatus<Self>,
+    pressed: usize,
+}
+
+fn apply(s: &mut FootHost, intent: FrameIntent) {
+    s.host.intents.push(intent);
+}
+
+fn pressed(s: &mut FootHost) {
+    s.pressed += 1;
+}
+
+fn foot_view(s: &FootHost, _: &mut Cx<FootHost>) -> El {
+    let h = &s.host;
+    let parts = SidebarParts {
+        destinations: &h.destinations,
+        search: None,
+        filter: None,
+        status: status(h),
+        signed_in: h.signed_in,
+        open: true,
+        failed: None,
+    };
+    let mut layer = Vec::new();
+    let drawn = sidebar_layered_status(
+        h.tokens(),
+        (&h.sidebar_model(), parts),
+        &ListExtras::default(),
+        (SizeClass::Regular, apply),
+        (&mut layer, &s.foot),
+    );
+    row()
+        .w_full()
+        .h_full()
+        .child(col().w(s.foot.width).h_full().child(drawn))
+}
+
+fn keys(foot: FootStatus<FootHost>) -> Vec<String> {
+    let state = FootHost {
+        host: Host::new(BRAND, false),
+        foot,
+        pressed: 0,
+    };
+    let rt = run(state, foot_view, REGULAR, false);
+    rt.elements()
+        .into_iter()
+        .filter(|e| !e.exiting)
+        .filter_map(|e| e.key)
+        .collect()
+}
+
+fn install() -> PillInputs<'static> {
+    PillInputs {
+        update: Some(UpdateItem::Staged {
+            busy: false,
+            runnable: true,
+        }),
+        ..PillInputs::default()
+    }
+}
+
+#[test]
+fn sidebar_foot_draws_the_pill_and_the_channel_tag_at_a_wide_column() {
+    let foot = FootStatus {
+        pill: status_pill(&install(), Locale::En),
+        track: ReleaseTrack::Canary,
+        width: 320.0,
+        press: Some(pressed),
+    };
+    let drawn = keys(foot);
+    for key in [FOOT_STATUS_KEY, CHANNEL_TAG_KEY, "status-pill"] {
+        assert!(drawn.iter().any(|k| k == key), "{key} is drawn");
+    }
+}
+
+#[test]
+fn sidebar_foot_folds_the_channel_tag_first_at_a_narrow_column() {
+    let foot = FootStatus {
+        pill: status_pill(&install(), Locale::En),
+        track: ReleaseTrack::Canary,
+        width: 120.0,
+        press: None,
+    };
+    let drawn = keys(foot);
+    assert!(drawn.iter().any(|k| k == "status-pill"));
+    assert!(!drawn.iter().any(|k| k == CHANNEL_TAG_KEY));
+}
+
+#[test]
+fn sidebar_foot_release_draws_no_tag_and_quiet_draws_no_line() {
+    let account = PillInputs {
+        account: Some((PillTone::Danger, "Sign in again")),
+        ..PillInputs::default()
+    };
+    let foot = FootStatus {
+        pill: status_pill(&account, Locale::En),
+        track: ReleaseTrack::Release,
+        width: 320.0,
+        press: None,
+    };
+    let drawn = keys(foot);
+    assert!(drawn.iter().any(|k| k == "status-pill"));
+    assert!(!drawn.iter().any(|k| k == CHANNEL_TAG_KEY));
+    let quiet = FootStatus {
+        pill: None,
+        track: ReleaseTrack::Release,
+        width: 320.0,
+        press: None,
+    };
+    assert!(!keys(quiet).iter().any(|k| k == FOOT_STATUS_KEY));
+}
+
+#[test]
+fn sidebar_foot_preview_walks_every_state_then_ends() {
+    let mut at = None;
+    let mut kinds = Vec::new();
+    loop {
+        match preview_next(ReleaseTrack::Dev, at, Locale::En) {
+            PreviewStep::Show(n) => {
+                at = Some(n);
+                if let Preview::Step(pill) = status_preview(ReleaseTrack::Dev, n, Locale::En) {
+                    kinds.push(pill.map(|p| p.kind));
+                }
+            },
+            PreviewStep::Done => break,
+            PreviewStep::Withheld(_) => panic!("dev has the simulator"),
+        }
+    }
+    assert_eq!(kinds.first(), Some(&Some(PillKind::Account)));
+    assert_eq!(kinds.last(), Some(&None));
+    assert!(matches!(
+        preview_next(ReleaseTrack::Release, None, Locale::En),
+        PreviewStep::Withheld(_)
+    ));
+    assert_eq!(ReleaseTrack::from_key("internal"), ReleaseTrack::Release);
+    assert_eq!(ReleaseTrack::from_key("canary"), ReleaseTrack::Canary);
+}
+
+#[test]
+fn sidebar_foot_preview_words_in_every_language() {
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let words: Vec<String> = (0..5)
+            .map(|n| preview_words(Some(n), locale))
+            .chain([preview_words(None, locale)])
+            .collect();
+        assert!(words.iter().all(|w| !w.is_empty() && !w.contains('{')));
+        let distinct: std::collections::HashSet<_> = words.iter().collect();
+        assert_eq!(distinct.len(), words.len(), "{locale:?}");
+    }
 }

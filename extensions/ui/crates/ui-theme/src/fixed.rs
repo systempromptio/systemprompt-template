@@ -73,6 +73,14 @@ pub(crate) const OVERLAY_RADIUS: f32 = 8.0;
 // composer, a message, a card) rounds at 8 where a control rounds at 4, so
 // the two read as different things at a glance.
 pub(crate) const SURFACE_RADIUS: f32 = 8.0;
+// Why: the conversation's text column for a theme that declares no
+// `metrics.reading_width`: 17 tall rows, 680 points at the 40 point row.
+pub(crate) const READING_IN_ROWS: f32 = 17.0;
+// Why: the share of the window's height a bottom sheet takes for a theme
+// that declares no `layout.sheet-share`, leaving a strip of the chat above
+// it so the person still sees where they are.
+pub(crate) const SHEET_SHARE_KEY: &str = "sheet-share";
+pub(crate) const SHEET_SHARE: f32 = 0.86;
 // Why: the glow behind the wordmark, the accent's opacity at its centre. It
 // is tight and this strong on purpose: the CPU renderer draws a gradient in
 // 8-bit steps with no dither, and a weak glow over a wide radius shows each

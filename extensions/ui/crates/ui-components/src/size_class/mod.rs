@@ -4,7 +4,7 @@
 
 mod narrow;
 
-pub use narrow::{DetailsAt, SHEET_SHARE, SideRegion, SubNav};
+pub use narrow::{DetailsAt, SideRegion, SubNav};
 
 use crate::theme::{Rows, Tokens};
 

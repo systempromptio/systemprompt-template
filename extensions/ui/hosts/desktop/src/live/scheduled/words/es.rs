@@ -5,7 +5,7 @@ use super::ScheduledHostWords;
 #[must_use]
 pub(super) const fn text(key: ScheduledHostWords) -> &'static str {
     match key {
-        ScheduledHostWords::ThisComputer => "Este equipo",
+        ScheduledHostWords::ThisComputer => "Este ordenador",
         ScheduledHostWords::ShowRuns => "Ejecuciones",
         ScheduledHostWords::ShowPlans => "Planes",
         ScheduledHostWords::PagesGroup => "Otras páginas de tareas programadas",

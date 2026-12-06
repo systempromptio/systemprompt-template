@@ -5,7 +5,7 @@
 pub const OFF_DEBUG: &str = "This is a development build; it does not update itself.";
 pub const OFF_UNPACKAGED: &str =
     "This copy was not installed from a package, so it does not update itself.";
-pub const OFF_UNSUPPORTED: &str = "No updates are published for this platform.";
+pub const OFF_UNSUPPORTED: &str = "No updates are published for this system.";
 pub const OFF_SIGNED_OUT: &str = "Sign in to an instance to receive updates.";
 pub const OFF_NOT_PUBLISHED: &str = "Your instance does not publish updates for this app.";
 pub const OFF_TURNED_OFF: &str = "Updates are turned off for this copy.";

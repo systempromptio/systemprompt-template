@@ -390,3 +390,27 @@ fn at_regular_the_column_sits_slightly_above_the_middle() {
         assert!(column[1] + column[3] <= REGULAR.1, "{column:?}");
     }
 }
+
+// Why: while an address is being checked, or after the person edits the
+// text a field error was found in, the host draws the step with no problem,
+// and the field then carries no stale error.
+#[test]
+fn a_step_with_no_problem_leaves_the_field_without_an_error() {
+    for checking in [true, false] {
+        let mut host = SignInHost::new(BRAND, false, SizeClass::Regular);
+        host.stage = SignInStage::Instance {
+            checking,
+            problem: None,
+        };
+        let rt = run(host, view, REGULAR, false);
+        let field = find(&rt, "address");
+        assert!(
+            !field
+                .description
+                .as_deref()
+                .is_some_and(|d| d.contains("No instance answers")),
+            "checking={checking}: {:?}",
+            field.description
+        );
+    }
+}

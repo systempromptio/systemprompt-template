@@ -237,7 +237,11 @@ pub fn content(t: &Tokens, el: El) -> El {
 pub fn window_ground(t: &Tokens, el: El) -> El {
     let el = el.fill(ground(t));
     if crate::environment::get().material && crate::environment::native_material() {
-        el.system_material(SystemMaterial::Sidebar)
+        el.system_material(if crate::environment::glass() {
+            SystemMaterial::Glass
+        } else {
+            SystemMaterial::Sidebar
+        })
     } else {
         el
     }

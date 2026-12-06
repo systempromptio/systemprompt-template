@@ -296,7 +296,8 @@
     "stagger": {"step_ms": 30, "cap_ms": 200}
   },
   "glyphs": {"set": "systemprompt", "sizes": {"sm": 14, "md": 16, "lg": 20}, "stroke": 1.5},
-  "metrics": {"control": {"sm": 24, "md": 28, "lg": 32}, "row": 28, "row_tall": 40, "min_hit_target": 24},
+  "metrics": {"control": {"sm": 24, "md": 28, "lg": 32}, "row": 28, "row_tall": 40, "min_hit_target": 24, "reading_width": 680},
+  "layout": {"sheet-share": 0.86},
   "extras": {
     "light": {
       "surface-grouped": {"role": "surface.hover"},

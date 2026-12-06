@@ -1450,6 +1450,8 @@ layout: Layout {
     surface_radius: 8.0,
     hairline: 0.75,
     edge: 0.75,
+    reading_width: 680.0,
+    sheet_share: 0.86,
 }
 icons: Icons {
     set: "systemprompt",

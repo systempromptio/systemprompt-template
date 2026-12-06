@@ -57,6 +57,7 @@ pub(crate) fn instance(name: &str, status: InstanceStatus, active: bool) -> Inst
         user: Some("ada@example.com".to_owned()),
         status,
         active,
+        synced: None,
     }
 }
 

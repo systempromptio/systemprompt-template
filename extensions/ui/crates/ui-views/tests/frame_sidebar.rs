@@ -557,3 +557,18 @@ fn waiting_dots_share_one_trailing_column() {
         "dot {end} from the end"
     );
 }
+
+#[test]
+fn the_busy_mark_is_a_round_still_status_with_nothing_behind_it() {
+    let host = Host::new(BRAND, false);
+    let busy = format!("{}/running", row_key(&host, 1));
+    let rt = run(host, sidebar_view, DESKTOP);
+    let mark = at(&rt, &busy);
+    assert_eq!(mark.role, "status");
+    assert_eq!(mark.label.as_deref(), Some("Running"));
+    assert!(
+        (width(&mark) - height(&mark)).abs() < 0.5,
+        "the mark is round, not a box"
+    );
+    assert_still(&rt);
+}

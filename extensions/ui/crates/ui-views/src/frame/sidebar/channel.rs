@@ -14,6 +14,17 @@ pub enum ReleaseTrack {
 }
 
 impl ReleaseTrack {
+    // Why: the brand's channel key as the build names it; the internal
+    // track and any key this build does not know read as the release.
+    #[must_use]
+    pub fn from_key(key: &str) -> Self {
+        match key {
+            "canary" => Self::Canary,
+            "dev" => Self::Dev,
+            _ => Self::Release,
+        }
+    }
+
     #[must_use]
     pub fn tag(self, locale: Locale) -> Option<&'static str> {
         match self {
@@ -63,9 +74,9 @@ pub fn status_preview(track: ReleaseTrack, step: usize, locale: Locale) -> Previ
     if track == ReleaseTrack::Release {
         return Preview::Withheld(FootWords::PreviewWithheld.text(locale));
     }
-    let inputs = match step % 5 {
+    let inputs = match step % PREVIEW_STEPS {
         0 => PillInputs {
-            account: Some((PillTone::Warning, "Sign in again")),
+            account: Some((PillTone::Warning, FootWords::SignInAgain.text(locale))),
             ..PillInputs::default()
         },
         1 => PillInputs {
@@ -89,4 +100,53 @@ pub fn status_preview(track: ReleaseTrack, step: usize, locale: Locale) -> Previ
         _ => PillInputs::default(),
     };
     Preview::Step(status_pill(&inputs, locale))
+}
+
+pub const PREVIEW_STEPS: usize = 5;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewStep {
+    Show(usize),
+    Done,
+    Withheld(&'static str),
+}
+
+// Why: the palette's Preview status walks every state once, then gives the
+// pill back to the real status; a release build says why it has none.
+#[must_use]
+pub fn preview_next(track: ReleaseTrack, current: Option<usize>, locale: Locale) -> PreviewStep {
+    if track == ReleaseTrack::Release {
+        return PreviewStep::Withheld(FootWords::PreviewWithheld.text(locale));
+    }
+    match current.map_or(0, |n| n + 1) {
+        n if n < PREVIEW_STEPS => PreviewStep::Show(n),
+        _ => PreviewStep::Done,
+    }
+}
+
+// Why: the toast each step raises: the state now shown, or the real
+// status back once the walk ends.
+#[must_use]
+pub fn preview_words(step: Option<usize>, locale: Locale) -> String {
+    let Some(step) = step else {
+        return FootWords::PreviewOff.text(locale).to_owned();
+    };
+    let name = match step % PREVIEW_STEPS {
+        0 => FootWords::StateAccount,
+        1 => FootWords::StateInstall,
+        2 => FootWords::StateDownloading,
+        3 => FootWords::StateConnected,
+        _ => FootWords::StateQuiet,
+    };
+    FootWords::PreviewNow.say(locale, &[("name", name.text(locale))])
+}
+
+#[must_use]
+pub fn preview_command(locale: Locale) -> &'static str {
+    FootWords::PreviewCommand.text(locale)
+}
+
+#[must_use]
+pub fn preview_simulated(locale: Locale) -> &'static str {
+    FootWords::PreviewSimulated.text(locale)
 }

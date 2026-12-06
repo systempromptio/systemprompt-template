@@ -9,10 +9,6 @@
 use super::SizeClass;
 use crate::theme::Tokens;
 
-// Why: the share of the window's height a bottom sheet takes, leaving a
-// strip of the chat above it so the person still sees where they are.
-pub const SHEET_SHARE: f32 = 0.86;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SideRegion {
     Column,
@@ -66,9 +62,11 @@ impl SizeClass {
         }
     }
 
+    // Why: the share of the window's height a bottom sheet takes is the
+    // theme's `layout.sheet-share`, leaving a strip of the chat above it.
     #[must_use]
-    pub fn sheet_height(window_height: f32) -> f32 {
-        window_height * SHEET_SHARE
+    pub fn sheet_height(t: &Tokens, window_height: f32) -> f32 {
+        window_height * t.layout.sheet_share
     }
 
     // Why: the sheet's top corners: the large surface corner of the theme,

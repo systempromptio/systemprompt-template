@@ -36,6 +36,7 @@ pub use intents::intent;
 pub use model::{expiry_model, lapse_model, page_model, pill_model};
 pub use people::{acting, clock};
 pub use run::run;
+pub use run::{resumed, woke};
 
 pub const ID: &str = "instances";
 

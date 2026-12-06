@@ -92,6 +92,7 @@ pub fn entries(app: &LiveApp, offers: FrameOffers, listed: &[Destination]) -> Ve
         all.extend(super::drive::ui::palette_entries(app));
     }
     all.extend(update_entries(app));
+    all.push(super::foot_status::palette_entry(app));
     let general = say(HostWords::GroupGeneral);
     if signed_in {
         all.push(PaletteEntry::new(
@@ -158,6 +159,7 @@ pub fn run(app: &mut LiveApp, id: &str) {
         || palette_messages::run(app, id)
         || super::destinations::brain::run_palette(app, id)
         || super::drive::ui::run_palette(app, id)
+        || super::foot_status::run_palette(app, id)
     {
         return;
     }

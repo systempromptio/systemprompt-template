@@ -8,6 +8,7 @@ use super::strings::SignInWords as W;
 use systemprompt_ui_components::effects::Extras;
 use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::mark_build::opening;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::wordmark;
 use systemprompt_ui_components::theme::Tokens;
@@ -65,18 +66,20 @@ fn logo_width(t: &Tokens, size: SizeClass) -> f32 {
 fn logo(t: &Tokens, size: SizeClass) -> El {
     let c = &t.kit.c;
     let wide = logo_width(t, size);
+    let word = wordmark(
+        "signin-mark-word",
+        wide,
+        c.text_base,
+        Tone::Accent.colors(t).solid,
+    );
     // Why: the column is the wordmark's width, so the glow pinned to it is
-    // centred on the wordmark and not on the panel.
+    // centred on the wordmark and not on the panel. It opens with the mark's
+    // build played once and the name revealed, on the splash's own ground.
     col()
         .key("signin-logo")
         .w(wide)
         .child(wash::halo(t, wide))
-        .child(wordmark(
-            "signin-mark",
-            wide,
-            c.text_base,
-            Tone::Accent.colors(t).solid,
-        ))
+        .child(opening(t, "signin-mark", word, wide, c.bg_base))
 }
 
 pub(super) fn panel(t: &Tokens, size: SizeClass, reduced: bool, locale: Locale) -> El {

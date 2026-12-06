@@ -4,6 +4,7 @@
 use systemprompt_ui_screens::destinations::{
     DestinationAdmission, DestinationsModel, ExtensionDestination, NotAdmittedReason,
 };
+use systemprompt_ui_views::components::theme::rune::Runtime;
 use systemprompt_ui_views::frame::{FrameIntent, SizeClass, admission_reason};
 
 use crate::common::{BRAND, DESKTOP, Host, PHONE, Run, find, matrix, run, sidebar_view};
@@ -108,5 +109,99 @@ fn an_extension_destination_says_why_only_when_the_instance_refuses_it() {
     for entry in DestinationsModel::unstated().entries {
         assert!(entry.admission.opens());
         assert_eq!(admission_reason(entry.admission), None);
+    }
+}
+
+fn row(id: &str, label: &str, selected: bool) -> systemprompt_ui_views::frame::Destination {
+    systemprompt_ui_views::frame::Destination {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        icon: &systemprompt_ui_views::components::glyphs::INBOX,
+        count: None,
+        selected,
+        unavailable: None,
+    }
+}
+
+fn drawn(rows: Vec<systemprompt_ui_views::frame::Destination>, dark: bool) -> Runtime<Host> {
+    let mut host = Host::new(BRAND, dark);
+    host.destinations = rows;
+    run(host, sidebar_view, DESKTOP)
+}
+
+fn top(rt: &Runtime<Host>, id: &str) -> f32 {
+    find(rt, &format!("destination-{id}")).rect[1]
+}
+
+// The window's rows are the caller's, in the caller's order: Scheduled, then
+// Drive, then Brain last where the instance offers it.
+#[test]
+fn the_rows_keep_the_callers_order_scheduled_then_drive_then_brain() {
+    for dark in [false, true] {
+        let rt = drawn(
+            vec![
+                row("scheduled", "Scheduled", false),
+                row("drive", "Drive", false),
+                row("brain", "Brain", false),
+            ],
+            dark,
+        );
+        let (scheduled, drive, brain) =
+            (top(&rt, "scheduled"), top(&rt, "drive"), top(&rt, "brain"));
+        assert!(
+            scheduled < drive && drive < brain,
+            "{scheduled} {drive} {brain}"
+        );
+    }
+}
+
+#[test]
+fn brain_is_a_row_only_when_the_instance_offers_it() {
+    for dark in [false, true] {
+        let without = drawn(
+            vec![
+                row("scheduled", "Scheduled", false),
+                row("drive", "Drive", false),
+            ],
+            dark,
+        );
+        assert!(crate::common::has(&without, "destination-drive"));
+        assert!(!crate::common::has(&without, "destination-brain"));
+        let offered = drawn(
+            vec![
+                row("scheduled", "Scheduled", false),
+                row("drive", "Drive", false),
+                row("brain", "Brain", false),
+            ],
+            dark,
+        );
+        assert!(crate::common::has(&offered, "destination-brain"));
+        assert!(top(&offered, "brain") > top(&offered, "drive"));
+    }
+}
+
+#[test]
+fn the_routed_destination_is_the_one_row_highlighted_and_the_highlight_follows() {
+    let ids = ["scheduled", "drive", "brain"];
+    for routed in ids {
+        let rows = ids
+            .iter()
+            .map(|id| row(id, id, *id == routed))
+            .collect::<Vec<_>>();
+        let rt = drawn(rows, false);
+        for id in ids {
+            assert_eq!(
+                find(&rt, &format!("destination-{id}")).item_selected,
+                id == routed,
+                "{id} while {routed} is routed"
+            );
+        }
+    }
+    let rt = drawn(ids.iter().map(|id| row(id, id, false)).collect(), false);
+    for id in ids {
+        assert!(
+            !find(&rt, &format!("destination-{id}")).item_selected,
+            "{id}"
+        );
     }
 }

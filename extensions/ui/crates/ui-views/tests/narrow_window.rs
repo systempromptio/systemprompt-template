@@ -9,7 +9,7 @@ use systemprompt_ui_views::components::drawer::{
     DETAILS, DETAILS_BUTTON, Drawer, DrawerState, NAV, SHEET, ShellDetails, ShellNav, ViewShell,
 };
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::components::size_class::{SHEET_SHARE, SizeClass};
+use systemprompt_ui_views::components::size_class::SizeClass;
 use systemprompt_ui_views::components::theme::Embedded;
 use systemprompt_ui_views::components::theme::rune::{
     Cx, El, Env, Key, KeyEvent, Mods, Runtime, col, text,
@@ -138,7 +138,7 @@ fn compact_details_rise_as_a_sheet_sized_by_the_theme() {
     let sheet = find(&rt, &format!("scheduled{DETAILS}{SHEET}"));
     assert_eq!(sheet.role, "dialog");
     assert!(
-        PHONE.1.mul_add(-SHEET_SHARE, sheet.rect[3]).abs() < 0.5,
+        PHONE.1.mul_add(-t.layout.sheet_share, sheet.rect[3]).abs() < 0.5,
         "{:?}",
         sheet.rect
     );

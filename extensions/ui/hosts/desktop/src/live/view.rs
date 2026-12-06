@@ -247,6 +247,7 @@ fn window_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
     super::menubar::key(app, ev)
         || app.escape_status_flyout(&ev.key)
         || app.escape_efforts(&ev.key)
+        || super::foot_status::escape(app, ev)
         || destinations::page_key(app, ev)
         || super::accounts::page_key(app, ev)
         || super::shell_extras::shell_key(app, ev)
@@ -268,7 +269,7 @@ fn finish(
     if let Some(g) = &app.gate {
         let signin = SignInModel {
             locale: app.locale,
-            stage: g.stage.clone(),
+            stage: g.shown(&app.address.text),
             address: &app.address,
             default_instance: app.default_instance.as_deref(),
             known: &known,

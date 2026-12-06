@@ -131,5 +131,10 @@ pub(super) const fn text(key: AccountsWords) -> &'static str {
         AccountsWords::CmdRenew => "Renew session",
         AccountsWords::CmdNotNow => "Remind me later about the session",
         AccountsWords::EmptyTitle => "No instances yet",
+        AccountsWords::LineSynced => "{{status}} · {{synced}}",
+        AccountsWords::SyncedJustNow => "Synced just now",
+        AccountsWords::SyncedMinutes => "Synced {{count}} min ago",
+        AccountsWords::SyncedHours => "Synced {{count}} h ago",
+        AccountsWords::SyncedAt => "Synced {{time}}",
     }
 }

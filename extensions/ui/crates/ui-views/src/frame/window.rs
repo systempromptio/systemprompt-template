@@ -289,6 +289,9 @@ fn compact<K, S: 'static>(
         sidebar,
     );
     let work = events.work;
-    root.child(stack)
-        .children(pane.map(|pane| pushed(t, pane, work, locale)))
+    root.child(stack).children(
+        pane.map(|pane| {
+            super::details::sheet(t, SizeClass::Compact, pushed(t, pane, work, locale))
+        }),
+    )
 }

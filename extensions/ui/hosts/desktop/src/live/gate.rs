@@ -25,6 +25,7 @@ pub struct Gate {
     pub stage: SignInStage,
     pub probed: Option<ProbedInstance>,
     pub down: bool,
+    pub asked: String,
 }
 
 impl Gate {
@@ -34,6 +35,7 @@ impl Gate {
             stage,
             probed: None,
             down: false,
+            asked: String::new(),
         }
     }
 
@@ -43,6 +45,7 @@ impl Gate {
             stage,
             probed: None,
             down: true,
+            asked: String::new(),
         }
     }
 }
@@ -98,12 +101,17 @@ pub fn normalise(address: &str) -> Option<String> {
 
 // Why: an empty field takes the brand's default instance, which it offers
 // as its suggestion; with no default it says the address is missing.
+pub(super) fn asked_url(app: &LiveApp) -> Option<String> {
+    normalise(&app.address.text).or_else(|| app.default_instance.as_deref().and_then(normalise))
+}
+
 fn submit(app: &mut LiveApp) {
-    let typed = normalise(&app.address.text)
-        .or_else(|| app.default_instance.as_deref().and_then(normalise));
+    let typed = asked_url(app);
+    let asked = app.address.text.clone();
     let Some(gate) = app.gate.as_mut() else {
         return;
     };
+    gate.asked = asked;
     match typed {
         None => gate.stage = instance_step(false, Some(AddressProblem::Empty)),
         Some(url) => {

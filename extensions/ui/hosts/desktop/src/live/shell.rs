@@ -23,7 +23,7 @@ use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::frame::{
     AccountMenu, Destination, FrameParts, ListExtras, SidebarParts, SizeClass, TitleBarStatus,
-    sidebar_layered,
+    sidebar_layered_status,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 
@@ -175,6 +175,7 @@ fn sidebar(
             .child(shell.search),
         None => shell.search,
     };
+    let foot = super::foot_status::parts(app, t, shell.width);
     let head = shell_extras::sidebar_head::<LiveApp>(t, &app.shell_extras, search, size, layer);
     let extent = SidebarParts {
         destinations: shell.destinations,
@@ -185,12 +186,12 @@ fn sidebar(
         open,
         failed: app.list_failed.as_deref(),
     };
-    sidebar_layered(
+    sidebar_layered_status(
         t,
         (&app.sidebar_rows(), extent),
         &extras,
         (size, intents::frame),
-        layer,
+        (layer, &foot),
     )
 }
 

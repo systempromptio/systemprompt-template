@@ -71,7 +71,7 @@ fn unfocused_key(app: &mut LiveApp, ev: &KeyEvent, _: &mut Tx) -> bool {
     frame_key_with(app, ev, offers, tab.as_ref(), intents::frame) || destinations::page_key(app, ev)
 }
 
-fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
+fn poll(app: &mut LiveApp, now: f64, tx: &mut Tx) -> bool {
     super::scheduled::follow_form(app, chrono::Utc::now());
     settle(app);
     let focused = crate::platform::window_focused();
@@ -80,7 +80,7 @@ fn poll(app: &mut LiveApp, _: f64, _: &mut Tx) -> bool {
         super::drive::ui::focused(app);
     }
     app.work.focused = focused;
-    false
+    super::motion::send(app, now, tx)
 }
 
 // Why: the size kept is the restored one; a maximised or full-screen window

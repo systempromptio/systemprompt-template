@@ -2325,6 +2325,9 @@
     },
     "stroke": 1.5
   },
+  "layout": {
+    "sheet-share": 0.86
+  },
   "metrics": {
     "control": {
       "sm": 30,

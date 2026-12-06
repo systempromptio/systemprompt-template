@@ -88,6 +88,7 @@ pub fn page_model(app: &LiveApp) -> InstancesPage {
                 user: row.user.clone(),
                 status: status(&row.status),
                 active: row.active,
+                synced: super::run::synced(app, &row.id),
             })
             .collect(),
         adding: desk.adding.clone(),

@@ -13,6 +13,7 @@ use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::page::divided;
+use systemprompt_ui_components::size_class::DetailsAt;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row, text};
 use systemprompt_ui_components::typography::TextRole;
@@ -21,6 +22,30 @@ use super::{SizeClass, row_height, strings};
 
 // Why: the name column's width, so every value starts on one edge.
 const NAME_COLUMN: f32 = 96.0;
+
+pub const DETAILS_SHEET: &str = "details-sheet";
+
+// Why: in a narrow window the working pane (the session's details and what
+// else it holds) rises as a bottom sheet over the conversation instead of a
+// column beside it: the theme's share of the height (`layout.sheet-share`),
+// the surface corner on its top two corners, a strip of the chat left in
+// view above it. Wider, the pane is returned as it came.
+pub(super) fn sheet(t: &Tokens, size: SizeClass, pane: El) -> El {
+    if size.details_at() != DetailsAt::Sheet {
+        return pane;
+    }
+    let s = &t.layout.space;
+    let k = &t.kit;
+    let panel = col()
+        .key(DETAILS_SHEET)
+        .w_full()
+        .h_frac(t.layout.sheet_share)
+        .pin(Some(s.none), None, Some(s.none), Some(s.none))
+        .corners(SizeClass::sheet_corners(t))
+        .clip_soft(s.none)
+        .child(pane);
+    k.elevate(panel, &k.elevation.overlay)
+}
 
 /// The open session's facts, as plain data the host reads from its store.
 #[derive(Debug, Clone, PartialEq, Eq)]

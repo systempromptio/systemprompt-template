@@ -44,6 +44,35 @@ pub struct InstanceRow {
     pub user: Option<String>,
     pub status: InstanceStatus,
     pub active: bool,
+    pub synced: Option<Synced>,
+}
+
+// Why: when an instance last synced, read relative to now: under a minute
+// is just now, then minutes, then hours, and past a day the clock time the
+// host wrote in the person's locale.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Synced {
+    JustNow,
+    Minutes(u32),
+    Hours(u32),
+    At(String),
+}
+
+const MINUTE: i64 = 60;
+const HOUR: i64 = 3_600;
+const DAY: i64 = 86_400;
+
+impl Synced {
+    #[must_use]
+    pub fn since(seconds: i64, clock: impl FnOnce() -> String) -> Self {
+        let whole = |unit: i64| u32::try_from(seconds / unit).unwrap_or(u32::MAX);
+        match seconds {
+            s if s < MINUTE => Self::JustNow,
+            s if s < HOUR => Self::Minutes(whole(MINUTE)),
+            s if s < DAY => Self::Hours(whole(HOUR)),
+            _ => Self::At(clock()),
+        }
+    }
 }
 
 /// Where adding an instance by its address stands: nothing typed, an

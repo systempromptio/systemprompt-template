@@ -68,7 +68,7 @@ pub use commands::{FrameCommand, frame_commands, palette_entries, palette_entrie
 pub use destination_keys::{
     DestinationKey, destination_entries, destination_entries_in, destination_keys,
 };
-pub use details::{DetailFacts, details_panel};
+pub use details::{DETAILS_SHEET, DetailFacts, details_panel};
 pub use diff_page::{DiffHost, DiffPage, DiffRow, MAX_LINES, diff_page};
 pub use drawer::DrawerAccess;
 pub use header::{HeaderParts, session_header};
@@ -92,6 +92,9 @@ pub use sidebar::{
     Destination, ListExtras, MoreRows, OpenMenu, OpenSession, SidebarParts, admission_reason,
     admission_reason_in, availability_reason, availability_reason_in, projects, sidebar,
     sidebar_layered, sidebar_with,
+};
+pub use sidebar::{
+    AccountTrouble, CHANNEL_TAG_KEY, FOOT_STATUS_KEY, FootStatus, pressable, sidebar_layered_status,
 };
 pub use status_bar::{UpdateBar, titlebar_updating};
 pub use systemprompt_ui_components::size_class::SizeClass;

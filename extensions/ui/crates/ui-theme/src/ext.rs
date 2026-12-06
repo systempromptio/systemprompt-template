@@ -226,6 +226,8 @@ pub struct Layout {
     pub surface_radius: f32,
     pub hairline: f32,
     pub edge: f32,
+    pub reading_width: f32,
+    pub sheet_share: f32,
 }
 
 /// The heights one size class lays out with, in points: a toolbar or title

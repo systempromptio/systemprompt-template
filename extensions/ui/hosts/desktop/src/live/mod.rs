@@ -27,6 +27,7 @@ pub mod extension_prefs;
 pub mod extension_services;
 pub mod feeds;
 pub mod follow;
+pub mod foot_status;
 pub mod frame_intents;
 pub mod gate;
 pub mod gate_floor;
@@ -206,6 +207,7 @@ pub struct LiveApp {
     // widths (saved), the account menu and the toasts.
     pub work: work::WorkState,
     pub account_menu: bool,
+    pub status_preview: Option<usize>,
     // Why: the open session menu's key (a row's, the header's or a tab's).
     pub session_menu: Option<String>,
     pub toasts: toasts::Toasts,

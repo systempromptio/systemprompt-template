@@ -11,6 +11,7 @@ pub mod channel;
 mod empty;
 mod extras;
 mod foot;
+mod foot_status;
 mod head;
 mod nav;
 mod new;
@@ -24,6 +25,7 @@ pub use extras::{ListExtras, MoreRows};
 pub use foot::{
     Destination, admission_reason, admission_reason_in, availability_reason, availability_reason_in,
 };
+pub use foot_status::{AccountTrouble, CHANNEL_TAG_KEY, FOOT_STATUS_KEY, FootStatus, pressable};
 pub use open::{OpenMenu, OpenSession};
 
 pub(crate) use empty::{empty as empty_line, failed as failed_line};
@@ -95,7 +97,7 @@ pub fn sidebar_with<S: 'static>(
     size: SizeClass,
     send: Dispatch<S>,
 ) -> El {
-    drawn(t, shown, more, (size, send), None)
+    drawn(t, shown, more, (size, send), (None, None))
 }
 
 // Why: the sidebar with the overlay layer its account menu opens into;
@@ -107,7 +109,20 @@ pub fn sidebar_layered<S: 'static>(
     (size, send): (SizeClass, Dispatch<S>),
     layer: &mut Vec<El>,
 ) -> El {
-    drawn(t, shown, more, (size, send), Some(layer))
+    drawn(t, shown, more, (size, send), (Some(layer), None))
+}
+
+// Why: as [`sidebar_layered`], with the foot's status line (the release
+// track's tag and the status pill) under the account row.
+pub fn sidebar_layered_status<S: 'static>(
+    t: &Tokens,
+    shown: (&SidebarModel, SidebarParts<'_>),
+    more: &ListExtras<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    (layer, status): (&mut Vec<El>, &FootStatus<S>),
+) -> El {
+    let line = foot_status::foot_status(t, status, size, shown.1.status.locale);
+    drawn(t, shown, more, (size, send), (Some(layer), line))
 }
 
 fn drawn<S: 'static>(
@@ -115,7 +130,7 @@ fn drawn<S: 'static>(
     shown: (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
     at: (SizeClass, Dispatch<S>),
-    layer: Option<&mut Vec<El>>,
+    layer: (Option<&mut Vec<El>>, Option<El>),
 ) -> El {
     let open = shown.1.open;
     let locale = shown.1.status.locale;
@@ -139,7 +154,7 @@ fn content<S: 'static>(
     (model, parts): (&SidebarModel, SidebarParts<'_>),
     more: &ListExtras<S>,
     (size, send): (SizeClass, Dispatch<S>),
-    mut layer: Option<&mut Vec<El>>,
+    (mut layer, line): (Option<&mut Vec<El>>, Option<El>),
 ) -> Vec<El> {
     let locale = parts.status.locale;
     let top = head::top(
@@ -198,7 +213,7 @@ fn content<S: 'static>(
             head::home(t, more.home, size, send, locale),
             search::search(t, parts.search, parts.filter, locale),
             middle,
-            foot::foot(t, parts.destinations, account, (size, send), locale),
+            foot::foot(t, parts.destinations, (account, line), (size, send), locale),
         ])
         .collect()
 }
@@ -259,7 +274,7 @@ fn list<S: 'static>(
         .shrink()
         .min_h(s.none)
         .scroll(ScrollSpec::default())
-        .scroll_edge_fade(row_height(t, size))
+        .scroll_edge_fade(super::status_pill::foot_fade(t))
         .children(outdated)
         .children(
             sections

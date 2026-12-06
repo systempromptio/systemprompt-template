@@ -73,7 +73,7 @@ impl<S: 'static> Sheet<S> {
         }
         let s = &t.layout.space;
         let k = &t.kit;
-        let height = SizeClass::sheet_height(window_height);
+        let height = SizeClass::sheet_height(t, window_height);
         let curve = if self.reduced {
             Anim::INSTANT
         } else {

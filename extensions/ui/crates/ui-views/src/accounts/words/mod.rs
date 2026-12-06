@@ -120,6 +120,11 @@ systemprompt_ui_components::catalogue_keys! {
         CmdDismiss,
         CmdRenew,
         CmdNotNow,
+        LineSynced,
+        SyncedJustNow,
+        SyncedMinutes,
+        SyncedHours,
+        SyncedAt,
     }
 }
 

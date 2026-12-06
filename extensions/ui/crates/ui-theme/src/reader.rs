@@ -101,6 +101,10 @@ pub(crate) fn declared(theme: &ResolvedTheme) -> BTreeSet<String> {
     all.extend(named("glyphs", ["set", "stroke"]));
     all.extend(named("control", ControlSize::ALL));
     all.extend(named("metrics", ["row", "row_tall", "min_hit_target"]));
+    if theme.metrics.reading_width.is_some() {
+        all.extend(named("metrics", ["reading_width"]));
+    }
+    all.extend(named("layout", theme.layout.keys()));
     all
 }
 
@@ -244,6 +248,23 @@ impl<'a> Reader<'a> {
     pub(crate) fn row_tall(&self) -> f32 {
         self.mark("metrics", "row_tall");
         self.theme.metrics.row_tall as f32
+    }
+
+    // Why: optional; a theme declaring none takes kit_groups.rs's measure.
+    pub(crate) fn reading_width(&self) -> Option<f32> {
+        let width = self.theme.metrics.reading_width?;
+        self.mark("metrics", "reading_width");
+        Some(width as f32)
+    }
+
+    pub(crate) fn layout_constant(&self, name: &str) -> Option<f32> {
+        let (key, value) = self
+            .theme
+            .layout
+            .iter()
+            .find(|(key, _)| key.as_str() == name)?;
+        self.mark("layout", key);
+        Some(*value as f32)
     }
 
     pub(crate) fn min_hit_target(&self) -> f32 {

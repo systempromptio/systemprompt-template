@@ -79,6 +79,19 @@ pub fn native_material() -> bool {
     NATIVE.with(Cell::get)
 }
 
+thread_local! {
+    static GLASS: Cell<bool> = const { Cell::new(false) };
+}
+
+pub fn set_glass(on: bool) {
+    GLASS.with(|g| g.set(on));
+}
+
+#[must_use]
+pub fn glass() -> bool {
+    GLASS.with(Cell::get)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

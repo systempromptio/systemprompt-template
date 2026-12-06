@@ -82,7 +82,7 @@ pub fn availability_reason_in(availability: Availability, locale: Locale) -> Opt
 pub(super) fn foot<S: 'static>(
     t: &Tokens,
     destinations: &[Destination],
-    account: Option<El>,
+    (account, line): (Option<El>, Option<El>),
     (size, send): (SizeClass, Dispatch<S>),
     locale: Locale,
 ) -> El {
@@ -119,7 +119,7 @@ pub(super) fn foot<S: 'static>(
     if let Some(account) = account {
         foot = foot.child(account.px(s.xs));
     }
-    foot
+    foot.children(line)
 }
 
 pub(crate) fn destination<S: 'static>(

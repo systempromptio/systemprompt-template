@@ -14,5 +14,17 @@ pub(super) const fn text(key: FootWords) -> &'static str {
         FootWords::PreviewWithheld => {
             "El simulador de estado solo está en las versiones dev y canary"
         },
+        FootWords::SignInAgain => "Vuelve a iniciar sesión",
+        FootWords::Expiring => "La sesión termina pronto",
+        FootWords::Unreachable => "Instancia no disponible",
+        FootWords::PreviewCommand => "Previsualizar estado",
+        FootWords::PreviewNow => "Vista previa del estado: {{name}}",
+        FootWords::PreviewOff => "Vista previa desactivada: vuelve el estado real",
+        FootWords::PreviewSimulated => "Un estado simulado: pulsarlo no hace nada",
+        FootWords::StateAccount => "la cuenta necesita atención",
+        FootWords::StateInstall => "actualización lista para instalar",
+        FootWords::StateDownloading => "descargando actualización",
+        FootWords::StateConnected => "conectado",
+        FootWords::StateQuiet => "nada que contar",
     }
 }

@@ -107,6 +107,7 @@ impl LiveApp {
             recent_projects: prefs.recent_projects,
             work,
             account_menu: false,
+            status_preview: None,
             session_menu: None,
             toasts: toasts::Toasts::default(),
             composing: composer::Composing::default(),

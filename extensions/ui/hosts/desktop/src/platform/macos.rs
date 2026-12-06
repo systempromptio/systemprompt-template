@@ -5,10 +5,11 @@
 //! window back.
 
 use std::path::PathBuf;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use systemprompt_ui_views::components::theme::rune::{
-    self, App, AppIcon, Cx, MenuItem, Titlebar, WindowOptions,
+    self, App, AppIcon, Cx, MenuItem, SystemMaterial, Titlebar, WindowOptions,
 };
 
 use super::Identity;
@@ -89,4 +90,56 @@ pub(super) fn native_failure(title: &str, _text: &str) {
 pub(super) fn log_dir(identity: &Identity) -> Option<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from)?;
     Some(home.join("Library/Logs").join(identity.display_name()))
+}
+
+// Why: AppKit's glass sidebar arrived in macOS 26; before it the window
+// keeps the sidebar vibrancy it always had (DynWork's glass.ts SINCE).
+const GLASS_SINCE: u32 = 26;
+
+pub(super) fn sidebar_material(major: Option<u32>) -> SystemMaterial {
+    match major {
+        Some(major) if major >= GLASS_SINCE => SystemMaterial::Glass,
+        _ => SystemMaterial::Sidebar,
+    }
+}
+
+pub(super) fn major_of(version: &str) -> Option<u32> {
+    version.trim().split('.').next()?.parse().ok()
+}
+
+// Why: read once from the kernel's product version; an answer that does not
+// read keeps the vibrancy.
+fn macos_major() -> Option<u32> {
+    static MAJOR: OnceLock<Option<u32>> = OnceLock::new();
+    *MAJOR.get_or_init(|| {
+        let out = std::process::Command::new("sysctl")
+            .args(["-n", "kern.osproductversion"])
+            .output()
+            .ok()?;
+        major_of(&String::from_utf8_lossy(&out.stdout))
+    })
+}
+
+pub(super) fn glass() -> bool {
+    sidebar_material(macos_major()) == SystemMaterial::Glass
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn macos_26_and_later_draw_glass_and_earlier_keep_the_vibrancy() {
+        assert_eq!(sidebar_material(Some(26)), SystemMaterial::Glass);
+        assert_eq!(sidebar_material(Some(27)), SystemMaterial::Glass);
+        assert_eq!(sidebar_material(Some(15)), SystemMaterial::Sidebar);
+        assert_eq!(sidebar_material(None), SystemMaterial::Sidebar);
+    }
+
+    #[test]
+    fn the_major_version_reads_from_the_product_version() {
+        assert_eq!(major_of("26.1\n"), Some(26));
+        assert_eq!(major_of("15"), Some(15));
+        assert_eq!(major_of(""), None);
+    }
 }

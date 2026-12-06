@@ -52,6 +52,13 @@ fn looping<S: 'static>(rt: &Runtime<S>) -> Vec<String> {
     rt.elements()
         .into_iter()
         .filter(|e| !e.exiting && e.loop_phase.is_some())
+        // Why: the opening's pieces play their build once and stop; they
+        // are a sequence, not a loop.
+        .filter(|e| {
+            !e.key
+                .as_deref()
+                .is_some_and(|k| k.starts_with("signin-mark-"))
+        })
         .filter_map(|e| e.key)
         .collect()
 }
@@ -261,5 +268,29 @@ fn the_wordmark_fits_inside_the_brand_panel() {
             mark[0] + mark[2],
             content[0] + content[2]
         );
+    }
+}
+
+// Why: the splash the window opens on draws the mark's build and the name's
+// reveal in its brand half, not a still wordmark, at Regular and Wide.
+#[test]
+fn the_brand_half_opens_with_the_mark_build() {
+    for (brand, dark) in matrix() {
+        for (size, window) in [(SizeClass::Regular, REGULAR), (SizeClass::Wide, WIDE)] {
+            let mut rt = run(SignInHost::new(brand, dark, size), view, window, dark);
+            settle(&mut rt);
+            for key in [
+                "signin-mark-mark-tile",
+                "signin-mark-mark-chevron",
+                "signin-mark-mark-slash",
+                "signin-mark-name",
+                "signin-mark-word",
+            ] {
+                assert!(has(&rt, key), "dark={dark} {size:?}: {key} is not drawn");
+            }
+            let panel = find(&rt, "signin-brand").rect;
+            let mark = find(&rt, "signin-mark").rect;
+            assert!(mark[0] >= panel[0] && mark[0] + mark[2] <= panel[0] + panel[2] + 0.5);
+        }
     }
 }

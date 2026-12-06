@@ -218,6 +218,16 @@ pub fn material_live<S: 'static>(cx: &Cx<S>) -> bool {
 
 pub const NATIVE_MATERIAL: bool = cfg!(target_os = "macos");
 
+#[cfg(target_os = "macos")]
+pub fn glass() -> bool {
+    os::glass()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub const fn glass() -> bool {
+    false
+}
+
 // Why: Windows draws a window's material only while it is the foreground
 // window and its own flat fallback otherwise; the view follows with the
 // opaque ground, so it needs to know (native bar N5).

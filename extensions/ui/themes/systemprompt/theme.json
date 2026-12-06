@@ -1467,7 +1467,11 @@
     },
     "row": 32,
     "row_tall": 40,
-    "min_hit_target": 44
+    "min_hit_target": 44,
+    "reading_width": 680
+  },
+  "layout": {
+    "sheet-share": 0.86
   },
   "css": {
     "--sp-accent": {

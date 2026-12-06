@@ -9,7 +9,8 @@ use systemprompt_theme_decl::{
 use crate::ext::{Density, DiffColors, ExtraColors, Layout, Rows, Shapes, Space, SyntaxColors};
 use crate::fixed::{
     CONTROL_RADIUS, DESKTOP_ROW_MAX, DESKTOP_ROW_MIN, EDGE_OF_HAIRLINE, NOTCHED_SURFACES,
-    SIDEBAR_WIDTH_IN_ROWS, SURFACE_RADIUS, TOUCH_MIN,
+    READING_IN_ROWS, SHEET_SHARE, SHEET_SHARE_KEY, SIDEBAR_WIDTH_IN_ROWS, SURFACE_RADIUS,
+    TOUCH_MIN,
 };
 use crate::reader::Reader;
 
@@ -88,6 +89,10 @@ pub(crate) fn layout(r: &Reader<'_>) -> Layout {
         // separator and a field's edge are one hairline and never a bar.
         hairline: r.stroke() * EDGE_OF_HAIRLINE,
         edge: r.stroke() * EDGE_OF_HAIRLINE,
+        reading_width: r
+            .reading_width()
+            .unwrap_or_else(|| r.row_tall() * READING_IN_ROWS),
+        sheet_share: r.layout_constant(SHEET_SHARE_KEY).unwrap_or(SHEET_SHARE),
     }
 }
 
