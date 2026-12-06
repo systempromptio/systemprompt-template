@@ -77,6 +77,7 @@ impl NewActivity {
                 "deleted": outcome.deleted,
                 "entities_inserted": outcome.entities_inserted,
                 "entities_updated": outcome.entities_updated,
+                "entities_retired": outcome.entities_retired,
                 "reason": reason,
             }),
         }

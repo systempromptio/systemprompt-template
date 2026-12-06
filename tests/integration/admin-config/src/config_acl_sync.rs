@@ -214,6 +214,7 @@ async fn overwrite_retires_rows_code_wrote_on_an_entity_it_dropped_and_its_defau
     .await
     .expect("count");
     assert_eq!(defaults, 0);
+    assert_eq!(outcome.entities_retired, 1);
 
     db.cleanup().await;
 }

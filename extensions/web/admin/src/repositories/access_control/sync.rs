@@ -8,18 +8,20 @@
 //! lacks; *overwrite* additionally corrects rows the two disagree on and
 //! deletes rows the file does not declare: every undeclared row on an entity
 //! it names, and every row this file itself wrote on an entity it has since
-//! dropped. Neither mode touches the `user` band, and rows the console or a
+//! dropped, after which an entity this file wrote and no longer names is
+//! retired once no rule is left on it. Neither mode touches the `user` band, and rows the console or a
 //! bundle wrote on an entity the file does not mention are left alone.
 
 use std::str::FromStr;
 
 use systemprompt::governance::authz::{
-    EntityKind, RuleType, SERVICES_SOURCE as YAML_SOURCE, UpsertRuleParams,
+    EntityChanges, EntityKind, EntityRetirement, RuleType, SERVICES_SOURCE as YAML_SOURCE,
+    UpsertRuleParams,
 };
 use systemprompt::identifiers::RuleId;
 
 use super::declared::{DeclaredEntity, DeclaredRule, DeclaredSet};
-use super::drift::compute_drift;
+use super::drift::{EntityDefaultRow, compute_drift};
 use super::rules::{list_band_rules, list_entity_defaults};
 pub use crate::repositories::sync::plane::{ApplyOutcome, EntityScope, SyncMode};
 use crate::repositories::{AclRepository, RepoError};
@@ -99,8 +101,38 @@ impl AclRepository {
                     outcome.deleted += 1;
                 }
             }
+            outcome.entities_retired = self.retire_dropped(&declared, &entities).await?;
         }
         Ok(outcome)
+    }
+
+    async fn retire_dropped(
+        &self,
+        declared: &DeclaredSet,
+        entities: &[EntityDefaultRow],
+    ) -> Result<usize, RepoError> {
+        let mut changes = EntityChanges::default();
+        for entity in entities.iter().filter(|e| {
+            e.source == RULES_SOURCE
+                && !declared
+                    .entities
+                    .contains_key(&(e.entity_type.clone(), e.entity_id.clone()))
+        }) {
+            changes.entity_retirements.push(EntityRetirement {
+                kind: kind(&entity.entity_type)?,
+                entity_id: &entity.entity_id,
+                source: RULES_SOURCE,
+            });
+        }
+        if changes.entity_retirements.is_empty() {
+            return Ok(0);
+        }
+        Ok(self
+            .core
+            .access
+            .apply_entity_changes(&changes)
+            .await?
+            .entities_retired)
     }
 
     async fn upsert_entity(&self, entity: &DeclaredEntity) -> Result<(), RepoError> {
