@@ -16,6 +16,7 @@ services:
   - gateway
   - governance
   - hooks
+  - identity
   - marketplaces
   - mcp
   - plugins

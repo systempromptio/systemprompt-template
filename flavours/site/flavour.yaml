@@ -12,6 +12,7 @@ services:
   - config
   - content
   - governance
+  - identity
   - scheduler
   - skills
   - web
@@ -38,9 +39,10 @@ smoke:
     - "/api/v1/mcp/registry"
     - "/api/v1/marketplace"
     - "/api/messaging/unread"
-    # /api/v1/agents/* is not listed: the kernel's agent proxy answers it
-    # (401 without a token, 404 for the registry with one), so an
-    # unauthenticated probe cannot tell an absent registry from a guarded one.
+    # Without the agent-http member nothing serves /api/v1/agents/*: the
+    # agents list, the A2A proxy and the registry answer 404.
+    - "/api/v1/agents"
+    - "/api/v1/agents/registry"
     - "/api/v1/agent-runs"
     - "/api/v1/brain"
     - "/api/public/connectors"
