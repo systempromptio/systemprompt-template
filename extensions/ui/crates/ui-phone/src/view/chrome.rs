@@ -88,6 +88,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Preferences => say(W::Settings),
         Screen::Setting(section) => section.title_in(s.locale).to_owned(),
         Screen::Remote => super::remote::remote_title(&s.remote),
+        Screen::Artifact(id) => s.artifact_title(id),
     }
 }
 

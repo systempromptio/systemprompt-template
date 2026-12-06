@@ -1,0 +1,117 @@
+//! [`LiveBroker`]: the person's live-page routes over HTTP with the signed-in
+//! session's bearer: the manifest read and declared, the viewer's consent and
+//! one approved call. Built again for every job, so an ended session's access
+//! is refused rather than reused.
+
+use serde_json::Value;
+use systemprompt_mobile::{App, InstanceAccess, MobileError};
+use url::Url;
+
+use super::refusal::LiveFault;
+use super::routes;
+
+#[derive(Debug, Clone)]
+pub struct LiveBroker {
+    pub(super) access: InstanceAccess,
+    pub(super) http: reqwest::Client,
+}
+
+impl LiveBroker {
+    pub fn signed_in(app: &App) -> Result<Self, LiveFault> {
+        match app.instance_access() {
+            Ok(access) => Ok(Self {
+                access,
+                http: reqwest::Client::new(),
+            }),
+            Err(MobileError::NotSignedIn) => Err(LiveFault::NotSignedIn),
+            Err(_other) => Err(LiveFault::Failed),
+        }
+    }
+
+    pub(super) fn url(&self, path: Option<String>) -> Option<Url> {
+        path.and_then(|path| self.access.url(&path).ok())
+    }
+
+    fn live(&self, document: &str, tail: &str) -> Result<Url, LiveFault> {
+        self.url(routes::live_path(document, tail))
+            .ok_or(LiveFault::Failed)
+    }
+
+    async fn send(
+        &self,
+        method: reqwest::Method,
+        url: Url,
+        body: Option<&Value>,
+    ) -> Result<Value, LiveFault> {
+        let mut request = self
+            .http
+            .request(method, url)
+            .bearer_auth(self.access.token().as_str());
+        if let Some(body) = body {
+            request = request.json(body);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|_unreached| LiveFault::Offline)?;
+        let status = response.status().as_u16();
+        let bytes = response.bytes().await.map_err(|_cut| LiveFault::Offline)?;
+        routes::answer(status, &bytes)
+    }
+
+    pub async fn manifest(&self, document: &str) -> Result<Value, LiveFault> {
+        let url = self.live(document, "manifest")?;
+        self.send(reqwest::Method::GET, url, None).await
+    }
+
+    pub async fn declare(&self, document: &str, capabilities: Value) -> Result<Value, LiveFault> {
+        let url = self.live(document, "manifest")?;
+        self.send(reqwest::Method::PUT, url, Some(&capabilities))
+            .await
+    }
+
+    pub async fn permissions(&self, document: &str) -> Result<Value, LiveFault> {
+        let url = self.live(document, "permissions")?;
+        self.send(reqwest::Method::GET, url, None).await
+    }
+
+    pub async fn decide(
+        &self,
+        document: &str,
+        server: &str,
+        allow: bool,
+    ) -> Result<Value, LiveFault> {
+        let url = self.live(document, "permissions")?;
+        let body = routes::decide_body(server, allow);
+        self.send(reqwest::Method::POST, url, Some(&body)).await
+    }
+
+    // Why: every tool counts as a write at the pin, so a call is approved
+    // and spent in one step; the result is never served from the cache.
+    pub async fn approve_and_call(
+        &self,
+        document: &str,
+        server: &str,
+        tool: &str,
+        input: Value,
+    ) -> Result<Value, LiveFault> {
+        let approve = routes::approve_body(server, tool, &input);
+        let grant = self
+            .send(
+                reqwest::Method::POST,
+                self.live(document, "mcp/approve")?,
+                Some(&approve),
+            )
+            .await?;
+        let approval = grant.get("approval").cloned().ok_or(LiveFault::Failed)?;
+        let call = routes::call_body(server, tool, &input, &approval);
+        let result = self
+            .send(
+                reqwest::Method::POST,
+                self.live(document, "mcp/call")?,
+                Some(&call),
+            )
+            .await?;
+        routes::checked(result)
+    }
+}

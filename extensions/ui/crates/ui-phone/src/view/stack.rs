@@ -13,7 +13,7 @@ use systemprompt_ui_components::motion;
 use systemprompt_ui_components::theme::rune::{Drag, El, Phase, Transition, Tx, col, row};
 
 use super::{
-    Ctx, approvals, brain, chat, drive, governance, home, notices, preferences, remote, runs,
+    Ctx, approvals, artifact, brain, chat, drive, governance, home, notices, preferences, remote, runs,
     scheduled, signin,
 };
 use crate::route::Screen;
@@ -53,6 +53,7 @@ fn screen_view(c: &Ctx<'_>, s: &PhoneState, screen: &Screen) -> El {
         Screen::Preferences => preferences::preferences(c, s),
         Screen::Setting(section) => preferences::setting(c, s, *section),
         Screen::Remote => remote::remote::<PhoneState>(c, &s.remote),
+        Screen::Artifact(id) => artifact::artifact_page(c, s, id),
     }
 }
 

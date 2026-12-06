@@ -27,6 +27,7 @@
 //! (`initialisePlatform(Context)`), with core's `android_initialiser!`. A fork
 //! that moves that object renames the symbol here.
 
+pub mod artifacts;
 pub mod phone;
 
 pub use systemprompt_mobile as core;

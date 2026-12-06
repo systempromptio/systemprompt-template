@@ -8,6 +8,7 @@
 //! queued in the state are drawn above both. The shell drains the layer once
 //! the page is drawn ([`Overlay::drain`]).
 
+mod artifact_sheet;
 mod sheet;
 mod toasts;
 
@@ -17,6 +18,7 @@ use std::ops::{Deref, DerefMut};
 use systemprompt_ui_components::dialog::{ActionKind, Dialog, DialogAction};
 use systemprompt_ui_components::theme::rune::El;
 
+pub use artifact_sheet::{ARTIFACT_SHEET_KEY, ARTIFACT_SHEET_MIC_KEY};
 pub use sheet::{SHEET_GRABBER_SUFFIX, SHEET_SUFFIX, Sheet};
 pub use toasts::TOASTS_KEY;
 
@@ -135,6 +137,9 @@ impl Overlay {
     // a sheet; the shell mounts it over the stack and under the drawer.
     #[must_use]
     pub fn drain(&self, c: &Ctx<'_>, s: &PhoneState) -> Vec<El> {
+        if let Some(sheet) = artifact_sheet::sheet(c, s) {
+            self.sheet(c, s, sheet);
+        }
         let mut els = self.els.take();
         els.extend(toasts::region(c, s));
         els

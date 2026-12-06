@@ -46,6 +46,7 @@ impl PhoneState {
             || self.drive_back()
             || self.governance_back()
             || self.brain_back()
+            || self.artifact_back()
             || self.conversation_back()
         {
             return true;

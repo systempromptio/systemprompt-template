@@ -33,6 +33,8 @@ pub enum Update {
     Governance(Box<GovernanceAnswer>),
     // Why: what the Brain's host heard back, as its section hears it.
     Brain(Box<BrainAnswer>),
+    // Why: what an Artifacts call heard back, for the phone's host to fold.
+    Artifacts(Box<super::artifact::ArtifactNews>),
     // Why: no sign-in can start on this device (no secure storage), and why.
     SignInUnavailable(crate::bind::Failure),
     // Why: the address was refused before any connection (plain HTTP).

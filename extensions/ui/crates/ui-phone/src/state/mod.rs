@@ -7,6 +7,11 @@
 //! Nothing is drawn as done before the instance says so.
 
 mod actions;
+pub mod artifact;
+mod artifact_live;
+mod artifact_news;
+mod artifact_port;
+pub use artifact::words as artifact_words;
 mod brain;
 mod browse;
 pub mod conversation;
@@ -103,6 +108,8 @@ pub struct PhoneState {
     // Why: the Brain as its section holds it; this phone is its host.
     pub brain: systemprompt_ui_sections::brain::BrainState,
     pub remote: remote::PhoneRemoteState,
+    // Why: the Artifacts section, and what the phone holds to serve it.
+    pub artifacts: artifact::PhoneArtifacts,
     pub comment: TextEdit,
     pub preferences: PreferencesModel,
     pub settings: settings::PhoneSettings,
@@ -187,6 +194,7 @@ impl PhoneState {
                 ..Default::default()
             },
             remote: remote::PhoneRemoteState::default(),
+            artifacts: artifact::PhoneArtifacts::default(),
             comment: TextEdit::new(""),
             preferences: PreferencesModel::default(),
             settings: settings::PhoneSettings::default(),

@@ -48,6 +48,8 @@ pub enum Screen {
     Setting(SettingsSection),
     // Why: remote control of a paired desktop; its pages keep their own stack.
     Remote,
+    // Why: one artifact of the open conversation, by its row, pushed over it.
+    Artifact(String),
 }
 
 impl Screen {
@@ -68,6 +70,7 @@ impl Screen {
                 | Self::Chat
                 | Self::Document(_)
                 | Self::Setting(_)
+                | Self::Artifact(_)
         )
     }
 
@@ -105,6 +108,7 @@ impl Screen {
             Self::Preferences => "screen-preferences",
             Self::Setting(_) => "screen-setting",
             Self::Remote => "screen-remote",
+            Self::Artifact(_) => "screen-artifact",
         }
     }
 }

@@ -182,6 +182,7 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             Ok(())
         },
         Intent::Drive(call) => super::drive::run(inner, *call).await,
+        Intent::Artifacts(call) => super::artifact::run(inner, call).await,
         Intent::Governance(call) => {
             super::governance::run(inner, call).await;
             Ok(())
@@ -266,7 +267,8 @@ async fn refresh(inner: &Arc<Inner>, screen: &Screen) -> Result<(), MobileError>
         | Screen::Fact(_)
         | Screen::Preferences
         | Screen::Setting(_)
-        | Screen::Remote => Ok(()),
+        | Screen::Remote
+        | Screen::Artifact(_) => Ok(()),
     }
 }
 

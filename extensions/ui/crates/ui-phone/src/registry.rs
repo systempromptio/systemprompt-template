@@ -82,7 +82,7 @@ pub const fn route(screen: &Screen) -> &'static str {
         Screen::Schedules => "schedules",
         Screen::NewSchedule | Screen::ScheduleCredentials => "new_schedule",
         Screen::Schedule(_) => "schedule",
-        Screen::Chat => "chat",
+        Screen::Chat | Screen::Artifact(_) => "chat",
         Screen::Inbox => "inbox",
         Screen::Notice(_) => "notice",
         Screen::Governance => "governance",

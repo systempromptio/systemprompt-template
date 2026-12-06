@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Weekly summary</title></head><body>
+<script type="application/json" id="sp-artifact">{"format":"systemprompt.artifact/1","title":"Weekly summary","body":{"type":"text","markdown":"Nothing read yet."},"binding":{"server":"analytics","tool":"summary","input":{"range":"week"},"projection":{"into":"text","path":"summary"}},"actions":[{"id":"export","label":"Export","run":{"kind":"tool","server":"analytics","tool":"export","input":{"range":"week"}},"confirm":true},{"id":"ask","label":"Ask why","run":{"kind":"prompt","text":"Why did revenue move?"}}]}</script>
+</body></html>

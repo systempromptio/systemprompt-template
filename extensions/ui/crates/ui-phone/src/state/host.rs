@@ -211,7 +211,7 @@ impl PhoneState {
             Screen::Inbox | Screen::Notice(_) => self.admitted.inbox,
             Screen::Documents | Screen::Document(_) => self.admitted.documents,
             Screen::Preferences | Screen::Setting(_) => self.admitted.preferences,
-            Screen::Chat => self.admitted.chat,
+            Screen::Chat | Screen::Artifact(_) => self.admitted.chat,
             Screen::Home
             | Screen::Remote
             | Screen::Governance

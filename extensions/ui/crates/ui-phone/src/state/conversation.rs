@@ -8,8 +8,8 @@
 //! pushed over it. Model and effort choice, slash commands, question and
 //! review panels, asking again, edit-and-resend and going back to an earlier
 //! message are the desktop's own with no counterpart on the instance, and
-//! mentions, attachments and artifact pages have no source on the phone
-//! yet, so none of them has a control here.
+//! mentions and attachments have no source on the phone yet, so none of them
+//! has a control here. An artifact opens on its own page (`state::artifact`).
 
 use systemprompt_identifiers::ContextId;
 use systemprompt_ui_components::feedback::Tone;
@@ -29,10 +29,9 @@ use super::{Intent, PhoneState};
 use crate::platform::HapticKind;
 use crate::route::{Destination, Screen};
 
-const WITHHELD: [ConversationCapability; 11] = [
+const WITHHELD: [ConversationCapability; 10] = [
     ConversationCapability::Mentions,
     ConversationCapability::Attachments,
-    ConversationCapability::Artifacts,
     ConversationCapability::Models,
     ConversationCapability::Effort,
     ConversationCapability::Commands,
@@ -89,21 +88,10 @@ impl ConversationPort for PhoneState {
             R::Stop => self.send(Intent::ChatStop),
             R::RetrySend => self.send(Intent::ChatRetry),
             R::Copy { text } => self.copying = Some(text),
-            R::OpenArtifact(_) => self.withhold(
-                ConversationAsked::Artifact,
-                ConversationCapability::Artifacts,
-            ),
-            R::SearchMentions { .. } => self.withhold(
-                ConversationAsked::Mentions,
-                ConversationCapability::Mentions,
-            ),
-            R::Attach => self.withhold(
-                ConversationAsked::Attach,
-                ConversationCapability::Attachments,
-            ),
-            R::Message { act, .. } => {
-                self.withhold(ConversationAsked::Message(act), act.capability())
-            },
+            R::OpenArtifact(row) => self.routes.push(Screen::Artifact(row.0)),
+            R::SearchMentions { .. } => self.withhold(ConversationAsked::Mentions, ConversationCapability::Mentions),
+            R::Attach => self.withhold(ConversationAsked::Attach, ConversationCapability::Attachments),
+            R::Message { act, .. } => self.withhold(ConversationAsked::Message(act), act.capability()),
         }
     }
 }

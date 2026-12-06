@@ -8537,9 +8537,12 @@ dependencies = [
 name = "systemprompt-mobile-app"
 version = "0.70.0"
 dependencies = [
+ "reqwest",
  "rustls-platform-verifier",
+ "serde_json",
  "systemprompt-mobile",
  "uniffi",
+ "url",
 ]
 
 [[package]]
@@ -8988,6 +8991,7 @@ version = "0.88.0"
 dependencies = [
  "chrono",
  "serde_json",
+ "systemprompt-artifact-wire",
  "systemprompt-client",
  "systemprompt-harness",
  "systemprompt-identifiers",

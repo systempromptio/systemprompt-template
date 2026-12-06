@@ -4,6 +4,7 @@
 
 mod account;
 mod approvals;
+pub mod artifact;
 mod brain;
 mod chat;
 mod chrome;

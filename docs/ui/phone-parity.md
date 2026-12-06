@@ -22,7 +22,11 @@ Status is one of: **Done**; **Withheld** (the phone lists it and says why it can
 | Conversation | Slash commands | Withheld: `Commands`. Open on the server |
 | Conversation | Question panel, review panel | Withheld: `Questions`, `Reviews`. Open on the server |
 | Conversation | Retry, edit and resend, revert | Withheld: `Retry`, `EditResend`, `Revert`. Open on the server |
-| Conversation | Plans and artifacts | Withheld: `Artifacts`. Open on the server: the mobile snapshot carries no plan or artifact data |
+| Conversation | Plans | Withheld: the mobile snapshot carries no plan data. Open on the server |
+| Conversation | Artifacts, kept | Done at Compact, through `ArtifactPort`: the conversation's Drive documents are listed (`DocumentScope::Conversation`), read as HTML and decoded with `artifact-wire`; the block draws inline in the transcript and opens as a full page (`Screen::Artifact`). Sort, filter, copy (Light haptic) and form submit (a chat line) run in the section; an edit is a raw write to the document's content over the revision it was read at, a 409 puts the body back as stale; Refresh, consent and declare go through the fork's broker exports (`extensions/mobile/core/src/artifacts`, the session's address and bearer from `App::instance_access`, never over the binding). Open: Rune R14 (`UPSTREAM-REQUESTS.md`) still reorders fast typed text in composing fields: filter and plain cell fields use the non-composing hint, the text-cell and markdown editors stay composing and are exposed to it |
+| Conversation | Artifacts, session (never kept) | Done as a reference: title, kind, version and the reason its content is on the computer where the chat ran. Withheld: Keep, because core's mobile snapshot carries only artifact references, no bodies (unchanged on purpose); Pin, because the pin store is the desktop's, window-local. Open on the server: bodies in the snapshot, or a per-person pin record |
+| Conversation | Artifact tool action approval | Done: a sheet with no default action, Deny first and focused, the exact input shown; Allow takes a tap only and the return key never approves; an island that changed after the ask sends nothing. Its mic sits in the confirm sheet's slot |
+| Conversation | Artifacts count and list in the chat header | Done: hidden at none, a count that opens the list otherwise |
 | Conversation | Attachments | Withheld: `Attachments`. Open on the server and both hosts |
 | Conversation | @mentions sheet | Withheld: `Mentions`. Open on the server |
 | Conversation | Dictation | Done (phone only) |

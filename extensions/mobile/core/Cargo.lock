@@ -2053,9 +2053,12 @@ dependencies = [
 name = "systemprompt-mobile-app"
 version = "0.70.0"
 dependencies = [
+ "reqwest",
  "rustls-platform-verifier",
+ "serde_json",
  "systemprompt-mobile",
  "uniffi",
+ "url",
 ]
 
 [[package]]

@@ -63,4 +63,7 @@ pub enum Intent {
     Governance(governance::GovernanceCall),
     // Why: a request of the Brain section, carried out as the client's own.
     Brain(systemprompt_ui_sections::brain::BrainRequest),
+    // Why: a request of the Artifacts section: a listing, a write or a
+    // broker call.
+    Artifacts(crate::live::artifact::ArtifactCall),
 }

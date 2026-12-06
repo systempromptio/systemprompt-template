@@ -5,6 +5,7 @@
 //! sign-in).
 
 mod approvals;
+mod artifact_cards;
 pub mod brain;
 mod chat;
 pub mod drive;
@@ -69,6 +70,7 @@ pub fn apply(s: &mut PhoneState, update: Update) {
         },
         Update::Governance(answer) => systemprompt_ui_sections::governance::answer(s, *answer),
         Update::Brain(answer) => systemprompt_ui_sections::brain::answer(s, *answer),
+        Update::Artifacts(news) => s.artifact_news(*news),
         Update::SignInUnavailable(failure) => {
             s.signin = SignInStage::Unavailable {
                 cause: failure.text(s.locale),

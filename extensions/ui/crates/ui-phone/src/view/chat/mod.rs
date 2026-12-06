@@ -111,6 +111,7 @@ pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
         reduced: c.reduced,
         decides: s.admitted.approvals,
         link,
+        artifact: Some(super::artifact::inline_draw(s)),
     };
     // Why: the header draws its hairline while content is under it, and the
     // section hears when the reader is more than a row from the newest line.
@@ -130,6 +131,14 @@ pub(super) fn chat(c: &Ctx<'_>, s: &PhoneState) -> El {
         .w_full()
         .h_full()
         .fill(c.t.phone.canvas)
+        .children(super::artifact::count(c, s).map(|count| {
+            row()
+                .key("chat-artifacts")
+                .w_full()
+                .px(c.t.layout.space.md)
+                .justify_end()
+                .child(count)
+        }))
         .child(transcript_page(
             c.t,
             &s.conversation,

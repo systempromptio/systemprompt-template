@@ -11,6 +11,7 @@
 //! sent, so "start a conversation, then send" holds.
 
 mod act;
+pub mod artifact;
 mod brain;
 mod browse;
 mod detail;
