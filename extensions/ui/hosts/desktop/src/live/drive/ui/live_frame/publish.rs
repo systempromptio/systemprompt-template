@@ -7,12 +7,10 @@
 //! serve from the cache may still be served from it.
 
 use systemprompt_identifiers::{DocumentId, DocumentRevisionId};
-// JSON: the runtime contract's results are schema-less values.
-use serde_json::{Map, Value};
 
 use super::super::super::super::LiveApp;
 use super::flow::{ask, desk};
-use super::runtime::{answer, refuse};
+use super::runtime::{RuntimeResult, answer, refuse};
 use super::{LiveCall, LiveProblem};
 
 pub(crate) fn refresh(app: &mut LiveApp) {
@@ -70,9 +68,7 @@ pub(super) fn published(
             if let Some(p) = d.permissions.as_mut() {
                 p.revision = Some(DocumentRevisionId::new(version.clone()));
             }
-            let mut out = Map::new();
-            out.insert("version".to_owned(), Value::from(version));
-            answer(id, Value::Object(out))
+            answer(id, RuntimeResult::Published { version })
         },
         Err(LiveProblem::Conflict) => refuse(id, "conflict", "a newer version of the page is live"),
         Err(_) => refuse(id, "upstream_error", "the page was not published"),

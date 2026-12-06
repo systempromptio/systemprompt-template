@@ -5,9 +5,9 @@
 //! writes the page as a new version through the instance ([`super::publish`]),
 //! and any other request is withheld.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
-// JSON: the runtime contract's results are schema-less values.
-use serde_json::{Map, Value};
 use systemprompt_models::documents::live_pages::{ConsentState, LivePagePermissions, UserScope};
 
 use super::super::super::super::LiveApp;
@@ -32,12 +32,34 @@ struct RuntimeReply {
     #[serde(rename = "budgetMs", skip_serializing_if = "Option::is_none")]
     budget_ms: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    result: Option<Value>,
+    result: Option<RuntimeResult>,
     #[serde(skip_serializing_if = "Option::is_none")]
     error: Option<RuntimeError>,
 }
 
+#[derive(Serialize)]
+#[serde(untagged)]
+pub(super) enum RuntimeResult {
+    Flag(bool),
+    Word(&'static str),
+    States(BTreeMap<String, &'static str>),
+    Viewer(Viewer),
+    Published { version: String },
+}
+
+#[derive(Serialize)]
+pub(super) struct Viewer {
+    id: Option<String>,
+    name: String,
+    email: Option<String>,
+    #[serde(rename = "isOwner")]
+    is_owner: bool,
+    #[serde(rename = "canEdit")]
+    can_edit: bool,
+}
+
 pub(crate) const WITHHELD: &str = "withheld";
+const UNENCODED: &str = r#"{"code":"upstream_error","message":"the reply did not encode"}"#;
 
 const fn base(kind: &'static str, id: Option<u64>) -> RuntimeReply {
     RuntimeReply {
@@ -51,17 +73,23 @@ const fn base(kind: &'static str, id: Option<u64>) -> RuntimeReply {
     }
 }
 
-// Why: a reply of strings, numbers and a JSON value always encodes; were it
-// ever not to, the frame is sent nothing and the cause is logged.
+// Why: a reply that does not encode still settles the request: the page is
+// told it failed, in governance-live/1's own error shape, rather than sent a
+// message it cannot read and left waiting out its budget.
 fn encoded(reply: &RuntimeReply) -> String {
     serde_json::to_string(reply).unwrap_or_else(|error| {
         tracing::error!(%error, kind = reply.kind, "a runtime reply did not encode");
-        String::new()
+        let id = reply
+            .id
+            .map_or_else(String::new, |id| format!(",\"id\":{id}"));
+        let kind = reply.kind;
+        let head = format!("\"governance\":\"{PROTOCOL}\",\"type\":\"{kind}\"{id}");
+        format!("{{{head},\"error\":{UNENCODED}}}")
     })
 }
 
 #[must_use]
-pub(super) fn answer(id: u64, result: Value) -> String {
+pub(super) fn answer(id: u64, result: RuntimeResult) -> String {
     let reply = RuntimeReply {
         result: Some(result),
         ..base("reply", Some(id))
@@ -99,13 +127,13 @@ fn word(state: ConsentState) -> &'static str {
 }
 
 #[must_use]
-pub(super) fn states(p: &LivePagePermissions) -> Map<String, Value> {
-    let mut out: Map<String, Value> = p
+pub(super) fn states(p: &LivePagePermissions) -> BTreeMap<String, &'static str> {
+    let mut out: BTreeMap<String, &'static str> = p
         .states
         .iter()
-        .map(|(scope, state)| (scope.clone(), Value::from(word(*state))))
+        .map(|(scope, state)| (scope.clone(), word(*state)))
         .collect();
-    out.insert("user".to_owned(), Value::from("granted"));
+    out.insert("user".to_owned(), "granted");
     let each: Vec<Option<ConsentState>> = declared(p)
         .iter()
         .map(|(s, _)| p.states.get(&format!("mcp:{}", s.as_str())).copied())
@@ -121,28 +149,26 @@ pub(super) fn states(p: &LivePagePermissions) -> Map<String, Value> {
         } else {
             "denied"
         };
-        out.insert("mcp".to_owned(), Value::from(all));
+        out.insert("mcp".to_owned(), all);
     }
     out
 }
 
 #[must_use]
-pub(super) fn me(p: &LivePagePermissions) -> Value {
+pub(super) fn me(p: &LivePagePermissions) -> Viewer {
     let allows = |scope: UserScope| scopes(p).is_some_and(|s| s.contains(&scope));
-    let id = scopes(p).map(|_| Value::from(p.viewer.id.as_str()));
     let name = if allows(UserScope::Profile) {
         p.viewer.name.clone()
     } else {
         String::new()
     };
-    let email = p.viewer.email.clone().filter(|_| allows(UserScope::Email));
-    let mut out = Map::new();
-    out.insert("id".to_owned(), id.unwrap_or(Value::Null));
-    out.insert("name".to_owned(), Value::from(name));
-    out.insert("email".to_owned(), email.map_or(Value::Null, Value::from));
-    out.insert("isOwner".to_owned(), Value::from(p.viewer.owner));
-    out.insert("canEdit".to_owned(), Value::from(p.writer));
-    Value::Object(out)
+    Viewer {
+        id: scopes(p).map(|_| p.viewer.id.as_str().to_owned()),
+        name,
+        email: p.viewer.email.clone().filter(|_| allows(UserScope::Email)),
+        is_owner: p.viewer.owner,
+        can_edit: p.writer,
+    }
 }
 
 fn reply(p: Option<&LivePagePermissions>, id: u64, ask: &RuntimeAsk) -> String {
@@ -150,17 +176,15 @@ fn reply(p: Option<&LivePagePermissions>, id: u64, ask: &RuntimeAsk) -> String {
         return refuse(id, "unavailable", "the page's permissions are not read yet");
     };
     match ask {
-        RuntimeAsk::Me => answer(id, me(p)),
+        RuntimeAsk::Me => answer(id, RuntimeResult::Viewer(me(p))),
         RuntimeAsk::Can(capability) => answer(
             id,
-            Value::from(capability == "files.write" && p.writer && publishes(p)),
+            RuntimeResult::Flag(capability == "files.write" && p.writer && publishes(p)),
         ),
-        RuntimeAsk::State(None) => answer(id, Value::Object(states(p))),
+        RuntimeAsk::State(None) => answer(id, RuntimeResult::States(states(p))),
         RuntimeAsk::State(Some(name)) => answer(
             id,
-            states(p)
-                .remove(name)
-                .unwrap_or_else(|| Value::from("unavailable")),
+            RuntimeResult::Word(states(p).remove(name).unwrap_or("unavailable")),
         ),
         RuntimeAsk::Publish(_) | RuntimeAsk::Other => {
             refuse(id, WITHHELD, "this window does not serve this request")
