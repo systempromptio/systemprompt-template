@@ -124,8 +124,10 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveBlockedNext => {
             "Het beleid van deze instantie houdt artefacten weg van dit hulpmiddel. Vraag een beheerder."
         },
-        ArtifactSay::LiveApproval => "Deze leesactie heeft je goedkeuring nodig.",
-        ArtifactSay::LiveApprovalNext => "Druk op Vernieuwen om deze leesactie goed te keuren.",
+        ArtifactSay::LiveApproval => "Die goedkeuring is al gebruikt of verlopen.",
+        ArtifactSay::LiveApprovalNext => {
+            "Vraag opnieuw: druk op Vernieuwen of voer de actie nog eens uit."
+        },
         ArtifactSay::LiveToolError => "Het hulpmiddel antwoordde met een fout.",
         ArtifactSay::LiveToolErrorNext => {
             "Het hulpmiddel antwoordde met een fout. Vraag de agent de koppeling na te kijken."
@@ -156,6 +158,14 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveFailedNext => "Probeer het later opnieuw.",
         ArtifactSay::LiveWithheld => "Live gegevens zijn nog niet beschikbaar op dit apparaat.",
         ArtifactSay::LiveWithheldNext => "Open dit artefact op de desktop.",
+        ArtifactSay::LiveNotInManifest => {
+            "Dit hulpmiddel hoort niet bij wat het artefact mag gebruiken."
+        },
+        ArtifactSay::LiveNotInManifestNext => {
+            "Vraag de agent het voor te stellen en sta het hier toe."
+        },
+        ArtifactSay::LiveNoContext => "Dit gesprek kon niet op de instantie worden vastgelegd.",
+        ArtifactSay::LiveNoContextNext => "Meld je opnieuw aan en probeer het nog eens.",
         ArtifactSay::ActionRunning => "Bezig",
         ArtifactSay::ActionChanged => {
             "Deze actie is veranderd sinds de vraag. Er is niets verzonden; kies Niet toestaan en vraag opnieuw."

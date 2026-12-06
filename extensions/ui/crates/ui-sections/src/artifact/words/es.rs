@@ -124,8 +124,10 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveBlockedNext => {
             "La política de esta instancia no deja a los artefactos usar esta herramienta. Pregunta a un administrador."
         },
-        ArtifactSay::LiveApproval => "Esta lectura necesita tu aprobación.",
-        ArtifactSay::LiveApprovalNext => "Pulsa Actualizar para aprobar esta lectura.",
+        ArtifactSay::LiveApproval => "Esa aprobación ya se usó o ha caducado.",
+        ArtifactSay::LiveApprovalNext => {
+            "Vuelve a pedirla: pulsa Actualizar o ejecuta la acción otra vez."
+        },
         ArtifactSay::LiveToolError => "La herramienta respondió con un error.",
         ArtifactSay::LiveToolErrorNext => {
             "La herramienta respondió con un error. Pide al agente que revise el enlace."
@@ -154,6 +156,12 @@ const fn rest(key: ArtifactSay) -> &'static str {
             "Los datos en vivo aún no están disponibles en este dispositivo."
         },
         ArtifactSay::LiveWithheldNext => "Abre este artefacto en el escritorio.",
+        ArtifactSay::LiveNotInManifest => {
+            "Esta herramienta no está entre las que se permitieron al artefacto."
+        },
+        ArtifactSay::LiveNotInManifestNext => "Pide al agente que la proponga y permítela aquí.",
+        ArtifactSay::LiveNoContext => "No se pudo registrar este chat en la instancia.",
+        ArtifactSay::LiveNoContextNext => "Vuelve a iniciar sesión e inténtalo otra vez.",
         ArtifactSay::ActionRunning => "Ejecutando",
         ArtifactSay::ActionChanged => {
             "Esta acción cambió después de la pregunta. No se envió nada; elige No permitir y vuelve a pedirla."

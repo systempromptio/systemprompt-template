@@ -1,35 +1,19 @@
-//! The person's Drive over HTTP: folders, an HTML document's create, read
-//! and rewrite, each with the caller's bearer so core attributes it to the
-//! agent acting for them.
-//!
-//! A rewrite names its base revision in `If-Match`; a base that is no longer
-//! the head is read again and the change applied once more. A folder whose
-//! agent cap is "suggest" answers a rewrite as a proposal, reported as such.
+//! The person's Drive over HTTP: folders and an HTML document's create and
+//! read, each with the caller's bearer so core attributes it to the agent
+//! acting for them. An agent may create a document but never replace one's
+//! content; a change to a kept document is proposed (see [`super::revise`]).
 
-use reqwest::{Response, StatusCode};
+use reqwest::Response;
 use rmcp::ErrorData as McpError;
 use serde_json::{Value, json};
-use systemprompt_artifact_wire::{KeptArtifact, decode_html, page};
 
 use super::{ArtifactFault, ArtifactsToolset};
 
 const MESSAGE: &str = "Kept from a conversation";
 const HTML: &str = "text/html";
 
-pub(super) enum PutAnswer {
-    Committed(String),
-    Proposed(String),
-    Stale,
-}
-
 pub(super) struct Created {
     pub(super) document: String,
-    pub(super) revision: String,
-    pub(super) proposed: bool,
-}
-
-pub(super) struct Rewritten {
-    pub(super) kept: KeptArtifact,
     pub(super) revision: String,
     pub(super) proposed: bool,
 }
@@ -225,73 +209,4 @@ pub(super) async fn read_html(
         .ok_or_else(|| fault("the document answered with no revision"))?;
     let html = response.text().await.map_err(offline)?;
     Ok((html, revision))
-}
-
-pub(super) async fn put_html(
-    t: &ArtifactsToolset,
-    bearer: &str,
-    (id, base): (&str, &str),
-    html: &str,
-) -> Result<PutAnswer, McpError> {
-    let response = t
-        .http
-        .put(format!("{}/api/v1/documents/{}/content", t.api, id_ok(id)?))
-        .bearer_auth(bearer)
-        .query(&[("message", MESSAGE)])
-        .header("if-match", format!("\"{base}\""))
-        .header("content-type", HTML)
-        .body(html.to_owned())
-        .send()
-        .await
-        .map_err(offline)?;
-    match response.status() {
-        StatusCode::CONFLICT => Ok(PutAnswer::Stale),
-        status if status.is_success() => {
-            let body: Value = response.json().await.map_err(offline)?;
-            if let Some(proposal) = text_at(&body, "/proposal/id") {
-                return Ok(PutAnswer::Proposed(proposal.to_owned()));
-            }
-            text_at(&body, "/revision/id")
-                .map(|r| PutAnswer::Committed(r.to_owned()))
-                .ok_or_else(|| fault("the write answered with no revision"))
-        },
-        _ => Err(refused("writing the document", response).await),
-    }
-}
-
-pub(super) async fn rewrite(
-    t: &ArtifactsToolset,
-    bearer: &str,
-    id: &str,
-    change: impl Fn(&mut KeptArtifact),
-) -> Result<Rewritten, McpError> {
-    for _ in 0..2 {
-        let (html, base) = read_html(t, bearer, id).await?;
-        let mut kept = decode_html(&html).map_err(|source| ArtifactFault::NotKept {
-            id: id.to_owned(),
-            source,
-        })?;
-        change(&mut kept);
-        let page = page(&kept).map_err(ArtifactFault::Invalid)?;
-        match put_html(t, bearer, (id, &base), &page).await? {
-            PutAnswer::Committed(revision) => {
-                return Ok(Rewritten {
-                    kept,
-                    revision,
-                    proposed: false,
-                });
-            },
-            PutAnswer::Proposed(proposal) => {
-                return Ok(Rewritten {
-                    kept,
-                    revision: proposal,
-                    proposed: true,
-                });
-            },
-            PutAnswer::Stale => {},
-        }
-    }
-    Err(fault(
-        "stale_base: the document kept changing while it was written; call again",
-    ))
 }

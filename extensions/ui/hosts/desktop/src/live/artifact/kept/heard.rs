@@ -177,7 +177,18 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: KeptHeard) {
             row,
             document,
             outcome,
-        } => live(app, row, &document, outcome),
+            made_context,
+        } => {
+            let session = app.current().map(ToString::to_string);
+            if let (Some(context), Some(session)) = (made_context, session) {
+                let chat = app.kept.book.chat_mut(&session);
+                if chat.context.is_none() {
+                    chat.context = Some(context);
+                    save(app);
+                }
+            }
+            live(app, row, &document, outcome);
+        },
         KeptHeard::Tick => tick(app),
     }
 }

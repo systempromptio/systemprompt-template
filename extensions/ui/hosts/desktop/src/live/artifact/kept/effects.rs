@@ -1,7 +1,7 @@
 //! The kept-artifact jobs carried out on the tokio side, over a seam built
 //! from the signed-in person: their Drive client and a broker holding the
-//! person's bearer. Each answer is posted back to the window; with no person
-//! signed in a job answers withheld.
+//! account's bridge bearer and the person's ui bearer. Each answer is posted
+//! back to the window; with no person signed in a job answers withheld.
 
 use std::time::Duration;
 
@@ -33,11 +33,15 @@ pub(crate) async fn carry(seam: &dyn KeptSeam, effect: KeptEffect) -> Option<Kep
                 result,
             })
         },
-        KeptEffect::Live(job) => Some(KeptHeard::Live {
-            outcome: live::run(seam, &job).await,
-            row: job.row,
-            document: job.document,
-        }),
+        KeptEffect::Live(job) => {
+            let (outcome, made_context) = live::run_owned(seam, &job).await;
+            Some(KeptHeard::Live {
+                outcome,
+                made_context,
+                row: job.row,
+                document: job.document,
+            })
+        },
         KeptEffect::LoadBook | KeptEffect::Save(_) | KeptEffect::Wake(_) => None,
     }
 }
@@ -58,6 +62,7 @@ fn unserved(effect: KeptEffect, refusal: Refusal) -> Option<KeptHeard> {
             row: job.row,
             document: job.document,
             outcome: live::LiveOutcome::Refused(super::refusal::of(refusal)),
+            made_context: None,
         }),
         KeptEffect::LoadBook | KeptEffect::Save(_) | KeptEffect::Wake(_) => None,
     }

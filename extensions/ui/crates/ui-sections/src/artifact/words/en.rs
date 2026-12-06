@@ -116,8 +116,8 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveBlockedNext => {
             "This instance's policy keeps artifacts off this tool. Ask an administrator."
         },
-        ArtifactSay::LiveApproval => "This read needs your approval.",
-        ArtifactSay::LiveApprovalNext => "Press Refresh to approve this read.",
+        ArtifactSay::LiveApproval => "That approval was used or has expired.",
+        ArtifactSay::LiveApprovalNext => "Ask again: press Refresh, or run the action again.",
         ArtifactSay::LiveToolError => "The tool answered with an error.",
         ArtifactSay::LiveToolErrorNext => {
             "The tool answered with an error. Ask the agent to check the binding."
@@ -140,6 +140,12 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveFailedNext => "Try again later.",
         ArtifactSay::LiveWithheld => "Live data is not available on this device yet.",
         ArtifactSay::LiveWithheldNext => "Open this artifact on the desktop.",
+        ArtifactSay::LiveNotInManifest => {
+            "This tool is not in what the artifact was allowed to use."
+        },
+        ArtifactSay::LiveNotInManifestNext => "Ask the agent to propose it, then allow it here.",
+        ArtifactSay::LiveNoContext => "This chat could not be registered on the instance.",
+        ArtifactSay::LiveNoContextNext => "Sign in again, then try once more.",
         ArtifactSay::ActionRunning => "Running",
         ArtifactSay::ActionChanged => {
             "This action changed since you were asked. Nothing was sent; choose Don't allow and ask again."

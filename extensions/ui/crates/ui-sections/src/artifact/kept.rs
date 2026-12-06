@@ -112,6 +112,8 @@ pub enum LiveRefusal {
     Offline,
     Failed,
     Withheld,
+    NotInManifest,
+    NoContext,
 }
 
 impl LiveRefusal {
@@ -133,6 +135,8 @@ impl LiveRefusal {
             Self::Offline => ArtifactSay::LiveOffline,
             Self::Failed => ArtifactSay::LiveFailed,
             Self::Withheld => ArtifactSay::LiveWithheld,
+            Self::NotInManifest => ArtifactSay::LiveNotInManifest,
+            Self::NoContext => ArtifactSay::LiveNoContext,
         }
     }
 
@@ -154,6 +158,8 @@ impl LiveRefusal {
             Self::Offline => ArtifactSay::LiveOfflineNext,
             Self::Failed => ArtifactSay::LiveFailedNext,
             Self::Withheld => ArtifactSay::LiveWithheldNext,
+            Self::NotInManifest => ArtifactSay::LiveNotInManifestNext,
+            Self::NoContext => ArtifactSay::LiveNoContextNext,
         }
     }
 }

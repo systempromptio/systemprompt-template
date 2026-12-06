@@ -3,7 +3,9 @@
 //! A path that names nothing is reported with the keys that do exist at the
 //! deepest object the walk reached, so an author sees the field they meant.
 //! The body is absent only when the collection or text the projection reads
-//! from is itself missing; a missing field inside it draws empty.
+//! from is itself missing; a missing field inside it draws empty. A path read
+//! inside each row of an empty collection is never checked: it is reported
+//! as unverified, so a wrong column name is not taken for a right one.
 
 use serde_json::Value;
 
@@ -21,14 +23,33 @@ pub struct Missing {
 pub struct Projected {
     pub body: Option<Body>,
     pub missing: Vec<Missing>,
+    pub unverified: Vec<String>,
 }
 
 #[derive(Default)]
 struct Report {
     missing: Vec<Missing>,
+    unverified: Vec<String>,
 }
 
 impl Report {
+    fn unchecked<'a>(
+        &mut self,
+        outer: &Path,
+        found: &[Value],
+        paths: impl Iterator<Item = &'a Path>,
+    ) {
+        if !found.is_empty() {
+            return;
+        }
+        for path in paths {
+            let shown = inner(outer, path);
+            if !self.unverified.contains(&shown) {
+                self.unverified.push(shown);
+            }
+        }
+    }
+
     // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
     fn lose(&mut self, shown: String, reached: &Value) {
         if self.missing.iter().any(|m| m.path == shown) {
@@ -118,24 +139,33 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
             title,
             detail,
             done,
-        } => report.array(items, result).map(|found| Body::List {
-            items: found
-                .iter()
-                .map(|item| ListItem {
-                    title: report
-                        .read(title, inner(items, title), item)
-                        .map(text)
-                        .unwrap_or_default(),
-                    detail: detail
-                        .as_ref()
-                        .and_then(|p| report.read(p, inner(items, p), item))
-                        .map(text),
-                    done: done
-                        .as_ref()
-                        .and_then(|p| report.read(p, inner(items, p), item))
-                        .and_then(Value::as_bool),
-                })
-                .collect(),
+        } => report.array(items, result).map(|found| {
+            report.unchecked(
+                items,
+                found,
+                std::iter::once(title)
+                    .chain(detail.iter())
+                    .chain(done.iter()),
+            );
+            Body::List {
+                items: found
+                    .iter()
+                    .map(|item| ListItem {
+                        title: report
+                            .read(title, inner(items, title), item)
+                            .map(text)
+                            .unwrap_or_default(),
+                        detail: detail
+                            .as_ref()
+                            .and_then(|p| report.read(p, inner(items, p), item))
+                            .map(text),
+                        done: done
+                            .as_ref()
+                            .and_then(|p| report.read(p, inner(items, p), item))
+                            .and_then(Value::as_bool),
+                    })
+                    .collect(),
+            }
         }),
         Projection::Metrics { tiles } => Some(Body::Metrics {
             tiles: tiles
@@ -149,38 +179,44 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
             label,
             value,
             series,
-        } => report.array(points, result).map(|found| Body::Chart {
-            kind: *kind,
-            x_label: None,
-            y_label: None,
-            series: vec![Series {
-                name: series.clone(),
-                points: found
-                    .iter()
-                    .filter_map(|point| {
-                        let label = report.read(label, inner(points, label), point).map(text)?;
-                        let shown = inner(points, value);
-                        let found = report.read(value, shown.clone(), point)?;
-                        if let Cell::Number(value) = numeric(cell(found)) {
-                            Some(Point { label, value })
-                        } else {
-                            report.lose(shown, &Value::Null);
-                            None
-                        }
-                    })
-                    .collect(),
-            }],
+        } => report.array(points, result).map(|found| {
+            report.unchecked(points, found, [label, value].into_iter());
+            Body::Chart {
+                kind: *kind,
+                x_label: None,
+                y_label: None,
+                series: vec![Series {
+                    name: series.clone(),
+                    points: found
+                        .iter()
+                        .filter_map(|point| {
+                            let label =
+                                report.read(label, inner(points, label), point).map(text)?;
+                            let shown = inner(points, value);
+                            let found = report.read(value, shown.clone(), point)?;
+                            if let Cell::Number(value) = numeric(cell(found)) {
+                                Some(Point { label, value })
+                            } else {
+                                report.lose(shown, &Value::Null);
+                                None
+                            }
+                        })
+                        .collect(),
+                }],
+            }
         }),
     };
     Projected {
         body,
         missing: report.missing,
+        unverified: report.unverified,
     }
 }
 
 // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn table(report: &mut Report, result: &Value, rows: &Path, columns: &[ColumnPick]) -> Option<Body> {
     let found = report.array(rows, result)?;
+    report.unchecked(rows, found, columns.iter().map(|pick| &pick.path));
     let shaped = found
         .iter()
         .map(|row| {

@@ -130,8 +130,10 @@ const fn rest(key: ArtifactSay) -> &'static str {
         ArtifactSay::LiveBlockedNext => {
             "La politique de cette instance interdit cet outil aux artefacts. Demandez à un administrateur."
         },
-        ArtifactSay::LiveApproval => "Cette lecture demande votre accord.",
-        ArtifactSay::LiveApprovalNext => "Appuyez sur Actualiser pour approuver cette lecture.",
+        ArtifactSay::LiveApproval => "Cet accord a déjà servi ou a expiré.",
+        ArtifactSay::LiveApprovalNext => {
+            "Demandez-le à nouveau : appuyez sur Actualiser ou relancez l’action."
+        },
         ArtifactSay::LiveToolError => "L’outil a répondu par une erreur.",
         ArtifactSay::LiveToolErrorNext => {
             "L’outil a répondu par une erreur. Demandez à l’agent de vérifier la liaison."
@@ -164,6 +166,16 @@ const fn rest(key: ArtifactSay) -> &'static str {
             "Les données en direct ne sont pas encore disponibles sur cet appareil."
         },
         ArtifactSay::LiveWithheldNext => "Ouvrez cet artefact sur l’ordinateur.",
+        ArtifactSay::LiveNotInManifest => {
+            "Cet outil ne fait pas partie de ce que l’artefact peut utiliser."
+        },
+        ArtifactSay::LiveNotInManifestNext => {
+            "Demandez à l’agent de le proposer, puis autorisez-le ici."
+        },
+        ArtifactSay::LiveNoContext => {
+            "Cette conversation n’a pas pu être enregistrée sur l’instance."
+        },
+        ArtifactSay::LiveNoContextNext => "Reconnectez-vous, puis réessayez.",
         ArtifactSay::ActionRunning => "En cours",
         ArtifactSay::ActionChanged => {
             "Cette action a changé depuis la demande. Rien n’a été envoyé ; choisissez Ne pas autoriser et redemandez."

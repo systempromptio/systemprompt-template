@@ -1,7 +1,7 @@
 //! The calls a kept artifact makes, each one future, so the Drive client and
-//! the person's live-page routes answer through one seam in the window and a
-//! fake answers in tests. Ids travel as plain strings and are checked at the
-//! wire.
+//! the live-page routes answer through one seam in the window and a fake
+//! answers in tests. Ids travel as plain strings and are checked at the
+//! wire. Every live-page call names the chat's owned context.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -15,6 +15,13 @@ use systemprompt_models::documents::live_pages::{
 use super::broker::{PutFault, Refusal};
 
 pub(crate) type Fut<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+// Why: a live-page call's document and the chat's owned context.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct On {
+    pub document: String,
+    pub context: Option<String>,
+}
 
 pub(crate) trait KeptSeam: Send + Sync {
     // Why: (id, name) of each folder under the parent, or at the top.
@@ -43,23 +50,23 @@ pub(crate) trait KeptSeam: Send + Sync {
         html: String,
         context: Option<String>,
     ) -> Fut<'_, Result<String, PutFault>>;
-    fn manifest(&self, document: String) -> Fut<'_, Result<LivePageManifestView, Refusal>>;
+    fn manifest(&self, on: On) -> Fut<'_, Result<LivePageManifestView, Refusal>>;
     fn declare(
         &self,
-        document: String,
+        on: On,
         capabilities: Capabilities,
     ) -> Fut<'_, Result<LivePageManifestView, Refusal>>;
-    fn permissions(&self, document: String) -> Fut<'_, Result<LivePagePermissions, Refusal>>;
+    fn permissions(&self, on: On) -> Fut<'_, Result<LivePagePermissions, Refusal>>;
     fn decide(
         &self,
-        document: String,
+        on: On,
         server: String,
         allow: bool,
     ) -> Fut<'_, Result<LivePagePermissions, Refusal>>;
     // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,
-        document: String,
+        on: On,
         server: String,
         tool: String,
         input: Value,

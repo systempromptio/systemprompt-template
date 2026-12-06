@@ -5,16 +5,25 @@
 //! Every write goes to core's documents routes over HTTP with the caller's
 //! own agent-on-behalf bearer, so it is attributed to the agent acting for
 //! the signed-in person and every document rule applies as it would to them.
-//! The agent only proposes: a binding or an action is written with the
-//! artifact marked undeclared, and the person's own session declares the
-//! live-page manifest the first time they open it. Nothing here calls the
-//! live-page routes, which refuse agents.
+//! An agent may create a document but not replace one's content, so a
+//! binding and actions are best given to `artifact_keep` at creation; on an
+//! artifact already kept they are written as a proposal the person accepts,
+//! or kept as a new superseding document (see `revise`). Either way the
+//! artifact is marked undeclared, and the person's own desktop session
+//! declares the live-page manifest the first time they open it.
+//!
+//! Nothing here calls the live-page routes. Observed on a live instance on
+//! 2026-12-05: those routes take the desktop account's bridge session
+//! (audience `bridge` and `mcp`) and refuse a person's `ui` session with
+//! 503, because the forward to the MCP proxy needs the `mcp` audience; a
+//! declare or call also needs the chat's owned context as `x-context-id`.
 
 mod actions;
 mod bind;
 mod drive;
 mod keep;
 mod policy;
+mod revise;
 mod source;
 mod tools;
 

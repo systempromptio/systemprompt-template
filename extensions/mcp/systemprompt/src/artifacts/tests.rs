@@ -4,9 +4,10 @@ use serde_json::json;
 use systemprompt_artifact_wire::{Missing, Path, Projection, project};
 
 use super::actions::actions_of;
-use super::bind::{binding_of, missing_text};
+use super::bind::{binding_of_spec, missing_text, spec_of, unverified_text};
 use super::keep::{clean, kept_of, places};
 use super::policy::{PolicyView, parse};
+use super::revise::base64;
 use super::tools::{ActionsInput, BindInput, DESCRIPTIONS, KeepInput};
 
 const POLICY: &str = "live_pages:\n  servers:\n    systemprompt:\n      display_name: systemprompt.io\n      tools:\n      - crm_search_deals\n";
@@ -19,6 +20,8 @@ fn keep_input(body: serde_json::Value) -> KeepInput {
         project: None,
         conversation: None,
         source: None,
+        binding: None,
+        actions: Vec::new(),
     }
 }
 
@@ -72,7 +75,7 @@ fn a_bad_projection_is_refused() {
         projection: json!({"into": "nowhere"}),
         freshness: None,
     };
-    assert!(binding_of(&input).is_err());
+    assert!(binding_of_spec(&spec_of(&input)).is_err());
 }
 
 #[test]
@@ -105,13 +108,13 @@ fn actions_are_checked_against_the_policy() {
             json!({"id": "a", "label": "Run", "run": {"kind": "tool", "server": "systemprompt", "tool": name}}),
         ],
     };
-    assert!(actions_of(&tool("crm_search_deals"), &policy).is_ok());
-    assert!(actions_of(&tool("crm_upsert_deal"), &policy).is_err());
+    assert!(actions_of(&tool("crm_search_deals").actions, &policy).is_ok());
+    assert!(actions_of(&tool("crm_upsert_deal").actions, &policy).is_err());
     let unlabeled = ActionsInput {
         document_id: "d".to_owned(),
         actions: vec![json!({"id": "a", "label": " ", "run": {"kind": "prompt", "text": "go"}})],
     };
-    assert!(actions_of(&unlabeled, &policy).is_err());
+    assert!(actions_of(&unlabeled.actions, &policy).is_err());
 }
 
 #[test]
@@ -126,4 +129,45 @@ fn every_description_carries_the_choice_ladder() {
         }
         assert!(text.len() >= 40, "{name}");
     }
+}
+
+#[test]
+fn base64_matches_the_standard_alphabet() {
+    assert_eq!(base64(b""), "");
+    assert_eq!(base64(b"f"), "Zg==");
+    assert_eq!(base64(b"fo"), "Zm8=");
+    assert_eq!(base64(b"foo"), "Zm9v");
+    assert_eq!(base64(b"<p>\xff</p>"), "PHA+/zwvcD4=");
+}
+
+#[test]
+fn columns_over_no_rows_are_said_to_be_unverified() {
+    let projection: Projection = serde_json::from_value(json!({
+        "into": "table", "rows": "deals",
+        "columns": [{"key": "t", "label": "Title", "path": "titel"}]
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    let empty = project(&json!({"deals": []}), &projection);
+    let note = unverified_text(&empty.unverified).unwrap_or_default();
+    assert!(
+        note.contains("deals[].titel") && note.contains("not checked"),
+        "{note}"
+    );
+    let held = project(&json!({"deals": [{"title": "A"}]}), &projection);
+    assert!(unverified_text(&held.unverified).is_none());
+    let text = missing_text("crm_search_deals", &held.missing);
+    assert!(text.contains("title"), "{text}");
+}
+
+#[test]
+fn a_keep_input_takes_a_binding_and_actions() {
+    let input: KeepInput = serde_json::from_value(json!({
+        "title": "Deals", "body": {"type": "text", "markdown": "x"},
+        "binding": {"server": "systemprompt", "tool": "crm_search_deals",
+            "projection": {"into": "text", "path": "deals"}},
+        "actions": [{"id": "a", "label": "Run", "run": {"kind": "prompt", "text": "go"}}]
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(input.binding.is_some());
+    assert!(actions_of(&input.actions, &parse(POLICY)).is_ok());
 }

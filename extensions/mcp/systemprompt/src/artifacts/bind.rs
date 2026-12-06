@@ -1,5 +1,12 @@
+//! `artifact_bind`: check a proposed binding by running its tool once as
+//! the person, then propose it on the kept artifact marked undeclared (see
+//! [`super::revise`]); `artifact_keep` checks a binding given at creation
+//! the same way.
+//!
 //! A path that names nothing writes nothing: the answer lists each such path
-//! with the field names that do exist where the walk stopped.
+//! with the field names that do exist where the walk stopped. When the
+//! result has no rows, the paths read inside each row cannot be checked, and
+//! the answer says plainly that they are unverified.
 
 use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;
@@ -8,12 +15,29 @@ use systemprompt_artifact_wire::{
     project_binding,
 };
 
-use super::ArtifactsToolset;
 use super::drive::{self, fault};
 use super::source::source_call;
-use super::tools::{BindInput, BoundOutput, CONFIRM_NOTE, Confirm};
+use super::tools::{BindInput, BindSpec, BoundOutput, CONFIRM_NOTE, Confirm};
+use super::{ArtifactsToolset, revise};
 
-pub(super) fn binding_of(input: &BindInput) -> Result<Binding, McpError> {
+pub(super) struct Checked {
+    pub(super) binding: Binding,
+    pub(super) body: Body,
+    pub(super) preview: String,
+    pub(super) unverified: Vec<String>,
+}
+
+pub(super) fn spec_of(input: &BindInput) -> BindSpec {
+    BindSpec {
+        server: input.server.clone(),
+        tool: input.tool.clone(),
+        input: input.input.clone(),
+        projection: input.projection.clone(),
+        freshness: input.freshness.clone(),
+    }
+}
+
+pub(super) fn binding_of_spec(input: &BindSpec) -> Result<Binding, McpError> {
     let projection: Projection = serde_json::from_value(input.projection.clone())
         .map_err(|e| drive::unfit("the projection", e))?;
     let freshness: Freshness = match &input.freshness {
@@ -49,6 +73,18 @@ pub(super) fn missing_text(tool: &str, missing: &[Missing]) -> String {
     )
 }
 
+#[must_use]
+pub(super) fn unverified_text(unverified: &[String]) -> Option<String> {
+    if unverified.is_empty() {
+        return None;
+    }
+    Some(format!(
+        "The tool returned no rows, so these paths were not checked and may be wrong: {}. \
+         Confirm the field names, or bind again when there is data.",
+        unverified.join(", ")
+    ))
+}
+
 pub(super) fn preview(body: &Body) -> String {
     match body {
         Body::Table { columns, rows } => {
@@ -80,13 +116,12 @@ pub(super) fn confirm_of(kept: &KeptArtifact) -> Confirm {
     }
 }
 
-pub(super) async fn bind(
+pub(super) async fn check(
     t: &ArtifactsToolset,
     bearer: &str,
-    _ctx: &RequestContext,
-    input: BindInput,
-) -> Result<BoundOutput, McpError> {
-    let binding = binding_of(&input)?;
+    spec: &BindSpec,
+) -> Result<Checked, McpError> {
+    let binding = binding_of_spec(spec)?;
     if let Some(refusal) = t.policy.refusal(&binding.server, &binding.tool) {
         return Err(fault(refusal));
     }
@@ -108,20 +143,42 @@ pub(super) async fn bind(
             binding.tool
         ))
     })?;
-    let shown = preview(&body);
+    Ok(Checked {
+        preview: preview(&body),
+        binding,
+        body,
+        unverified: projected.unverified,
+    })
+}
+
+pub(super) async fn bind(
+    t: &ArtifactsToolset,
+    bearer: &str,
+    ctx: &RequestContext,
+    input: BindInput,
+) -> Result<BoundOutput, McpError> {
+    let checked = check(t, bearer, &spec_of(&input)).await?;
     let now = chrono::Utc::now().to_rfc3339();
-    let written = drive::rewrite(t, bearer, &input.document_id, |kept| {
-        kept.binding = Some(binding.clone());
-        kept.body = body.clone();
+    let revised = revise::revise(t, bearer, ctx, &input.document_id, |kept| {
+        kept.binding = Some(checked.binding.clone());
+        kept.body = checked.body.clone();
         kept.refreshed_at = Some(now.clone());
         kept.undeclared = true;
     })
     .await?;
+    let note = [revised.note, unverified_text(&checked.unverified)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" ");
     Ok(BoundOutput {
-        document_id: input.document_id,
-        revision_id: written.revision,
-        preview: shown,
-        needs_confirm: confirm_of(&written.kept),
-        proposed: written.proposed,
+        document_id: revised.document,
+        revision_id: revised.revision,
+        preview: checked.preview,
+        needs_confirm: confirm_of(&revised.kept),
+        proposed: revised.proposal.is_some(),
+        proposal_id: revised.proposal,
+        unverified: checked.unverified,
+        note: Some(note).filter(|n| !n.is_empty()),
     })
 }

@@ -1,8 +1,11 @@
-//! Keep as one job: a first Keep makes the chat's instance context, finds or
-//! makes the Artifacts folders and imports the page; a later one rewrites the
-//! document over the revision last written, reading the head and trying once
-//! more when another write landed first. A person's Keep of an artifact with
-//! a binding or actions declares its manifest in the same step.
+//! Keep as one job: a Keep in a chat with no instance context makes one with
+//! the bridge session (a context that cannot be made fails the Keep in words,
+//! since the live-page routes and the chat's listing need it); a first Keep
+//! finds or makes the Artifacts folders and imports the page; a later one
+//! rewrites the document as the person over the revision last written, and
+//! when another write landed first writes once more over the head the refusal
+//! names. A person's Keep of an artifact with a binding or actions declares
+//! its manifest in the same step.
 
 use systemprompt_artifact_wire::{self as wire, KeptArtifact, Provenance};
 use systemprompt_models::documents::live_pages::Capabilities;
@@ -11,7 +14,7 @@ use systemprompt_ui_sections::row::RowRef;
 use super::broker::{PutFault, Refusal};
 use super::place::{self, KeepPlace};
 use super::record::KeptRecord;
-use super::seam::KeptSeam;
+use super::seam::{KeptSeam, On};
 
 const NAME_SUFFIX: &str = ".html";
 
@@ -82,10 +85,29 @@ async fn rewrite(
             };
             seam.put_content(document.to_owned(), base, html.to_owned(), context)
                 .await
-                .map_err(|_twice| Refusal::Failed)
+                .map_err(|fault| match fault {
+                    PutFault::Refused(refusal) => refusal,
+                    PutFault::Stale(_) => Refusal::Failed,
+                })
         },
-        Err(PutFault::Other) => Err(Refusal::Failed),
+        Err(PutFault::Refused(refusal)) => Err(refusal),
     }
+}
+
+pub(crate) async fn owned_context(
+    seam: &dyn KeptSeam,
+    held: Option<String>,
+    name: &str,
+) -> Result<String, Refusal> {
+    if let Some(context) = held {
+        return Ok(context);
+    }
+    seam.create_context(name.to_owned())
+        .await
+        .map_err(|refusal| match refusal {
+            Refusal::Code(_) | Refusal::Offline => refusal,
+            _ => Refusal::NoContext,
+        })
 }
 
 async fn head(seam: &dyn KeptSeam, document: &str) -> Result<String, Refusal> {
@@ -99,22 +121,14 @@ async fn create(
     seam: &dyn KeptSeam,
     job: &KeepJob,
     html: String,
-) -> Result<(String, String, String, Option<String>), Refusal> {
-    let context = match job.place.context.clone() {
-        Some(context) => Some(context),
-        // Why: discard-ok: a chat whose context could not be made still keeps;
-        // only its listing by context waits for a later Keep.
-        None => seam
-            .create_context(job.place.conversation.clone())
-            .await
-            .ok(),
-    };
+    context: &str,
+) -> Result<(String, String, String), Refusal> {
     let folder = place::folder(seam, &job.place).await?;
     let name = format!("{}{NAME_SUFFIX}", place::clean(&job.title));
     let (document, revision) = seam
-        .import_html(name, html, folder.clone(), context.clone())
+        .import_html(name, html, folder.clone(), Some(context.to_owned()))
         .await?;
-    Ok((document, revision, folder, context))
+    Ok((document, revision, folder))
 }
 
 pub(crate) async fn keep(seam: &dyn KeptSeam, job: KeepJob) -> Result<Landed, Refusal> {
@@ -123,31 +137,31 @@ pub(crate) async fn keep(seam: &dyn KeptSeam, job: KeepJob) -> Result<Landed, Re
         Refusal::Code(systemprompt_models::documents::live_pages::LivePageCode::InvalidContent)
     })?;
     let html = wire::page(&kept).map_err(|_unwritable| Refusal::Failed)?;
-    let (document, revision, folder, context) = if let Some(record) = &job.existing {
+    let context = owned_context(seam, job.place.context.clone(), &job.place.conversation).await?;
+    let (document, revision, folder) = if let Some(record) = &job.existing {
         let revision = rewrite(
             seam,
             &record.document,
             record.revision.clone(),
             &html,
-            job.place.context.clone(),
+            Some(context.clone()),
         )
         .await?;
-        (
-            record.document.clone(),
-            revision,
-            None,
-            job.place.context.clone(),
-        )
+        (record.document.clone(), revision, None)
     } else {
-        let (d, r, f, c) = create(seam, &job, html).await?;
-        (d, r, Some(f), c)
+        let (d, r, f) = create(seam, &job, html, &context).await?;
+        (d, r, Some(f))
     };
-    let declared = declare_kept(seam, &document, &kept).await;
+    let on = On {
+        document: document.clone(),
+        context: Some(context.clone()),
+    };
+    let declared = declare_kept(seam, on, &kept).await;
     Ok(Landed {
         document,
         revision,
         folder,
-        context,
+        context: Some(context),
         island: kept,
         declared,
     })
@@ -155,14 +169,14 @@ pub(crate) async fn keep(seam: &dyn KeptSeam, job: KeepJob) -> Result<Landed, Re
 
 // Why: the person pressed Keep, so declaring is their act; a page with no
 // binding and no actions declares nothing.
-async fn declare_kept(seam: &dyn KeptSeam, document: &str, kept: &KeptArtifact) -> bool {
+async fn declare_kept(seam: &dyn KeptSeam, on: On, kept: &KeptArtifact) -> bool {
     if kept.binding.is_none() && kept.actions.is_empty() {
         return false;
     }
     let Ok(capabilities) = serde_json::from_value::<Capabilities>(wire::manifest(kept)) else {
         return false;
     };
-    seam.declare(document.to_owned(), capabilities)
+    seam.declare(on, capabilities)
         .await
         .is_ok_and(|view| view.declared)
 }

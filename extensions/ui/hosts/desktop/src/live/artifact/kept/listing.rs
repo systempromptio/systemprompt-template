@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use systemprompt_artifact_wire::{KeptArtifact, decode_html};
 use systemprompt_models::documents::live_pages::{LivePageManifestView, LivePagePermissions};
 
-use super::seam::KeptSeam;
+use super::seam::{KeptSeam, On};
 
 #[derive(Debug, Clone)]
 pub(crate) struct ListJob {
@@ -27,14 +27,18 @@ pub(crate) struct Found {
     pub permissions: Option<LivePagePermissions>,
 }
 
-async fn one(seam: &dyn KeptSeam, document: String) -> Option<Found> {
+async fn one(seam: &dyn KeptSeam, document: String, context: Option<&String>) -> Option<Found> {
     let (html, revision) = seam.read_html(document.clone()).await.ok()?;
     let island = decode_html(&html).ok()?;
     let live = island.binding.is_some() || !island.actions.is_empty();
+    let on = On {
+        document: document.clone(),
+        context: context.cloned(),
+    };
     let (view, permissions) = if live {
         (
-            seam.manifest(document.clone()).await.ok(),
-            seam.permissions(document.clone()).await.ok(),
+            seam.manifest(on.clone()).await.ok(),
+            seam.permissions(on).await.ok(),
         )
     } else {
         (None, None)
@@ -51,7 +55,7 @@ async fn one(seam: &dyn KeptSeam, document: String) -> Option<Found> {
 pub(crate) async fn list(seam: &dyn KeptSeam, job: ListJob) -> Vec<Found> {
     let mut seen = BTreeSet::new();
     let mut documents = job.documents;
-    if let Some(context) = job.context {
+    if let Some(context) = job.context.clone() {
         // Why: discard-ok: an unreadable context listing leaves the record's
         // documents, which are still read.
         if let Ok(more) = seam.list_context(context).await {
@@ -63,7 +67,7 @@ pub(crate) async fn list(seam: &dyn KeptSeam, job: ListJob) -> Vec<Found> {
         if !seen.insert(document.clone()) {
             continue;
         }
-        if let Some(item) = one(seam, document).await {
+        if let Some(item) = one(seam, document, job.context.as_ref()).await {
             found.push(item);
         }
     }

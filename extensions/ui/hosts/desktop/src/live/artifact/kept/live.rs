@@ -1,7 +1,9 @@
 //! One live step of a kept artifact through the person's broker: read the
 //! manifest and permissions, declare, decide a connector, refresh (approve and
 //! call in one step, the result projected at the binding and never written
-//! back), or run an action's tool.
+//! back), or run an action's tool. Every step names the chat's owned context;
+//! a chat that has none yet is given one first, and the one made is reported
+//! so the chat's record holds it.
 
 // JSON: MCP-protocol boundary, a tool's input and result are schema-less.
 use serde_json::Value;
@@ -13,8 +15,11 @@ use systemprompt_models::documents::live_pages::{
 use systemprompt_ui_sections::artifact::LiveRefusal;
 use systemprompt_ui_sections::row::RowRef;
 
+use super::keep::owned_context;
 use super::refusal;
-use super::seam::KeptSeam;
+use super::seam::{KeptSeam, On};
+
+const CONTEXT_NAME: &str = "Kept artifacts";
 
 #[derive(Debug, Clone)]
 pub(crate) enum LiveStep {
@@ -38,6 +43,7 @@ pub(crate) enum LiveStep {
 pub(crate) struct LiveJob {
     pub row: RowRef,
     pub document: String,
+    pub context: Option<String>,
     pub step: LiveStep,
 }
 
@@ -57,8 +63,26 @@ pub(crate) enum LiveOutcome {
     Refused(LiveRefusal),
 }
 
+// Why: answers the outcome and the context made for a chat that had none.
+pub(crate) async fn run_owned(seam: &dyn KeptSeam, job: &LiveJob) -> (LiveOutcome, Option<String>) {
+    match owned_context(seam, job.context.clone(), CONTEXT_NAME).await {
+        Ok(context) => {
+            let made = job.context.is_none().then(|| context.clone());
+            let owned = LiveJob {
+                context: Some(context),
+                ..job.clone()
+            };
+            (run(seam, &owned).await, made)
+        },
+        Err(r) => (LiveOutcome::Refused(refusal::of(r)), None),
+    }
+}
+
 pub(crate) async fn run(seam: &dyn KeptSeam, job: &LiveJob) -> LiveOutcome {
-    let document = job.document.clone();
+    let document = On {
+        document: job.document.clone(),
+        context: job.context.clone(),
+    };
     let done = match &job.step {
         LiveStep::Read => match seam.manifest(document.clone()).await {
             Ok(view) => Ok(LiveOutcome::Read {

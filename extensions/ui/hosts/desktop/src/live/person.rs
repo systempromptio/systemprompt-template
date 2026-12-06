@@ -22,7 +22,7 @@
 //! (`services/identity/harness-person-ui.yaml` in the template).
 
 use systemprompt_device::accounts::{Accounts, AccountsSnapshot};
-use systemprompt_device::client::{HttpClient, PersonUiClient};
+use systemprompt_device::client::{Freshness, HttpClient, PersonUiClient};
 use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_drive::client::DriveClient;
 use systemprompt_harness::person::PersonSession;
@@ -74,6 +74,18 @@ impl PersonDrive {
             .as_ref()
             .and_then(|session| session.drive().ok())
             .unwrap_or(agent))
+    }
+
+    // Why: the person's ui-session token for a write the Drive client has
+    // no verb for; none when no session is held or it cannot be renewed.
+    pub async fn bearer(&self, margin: std::time::Duration) -> Option<String> {
+        let client = self.session.as_ref()?.client().ok()?;
+        client
+            .credentials()
+            .jwt(Freshness::ValidFor(margin))
+            .await
+            .ok()
+            .map(|jwt| jwt.expose().to_owned())
     }
 
     #[must_use]

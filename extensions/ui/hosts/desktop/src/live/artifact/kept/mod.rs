@@ -3,13 +3,15 @@
 //! opened in the Drive, and a bound one refreshed and its actions run through
 //! the person's live-page broker.
 //!
-//! Every call is the signed-in person's own: [`effects`] builds the person's
-//! Drive client and [`broker::Broker`] behind one [`seam::KeptSeam`], so the
-//! jobs in [`keep`], [`listing`] and [`live`] run the same against a fake.
-//! A refreshed result lives only here ([`KeptHost::live`]); the document is
-//! written only by Keep, a person's edit of a document row, or the agent.
+//! [`effects`] builds the person's Drive client and [`broker::Broker`] (the
+//! account's bridge session for the live-page routes and the chat's context,
+//! the person's ui session for content writes) behind one [`seam::KeptSeam`],
+//! so the jobs in [`keep`], [`listing`] and [`live`] run the same against a
+//! fake. A refreshed result lives only here ([`KeptHost::live`]); the document
+//! is written only by Keep, a person's edit of a document row, or the agent.
 
 pub(crate) mod broker;
+pub(crate) mod broker_content;
 mod chat;
 pub(crate) mod convert;
 mod convert_back;
@@ -105,6 +107,7 @@ pub(crate) enum KeptHeard {
         row: RowRef,
         document: String,
         outcome: LiveOutcome,
+        made_context: Option<String>,
     },
     Tick,
 }

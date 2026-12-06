@@ -1,12 +1,19 @@
-//! A kept artifact is a new HTML document holding its island, filed under
-//! `Artifacts/<project>/<conversation>`.
+//! `artifact_keep`: write a body as a new HTML document holding the kept
+//! artifact's island, under Artifacts/<project>/<conversation>. A binding
+//! and actions given here are checked as `artifact_bind` and
+//! `artifact_propose_actions` check them and written undeclared in the same
+//! create, the one write an agent may make; the person's session declares
+//! them the first time they open it.
 
 use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;
 use systemprompt_artifact_wire::{Body, KeptArtifact, Provenance, page, validate};
 
+use super::actions::actions_of;
+use super::bind::{check, confirm_of, unverified_text};
+use super::drive::{self, fault};
 use super::tools::{KeepInput, KeptOutput};
-use super::{ArtifactFault, ArtifactsToolset, context_of, drive};
+use super::{ArtifactFault, ArtifactsToolset, context_of};
 
 const ROOT: &str = "Artifacts";
 const PROJECT: &str = "Chats";
@@ -63,7 +70,29 @@ pub(super) async fn keep(
     input: KeepInput,
 ) -> Result<KeptOutput, McpError> {
     let context = context_of(ctx);
-    let kept = kept_of(&input, context.as_deref())?;
+    let mut kept = kept_of(&input, context.as_deref())?;
+    let actions = if input.actions.is_empty() {
+        Vec::new()
+    } else {
+        actions_of(&input.actions, &t.policy)?
+    };
+    let checked = match &input.binding {
+        Some(spec) => Some(check(t, bearer, spec).await?),
+        None => None,
+    };
+    let mut preview = None;
+    let mut unverified = Vec::new();
+    if let Some(checked) = checked {
+        kept.body = checked.body;
+        kept.binding = Some(checked.binding);
+        kept.refreshed_at = Some(chrono::Utc::now().to_rfc3339());
+        preview = Some(checked.preview);
+        unverified = checked.unverified;
+    }
+    kept.actions = actions;
+    let live = kept.binding.is_some() || !kept.actions.is_empty();
+    kept.undeclared = live;
+    validate(&kept).map_err(ArtifactFault::Invalid)?;
     let html = page(&kept).map_err(ArtifactFault::Page)?;
     let (project, conversation) = places(&input, context.as_deref());
     let folder = drive::folder_path(t, bearer, &[ROOT, &project, &conversation]).await?;
@@ -77,5 +106,9 @@ pub(super) async fn keep(
         folder: format!("{ROOT}/{project}/{conversation}"),
         context,
         proposed: created.proposed,
+        preview,
+        note: unverified_text(&unverified),
+        unverified,
+        needs_confirm: live.then(|| confirm_of(&kept)),
     })
 }

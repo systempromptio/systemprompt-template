@@ -1,6 +1,7 @@
 //! The window's [`KeptSeam`]: the signed-in person's Drive client for folders,
-//! contexts, imports, listings and reads, and their broker for the live-page
-//! routes and the raw content write.
+//! imports, listings and reads, and the broker holding two named bearers: the
+//! desktop account's bridge session for the live-page routes and the chat's
+//! context, and the person's `ui` session for the raw content write.
 
 use std::time::Duration;
 
@@ -18,7 +19,7 @@ use url::Url;
 
 use super::super::super::services::Services;
 use super::broker::{Broker, PutFault, Refusal};
-use super::seam::{Fut, KeptSeam};
+use super::seam::{Fut, KeptSeam, On};
 
 const TOKEN_MARGIN: Duration = Duration::from_secs(60);
 const HTML: &str = "html";
@@ -52,11 +53,13 @@ pub(super) async fn wire(s: &Services) -> Result<Wire, Refusal> {
         .person
         .client(&s.drive)
         .map_err(|_withheld| Refusal::Withheld)?;
+    let person_bearer = s.person.bearer(TOKEN_MARGIN).await;
     Ok(Wire {
         drive,
         broker: Broker {
             api: base,
-            bearer: jwt.expose().to_owned(),
+            bridge_bearer: jwt.expose().to_owned(),
+            person_bearer,
             http: s.http.reqwest().clone(),
         },
     })
@@ -99,12 +102,7 @@ impl KeptSeam for Wire {
     }
 
     fn create_context(&self, name: String) -> Fut<'_, Result<String, Refusal>> {
-        Box::pin(async move {
-            match self.drive.create_context(&name).await {
-                Ok(context) => Ok(context.as_str().to_owned()),
-                Err(e) => failed(e),
-            }
-        })
+        Box::pin(async move { self.broker.create_context(&name).await })
     }
 
     fn import_html(
@@ -184,42 +182,58 @@ impl KeptSeam for Wire {
         })
     }
 
-    fn manifest(&self, document: String) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
-        Box::pin(async move { self.broker.manifest(&document).await })
+    fn manifest(&self, on: On) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
+        Box::pin(async move {
+            self.broker
+                .manifest(&on.document, on.context.as_deref())
+                .await
+        })
     }
 
     fn declare(
         &self,
-        document: String,
+        on: On,
         capabilities: Capabilities,
     ) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
-        Box::pin(async move { self.broker.declare(&document, &capabilities).await })
+        Box::pin(async move {
+            self.broker
+                .declare(&on.document, &capabilities, on.context.as_deref())
+                .await
+        })
     }
 
-    fn permissions(&self, document: String) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
-        Box::pin(async move { self.broker.permissions(&document).await })
+    fn permissions(&self, on: On) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
+        Box::pin(async move {
+            self.broker
+                .permissions(&on.document, on.context.as_deref())
+                .await
+        })
     }
 
     fn decide(
         &self,
-        document: String,
+        on: On,
         server: String,
         allow: bool,
     ) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
-        Box::pin(async move { self.broker.decide(&document, &server, allow).await })
+        Box::pin(async move {
+            self.broker
+                .decide(&on.document, (&server, allow), on.context.as_deref())
+                .await
+        })
     }
 
     // JSON: an MCP tool's input and result are free-form JSON.
     fn approve_and_call(
         &self,
-        document: String,
+        on: On,
         server: String,
         tool: String,
         input: Value,
     ) -> Fut<'_, Result<Value, Refusal>> {
         Box::pin(async move {
             self.broker
-                .approve_and_call(&document, &server, &tool, input)
+                .approve_and_call(&on.document, (&server, &tool, input), on.context.as_deref())
                 .await
         })
     }

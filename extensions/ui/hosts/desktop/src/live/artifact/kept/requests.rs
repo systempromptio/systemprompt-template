@@ -122,11 +122,18 @@ fn keep(
     app.push(Effect::Kept(super::KeptFx(KeptEffect::Keep(Box::new(job)))));
 }
 
+pub(super) fn chat_context(app: &LiveApp) -> Option<String> {
+    let session = session_id(app)?;
+    app.kept.book.chat(&session).and_then(|c| c.context.clone())
+}
+
 fn live(app: &mut LiveApp, row: RowRef, document: String, step: LiveStep) {
+    let context = chat_context(app);
     app.push(Effect::Kept(super::KeptFx(KeptEffect::Live(Box::new(
         LiveJob {
             row,
             document,
+            context,
             step,
         },
     )))));

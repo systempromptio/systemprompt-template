@@ -24,15 +24,17 @@ use super::super::artifact::kept::listing::{ListJob, list};
 use super::super::artifact::kept::live::{LiveJob, LiveOutcome, LiveStep, run};
 use super::super::artifact::kept::place::{KeepPlace, clean};
 use super::super::artifact::kept::record::KeptRecord;
-use super::super::artifact::kept::seam::{Fut, KeptSeam};
+use super::super::artifact::kept::seam::{Fut, KeptSeam, On};
 use super::super::artifact::kept::{refusal, source};
 
 #[derive(Default)]
-struct Fake {
-    log: Mutex<Vec<String>>,
-    stale_first: bool,
-    pages: Vec<(String, String)>,
-    context_docs: Vec<String>,
+pub(super) struct Fake {
+    pub(super) log: Mutex<Vec<String>>,
+    pub(super) stale_first: bool,
+    pub(super) stale_head: Option<String>,
+    pub(super) no_context: bool,
+    pub(super) pages: Vec<(String, String)>,
+    pub(super) context_docs: Vec<String>,
 }
 
 impl Fake {
@@ -43,14 +45,14 @@ impl Fake {
             .push(line);
     }
 
-    fn lines(&self) -> Vec<String> {
+    pub(super) fn lines(&self) -> Vec<String> {
         self.log
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
 
-    fn count(&self, prefix: &str) -> usize {
+    pub(super) fn count(&self, prefix: &str) -> usize {
         self.lines()
             .iter()
             .filter(|l| l.starts_with(prefix))
@@ -76,7 +78,15 @@ impl KeptSeam for Fake {
         Box::pin(async move { Ok(format!("f-{name}")) })
     }
     fn create_context(&self, _: String) -> Fut<'_, Result<String, Refusal>> {
-        Box::pin(async { Ok("ctx".to_owned()) })
+        self.note("context".to_owned());
+        let refused = self.no_context;
+        Box::pin(async move {
+            if refused {
+                Err(Refusal::Failed)
+            } else {
+                Ok("ctx".to_owned())
+            }
+        })
     }
     fn import_html(
         &self,
@@ -115,50 +125,45 @@ impl KeptSeam for Fake {
         _: Option<String>,
     ) -> Fut<'_, Result<String, PutFault>> {
         let stale = self.stale_first && self.count("put") == 0;
+        let head = self.stale_head.clone();
         self.note(format!("put {document} {base}"));
         Box::pin(async move {
             if stale {
-                Err(PutFault::Stale(None))
+                Err(PutFault::Stale(head))
             } else {
                 Ok("rev-2".to_owned())
             }
         })
     }
-    fn manifest(&self, _: String) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
+    fn manifest(&self, _: On) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
         Box::pin(async { Ok(view(false, None)) })
     }
-    fn declare(
-        &self,
-        _: String,
-        c: Capabilities,
-    ) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
-        self.note("declare".to_owned());
+    fn declare(&self, on: On, c: Capabilities) -> Fut<'_, Result<LivePageManifestView, Refusal>> {
+        self.note(format!("declare {}", on.context.unwrap_or_default()));
         Box::pin(async move { Ok(view(true, Some(c))) })
     }
-    fn permissions(&self, _: String) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
+    fn permissions(&self, _: On) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
         Box::pin(async { Err(Refusal::Failed) })
     }
-    fn decide(
-        &self,
-        _: String,
-        _: String,
-        _: bool,
-    ) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
+    fn decide(&self, _: On, _: String, _: bool) -> Fut<'_, Result<LivePagePermissions, Refusal>> {
         Box::pin(async { Err(Refusal::Failed) })
     }
     fn approve_and_call(
         &self,
-        _: String,
+        on: On,
         server: String,
         tool: String,
         _: Value,
     ) -> Fut<'_, Result<Value, Refusal>> {
-        self.note(format!("approve+call {server} {tool}"));
+        self.note(format!(
+            "approve+call {server} {tool} {}",
+            on.context.unwrap_or_default()
+        ));
         Box::pin(async { Ok(json!({"structuredContent": {"rows": [{"name": "Acme"}]}})) })
     }
 }
 
-fn block_on<T>(f: impl Future<Output = T>) -> T {
+pub(super) fn block_on<T>(f: impl Future<Output = T>) -> T {
     Builder::new_current_thread()
         .build()
         .unwrap_or_else(|e| panic!("{e}"))
@@ -169,7 +174,7 @@ fn path(raw: &str) -> Path {
     Path::parse(raw).unwrap_or_else(|e| panic!("{e}"))
 }
 
-fn binding() -> Binding {
+pub(super) fn binding() -> Binding {
     Binding {
         server: "systemprompt".to_owned(),
         tool: "crm_search_deals".to_owned(),
@@ -187,7 +192,7 @@ fn binding() -> Binding {
     }
 }
 
-fn job(existing: Option<KeptRecord>) -> KeepJob {
+pub(super) fn job(existing: Option<KeptRecord>) -> KeepJob {
     KeepJob {
         row: RowRef("art-1".to_owned()),
         session: "s-1".to_owned(),
@@ -208,7 +213,7 @@ fn job(existing: Option<KeptRecord>) -> KeepJob {
     }
 }
 
-fn record() -> KeptRecord {
+pub(super) fn record() -> KeptRecord {
     KeptRecord {
         document: "doc-1".to_owned(),
         artifact: Some("art-1".to_owned()),
@@ -232,10 +237,11 @@ fn a_first_keep_makes_the_folder_path_and_imports_once() {
     assert_eq!(landed.context.as_deref(), Some("ctx"));
     let lines = fake.lines();
     assert_eq!(
-        lines[..3],
+        lines[1..4],
         ["folder Artifacts", "folder acme-web", "folder Q1 - plan"]
     );
-    assert_eq!(lines[3], "import Deals.html f-Q1 - plan ctx");
+    assert_eq!(lines[0], "context");
+    assert_eq!(lines[4], "import Deals.html f-Q1 - plan ctx");
     assert_eq!(fake.count("declare"), 0);
 }
 
@@ -244,7 +250,7 @@ fn a_later_keep_rewrites_over_its_revision() {
     let fake = Fake::default();
     let landed = block_on(keep(&fake, job(Some(record())))).unwrap_or_else(|e| panic!("{e:?}"));
     assert_eq!(landed.revision, "rev-2");
-    assert_eq!(fake.lines(), ["put doc-1 rev-1"]);
+    assert_eq!(fake.lines(), ["context", "put doc-1 rev-1"]);
 }
 
 #[test]
@@ -264,7 +270,7 @@ fn a_stale_rewrite_reads_the_head_and_tries_once_more() {
     block_on(keep(&fake, job(Some(record())))).unwrap_or_else(|e| panic!("{e:?}"));
     assert_eq!(
         fake.lines(),
-        ["put doc-1 rev-1", "read doc-1", "put doc-1 head"]
+        ["context", "put doc-1 rev-1", "read doc-1", "put doc-1 head"]
     );
 }
 
@@ -330,11 +336,15 @@ fn refresh_approves_and_calls_in_one_step_and_never_writes() {
     let job = LiveJob {
         row: RowRef("art-1".to_owned()),
         document: "doc-1".to_owned(),
+        context: Some("ctx-1".to_owned()),
         step: LiveStep::Refresh(binding()),
     };
     let outcome = block_on(run(&fake, &job));
     assert!(matches!(outcome, LiveOutcome::Refreshed { ref missing, .. } if missing.is_empty()));
-    assert_eq!(fake.lines(), ["approve+call systemprompt crm_search_deals"]);
+    assert_eq!(
+        fake.lines(),
+        ["approve+call systemprompt crm_search_deals ctx-1"]
+    );
 }
 
 #[test]
@@ -356,7 +366,7 @@ fn every_broker_code_has_its_refusal() {
         ),
         (LivePageCode::ToolError, LiveRefusal::ToolError),
         (LivePageCode::ServerUnavailable, LiveRefusal::Unavailable),
-        (LivePageCode::NotInManifest, LiveRefusal::NotDeclared),
+        (LivePageCode::NotInManifest, LiveRefusal::NotInManifest),
         (LivePageCode::NotDeclared, LiveRefusal::NotDeclared),
         (LivePageCode::NotWriter, LiveRefusal::NotWriter),
         (LivePageCode::Conflict, LiveRefusal::Conflict),

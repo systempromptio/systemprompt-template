@@ -110,6 +110,7 @@ fn a_run_that_lands_asks_for_no_refresh() {
             row: row(),
             document: "doc-1".to_owned(),
             outcome: LiveOutcome::Ran("close".to_owned()),
+            made_context: None,
         },
     );
     assert_eq!(sent(&mut app).len(), 0);

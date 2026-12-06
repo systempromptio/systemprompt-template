@@ -34,7 +34,7 @@ pub use html::{decode_html, encode_html, island};
 pub use page::page;
 pub use path::{Path, Step};
 pub use project::{Missing, Projected, project, project_binding};
-pub use source::{data_of, data_owned};
+pub use source::{data_of, data_owned, json_in_text};
 pub use validate::validate;
 
 pub const FORMAT: &str = "systemprompt.artifact/1";

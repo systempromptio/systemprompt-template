@@ -1,10 +1,13 @@
 //! Where a tool result's data is, for a projection to read.
 //!
 //! Projection paths are rooted at `data_of(result)`: the result's
-//! `structuredContent` when it is an object or array, else the first text
-//! content block that parses as JSON, else the result itself. A text block
-//! is parsed on every call and cannot be borrowed, so a result whose data
-//! is only in a text block is answered by [`data_owned`].
+//! `structuredContent` when it is an object or array, else the result itself.
+//! A result read through the instance's MCP proxy carries no
+//! `structuredContent`; its data is in a text block, either the whole block
+//! or the JSON that follows a prose line (`"0 deals\n{\"deals\":[]}"`). A text
+//! block is parsed on every call and cannot be borrowed, so such a result is
+//! answered by [`data_owned`]. Text that holds no whole JSON object or array
+//! from the first line opening one is not data.
 
 use serde_json::Value;
 
@@ -25,6 +28,28 @@ pub fn data_owned(result: &Value) -> Value {
     text_json(result).unwrap_or_else(|| result.clone())
 }
 
+fn shaped(text: &str) -> Option<Value> {
+    match serde_json::from_str::<Value>(text) {
+        Ok(value @ (Value::Object(_) | Value::Array(_))) => Some(value),
+        _ => None,
+    }
+}
+
+pub fn json_in_text(text: &str) -> Option<Value> {
+    if let Some(value) = shaped(text.trim()) {
+        return Some(value);
+    }
+    let mut offset = 0;
+    for line in text.split_inclusive('\n') {
+        let opens = line.trim_start();
+        if opens.starts_with('{') || opens.starts_with('[') {
+            return shaped(text[offset..].trim());
+        }
+        offset += line.len();
+    }
+    None
+}
+
 // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn text_json(result: &Value) -> Option<Value> {
     result
@@ -33,8 +58,5 @@ fn text_json(result: &Value) -> Option<Value> {
         .iter()
         .filter(|block| block.get("type").and_then(Value::as_str) == Some("text"))
         .filter_map(|block| block.get("text").and_then(Value::as_str))
-        .find_map(|text| match serde_json::from_str::<Value>(text) {
-            Ok(value @ (Value::Object(_) | Value::Array(_))) => Some(value),
-            _ => None,
-        })
+        .find_map(json_in_text)
 }

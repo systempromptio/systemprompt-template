@@ -49,6 +49,7 @@ pub(super) fn live(app: &mut LiveApp, row: RowRef, document: &str, outcome: Live
             let job = LiveJob {
                 row,
                 document: document.to_owned(),
+                context: super::requests::chat_context(app),
                 step: LiveStep::Read,
             };
             app.push(Effect::Kept(super::KeptFx(KeptEffect::Live(Box::new(job)))));

@@ -16,14 +16,17 @@ pub(super) const DESCRIPTIONS: [(&str, &str); 3] = [
 under Artifacts/<project>/<conversation>. Use it only when the person wants something that lasts: \
 a table, list, chart, metrics tiles or a one-level dashboard they will come back to. For a one-off \
 answer, use nothing: answer in chat. For a snapshot, keep without a binding; for data that should \
-stay current, keep, then call artifact_bind. If you are unsure whether they want live data or a \
+stay current, pass binding (and any actions) here, at creation, where it is checked like artifact_bind. If you are unsure whether they want live data or a \
 snapshot, ask one short question first. Body shapes are listed in the schema. Never guess field \
 names.",
     ),
     (
         "artifact_bind",
-        "Propose that a kept artifact reads its data from one MCP tool. The tool is run \
-once as the person, to check the projection; paths are rooted at the tool's structured result. \
+        "Propose that an already kept artifact reads its data from one MCP tool. The tool is run \
+once as the person, to check the projection; paths are rooted at the tool's structured result, \
+and when it returns no rows the column names are reported unverified. Agents may not replace a \
+kept document, so this writes a proposal the person accepts (or, if the instance refuses one, a \
+new kept document that supersedes the old; the result says which). \
 Never guess field names: if a path is wrong, this tool returns the real field names at that point, \
 so fix the paths and call it again. Nothing runs later until the person confirms the connector and \
 tool the first time they open the artifact, and each refresh is their own press. If a snapshot is \
@@ -32,7 +35,8 @@ want live data, ask one short question.",
     ),
     (
         "artifact_propose_actions",
-        "Propose buttons on a kept artifact: a tool the person may run \
+        "Propose buttons on an already kept artifact (written as a proposal the person accepts, \
+or a superseding new document; the result says which): a tool the person may run \
 (each press asks them to approve it) or a prompt sent back to you. Propose an action only when the \
 person asked for one. Only tools this instance opens to artifacts can be run; others are refused \
 with a reason. An action with the id of an existing one replaces it. If no button is wanted, answer \
@@ -66,6 +70,24 @@ pub struct KeepInput {
     pub conversation: Option<String>,
     #[schemars(description = "The session artifact this keeps, when there is one")]
     pub source: Option<SourceRef>,
+    #[schemars(
+        description = "Optional live binding, checked by running the tool once: {server, tool, input, projection, freshness?} as in artifact_bind"
+    )]
+    #[serde(default)]
+    pub binding: Option<BindSpec>,
+    #[schemars(description = "Optional actions, as in artifact_propose_actions")]
+    #[serde(default)]
+    pub actions: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct BindSpec {
+    pub server: String,
+    pub tool: String,
+    #[serde(default)]
+    pub input: Value,
+    pub projection: Value,
+    pub freshness: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -76,6 +98,10 @@ pub struct KeptOutput {
     pub folder: String,
     pub context: Option<String>,
     pub proposed: bool,
+    pub preview: Option<String>,
+    pub unverified: Vec<String>,
+    pub needs_confirm: Option<Confirm>,
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -114,6 +140,9 @@ pub struct BoundOutput {
     pub preview: String,
     pub needs_confirm: Confirm,
     pub proposed: bool,
+    pub proposal_id: Option<String>,
+    pub unverified: Vec<String>,
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -133,6 +162,8 @@ pub struct ProposedOutput {
     pub revision_id: String,
     pub needs_confirm: Confirm,
     pub proposed: bool,
+    pub proposal_id: Option<String>,
+    pub note: Option<String>,
 }
 
 pub(super) const CONFIRM_NOTE: &str =
