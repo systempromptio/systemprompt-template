@@ -28,6 +28,7 @@ pub(crate) use scope_usage::usage_30d_by_scope;
 pub struct CoreRepositories {
     pub users: systemprompt::users::UserRepository,
     admin_reads: UserAdminReadsService,
+    console_authority: AdminAuthority,
     pub sessions: systemprompt::users::SessionRepository,
     pub oauth: systemprompt::oauth::repository::OAuthRepository,
     pub bridge_sessions: systemprompt::oauth::repository::BridgeSessionRepository,
@@ -84,6 +85,7 @@ impl CoreRepositories {
             admin_reads: UserAdminReadsService::new(Arc::new(
                 systemprompt::users::UserRepository::new(&db),
             )),
+            console_authority: AdminAuthority::__from_system(),
             sessions: systemprompt::users::SessionRepository::new(&db),
             // Why: core's constructor takes the at-rest pepper, which only the
             // code-hashing reads use; the admin plane lists and consumes codes by
@@ -235,14 +237,13 @@ pub fn display_name(user: &User) -> String {
 
 impl CoreRepositories {
     // Why: core admits its estate-wide user reads only on an
-    // `AdminAuthority`, and the console's gate is the template's own
-    // `UserContext`, not core's admin principal, so the plane presents the
-    // system authority after its routes have admitted the caller.
-    pub async fn roster(&self) -> Result<Vec<User>, RepoError> {
-        Ok(self
-            .admin_reads
-            .list_all(&AdminAuthority::__from_system())
-            .await?)
+    // `AdminAuthority`. The console authorises them with its own tiered
+    // `UserContext` gate (ROLES_CONSOLE for reads, ROLES_MANAGE for writes);
+    // core's `AdminPrincipal` is stamped only by core's JWT authenticator, so
+    // the console session never carries one. Every caller must stay behind
+    // those gates.
+    pub(crate) async fn roster(&self) -> Result<Vec<User>, RepoError> {
+        Ok(self.admin_reads.list_all(&self.console_authority).await?)
     }
 
     pub async fn users_by_id(&self, ids: &[UserId]) -> Result<HashMap<UserId, User>, RepoError> {
