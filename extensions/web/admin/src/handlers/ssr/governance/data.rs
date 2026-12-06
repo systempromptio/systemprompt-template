@@ -8,19 +8,20 @@
 //! page: a governance surface that 500s because one rollup timed out tells an
 //! operator nothing, and the tab they came for is usually still readable.
 
-
 use crate::error::AdminResult;
 use crate::repositories::governance::decision_calls::DecisionCallRow;
 use crate::repositories::governance::decision_log::{
     DecisionFilter, DecisionSort, DecisionStats, PolicyCount,
 };
 #[cfg(feature = "gateway")]
-use crate::repositories::governance::findings::{FindingFilter, SafetyFindingLogRow, SafetyStats};
+use crate::repositories::governance::findings::{FindingFilter, SafetyFindingLogRow};
 use crate::repositories::governance::hook_events::RecentHookEvent;
 use crate::repositories::governance::{DecisionPage, PageSlice};
 use crate::repositories::scope::SubjectScope;
 use crate::types::{TopActor, TopPolicy};
 use crate::util::time_range::TimeRange;
+#[cfg(feature = "gateway")]
+use systemprompt::ai::repository::SafetyFindingSummary;
 
 use super::GovernanceTab;
 use crate::repositories::AdminRepositories;
@@ -36,7 +37,7 @@ const ATTENTION_LIMIT: i64 = 10;
 pub(super) struct GovernanceData {
     pub(super) stats: DecisionStats,
     #[cfg(feature = "gateway")]
-    pub(super) safety: SafetyStats,
+    pub(super) safety: SafetyFindingSummary,
     pub(super) policies: Vec<String>,
     #[cfg(feature = "gateway")]
     pub(super) categories: Vec<String>,

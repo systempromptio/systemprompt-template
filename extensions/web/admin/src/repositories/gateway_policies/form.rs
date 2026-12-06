@@ -47,14 +47,6 @@ pub const CATEGORIES: [&str; 6] = [
     "pii_phone",
 ];
 
-#[derive(Debug, Clone)]
-pub struct ParsedPolicy {
-    pub name: String,
-    pub enabled: bool,
-    pub priority: i32,
-    pub spec: GatewayPolicySpec,
-}
-
 fn first<'a>(fields: &'a [(String, String)], name: &str) -> Option<&'a str> {
     fields
         .iter()
@@ -207,7 +199,7 @@ fn parse_phrases(raw: Option<&str>) -> Option<Vec<String>> {
 
 // Why: The form as a policy, or the first thing wrong with it in the operator's
 // words.
-pub fn parse_policy_form(fields: &[(String, String)]) -> Result<ParsedPolicy, FormError> {
+pub fn parse_policy_form(fields: &[(String, String)]) -> Result<GatewayPolicyEntry, FormError> {
     let name = first(fields, "name").ok_or(FormError::MissingName)?;
     if !name
         .chars()
@@ -263,7 +255,7 @@ pub fn parse_policy_form(fields: &[(String, String)]) -> Result<ParsedPolicy, Fo
             redact_categories: Vec::new(),
         },
     };
-    let parsed = ParsedPolicy {
+    let parsed = GatewayPolicyEntry {
         name: name.to_owned(),
         enabled: first(fields, "enabled") == Some("true"),
         priority,
@@ -272,12 +264,7 @@ pub fn parse_policy_form(fields: &[(String, String)]) -> Result<ParsedPolicy, Fo
     // Why: the same validation the sync apply runs, so a save never writes a
     // row the file form would have refused.
     GatewayPolicyConfig {
-        policies: vec![GatewayPolicyEntry {
-            name: parsed.name.clone(),
-            enabled: parsed.enabled,
-            priority: parsed.priority,
-            spec: parsed.spec.clone(),
-        }],
+        policies: vec![parsed.clone()],
     }
     .validate()
     .map_err(FormError::Invalid)?;

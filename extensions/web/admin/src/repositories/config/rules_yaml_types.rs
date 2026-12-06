@@ -26,6 +26,7 @@ use systemprompt::governance::authz::{Access, AuthzError, EntityKind};
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+// Why: lint-ok: core-duplicate entities carry valid_until and ladder bands
 pub struct RulesDoc {
     #[serde(default)]
     pub entities: Vec<EntityDecl>,

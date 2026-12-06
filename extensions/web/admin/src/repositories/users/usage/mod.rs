@@ -10,6 +10,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde::Serialize;
 use systemprompt::ai::repository::{AiRequestDimension, AiRequestFilter};
 use systemprompt::identifiers::{ContextId, UserId};
+pub use systemprompt::models::api::cloud::{ConversationGroup, ModelShare, UsageWindow};
 
 pub(super) fn user_filter(user_id: &UserId) -> AiRequestFilter {
     AiRequestFilter {
@@ -22,30 +23,6 @@ const ALL_GROUPS: i64 = 100_000;
 
 #[cfg(feature = "agents")]
 mod conversations;
-
-#[derive(Debug, Clone, Copy, Default, Serialize)]
-pub struct UsageWindow {
-    pub requests: i64,
-    pub tokens: i64,
-    pub cost_microdollars: i64,
-    pub previous_cost_microdollars: Option<i64>,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ModelShare {
-    pub model: String,
-    pub requests: i64,
-    pub tokens: i64,
-    pub cost_microdollars: i64,
-    pub token_share: f64,
-}
-
-#[derive(Debug, Clone, Serialize)]
-pub struct ConversationGroup {
-    pub name: String,
-    pub conversations: i64,
-    pub ai_requests: i64,
-}
 
 #[derive(Debug, Clone, Serialize)]
 pub struct RecentConversation {
@@ -70,6 +47,7 @@ pub struct RecentConversation {
 pub const CONVERSATION_WINDOW_DAYS: i32 = 30;
 
 #[derive(Debug, Clone, Serialize)]
+// Why: lint-ok: core-duplicate carries the window, side calls and latest turn
 pub struct ConversationSummary {
     pub window_days: i32,
     // Why: conversations with at least one turn; probes and utility calls are

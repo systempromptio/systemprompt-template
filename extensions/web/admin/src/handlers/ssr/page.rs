@@ -14,6 +14,7 @@ use crate::types::{MarketplaceContext, UserContext};
 // before it can render anything, taken as one extractor so a handler's
 // argument list is the page's own inputs.
 #[derive(Debug, Clone)]
+// Why: lint-ok: core-duplicate the SSR request extractor, not a page
 pub(crate) struct Page {
     pub(crate) engine: AdminTemplateEngine,
     pub(crate) user: UserContext,

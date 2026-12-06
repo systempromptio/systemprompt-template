@@ -5,6 +5,7 @@ use std::sync::Arc;
 use systemprompt_extension::prelude::{FromState, MissingDependency, Resolved};
 
 #[derive(Debug)]
+// Why: lint-ok: core-duplicate a route-state extractor, not engine MCP state
 pub struct Shared<T>(pub Arc<T>);
 
 impl<T> Clone for Shared<T> {

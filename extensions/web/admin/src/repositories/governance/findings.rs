@@ -10,7 +10,7 @@
 use chrono::{DateTime, Utc};
 use systemprompt::identifiers::{SessionId, UserId};
 
-use systemprompt::ai::repository::{SafetyFindingFilter, SafetyFindingRow};
+use systemprompt::ai::repository::{SafetyFindingFilter, SafetyFindingRow, SafetyFindingSummary};
 
 use crate::repositories::scope::SubjectScope;
 use crate::repositories::{GovernanceRepository, RepoError};
@@ -32,17 +32,6 @@ pub struct SafetyFindingLogRow {
     pub model: Option<String>,
     pub trace_id: Option<String>,
     pub session_id: Option<SessionId>,
-}
-
-/// The safety KPIs: what was scanned, and what that scan actually refused.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SafetyStats {
-    pub findings: i64,
-    pub blocked: i64,
-    pub audited: i64,
-    pub categories: i64,
-    pub inbound: i64,
-    pub outbound: i64,
 }
 
 /// What the toolbar narrowed the findings to.
@@ -117,20 +106,12 @@ impl GovernanceRepository {
         &self,
         range: TimeRange,
         scope: &SubjectScope,
-    ) -> Result<SafetyStats, RepoError> {
-        let s = self
+    ) -> Result<SafetyFindingSummary, RepoError> {
+        Ok(self
             .core
             .safety
             .summarize(&core_filter(range, scope, &FindingFilter::default()))
-            .await?;
-        Ok(SafetyStats {
-            findings: s.findings,
-            blocked: s.blocked,
-            audited: s.audited,
-            categories: s.categories,
-            inbound: s.inbound,
-            outbound: s.outbound,
-        })
+            .await?)
     }
 
     // Why: the select is built from what the window actually holds, not from a
