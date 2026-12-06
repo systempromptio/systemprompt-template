@@ -1,9 +1,7 @@
-//! `artifact_keep`: write a body as a new HTML document holding the kept
-//! artifact's island, under `Artifacts/<project>/<conversation>`. A
-//! binding and actions given here are checked as `artifact_bind` and
-//! `artifact_propose_actions` check them and written undeclared in the
-//! same create, the one write an agent may make; the person's session
-//! declares them the first time they open it.
+//! A binding and actions given at keep time are checked as `artifact_bind`
+//! and `artifact_propose_actions` check them and written undeclared in the
+//! same create, because a create is the one write an agent may make; the
+//! person's session declares them the first time they open it.
 
 use rmcp::ErrorData as McpError;
 use systemprompt::models::RequestContext;

@@ -39,14 +39,12 @@ pub(super) struct Revised {
 pub(super) fn base64(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {
-        let n = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |acc, (i, b)| acc | (u32::from(*b) << (16 - 8 * i)));
+        let n = chunk.iter().enumerate().fold(0usize, |acc, (i, b)| {
+            acc | (usize::from(*b) << (16 - 8 * i))
+        });
         for i in 0..4 {
             if i <= chunk.len() {
-                let index = usize::try_from((n >> (18 - 6 * i)) & 63).unwrap_or_default();
-                out.push(char::from(ALPHABET[index]));
+                out.push(char::from(ALPHABET[(n >> (18 - 6 * i)) & 63]));
             } else {
                 out.push('=');
             }
@@ -55,6 +53,7 @@ pub(super) fn base64(bytes: &[u8]) -> String {
     out
 }
 
+// JSON: the documents API answers are read by pointer, one field each
 fn text_at(value: &Value, pointer: &str) -> Option<String> {
     value
         .pointer(pointer)

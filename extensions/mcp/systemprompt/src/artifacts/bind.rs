@@ -1,7 +1,6 @@
-//! `artifact_bind`: check a proposed binding by running its tool once as
-//! the person, then propose it on the kept artifact marked undeclared (see
-//! [`super::revise`]); `artifact_keep` checks a binding given at creation
-//! the same way.
+//! A binding is checked by running its tool once as the person before it
+//! is proposed, marked undeclared (see [`super::revise`]), so a path that
+//! cannot resolve never reaches the document.
 //!
 //! A path that names nothing writes nothing: the answer lists each such path
 //! with the field names that do exist where the walk stopped. When the
