@@ -10,23 +10,26 @@
 
 /* Why: the role cards are filters above a list held to twelve visible rows at
    1440, so each card is one label line and one line holding the count and its
-   note, and the band sits a gap above the tabs rather than a section. */
-.sp-p-roles__kpis { margin-bottom: var(--sp-density-gap); }
+   note, and the band sits a gap above the tabs rather than a section. Below
+   70em the shared KPI strip draws the same two-line tile and spacing. */
+@media (width >= 70em) {
+    .sp-p-roles__kpis { margin-bottom: var(--sp-density-gap); }
 
-.sp-p-roles__kpis .sp-kpi__body {
-    flex-flow: row wrap;
-    align-items: baseline;
-    column-gap: var(--sp-space-2);
-}
+    .sp-p-roles__kpis .sp-kpi__body {
+        flex-flow: row wrap;
+        align-items: baseline;
+        column-gap: var(--sp-space-2);
+    }
 
-.sp-p-roles__kpis .sp-kpi__label { flex-basis: 100%; }
+    .sp-p-roles__kpis .sp-kpi__label { flex-basis: 100%; }
 
-.sp-p-roles__kpis .sp-kpi__value { font-size: var(--sp-text-lg); }
+    .sp-p-roles__kpis .sp-kpi__value { font-size: var(--sp-text-lg); }
 
-.sp-p-roles__kpis .sp-kpi__sub {
-    flex: 1 1 0;
-    min-width: 0;
-    margin-top: 0;
+    .sp-p-roles__kpis .sp-kpi__sub {
+        flex: 1 1 0;
+        min-width: 0;
+        margin-top: 0;
+    }
 }
 
 .sp-p-roles__pills,
