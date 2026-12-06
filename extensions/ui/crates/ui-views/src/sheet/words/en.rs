@@ -64,6 +64,9 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdKeepSheetName => "Keep the old sheet name",
         SheetWords::CmdDeleteSheet => "Delete the sheet",
         SheetWords::CmdNextSheet => "Go to the next sheet",
+        SheetWords::PeerAt => "{{name}} has selected {{range}}",
+        SheetWords::CmdCommentCells => "Comment on the selected cells",
+        SheetWords::CommentWithheld => "This app cannot pin a comment to cells yet",
         SheetWords::CmdPreviousSheet => "Go to the previous sheet",
     }
 }

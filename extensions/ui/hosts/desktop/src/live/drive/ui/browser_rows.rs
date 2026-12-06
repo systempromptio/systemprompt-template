@@ -12,6 +12,7 @@ use systemprompt_ui_views::editor::collab::PresenceMode;
 
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive_model::when;
+use super::slots::thumb_key;
 use super::workspace::peers;
 
 fn format_type(item: &DocumentItem) -> DocType {
@@ -96,6 +97,13 @@ fn item(app: &LiveApp, entry: &Entry, now: DateTime<Utc>) -> BrowserItem {
             .thumbnails
             .iter()
             .any(|(held, _, _)| held == id)
+            || app
+                .drive
+                .actions
+                .items
+                .iter()
+                .find(|i| &i.id == id)
+                .is_some_and(|i| app.drive.ui.thumbs.image(&thumb_key(i)).is_some())
     });
     BrowserItem {
         id: entry.id.clone(),

@@ -4,6 +4,7 @@
 //! input and edits the same draft as the cell.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::glyphs::COMMENT;
 use systemprompt_ui_components::layout::edge;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::menu::{Menu, MenuItem};
@@ -126,6 +127,12 @@ pub(crate) fn tool_row<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec
     let l = s.locale;
     let clipboard = ToolGroup::new()
         .tool(Tool::icon("sheet-copy", &COPY, W::CmdCopy.text(l), SheetIntent::Copy).low());
+    let comment = ToolGroup::new().tool(Tool::icon(
+        "sheet-comment",
+        &COMMENT,
+        W::CmdCommentCells.text(l),
+        SheetIntent::CommentCells,
+    ));
     let width = if s.viewport[0] > 0.0 {
         s.viewport[0] + s.metrics.head
     } else {
@@ -139,6 +146,7 @@ pub(crate) fn tool_row<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec
         .group(ToolGroup::new().menu(formats::<S>(t, s)))
         .group(ToolGroup::new().menu(lines::<S>(t, s, BarMenu::Rows)))
         .group(ToolGroup::new().menu(lines::<S>(t, s, BarMenu::Columns)))
+        .group(comment)
         .build(
             t,
             layer,

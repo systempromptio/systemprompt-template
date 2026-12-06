@@ -17,6 +17,7 @@ use systemprompt_ui_components::toolbar::Tool;
 use systemprompt_ui_components::{glyphs, typography};
 
 use super::model::WorkspaceDocument;
+use super::outline_layout::bar_step;
 use super::words::{WorkspaceWords as W, count, one};
 use super::{ModeSend, Send, WorkspaceIntent, WorkspaceParts, outline};
 use crate::drive::touch_target;
@@ -31,12 +32,8 @@ pub(super) struct Switch<S> {
     pub(super) send: ModeSend<S>,
 }
 
-// Why: past three faces the bar says how many more, as dynapps does.
-const FACES: usize = 3;
-
-// Why: under this width, in body-text ems, the name has shrunk to its
-// least and the format chip is the first part to go.
-const BADGE_EMS: f32 = 48.0;
+// Why: past the faces its width holds the bar says how many more, as
+// dynapps does; the step says how many that is (`bar_step`).
 
 pub(super) fn action<S: 'static>(
     t: &Tokens,
@@ -52,28 +49,28 @@ pub(super) fn action<S: 'static>(
         .min_h(look::control_height(t, size).max(touch_target(t, size)))
 }
 
-fn presence(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass) -> Option<El> {
+fn presence(t: &Tokens, doc: &WorkspaceDocument, (size, faces): (SizeClass, usize)) -> Option<El> {
     if doc.presence.is_empty() {
         return None;
     }
     let names: Vec<&str> = doc.presence.iter().map(|p| p.name.as_str()).collect();
     let label = one(W::HereNow, doc.locale, ("names", &names.join(", ")));
-    let mut faces = row()
+    let mut group = row()
         .key("workspace-presence")
         .role("group")
         .label(label)
         .gap(t.layout.space.xxs)
         .center_y()
-        .children(doc.presence.iter().take(FACES).map(|p| {
+        .children(doc.presence.iter().take(faces).map(|p| {
             el().key(format!("face-{}", p.id.as_str()))
                 .child(Avatar::new(p.id.as_str(), p.name.clone()).build(t))
         }));
-    let more = doc.presence.len().saturating_sub(FACES);
+    let more = doc.presence.len().saturating_sub(faces);
     if more > 0 {
-        faces = faces
+        group = group
             .child(typography::meta(t, size, count(W::MoreHere, doc.locale, more)).a11y_hidden());
     }
-    Some(faces)
+    Some(group)
 }
 
 fn saved(t: &Tokens, doc: &WorkspaceDocument, size: SizeClass) -> Option<El> {
@@ -213,13 +210,14 @@ pub(super) fn bar<S: 'static>(
         .primary(W::Share.text(l), WorkspaceIntent::Share)
         .primary_disabled(!doc.can_share)
         .more_open(doc.menus.more);
-    if !doc.format.is_empty() && parts.width >= t.kit.ty.ui.size * BADGE_EMS {
+    let step = bar_step(t, parts.width);
+    if !doc.format.is_empty() && step.badge() {
         bar = bar.badge(doc.format.clone());
     }
     if let Some(status) = status.or_else(|| saved(t, doc, size)) {
         bar = bar.status(status);
     }
-    if let Some(faces) = presence(t, doc, size) {
+    if let Some(faces) = presence(t, doc, (size, step.faces())) {
         bar = bar.faces(faces);
     }
     for tool in tools(t, doc, parts) {

@@ -7,6 +7,8 @@
 //! picture asked for goes out as a [`DeckOut`].
 
 mod deck;
+#[cfg(test)]
+mod peers_tests;
 mod seat;
 #[cfg(test)]
 mod tests;
@@ -19,7 +21,7 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::editor::collab::{
     CollabEffect, CollabEvent, CollabJoinAnswer, CollabMode,
 };
-use systemprompt_ui_views::slides::{SlideDeck, SlideOp, SlidesAccess, SlidesState};
+use systemprompt_ui_views::slides::{DeckPeer, SlideDeck, SlideOp, SlidesAccess, SlidesState};
 
 use super::sheet::{LiveCopy, LiveCopyError, LiveCopyStep};
 
@@ -53,6 +55,11 @@ impl DeckDesk {
             },
             state: SlidesState::default(),
         }
+    }
+
+    // Why: who else is in which shape, as the awareness channel last said.
+    pub fn set_peers(&mut self, peers: Vec<DeckPeer>) {
+        self.deck.peers = peers;
     }
 
     #[must_use]

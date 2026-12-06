@@ -40,6 +40,8 @@ pub(crate) trait LivePageSeam: Send + Sync {
     ) -> SeamFuture<'_, LivePagePermissions>;
 
     fn call(&self, document: &DocumentId, request: CallRequest) -> SeamFuture<'_, CallAnswer>;
+
+    fn revoke(&self, document: &DocumentId, scope: &str) -> SeamFuture<'_, LivePagePermissions>;
 }
 
 // Why: the scope that covers every server a page declares.
@@ -69,6 +71,16 @@ pub(crate) async fn carry(seam: &dyn LivePageSeam, call: LiveCall) -> LiveHeard 
             result: seam.call(&document, *request).await,
             document,
             frame,
+        },
+        LiveCall::Revoke { document, scope } => LiveHeard::Decided {
+            result: seam.revoke(&document, &scope).await.map(Box::new),
+            document,
+        },
+        // Why: a page's source is read through the Drive's client, not this
+        // seam (run.rs); a seam asked for it has none to give.
+        LiveCall::Source(document) => LiveHeard::Source {
+            document,
+            result: Err(LiveProblem::Failed),
         },
     }
 }

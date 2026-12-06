@@ -33,6 +33,7 @@ pub struct Desks {
     // Why: bumped each time a desk is opened, so a late answer to the one
     // before it, even for the same document, is told apart.
     pub generation: u64,
+    pub presence: super::super::edit::DeskPresence,
 }
 
 // Why: a desk holds one window's replica and session; a copy starts empty
@@ -224,9 +225,14 @@ fn follow_thumbs(app: &mut LiveApp) {
 // open always matches the document shown.
 pub fn follow(app: &mut LiveApp) {
     follow_thumbs(app);
+    super::thumb_ask::want(app);
+    super::workspace_panes::follow(app);
     let id = app.drive.open.as_ref().map(|o| o.id.clone());
     follow_pdf(app, id.as_ref());
     desk_live::follow_present(app);
+    if let Some((open, _)) = app.drive.ui.desks.open.clone() {
+        super::super::edit::desk_moved(app, open);
+    }
     let now = id.map(|id| {
         let at = face(app, &id);
         (id, at)
@@ -238,6 +244,7 @@ pub fn follow(app: &mut LiveApp) {
     let desks = &mut app.drive.ui.desks;
     desks.sheet = None;
     desks.deck = None;
+    desks.presence = super::super::edit::DeskPresence::default();
     desks.open.clone_from(&now);
     desks.generation += 1;
     if let Some((id, at)) = now {

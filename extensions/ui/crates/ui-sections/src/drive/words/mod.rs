@@ -25,6 +25,7 @@ systemprompt_ui_components::catalogue_keys! {
         IntoItself,
         NotText,
         FileUnread,
+        NotSaved,
         CopyOf,
         WithheldHere,
         CanUpload,

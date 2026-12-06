@@ -55,6 +55,15 @@ impl HttpLiveSeam {
         Self::answer(self.http.get(url).bearer_auth(&self.token)).await
     }
 
+    async fn delete<T: DeserializeOwned>(
+        &self,
+        document: &DocumentId,
+        tail: &str,
+    ) -> Result<T, LiveProblem> {
+        let url = self.url(document, tail)?;
+        Self::answer(self.http.delete(url).bearer_auth(&self.token)).await
+    }
+
     async fn post<B: Serialize + Sync, T: DeserializeOwned>(
         &self,
         document: &DocumentId,
@@ -91,5 +100,11 @@ impl LivePageSeam for HttpLiveSeam {
     fn call(&self, document: &DocumentId, request: CallRequest) -> SeamFuture<'_, CallAnswer> {
         let document = document.clone();
         Box::pin(async move { self.post(&document, "mcp/call", &request).await })
+    }
+
+    fn revoke(&self, document: &DocumentId, scope: &str) -> SeamFuture<'_, LivePagePermissions> {
+        let document = document.clone();
+        let tail = format!("permissions/{scope}");
+        Box::pin(async move { self.delete(&document, &tail).await })
     }
 }

@@ -11,6 +11,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, el, row};
 use systemprompt_ui_components::typography;
 
+use super::panel::{permissions, status};
 use super::words::LiveWords as W;
 use super::{LiveFrame, LiveIntent, LivePage, LivePrompt};
 
@@ -172,7 +173,18 @@ fn frame<S: 'static>(
             .disabled(page.prompt.is_some())
             .w_full()
             .grow(1.0)
-            .min_h(t.layout.space.none),
+            .min_h(t.layout.space.none)
+            .on_layout(move |s: &mut S, r: [f32; 4]| {
+                send(
+                    s,
+                    LiveIntent::Place {
+                        x: r[0].round() as i32,
+                        y: r[1].round() as i32,
+                        width: r[2].round() as i32,
+                        height: r[3].round() as i32,
+                    },
+                );
+            }),
         LiveFrame::Refused { reason } => Callout::new(
             "live-refused",
             CalloutTone::Danger,
@@ -210,9 +222,11 @@ pub fn live_page<S: 'static>(
         .w_full()
         .h_full()
         .gap(t.layout.space.sm)
-        .child(policy(t, page, size));
+        .child(policy(t, page, size))
+        .child(permissions(t, page, (size, send)));
     if let Some(asked) = &page.prompt {
         root = root.child(prompt(t, page, asked, (size, send)));
     }
     root.child(frame(t, page, (size, send)))
+        .child(status(t, page, size))
 }

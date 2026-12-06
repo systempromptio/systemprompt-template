@@ -76,7 +76,7 @@ fn wanted(app: &LiveApp) -> Option<(DocumentId, CollabMode)> {
 // account's row does not hold (its user is the email or the name); the
 // Drive learns the id from a document or a folder this person owns. Under
 // the row's word a person's own place came back as someone else's.
-fn me(app: &LiveApp) -> UserId {
+pub(super) fn me(app: &LiveApp) -> UserId {
     if let Some(id) = &app.drive.actions.me {
         return id.clone();
     }

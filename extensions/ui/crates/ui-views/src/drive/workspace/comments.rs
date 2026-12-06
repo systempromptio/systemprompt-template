@@ -7,6 +7,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::chip::ChipTone;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::mention_field::Person;
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
@@ -15,7 +16,7 @@ use systemprompt_ui_components::theme::rune::{El, Tx, col, row};
 use systemprompt_ui_components::typography;
 
 use super::bar::action;
-use super::mention::mention_text;
+use super::comment_body::{comment_body, plain_text};
 use super::model::{CommentFilter, DocThread, DocThreads, WorkspaceDocument};
 use super::reply::{refused, reply};
 use super::words::{WorkspaceWords as W, count, one};
@@ -151,7 +152,12 @@ fn writing<S: 'static>(
     ))
 }
 
-fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
+fn comment_row<S: 'static>(
+    t: &Tokens,
+    line: &CommentLine,
+    people: &[Person],
+    (size, locale): Cx,
+) -> El {
     let ago = ago_words(locale, line.when.ago_ms);
     col()
         .key(format!("comment-{}", line.id.as_str()))
@@ -159,7 +165,7 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
         .label(comment_label(
             locale,
             &line.author,
-            &mention_text(&line.body),
+            &plain_text(&line.body, people),
             &line.when.absolute,
         ))
         .w_full()
@@ -169,11 +175,13 @@ fn comment_row(t: &Tokens, line: &CommentLine, (size, locale): Cx) -> El {
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(
-            typography::body(t, size, mention_text(&line.body))
-                .wrap()
-                .a11y_hidden(),
-        )
+        .child(comment_body::<S>(
+            t,
+            &format!("comment-body-{}", line.id.as_str()),
+            &line.body,
+            people,
+            (size, locale),
+        ))
 }
 
 // Why: the words a thread is anchored to are a press that selects it,
@@ -240,7 +248,11 @@ pub(super) fn thread<S: 'static>(
             .label(W::Comments.text(locale))
             .w_full()
             .gap(s.xs)
-            .children(th.comments.iter().map(|c| comment_row(t, c, cx))),
+            .children(
+                th.comments
+                    .iter()
+                    .map(|c| comment_row::<S>(t, c, &doc.people, cx)),
+            ),
     );
     let mut acts = row().key(format!("thread-acts-{id}")).gap(s.xs).center_y();
     let busy = th.resolve == ThreadAct::Sending;

@@ -90,5 +90,35 @@ pub(super) const fn text(key: W) -> &'static str {
         W::CmdCopyDocument => "De link van het document kopiëren",
         W::CmdSignIn => "Aanmelden om als jezelf te delen",
         W::CmdGovernance => "Delen openen in Governance",
+        W::OutsideOffer => {
+            "{{email}} hoort nog niet bij het bedrijf: nodig deze persoon uit om te bekijken, {{days}} dagen lang."
+        },
+        W::OutsideSend => "Uitnodigen per e-mail",
+        W::InviteMade => "Uitnodiging voor {{email}}",
+        W::InviteOnce => "Verstuur hem nu: de link wordt niet opnieuw getoond.",
+        W::InviteMail => "Versturen per e-mail",
+        W::InviteCopy => "Uitnodigingslink kopiëren",
+        W::InviteSubject => "{{name}}, met je gedeeld",
+        W::InviteBody => "Hallo,\n\nIk deel „{{name}}” met je:\n{{url}}\n",
+        W::PersonUnavailable => {
+            "Deze instantie geeft hier geen eigen sessie, dus wijzigingen gaan als de app."
+        },
+        W::PersonEnded => "Je eigen sessie is verlopen: meld je aan als jezelf om te delen.",
+        W::PersonOn => "Aangemeld als jezelf.",
+        W::PersonRenewing => "Je eigen sessie wordt vernieuwd.",
+        W::History => "Toegangsgeschiedenis",
+        W::RevokeAll => "Alles intrekken",
+        W::OwnerWithheld => {
+            "Toegangsgeschiedenis en Alles intrekken zijn nog niet beschikbaar in deze app: gebruik Governance."
+        },
+        W::LinksRules => {
+            "Een link blijft tot 30 dagen geldig. Een wachtwoord, als je er een zet, heeft 8 tekens of meer."
+        },
+        W::RuleDays => "Kies een vervaldatum tussen morgen en over 30 dagen.",
+        W::RulePassword => "Het wachtwoord heeft 8 tekens en hoogstens 72 bytes nodig.",
+        W::CmdInviteEmail => "Het getypte e-mailadres van buiten uitnodigen",
+        W::CmdMailInvite => "De uitnodiging per e-mail versturen",
+        W::CmdCopyInvite => "De uitnodigingslink kopiëren",
+        W::CmdHideInvite => "De nieuwe uitnodiging verbergen",
     }
 }

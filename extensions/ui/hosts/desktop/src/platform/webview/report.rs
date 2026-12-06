@@ -3,7 +3,9 @@
 
 use serde::Deserialize;
 
-use super::policy::{FARTHEST, LONGEST_REPORT, MAX_BLOCKS, MAX_ID, MAX_MARKS, MAX_QUOTE};
+use super::policy::{
+    FARTHEST, LONGEST_FRAME_MESSAGE, LONGEST_REPORT, MAX_BLOCKS, MAX_ID, MAX_MARKS, MAX_QUOTE,
+};
 
 /// A mark's id and where it sits from the top of the visible area.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -81,6 +83,23 @@ fn valid(report: &Report) -> bool {
                 && size_ok(rect.height)
         },
     }
+}
+
+// Why: a live page's own messages (JSON-RPC, or the page runtime's
+// governance-live/1) go to the live frame's router as sent; only their
+// dialect is read here.
+#[derive(Deserialize)]
+struct Dialect {
+    #[serde(default)]
+    jsonrpc: Option<String>,
+    #[serde(default)]
+    governance: Option<String>,
+}
+
+pub fn is_frame_message(payload: &str) -> bool {
+    payload.len() <= LONGEST_FRAME_MESSAGE
+        && serde_json::from_str::<Dialect>(payload)
+            .is_ok_and(|d| d.jsonrpc.is_some() || d.governance.is_some())
 }
 
 pub fn parse(payload: &str) -> Option<Report> {

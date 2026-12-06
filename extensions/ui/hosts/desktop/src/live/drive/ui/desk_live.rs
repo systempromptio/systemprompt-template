@@ -152,8 +152,14 @@ pub(crate) fn on_event(app: &mut LiveApp, event: EditEvent) {
                 CollabEvent::PushRefused(CollabPushRefusal::Failed)
             },
         }),
-        // Why: who else is here is the text editor's roster; the grid and
-        // the deck draw no carets yet, so presence is not read.
+        // Why: who else is here goes to the desk's roster, never the session.
+        EditEvent::Live {
+            event: Some(systemprompt_drive::client::CollabLiveEvent::Awareness(said)),
+            ..
+        } => {
+            super::super::edit::desk_heard(app, *said);
+            return;
+        },
         EditEvent::Live { event: None, .. } => {
             Heard::Event(CollabEvent::Live(CollabLiveSignal::Dropped))
         },
@@ -171,6 +177,9 @@ pub(crate) fn on_event(app: &mut LiveApp, event: EditEvent) {
                 CollabEvent::Tick
             };
             step(app, now.max(at), Heard::Event(event));
+            if !probe {
+                super::super::edit::desk_due(app, id);
+            }
             return;
         },
     };

@@ -34,6 +34,7 @@ pub enum SheetIntent {
     NextSheet,
     PreviousSheet,
     EndRename { keep: bool },
+    CommentCells,
 }
 
 /// What the tabs and the grid report that no person asked for by name: a tab
@@ -45,14 +46,18 @@ pub enum SheetReport {
     Pasted(String),
 }
 
-/// What the host does after an intent: put text on the clipboard, read the
-/// clipboard and hand it to `SheetState::paste`, or nothing.
+/// What the host does after an intent.
+///
+/// Put text on the clipboard, read the clipboard and hand it to
+/// `SheetState::paste`, open a comment pinned to a cell range (or answer
+/// `SheetState::withhold_comment`), or nothing.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum SheetEffect {
     #[default]
     Nothing,
     CopyText(String),
     ReadClipboard,
+    CommentCells(super::peers::SheetCellRange),
 }
 
 /// The host's state as the sheet view reaches it: the sheet it holds and

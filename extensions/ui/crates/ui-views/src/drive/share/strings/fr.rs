@@ -90,5 +90,37 @@ pub(super) const fn text(key: W) -> &'static str {
         W::CmdCopyDocument => "Copier le lien du document",
         W::CmdSignIn => "Se connecter pour partager en votre nom",
         W::CmdGovernance => "Ouvrir le partage dans Governance",
+        W::OutsideOffer => {
+            "{{email}} n’est pas encore dans l’entreprise : invitez cette personne à consulter, pendant {{days}} jours."
+        },
+        W::OutsideSend => "Inviter par e-mail",
+        W::InviteMade => "Invitation pour {{email}}",
+        W::InviteOnce => "Envoyez-la maintenant : son lien ne sera plus affiché.",
+        W::InviteMail => "Envoyer par e-mail",
+        W::InviteCopy => "Copier le lien d’invitation",
+        W::InviteSubject => "{{name}}, partagé avec vous",
+        W::InviteBody => "Bonjour,\n\nJe partage « {{name}} » avec vous :\n{{url}}\n",
+        W::PersonUnavailable => {
+            "Cette instance ne donne pas ici de session à votre nom : les changements partent au nom de l’application."
+        },
+        W::PersonEnded => {
+            "Votre session personnelle a pris fin : connectez-vous en votre nom pour partager."
+        },
+        W::PersonOn => "Connecté en votre nom.",
+        W::PersonRenewing => "Renouvellement de votre session personnelle.",
+        W::History => "Historique des accès",
+        W::RevokeAll => "Tout révoquer",
+        W::OwnerWithheld => {
+            "L’historique des accès et Tout révoquer ne sont pas encore dans cette application : utilisez Governance."
+        },
+        W::LinksRules => {
+            "Un lien dure jusqu’à 30 jours. Un mot de passe, s’il y en a un, compte 8 caractères ou plus."
+        },
+        W::RuleDays => "Choisissez une expiration entre demain et dans 30 jours.",
+        W::RulePassword => "Le mot de passe demande 8 caractères et 72 octets au plus.",
+        W::CmdInviteEmail => "Inviter l’e-mail saisi depuis l’extérieur",
+        W::CmdMailInvite => "Envoyer l’invitation par e-mail",
+        W::CmdCopyInvite => "Copier le lien d’invitation",
+        W::CmdHideInvite => "Masquer la nouvelle invitation",
     }
 }

@@ -1,6 +1,8 @@
-//! The frame's messages, read strictly: JSON-RPC 2.0 with `ui/initialize`
-//! and `tools/call`, bounded in length, anything else answered as unknown;
-//! and the replies written back in the same shape.
+//! The frame's messages, read strictly: JSON-RPC 2.0 with `ui/initialize`,
+//! `tools/call` and the size notification, and the page runtime's
+//! governance-live/1 (hello, request, cancel, size), bounded in length,
+//! anything else answered as unknown; and the replies written back in the
+//! same shape, with the heartbeat a long call sends (dynapps `router.js`).
 
 use serde::{Deserialize, Serialize};
 // JSON: MCP-protocol boundary, a tool's arguments and result are schema-less.
@@ -11,12 +13,20 @@ use systemprompt_identifiers::{McpServerId, McpToolName};
 pub(crate) const LONGEST_MESSAGE: usize = 64 * 1024;
 const VERSION: &str = "2.0";
 pub(crate) const PROTOCOL: &str = "governance-live/1";
+const APPS_VERSION: &str = "2026-01-26";
+const CONTRACT: &str = "0.2.99";
+const HOST: &str = "systemprompt.io";
+// Why: how long a page may wait on one call before it is told it failed.
+pub(crate) const BUDGET_MS: u64 = 130_000;
+// Why: the tallest a page may say it is, in logical pixels.
+const TALLEST: f64 = 1_000_000.0;
 
 pub(crate) const UNKNOWN: i32 = -32601;
 pub(crate) const FAILED: i32 = -32000;
 pub(crate) const DENIED: i32 = -32001;
 pub(crate) const LIMIT: i32 = -32002;
 pub(crate) const UNDECLARED: i32 = -32003;
+pub(crate) const TIMEOUT: i32 = -32004;
 
 /// One tool call a frame asked for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,7 +42,53 @@ pub struct FrameCall {
 pub(crate) enum FrameMessage {
     Initialize { id: u64 },
     Call(FrameCall),
+    Size { height: u32 },
+    Runtime(RuntimeMessage),
     Unknown { id: u64 },
+}
+
+/// What the page runtime (`window.governance`) asked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RuntimeMessage {
+    Hello,
+    Request { id: u64 },
+    Cancel { id: u64 },
+}
+
+#[derive(Deserialize)]
+struct Governed {
+    governance: String,
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(default)]
+    id: Option<u64>,
+    #[serde(default)]
+    height: Option<f64>,
+}
+
+#[derive(Deserialize)]
+struct SizeParams {
+    height: f64,
+}
+
+fn height(value: f64) -> Option<u32> {
+    (value.is_finite() && value >= 0.0).then(|| value.min(TALLEST).round() as u32)
+}
+
+fn governed(payload: &str) -> Option<FrameMessage> {
+    let said: Governed = serde_json::from_str(payload).ok()?;
+    if said.governance != PROTOCOL {
+        return None;
+    }
+    Some(match (said.kind.as_str(), said.id) {
+        ("hello", _) => FrameMessage::Runtime(RuntimeMessage::Hello),
+        ("request", Some(id)) => FrameMessage::Runtime(RuntimeMessage::Request { id }),
+        ("cancel", Some(id)) => FrameMessage::Runtime(RuntimeMessage::Cancel { id }),
+        ("size", _) => FrameMessage::Size {
+            height: height(said.height?)?,
+        },
+        _ => return None,
+    })
 }
 
 #[derive(Deserialize)]
@@ -49,7 +105,8 @@ struct ToolParams {
 #[serde(deny_unknown_fields)]
 struct Incoming {
     jsonrpc: String,
-    id: u64,
+    #[serde(default)]
+    id: Option<u64>,
     method: String,
     // JSON: MCP Apps JSON-RPC arguments and params are free-form.
     #[serde(default)]
@@ -61,11 +118,20 @@ pub(crate) fn parse(payload: &str) -> Option<FrameMessage> {
     if payload.len() > LONGEST_MESSAGE {
         return None;
     }
+    if let Some(message) = governed(payload) {
+        return Some(message);
+    }
     let incoming: Incoming = serde_json::from_str(payload).ok()?;
     if incoming.jsonrpc != VERSION {
         return None;
     }
-    let id = incoming.id;
+    if incoming.method == "ui/notifications/size-changed" {
+        let params: SizeParams = serde_json::from_value(incoming.params?).ok()?;
+        return Some(FrameMessage::Size {
+            height: height(params.height)?,
+        });
+    }
+    let id = incoming.id?;
     Some(match incoming.method.as_str() {
         "ui/initialize" => FrameMessage::Initialize { id },
         "tools/call" => {
@@ -102,6 +168,36 @@ pub(crate) struct Initialized<'a> {
     pub protocol: &'static str,
     pub servers: Vec<&'a McpServerId>,
     pub calls_left: u32,
+    #[serde(rename = "protocolVersion")]
+    pub protocol_version: &'static str,
+    #[serde(rename = "hostInfo")]
+    pub host_info: HostInfo,
+    #[serde(rename = "budgetMs")]
+    pub budget_ms: u64,
+}
+
+/// Who answers the frame.
+#[derive(Debug, Serialize)]
+pub(crate) struct HostInfo {
+    pub name: &'static str,
+    pub version: &'static str,
+}
+
+impl<'a> Initialized<'a> {
+    #[must_use]
+    pub(crate) const fn new(servers: Vec<&'a McpServerId>, calls_left: u32) -> Self {
+        Self {
+            protocol: PROTOCOL,
+            servers,
+            calls_left,
+            protocol_version: APPS_VERSION,
+            host_info: HostInfo {
+                name: HOST,
+                version: CONTRACT,
+            },
+            budget_ms: BUDGET_MS,
+        }
+    }
 }
 
 #[must_use]
@@ -126,4 +222,33 @@ pub(crate) fn refuse(id: u64, code: i32, message: &str) -> String {
     };
     // Why: discard-ok: a reply of plain fields always serialises.
     serde_json::to_string(&reply).unwrap_or_default()
+}
+
+#[derive(Serialize)]
+struct Progress {
+    #[serde(rename = "progressToken")]
+    token: u64,
+    progress: u32,
+}
+
+#[derive(Serialize)]
+struct Notification<T> {
+    jsonrpc: &'static str,
+    method: &'static str,
+    params: T,
+}
+
+// Why: a call still running is said to be alive each heartbeat, so the page
+// does not give up on it before its budget.
+#[must_use]
+pub(crate) fn progress(id: u64, beats: u32) -> String {
+    let said = Notification {
+        jsonrpc: VERSION,
+        method: "notifications/progress",
+        params: Progress {
+            token: id,
+            progress: beats,
+        },
+    };
+    serde_json::to_string(&said).unwrap_or_default()
 }

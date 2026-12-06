@@ -28,6 +28,7 @@ pub enum Request {
     Load { html: String, scripts: Scripts },
     SetBounds(Bounds),
     Post(String),
+    Run(String),
     Dispose,
 }
 
@@ -36,6 +37,7 @@ pub enum Request {
 pub enum Seen {
     Ready(Frame),
     Report(Frame, Report),
+    Frame(Frame, String),
 }
 
 /// Why a request was refused.
@@ -97,8 +99,8 @@ impl WebPane {
                 });
                 Ok(None)
             },
-            Request::Post(_) if !self.loaded => Err(Refused::NotLoaded),
-            Request::Post(_) => Ok(None),
+            Request::Post(_) | Request::Run(_) if !self.loaded => Err(Refused::NotLoaded),
+            Request::Post(_) | Request::Run(_) => Ok(None),
             Request::Dispose => {
                 self.disposed = true;
                 Ok(None)
@@ -121,7 +123,12 @@ impl WebPane {
         if !self.current(document) {
             return None;
         }
-        report::parse(payload).map(|seen| Seen::Report(self.frame(), seen))
+        report::parse(payload)
+            .map(|seen| Seen::Report(self.frame(), seen))
+            .or_else(|| {
+                report::is_frame_message(payload)
+                    .then(|| Seen::Frame(self.frame(), payload.to_owned()))
+            })
     }
 
     const fn current(&self, document: u64) -> bool {

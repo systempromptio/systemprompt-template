@@ -64,6 +64,9 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdKeepSheetName => "De oude bladnaam houden",
         SheetWords::CmdDeleteSheet => "Blad verwijderen",
         SheetWords::CmdNextSheet => "Naar het volgende blad",
+        SheetWords::PeerAt => "{{name}} heeft {{range}} geselecteerd",
+        SheetWords::CmdCommentCells => "Reageer op de geselecteerde cellen",
+        SheetWords::CommentWithheld => "Deze app kan nog geen opmerking aan cellen vastzetten",
         SheetWords::CmdPreviousSheet => "Naar het vorige blad",
     }
 }

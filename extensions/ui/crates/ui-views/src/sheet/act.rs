@@ -30,6 +30,11 @@ impl SheetState {
             },
             SheetIntent::SelectAll => self.select_all(),
             SheetIntent::Format(format) => self.format(format),
+            SheetIntent::CommentCells => {
+                return self
+                    .comment_range()
+                    .map_or(SheetEffect::Nothing, SheetEffect::CommentCells);
+            },
             other => self.apply_lines(other),
         }
         SheetEffect::Nothing

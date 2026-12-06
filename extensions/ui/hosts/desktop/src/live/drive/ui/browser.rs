@@ -7,7 +7,10 @@
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_screens::build::drive::web_link;
 use systemprompt_ui_sections::drive::model::DocKind;
-use systemprompt_ui_sections::drive::{DriveIntent, Ticket, dispatch};
+use systemprompt_ui_sections::drive::{
+    Asked, DriveAnswer, DriveIntent, DriveProblem, Ticket, answer, dispatch,
+};
+use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::components::multiselect::Pick;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::browser::{DocType, untitled};
@@ -97,4 +100,26 @@ pub(super) fn refilter(app: &LiveApp) -> Vec<DriveIntent> {
         Pick::Some(values) => values.clone(),
     };
     vec![DriveIntent::SetKinds(kinds), DriveIntent::SetOwners(owners)]
+}
+
+// Why: a save the system could not write where the person chose is told as
+// the download's own notice, with its reason; a closed dialog is not one.
+pub(crate) fn save_failed(app: &mut LiveApp) {
+    refuse_download(app, DriveProblem::NotSaved);
+}
+
+// Why: a document the Drive has lost is said so, rather than a
+// download that quietly gives nothing.
+pub(crate) fn download_missing(app: &mut LiveApp) {
+    refuse_download(app, DriveProblem::Instance(InstanceFault::Gone));
+}
+
+fn refuse_download(app: &mut LiveApp, problem: DriveProblem) {
+    answer(
+        app,
+        DriveAnswer::Refused {
+            asked: Asked::Download,
+            problem,
+        },
+    );
 }

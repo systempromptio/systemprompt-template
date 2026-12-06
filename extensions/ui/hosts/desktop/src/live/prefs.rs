@@ -19,6 +19,7 @@ use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::settings::{LANGUAGE_KEY, SaveState, ThemeChoice};
 
 use super::LiveApp;
+use super::drive::ui::SavedPanes;
 use super::layout::SavedLayout;
 use super::look::SavedLook;
 use super::paths::write_whole;
@@ -57,6 +58,10 @@ pub struct Prefs {
     // system's language, or English.
     #[serde(default)]
     pub language: Option<String>,
+    // Why: the open document's panes (the index and the drawer, how wide
+    // each is, the comment marks), kept per window.
+    #[serde(default, skip_serializing_if = "SavedPanes::is_default")]
+    pub drive_panes: SavedPanes,
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -173,6 +178,7 @@ impl LiveApp {
             look: self.settings.look.into(),
             update: self.update.saved.clone(),
             language: Some(self.locale.tag().to_owned()),
+            drive_panes: self.drive.ui.workspace.saved(),
         }
     }
 

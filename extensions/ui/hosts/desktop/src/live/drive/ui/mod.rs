@@ -20,6 +20,7 @@ mod desks;
 mod draw;
 mod keys;
 mod live_frame;
+pub(crate) use live_frame::serve as serve_live_frame;
 mod palette;
 mod pane;
 mod part_keys;
@@ -29,12 +30,17 @@ mod share_heard;
 mod share_links;
 mod slots;
 mod tabs;
+mod text_view;
+mod thumb_ask;
+mod thumb_run;
 mod watch;
 mod workspace;
 mod workspace_intents;
 mod workspace_layout;
 mod workspace_live;
 mod workspace_marks;
+mod workspace_outline;
+mod workspace_panes;
 mod workspace_place;
 mod workspace_threads;
 
@@ -68,10 +74,11 @@ pub use share_heard::follow as follow_share;
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted, reread_unreached};
+pub use workspace_panes::SavedPanes;
 
 #[cfg(test)]
 pub(crate) use browser::page as browser_page;
-pub(crate) use browser::{copy_link, open_document};
+pub(crate) use browser::{copy_link, open_document, save_failed};
 #[cfg(test)]
 pub(crate) use browser_intents::browser as browser_intent;
 pub(crate) use browser_rows::rows as browser_rows;
@@ -124,6 +131,10 @@ pub struct WorkspaceUi {
     pub info: bool,
     pub more: bool,
     pub name_menu: bool,
+    // Why: the index is being dragged, so its width is not written yet; and
+    // the layout last written to the window file.
+    pub dragging: bool,
+    pub kept: SavedPanes,
 }
 
 impl Default for WorkspaceUi {
@@ -144,6 +155,8 @@ impl Default for WorkspaceUi {
             info: false,
             more: false,
             name_menu: false,
+            dragging: false,
+            kept: SavedPanes::default(),
         }
     }
 }

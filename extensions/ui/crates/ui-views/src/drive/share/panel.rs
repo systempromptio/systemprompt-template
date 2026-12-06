@@ -14,6 +14,7 @@ use systemprompt_ui_components::typography;
 use super::invites::invites;
 use super::links::{button, links};
 use super::model::{ShareOffer, SharePanel};
+use super::outside::{made, offer, person, withheld};
 use super::people::{invite, people};
 use super::strings::ShareWords as W;
 use super::transfer::transfer_dialog;
@@ -41,13 +42,20 @@ pub fn share_panel<S: 'static>(
         .w_full()
         .max_w(t.kit.ty.ui.size * MEASURE)
         .gap(s.sm)
-        .child(invite(t, panel, fields, (size, host)))
-        .child(typography::item_title(t, size, W::People.text(l)));
+        .child(invite(t, panel, fields, (size, host)));
+    if let Some(offer) = offer(t, panel, fields, (size, host.send)) {
+        body = body.child(offer);
+    }
+    if let Some(invite) = &panel.made_invite {
+        body = body.child(made(t, panel, invite, (size, host.send)));
+    }
+    body = body.child(typography::item_title(t, size, W::People.text(l)));
     body = if panel.loading {
         body.child(typography::caption(t, size, W::Loading.text(l)).key("share-loading"))
     } else {
         body.child(people(t, panel, (size, host), layer))
     };
+    body = body.child(person(t, panel, size));
     body = match panel.offer {
         ShareOffer::Refused => body.child(
             InlineNotice::new("share-refused", panel.reason())
@@ -66,6 +74,7 @@ pub fn share_panel<S: 'static>(
     if panel.live() || !panel.invites.is_empty() {
         body = body.child(invites(t, panel, size, host.send));
     }
+    body = body.child(withheld::<S>(t, panel, size));
     transfer_dialog(t, panel, (size, host.send), layer);
     body.child(foot(t, panel, host))
 }

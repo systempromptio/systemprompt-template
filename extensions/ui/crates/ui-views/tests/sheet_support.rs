@@ -38,6 +38,7 @@ impl SheetHost for SheetApp {
                     self.sheet.paste(&text);
                 }
             },
+            SheetEffect::CommentCells(_) => self.sheet.withhold_comment(),
             SheetEffect::Nothing => {},
         }
     }

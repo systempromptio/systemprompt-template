@@ -14,6 +14,7 @@ use systemprompt_ui_components::theme::rune::{El, ScrollSpec, Tx, col, row};
 use systemprompt_ui_components::typography;
 
 use super::model::WorkspaceDocument;
+use super::outline_layout::{divider, outline_width};
 use super::words::{WorkspaceWords as W, one};
 use super::{Send, WorkspaceIntent};
 use crate::drive::{PREVIEW_MEASURE, touch_target};
@@ -122,11 +123,11 @@ pub(super) fn rail<S: 'static>(
     send: Send<S>,
 ) -> El {
     let s = &t.layout.space;
-    col()
+    let rail = col()
         .key(OUTLINE_KEY)
         .role("navigation")
         .label(W::Outline.text(doc.locale))
-        .w(t.kit.ty.ui.size * RAIL_EMS)
+        .w(outline_width(t, doc.panes.outline_width))
         .h_full()
         .min_h(s.none)
         .scroll(ScrollSpec::default())
@@ -137,7 +138,13 @@ pub(super) fn rail<S: 'static>(
                 .role("heading")
                 .level(2),
         )
-        .child(items(t, doc, size, (send, false)))
+        .child(items(t, doc, size, (send, false)));
+    row()
+        .key("workspace-outline-rail")
+        .h_full()
+        .min_h(s.none)
+        .child(rail)
+        .child(divider(t, doc, send))
 }
 
 pub(super) fn over<S: 'static>(

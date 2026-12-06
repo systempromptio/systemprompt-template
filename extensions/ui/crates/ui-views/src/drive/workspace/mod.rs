@@ -11,6 +11,7 @@
 
 mod bar;
 mod bindings;
+mod comment_body;
 mod comments;
 mod drawer;
 mod formats;
@@ -20,6 +21,7 @@ mod mention;
 mod mode;
 mod model;
 mod outline;
+mod outline_layout;
 mod pane_bar;
 mod popup;
 mod reply;
@@ -29,6 +31,10 @@ mod viewer;
 mod words;
 
 pub use bindings::{doc_mode_bindings, workspace_bindings};
+pub use comment_body::{
+    Block, ComposerNote, Inline, MAX_DEPTH, MAX_LABEL, comment_body, composer_note, https_href,
+    mention_name, parse_body, parse_inline, plain_text, unshared_mentions,
+};
 pub use margin::{margin_marks, margin_threads};
 pub(crate) use mention::mention_text;
 pub use mode::doc_mode_switch;
@@ -37,6 +43,7 @@ pub use model::{
     DocThreads, ThreadAnchor, WorkspaceDocument,
 };
 pub use outline::fits as outline_fits;
+pub use outline_layout::{BarStep, bar_step, outline_range, outline_width};
 pub use sharing::drive_workspace_sharing;
 
 use systemprompt_ui_components::anchored_popover::{Access, AnchoredState};
@@ -60,6 +67,10 @@ pub enum WorkspaceIntent {
     // as a flyout; Escape, a press outside or a heading chosen puts it away.
     OpenOutline,
     CloseOutline,
+    // Why: the index dragged, or stepped by a key, to this width in points;
+    // the host holds it live, and keeps it once the drag settles.
+    ResizeOutline(u32),
+    SettleOutline,
     ToggleMarks,
     ToggleDrawer,
     // Why: the drawer opened on this tab, or put away when it already shows
@@ -81,6 +92,11 @@ pub enum WorkspaceIntent {
     ExitPresent,
     Share,
     Download,
+    ExportPdf,
+    ExportMarkdown,
+    // Why: the open document referenced in its chat's draft, the chat
+    // focused, or a new one when none is open.
+    AskAgent,
     // Why: the name menu's Rename and Move, carried out by the Drive
     // browser's own rename field and folder picker.
     Rename,

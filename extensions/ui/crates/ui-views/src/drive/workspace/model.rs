@@ -40,6 +40,9 @@ pub struct WorkspaceDocument {
     pub popup: Option<CommentPopup>,
     pub selected: Option<RowRef>,
     pub people: Vec<Person>,
+    // Why: the ids of the people lent who cannot see the document; a reply
+    // that mentions one shares it with them as commenters.
+    pub unshared: Vec<String>,
     pub facts: Vec<(String, String)>,
     pub revisions: Vec<RevisionLine>,
     pub panes: DocPanes,
@@ -93,6 +96,9 @@ pub struct DocPanes {
     pub over: bool,
     pub drawer: bool,
     pub marks: bool,
+    // Why: the width the person dragged the index to, in points; none is
+    // the default, and one out of bounds is drawn within them.
+    pub outline_width: Option<u32>,
     // Why: the document full screen, one page at a time, with no chrome.
     pub presenting: bool,
 }
@@ -104,6 +110,7 @@ impl Default for DocPanes {
             over: false,
             drawer: true,
             marks: true,
+            outline_width: None,
             presenting: false,
         }
     }

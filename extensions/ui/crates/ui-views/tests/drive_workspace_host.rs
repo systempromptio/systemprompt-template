@@ -125,6 +125,7 @@ pub(crate) fn document(body: DocBody) -> WorkspaceDocument {
             id: "u-ana".to_owned(),
             name: "Ana".to_owned(),
         }],
+        unshared: Vec::new(),
         facts: vec![("Owner".to_owned(), "Ana".to_owned())],
         revisions: vec![RevisionLine {
             id: RowRef("r-1".to_owned()),
@@ -206,6 +207,7 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
         },
         WorkspaceIntent::SelectThread(id) => app.doc.selected = Some(id),
         WorkspaceIntent::ToggleOutline => app.doc.panes.outline = !app.doc.panes.outline,
+        WorkspaceIntent::ResizeOutline(px) => app.doc.panes.outline_width = Some(px),
         WorkspaceIntent::OpenOutline => app.doc.panes.over = true,
         WorkspaceIntent::CloseOutline => app.doc.panes.over = false,
         WorkspaceIntent::ReplyTo(id) => {

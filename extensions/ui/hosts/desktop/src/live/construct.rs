@@ -124,6 +124,7 @@ impl LiveApp {
             outbox: Vec::new(),
             accounts: AccountsSnapshot::default(),
         };
+        app.drive.ui.workspace.restore(prefs.drive_panes);
         app.on_accounts(accounts);
         app.spread_locale();
         app

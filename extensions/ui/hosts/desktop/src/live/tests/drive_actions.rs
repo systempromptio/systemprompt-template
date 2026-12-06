@@ -322,3 +322,69 @@ fn an_open_document_outside_the_listing_keeps_its_stated_access() {
     );
     assert_eq!(actions.abilities(&id(A)).level, Some(AccessLevel::View));
 }
+
+mod export_and_ask {
+    use systemprompt_drive::client::ContentFormat;
+    use systemprompt_ui_views::drive::browser::BrowserIntent;
+    use systemprompt_ui_views::transcript::RowRef;
+
+    use super::super::super::drive::actions::ExportAs;
+    use super::super::super::drive::ui::{DriveUiEffect, browser_intent};
+    use super::super::super::{Effect, Page};
+    use super::super::drive_join::{DOC, browsing};
+
+    fn exported(effects: Vec<Effect>) -> Option<(String, ContentFormat)> {
+        effects.into_iter().find_map(|e| match e {
+            Effect::DriveUi(DriveUiEffect::Export { name, format, .. }) => Some((name, format)),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn the_export_keeps_the_name_with_its_own_extension() {
+        assert_eq!(ExportAs::Pdf.file_name("Plan.md"), "Plan.pdf");
+        assert_eq!(
+            ExportAs::Markdown.file_name("Roadmap 2027.docx"),
+            "Roadmap 2027.md"
+        );
+        assert_eq!(ExportAs::Markdown.file_name(".notes"), ".notes.md");
+        assert_eq!(ExportAs::Pdf.file_name("Plan"), "Plan.pdf");
+    }
+
+    #[test]
+    fn export_from_the_menu_reaches_the_download_as_pdf_and_markdown() {
+        let mut app = browsing("markdown", "text/markdown");
+        app.take_effects();
+        browser_intent(&mut app, BrowserIntent::ExportPdf(RowRef(DOC.to_owned())));
+        assert_eq!(
+            exported(app.take_effects()),
+            Some(("Plan.pdf".to_owned(), ContentFormat::Pdf))
+        );
+        browser_intent(
+            &mut app,
+            BrowserIntent::ExportMarkdown(RowRef(DOC.to_owned())),
+        );
+        assert_eq!(
+            exported(app.take_effects()),
+            Some(("Plan.md".to_owned(), ContentFormat::Markdown))
+        );
+    }
+
+    #[test]
+    fn ask_the_agent_opens_a_chat_with_the_document_in_its_draft() {
+        let mut app = browsing("markdown", "text/markdown");
+        app.take_effects();
+        browser_intent(&mut app, BrowserIntent::AskAgent(RowRef(DOC.to_owned())));
+        assert_eq!(app.page, Page::Session);
+        assert!(
+            app.composer.draft.text.contains("Plan.md"),
+            "{}",
+            app.composer.draft.text
+        );
+        assert!(
+            app.take_effects()
+                .iter()
+                .any(|e| matches!(e, Effect::FocusInput))
+        );
+    }
+}

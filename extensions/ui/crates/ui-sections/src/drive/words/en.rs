@@ -20,6 +20,7 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::IntoItself => "A folder cannot be moved into itself. Choose another folder.",
         DriveSay::NotText => "This file is not text this app can show.",
         DriveSay::FileUnread => "The file picked could not be read. Pick it again.",
+        DriveSay::NotSaved => "The file could not be written there. Choose another place.",
         DriveSay::CopyOf => "Copy of {{name}}",
         DriveSay::WithheldHere => "{{what}} is not available on this device yet.",
         DriveSay::CanUpload => "Uploading a file",

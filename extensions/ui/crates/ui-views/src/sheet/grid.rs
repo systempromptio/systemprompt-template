@@ -15,7 +15,7 @@ use systemprompt_ui_components::typography;
 use super::calc::ShownKind;
 use super::intent::{SheetHost, SheetReport};
 use super::keys::{CELL_FIELD, GRID, field_key, grid_key};
-use super::look::{Inks, inks};
+use super::look::{Inks, inks, styled, tone};
 use super::scroll::GridWindow;
 use super::selection::GridPos;
 use super::state::SheetState;
@@ -30,11 +30,19 @@ fn cell(t: &Tokens, s: &SheetState, at: (usize, usize), size: (f32, f32), ink: &
         .px(t.layout.space.xs)
         .center_y()
         .border(t.layout.hairline, ink.rule);
+    let look = s.look(line_at, col_at);
+    let base = match look.and_then(|l| l.fill) {
+        Some(fill) => base.fill(tone(t, fill, true)),
+        None => base,
+    };
     let shown = s.shown(line_at, col_at);
     if shown.kind == ShownKind::Empty {
         return base;
     }
-    let mut words = typography::body(t, s.size, shown.text).truncate();
+    let mut words = match look {
+        Some(look) => styled(t, s.size, shown.text, look),
+        None => typography::body(t, s.size, shown.text).truncate(),
+    };
     if shown.kind == ShownKind::Error {
         words = words.color(ink.error);
     }
@@ -68,7 +76,7 @@ fn line(t: &Tokens, s: &SheetState, r: usize, win: GridWindow, ink: &Inks) -> El
 }
 
 // Why: a box over cells, in the cell area's points.
-fn rect(s: &SheetState, from: GridPos, to: GridPos) -> Option<[f32; 4]> {
+pub(super) fn rect(s: &SheetState, from: GridPos, to: GridPos) -> Option<[f32; 4]> {
     let (rows, cols) = (s.track(0)?, s.track(1)?);
     let left = cols.start(from.col) - s.scroll[0];
     let top = rows.start(from.row) - s.scroll[1];
@@ -169,6 +177,7 @@ pub(crate) fn cells<S: SheetHost>(t: &Tokens, s: &SheetState) -> El {
         .children((win.rows.0..win.rows.1).map(|r| line(t, s, r, win, &ink)));
     let mut layer: Vec<El> = vec![sheet];
     layer.extend(marks(s, &ink, t));
+    layer.extend(super::peers::peer_marks(t, s));
     if let Some(at) = s.editing
         && let Some(field) = draft::<S>(t, s, at)
     {

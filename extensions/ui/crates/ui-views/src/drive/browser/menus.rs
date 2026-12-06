@@ -1,5 +1,6 @@
 //! The browser's menus: each document's (open, rename, move, copy, copy the
-//! link, share, transfer, trash or restore, as its access allows; a folder's
+//! link, export to PDF or Markdown, ask the agent, share, transfer, trash or
+//! restore, as its access allows; a folder's
 //! open, rename and move) and New
 //! (document, spreadsheet, presentation, folder, upload) and the order, the
 //! current one checked. Each item hands the host an intent; a menu's open
@@ -43,12 +44,30 @@ fn actions(page: &BrowserPage, entry: &BrowserItem) -> Vec<Action> {
     }
     list.push(("copy", W::Copy, BrowserIntent::Copy));
     list.push(("link", W::CopyLink, BrowserIntent::CopyLink));
+    list.extend(exports(entry.kind));
+    list.push(("ask", W::AskAgent, BrowserIntent::AskAgent));
     if !matches!(page.read, super::super::DriveRead::Offline { .. }) {
         list.push(("share", W::Share, BrowserIntent::Share));
     }
     if entry.can_trash {
         list.push(("transfer", W::Transfer, BrowserIntent::Transfer));
         list.push(("trash", W::Trash, BrowserIntent::Trash));
+    }
+    list
+}
+
+// Why: core renders every kind to PDF but an image or an opaque file, which
+// hold no text, and a PDF is already one; Markdown holds a text document, a
+// sheet's tables and a deck's outline.
+fn exports(kind: DocType) -> Vec<Action> {
+    let mut list: Vec<Action> = Vec::new();
+    if !matches!(kind, DocType::Pdf | DocType::Image | DocType::Other) {
+        list.push(("export-pdf", W::ExportPdf, BrowserIntent::ExportPdf));
+        list.push((
+            "export-md",
+            W::ExportMarkdown,
+            BrowserIntent::ExportMarkdown,
+        ));
     }
     list
 }

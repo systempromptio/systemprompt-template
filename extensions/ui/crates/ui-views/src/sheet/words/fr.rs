@@ -64,6 +64,11 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdKeepSheetName => "Garder l'ancien nom de la feuille",
         SheetWords::CmdDeleteSheet => "Supprimer la feuille",
         SheetWords::CmdNextSheet => "Aller à la feuille suivante",
+        SheetWords::PeerAt => "{{name}} a sélectionné {{range}}",
+        SheetWords::CmdCommentCells => "Commenter les cellules sélectionnées",
+        SheetWords::CommentWithheld => {
+            "Cette application ne peut pas encore épingler un commentaire à des cellules"
+        },
         SheetWords::CmdPreviousSheet => "Aller à la feuille précédente",
     }
 }

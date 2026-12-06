@@ -7,7 +7,7 @@ use systemprompt_identifiers::{DocumentId, DocumentInviteId, PublicLinkId, UserI
 use systemprompt_ui_views::components::date_time::{DateTimeState, parse};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::mention_field::{MentionState, Person};
-use systemprompt_ui_views::components::theme::rune::{Cx, El, col};
+use systemprompt_ui_views::components::theme::rune::{Cx, El, Env, Runtime, col};
 use systemprompt_ui_views::components::zone_picker::ZoneState;
 use systemprompt_ui_views::drive::share::{
     Grantee, LinkOpens, OwnerTransfer, PendingInvite, PublicLinkLine, Revoking, ShareFields,
@@ -21,11 +21,11 @@ use crate::work_support::{BRAND, assert_labelled, click, find, has, run, tokens}
 const ZONES: [&str; 2] = ["Europe/London", "Europe/Paris"];
 
 pub(crate) struct Host {
-    panel: SharePanel,
-    invite: MentionState,
+    pub(crate) panel: SharePanel,
+    pub(crate) invite: MentionState,
     expiry: DateTimeState,
     found: Vec<Person>,
-    intents: Vec<ShareIntent>,
+    pub(crate) intents: Vec<ShareIntent>,
 }
 
 fn invite(h: &mut Host) -> &mut MentionState {
@@ -185,7 +185,8 @@ fn the_role_menu_sets_a_level_moves_ownership_and_removes() {
 fn a_shut_panel_says_why_and_offers_the_sign_in() {
     let mut p = panel(Locale::En);
     p.offer = ShareOffer::SignIn;
-    let mut rt = run(host(p), view, false);
+    let mut rt = Runtime::new(host(p), view, (480.0, 1100.0), Env::new(false, 2.0));
+    rt.frame(0.0);
     assert!(
         !has(&rt, "share-link-revoke-l1"),
         "a shut panel lists no links"

@@ -294,3 +294,67 @@ fn history_restores_a_revision_but_not_the_head() {
     assert!(has(&rt, "revision-r-1"));
     assert!(!has(&rt, "revision-restore-r-1"));
 }
+
+fn first_comment(app: &mut WorkspaceApp, body: &str) {
+    if let systemprompt_ui_views::drive::workspace::DocThreads::Ready(list) = &mut app.doc.threads
+        && let Some(c) = list.first_mut().and_then(|th| th.comments.first_mut())
+    {
+        c.body = body.to_owned();
+    }
+}
+
+#[test]
+fn the_drawer_draws_a_mention_as_a_chip_with_the_current_name() {
+    let mut app = regular();
+    first_comment(
+        &mut app,
+        "ask @[Old Ana](user:u-ana) and @[Zed](user:u-zed) **now**",
+    );
+    let rt = open(app);
+    let words = find(&rt, "comment-body-t-1-1-p0").text.unwrap_or_default();
+    assert!(words.contains("@Ana"), "the current name: {words}");
+    assert!(!words.contains("Old Ana"));
+    assert!(words.contains("@Zed"), "an unknown id keeps its label");
+    assert!(!words.contains("**"), "bold reads as bold, not as markers");
+}
+
+#[test]
+fn the_drawer_draws_lists_and_code_in_a_comment() {
+    let mut app = regular();
+    first_comment(&mut app, "- one\n- two\n\n```\n<b>x</b>\n```");
+    let rt = open(app);
+    assert!(has(&rt, "comment-body-t-1-1-list0"));
+    assert!(has(&rt, "comment-body-t-1-1-code1"));
+}
+
+fn replying(app: &mut WorkspaceApp, text: &str) {
+    if let systemprompt_ui_views::drive::workspace::DocThreads::Ready(list) = &mut app.doc.threads
+        && let Some(th) = list.first_mut()
+    {
+        th.replying = true;
+    }
+    app.doc.unshared = vec!["u-ana".to_owned()];
+    app.reply.edit.text = text.to_owned();
+}
+
+#[test]
+fn the_composer_says_a_mention_shares_the_document_as_commenter() {
+    let mut app = regular();
+    replying(&mut app, "@Ana have a look");
+    let mut rt = open(app);
+    let note = find(&rt, "reply-note-t-1").text.unwrap_or_default();
+    assert!(note.contains("Ana"), "{note}");
+    tap(&mut rt, "reply-send-t-1");
+    assert!(sent(&mut rt).contains(&WorkspaceIntent::SendReply));
+}
+
+#[test]
+fn an_author_who_may_not_share_is_told_why_post_is_held() {
+    let mut app = regular();
+    replying(&mut app, "@Ana have a look");
+    app.doc.can_share = false;
+    let mut rt = open(app);
+    assert!(has(&rt, "reply-note-t-1"));
+    tap(&mut rt, "reply-send-t-1");
+    assert!(!sent(&mut rt).contains(&WorkspaceIntent::SendReply));
+}

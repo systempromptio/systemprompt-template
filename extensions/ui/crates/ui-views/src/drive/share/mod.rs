@@ -9,16 +9,19 @@
 mod bindings;
 mod invites;
 mod links;
+pub mod mail;
 mod model;
+mod outside;
 mod panel;
 mod people;
+pub mod rules;
 pub(crate) mod strings;
 mod transfer;
 
 pub use bindings::share_bindings;
 pub use model::{
-    Grantee, LinkOpens, OwnerTransfer, PendingInvite, PublicLinkLine, Revoking, ShareLevel,
-    ShareOffer, SharePanel,
+    Grantee, LinkOpens, MadeInvite, OwnerTransfer, PendingInvite, PersonState, PublicLinkLine,
+    Revoking, ShareLevel, ShareOffer, SharePanel,
 };
 pub use panel::{SHARE_KEY, share_panel, share_popover_anchored};
 pub use transfer::transfer_dialog;
@@ -36,6 +39,10 @@ pub enum ShareIntent {
     Open,
     Close,
     Invite,
+    InviteEmail,
+    MailInvite,
+    CopyInvite,
+    HideInvite,
     OpenRoles(RowRef),
     SetRole { row: RowRef, level: ShareLevel },
     Remove(RowRef),

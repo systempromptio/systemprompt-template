@@ -191,6 +191,8 @@ pub fn remember<S: 'static>(
         .on_placement(placed::<S>)
         .on_display_close(flush)
         .on_window(move |window| {
+            let waker = handle.clone();
+            crate::platform::webview::window::attach(window, move || waker.wake());
             if std::mem::take(&mut first) {
                 check(window, &handle, opened);
             }

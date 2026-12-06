@@ -55,6 +55,12 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CloseMore, W::CmdCloseMore.text(locale)),
         palette(WorkspaceIntent::OpenInDrive, W::CmdOpenInDrive.text(locale)),
         palette(WorkspaceIntent::Download, W::CmdDownload.text(locale)),
+        palette(WorkspaceIntent::ExportPdf, W::CmdExportPdf.text(locale)),
+        palette(
+            WorkspaceIntent::ExportMarkdown,
+            W::CmdExportMarkdown.text(locale),
+        ),
+        palette(WorkspaceIntent::AskAgent, W::CmdAskAgent.text(locale)),
         palette(WorkspaceIntent::ToggleNameMenu, W::CmdNameMenu.text(locale)),
         palette(
             WorkspaceIntent::OpenTab(DrawerTab::Info),

@@ -13,6 +13,7 @@ use systemprompt_models::documents::client::DriveCreated;
 use systemprompt_traits::CancellationToken;
 use systemprompt_ui_screens::build::drive::DriveFailure;
 
+use super::upload_complete::Finish;
 use crate::live::destinations::drive::DriveProblem;
 use crate::platform::file_drop::DropUpload;
 
@@ -190,9 +191,11 @@ pub async fn upload(
         context_id: job.context,
     };
     let ticket = job.ticket;
-    drive
-        .import_file(file, &|sent| progress(ticket, sent), &job.cancel)
+    super::upload_complete::import(&drive, file, &|sent| progress(ticket, sent), &job.cancel)
         .await
         .map(Box::new)
-        .map_err(|e| fault(&e))
+        .map_err(|finish| match finish {
+            Finish::Error(error) => fault(&error),
+            Finish::Unsettled => UploadFault::Problem(DriveProblem::Failed(DriveFailure::Failed)),
+        })
 }

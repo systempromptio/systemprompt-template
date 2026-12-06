@@ -90,5 +90,35 @@ pub(super) const fn text(key: W) -> &'static str {
         W::CmdCopyDocument => "Copy the document's link",
         W::CmdSignIn => "Sign in to share as you",
         W::CmdGovernance => "Open sharing in Governance",
+        W::OutsideOffer => {
+            "{{email}} is not in the company yet: invite them to view, for {{days}} days."
+        },
+        W::OutsideSend => "Invite by email",
+        W::InviteMade => "Invitation for {{email}}",
+        W::InviteOnce => "Send it now: its link will not be shown again.",
+        W::InviteMail => "Send by mail",
+        W::InviteCopy => "Copy invitation link",
+        W::InviteSubject => "{{name}}, shared with you",
+        W::InviteBody => "Hello,\n\nI am sharing “{{name}}” with you:\n{{url}}\n",
+        W::PersonUnavailable => {
+            "This instance gives no session of your own here, so changes go as the app."
+        },
+        W::PersonEnded => "Your own session has ended: sign in as yourself to share.",
+        W::PersonOn => "Signed in as yourself.",
+        W::PersonRenewing => "Renewing your own session.",
+        W::History => "Access history",
+        W::RevokeAll => "Revoke all",
+        W::OwnerWithheld => {
+            "Access history and Revoke all are not available in this app yet: use Governance."
+        },
+        W::LinksRules => {
+            "A link lasts up to 30 days. A password, if set, takes 8 characters or more."
+        },
+        W::RuleDays => "Pick an expiry from tomorrow to 30 days from now.",
+        W::RulePassword => "The password needs 8 characters and at most 72 bytes.",
+        W::CmdInviteEmail => "Invite the typed email from outside",
+        W::CmdMailInvite => "Send the invitation by mail",
+        W::CmdCopyInvite => "Copy the invitation link",
+        W::CmdHideInvite => "Hide the new invitation",
     }
 }

@@ -64,6 +64,7 @@ pub fn sheet_bindings(locale: Locale) -> Vec<Binding<SheetIntent>> {
         palette(SheetIntent::NextSheet, W::CmdNextSheet.text(l)),
         chord(SheetIntent::PreviousSheet, "Ctrl+PageUp"),
         palette(SheetIntent::PreviousSheet, W::CmdPreviousSheet.text(l)),
+        palette(SheetIntent::CommentCells, W::CmdCommentCells.text(l)),
     ];
     let formats = [
         W::CmdFormatGeneral,

@@ -19,7 +19,7 @@ use super::model::{CommentLine, PreviewThreads, ThreadAct, ThreadLine};
 use super::preview::{muted, section};
 use super::row::target;
 use super::strings::DrivePageWords as W;
-use super::workspace::mention_text;
+use super::workspace::{comment_body, mention_text};
 use super::{Dispatch, DriveIntent, strings};
 use crate::look;
 use crate::transcript::explain;
@@ -68,11 +68,13 @@ fn comment_row<S: 'static>(
                 .truncate()
                 .a11y_hidden(),
         )
-        .child(
-            typography::body(t, size, mention_text(&line.body))
-                .wrap()
-                .a11y_hidden(),
-        )
+        .child(comment_body::<S>(
+            t,
+            &format!("{key}-body"),
+            &line.body,
+            &[],
+            (size, locale),
+        ))
         .children(reference_row(
             t,
             (&key, &line.body),

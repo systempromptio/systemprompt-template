@@ -80,6 +80,7 @@ fn poll(app: &mut LiveApp, now: f64, tx: &mut Tx) -> bool {
         super::drive::ui::focused(app);
     }
     app.work.focused = focused;
+    super::drive::ui::serve_live_frame(app, now);
     super::motion::send(app, now, tx)
 }
 

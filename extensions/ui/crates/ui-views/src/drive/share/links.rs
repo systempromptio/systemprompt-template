@@ -14,6 +14,7 @@ use systemprompt_ui_components::typography;
 
 use super::model::{PublicLinkLine, Revoking, ShareOffer, SharePanel};
 use super::people::NO_KEYS;
+use super::rules::LinkRule;
 use super::strings::ShareWords as W;
 use super::{ShareFields, ShareHost, ShareIntent};
 use crate::transcript::RowRef;
@@ -48,7 +49,12 @@ pub(super) fn links<S: 'static>(
         .w_full()
         .gap(s.xs)
         .child(typography::item_title(t, size, W::LinksTitle.text(l)))
-        .child(typography::caption(t, size, W::LinksHint.text(l)).wrap());
+        .child(typography::caption(t, size, W::LinksHint.text(l)).wrap())
+        .child(
+            typography::caption(t, size, W::LinksRules.text(l))
+                .key("share-link-rules")
+                .wrap(),
+        );
     if let Some(url) = &panel.new_link {
         section = section.child(made(t, l, url, size, send));
     }
@@ -67,13 +73,24 @@ pub(super) fn links<S: 'static>(
     let mut create = ButtonProps::new("share-link-create", W::LinksCreate.text(l))
         .kind(ButtonKind::Secondary)
         .size(ButtonSize::Small)
-        .disabled(!live);
+        .disabled(!live || panel.link_rule.is_some());
     if panel.offer == ShareOffer::Refused {
         create = create.tooltip(panel.reason(), NO_KEYS);
     }
     section = section
         .child(expiry)
         .child(create.view(t, move |s: &mut S| send(s, ShareIntent::CreateLink)));
+    if let Some(rule) = panel.link_rule {
+        let word = match rule {
+            LinkRule::Days => W::RuleDays,
+            LinkRule::Password => W::RulePassword,
+        };
+        section = section.child(
+            InlineNotice::new("share-link-rule", word.text(l))
+                .size_class(size)
+                .build(t),
+        );
+    }
     if let Some(reason) = &panel.link_refused {
         section = section.child(
             InlineNotice::new(

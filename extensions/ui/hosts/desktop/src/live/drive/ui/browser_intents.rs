@@ -12,6 +12,7 @@ use systemprompt_ui_views::drive::browser::{
 
 use super::super::super::LiveApp;
 use super::super::super::destinations::drive;
+use super::super::actions;
 use super::browser::{create, go, refilter, ticket};
 use super::browser_nav::{new_folder, open};
 use super::share;
@@ -144,6 +145,9 @@ pub(crate) fn browser(app: &mut LiveApp, intent: B) {
         // conversation's scope needs the context the session is bound to.
         B::AskForAccess | B::ShowConversation => {},
         B::RetryLeave => super::super::edit::retry_leave(app),
+        B::ExportPdf(row) => actions::export_row(app, &row, actions::ExportAs::Pdf),
+        B::ExportMarkdown(row) => actions::export_row(app, &row, actions::ExportAs::Markdown),
+        B::AskAgent(row) => actions::ask_row(app, &row),
         B::DismissNotice => {
             app.drive.ui.edit.unsaved = None;
             go(app, [I::DismissNotice, I::DismissTrashed]);

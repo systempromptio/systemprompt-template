@@ -24,6 +24,10 @@ use crate::witness::{self, Witness};
 
 const STEP: f64 = 1.0 / 60.0;
 const SETTLE_FRAMES: usize = 90;
+// Why: the frames a one-shot still playing when the settle budget runs out
+// may take to reach its end (four seconds; the splash's mark build ends at
+// 1.56 s); a loop that repeats wraps and gets none of them.
+const ONE_SHOT_FRAMES: usize = 240;
 const MAX_STOPS: usize = 16;
 
 /// A screen or story drawn from its state alone.
@@ -59,10 +63,15 @@ pub struct Capture {
 // last frame for loops still running); motion that never rests (a loop)
 // still runs the whole budget. Running the budget
 // every time made a capture cost about 1500 debug frames and the desktop
-// tour's sweeps hours.
+// tour's sweeps hours. A one-shot (a sequence that plays once and rests)
+// still playing at the budget is finite, not motion that never rests, so the
+// walk runs on until it ends, within its own bound, and only for it.
 pub fn settle<S: 'static>(rt: &mut Runtime<S>) {
     let mut was_quiet = false;
-    for _ in 0..SETTLE_FRAMES {
+    for frame in 0..SETTLE_FRAMES + ONE_SHOT_FRAMES {
+        if frame >= SETTLE_FRAMES && !witness::one_shot_running() {
+            break;
+        }
         let moving = rt.frame(STEP);
         witness::observe(rt);
         let quiet = !moving && rt.wake_deadline().is_none();

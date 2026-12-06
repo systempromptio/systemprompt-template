@@ -5,16 +5,16 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/drive/bridge.ts	drive	2	abs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/client.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron window connection holder for the IPC client; no native counterpart needed.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-vendor.ts	drive	2	absent	2026-12-03 owner ruling: not ported. SRI pin list for the vendored web docx editor modules and wasm; the native app does not load the web editor.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx-view.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron session partition hosting the hidden docx renderer page; an Electron-only seam.
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/frames.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/docx.ts	drive	2	todo	(blocked on core: docx through core's codec)
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/frames.ts	drive	2	todo	extensions/ui/hosts/desktop/src/platform/webview/observer.rs extensions/ui/hosts/desktop/src/platform/webview/report.rs (built; --features webview only)
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/main.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Electron main-process wiring of the drive service to accounts and windows; the native host composes this in hosts/desktop live/drive.
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/present.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumb-view.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Offscreen Electron renderer that draws thumbnails client-side; core renders thumbnails server-side, so the client renderer is not needed.
-source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumbs.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/drive/thumbs.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/thumbs/mod.rs extensions/ui/hosts/desktop/src/platform/thumbs/schedule/mod.rs extensions/ui/hosts/desktop/src/platform/thumbs/disk/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/thumb_run.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/drive/watch.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/watch.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/body.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/browser.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/page.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/chat.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/chat.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/drive/actions/chat.rs (Ask the agent built; open beside chat and Reveal from chat need a documents_open hook from the tool-result lane)
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/comment-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/popup.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/comments.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/comments.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/count.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs
@@ -24,9 +24,9 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/filter-menu.tsx
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/index.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/invites.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/crates/ui-views/src/drive/share/invites.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/links.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/crates/ui-views/src/drive/share/links.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live-bridge.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live.tsx	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/marks.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live-bridge.ts	drive	2	todo	(blocked on core: core must serve the framed page and live runtime)
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/live.tsx	drive	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/page.rs extensions/ui/hosts/desktop/src/platform/webview/window.rs (built; the pane is drawn only in a --features webview build)
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/marks.ts	drive	2	todo	extensions/ui/hosts/desktop/src/platform/webview/observer.rs (block numbering built; the host passes no threads to the quote marker yet)
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/mention-field.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/mention.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/menus.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
@@ -34,7 +34,7 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/model.ts	drive	
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/outline.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/outline.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/owner.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/transfer.rs extensions/ui/crates/ui-views/src/drive/browser/menus.rs extensions/ui/hosts/desktop/src/live/drive/actions/call_share.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panel.tsx	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/share.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panes.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/panes.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/outline_layout.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_panes.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/parts.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/row.rs extensions/ui/crates/ui-views/src/drive/workspace/mod.rs extensions/ui/crates/ui-views/src/drive/strings/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf-viewer.tsx	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/mod.rs extensions/ui/hosts/desktop/src/platform/pdf/pages_tests.rs extensions/ui/hosts/desktop/src/live/drive/ui/slots.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/pdf.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/zoom.rs extensions/ui/hosts/desktop/src/platform/pdf/tests.rs extensions/ui/hosts/desktop/src/live/tests/zoom.rs
@@ -43,36 +43,36 @@ source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/register.tsx	dr
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/row-menu.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/browser/menus.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share-popover.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/share.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/spot.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/pane.rs (picks, marks, presses and Escape are reported and only logged)
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/store.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/state.rs extensions/ui/crates/ui-views/src/drive/browser/model.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tab-label.tsx	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/tabs.ts	drive	2	done	extensions/ui/crates/ui-views/src/frame/work/tabs/mod.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text-viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/text.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thread-popup.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/reply.rs
-source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thumbs.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/thumbs.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/thumb_ask.rs extensions/ui/hosts/desktop/src/live/drive/ui/browser_rows.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/viewer.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/viewer.rs extensions/ui/crates/ui-views/src/drive/workspace/formats.rs extensions/ui/crates/ui-views/tests/drive_workspace_states.rs
 source	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/workspace.tsx	drive	2	done	extensions/ui/crates/ui-views/src/drive/workspace/mod.rs
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/documents.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/documents.ts	drive	2	todo	(blocked on core: touch, import-wait and stale-session in core documents app)
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/agent.ts	drive	2	done	core:crates/app/harness/src/members/drive/agent.rs core:crates/app/harness/src/members/drive/tools
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/answer.ts	drive	2	absent	2026-12-03 owner ruling: not ported. JSON encoder shim stripping undefined keys for the Effect RPC codec; serde handles this.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/artifacts.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/artifacts.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/artifact/kept/record.rs extensions/ui/hosts/desktop/src/live/artifact/kept/listing.rs extensions/ui/hosts/desktop/src/live/tests/kept_artifacts.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/backend.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/error.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/capabilities.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Per-instance feature switches for 0.83/0.84 servers awaiting deliveries; the native app targets the pinned core which has them all.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/cells.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/cells.ts	drive	2	todo	extensions/ui/crates/ui-views/src/sheet/intent.rs extensions/ui/hosts/desktop/src/live/drive/sheet/mod.rs (control drawn, answers Withheld; blocked on core: client DriveAnchor needs cells: Option<CellRange>)
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake-broker.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Test fake of the live-page broker.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/fake.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Test fake of the instance; core has the scripted instance for this.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/live.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mail.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mark.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mentions.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/person.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/live.ts	drive	2	todo	(blocked on core: serving a page with its runtime is core live_pages)
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mail.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/mail.rs extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs extensions/ui/hosts/desktop/src/live/tests/drive_join_share.rs
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mark.ts	drive	2	todo	(blocked on core: claim on an @Agent comment, part of the mention follower)
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/mentions.ts	drive	2	todo	(blocked on core: @Agent mention follower in the harness Drive member)
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/person.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/outside.rs extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/rpc.ts	drive	2	absent	2026-12-03 owner ruling: not ported. RPC method table between plugin and window; no process boundary in the native host.
 source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/runtime.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Plugin lease and saved-state adoption across the OpenCode plugin process; the harness drive member owns lifecycle natively.
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/service.ts	drive	2	todo	
-source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/share.ts	drive	2	todo	
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/service.ts	drive	2	todo	(blocked on core: conversation context registration and author signing in the harness Drive member)
+source	dynwork-desktop@main:dynwork/packages/server-plugin/src/drive/share.ts	drive	2	todo	(blocked on core: share-card settle in the harness Drive member)
 source	dynwork-desktop@main:dynwork/packages/sp-client/src/drive.ts	drive	2	done	core:crates/domain/drive/src/client/mod.rs core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/client/uploads.rs core:crates/domain/drive/src/client/review.rs core:crates/domain/drive/src/client/collaboration.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/upload/complete.js	drive	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/upload/complete.js	drive	2	done	extensions/ui/hosts/desktop/src/live/drive/actions/upload_complete/mod.rs extensions/ui/hosts/desktop/src/live/drive/actions/upload_complete/tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/errors.js	drive	2	done	core:crates/domain/drive/src/error.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/hash.js	drive	2	done	core:crates/domain/drive/src/hash.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/upload/import.js	drive	2	done	core:crates/domain/drive/src/client/uploads.rs
@@ -85,79 +85,79 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/upload/transport.js	
 strings	dynwork-desktop@main:dynwork/packages/gui/src/views/drive/en.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/strings/
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/client.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the Electron window connection holder, which has no native counterpart.
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/docx.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the vendored web docx renderer page and its load policy, an Electron-only seam.
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/download.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/download.test.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/tests/drive_save.rs (cancel, unwritable place and gone are covered; the reads-as-the-person and PDF export cases are not)
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/frames.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/invites.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/links.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/main.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/person.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/invites.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_share_outside.rs extensions/ui/hosts/desktop/src/live/tests/drive_join_share.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/links.test.ts	drive	2	todo	extensions/ui/crates/ui-views/src/drive/share/rules.rs extensions/ui/hosts/desktop/src/live/drive/ui/share_links.rs (no password entry yet, as the views row)
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/main.test.ts	drive	2	todo	(blocked on core: author signing and context storage in the core harness)
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/person.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_share_outside.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/present.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/full_screen_tests.rs
-test	dynwork-desktop@main:dynwork/packages/gui/test/drive/thumbs.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/drive/thumbs.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/thumbs/tests.rs extensions/ui/hosts/desktop/src/platform/thumbs/schedule/tests.rs extensions/ui/hosts/desktop/src/platform/thumbs/disk/tests.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/drive/watch.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/agent.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/body.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/chat.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/comments.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/agent.test.ts	drive	2	todo	extensions/ui/crates/ui-views/tests/drive_browser.rs (menu and palette covered; documents_open not built)
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/body.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_comment_body.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/chat.test.ts	drive	2	todo	(blocked on core: Open in a new chat from a comment needs the mention follower)
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/comments.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_workspace_states.rs extensions/ui/hosts/desktop/src/live/tests/drive_reply_held.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/docx.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests marks on the web docx editor's blocks, which the native rich view does not use.
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/invites.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/links.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/invites.test.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/share/outside.rs extensions/ui/crates/ui-views/tests/drive_share_outside.rs
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/links.test.ts	drive	2	todo	extensions/ui/crates/ui-views/src/drive/share/rules.rs extensions/ui/crates/ui-views/tests/drive_share_tabs.rs (days and password rules checked and stated; no password field yet: needs a password lens on ShareHost and its line in drive/ui/draw.rs)
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/live.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/marks.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/mention.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/mention.test.ts	drive	2	todo	(blocked on core: @Agent body kept for the mention follower)
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/model.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_browser.rs extensions/ui/crates/ui-views/tests/drive_states.rs
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/outline.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/panes.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/outline.test.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/workspace_outline/mod.rs (Markdown index covered; the HTML page-index cases need ids injected into the framed page)
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/panes.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_workspace_panes.rs extensions/ui/hosts/desktop/src/live/tests/drive_panes.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/pdf.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/platform/pdf/tests.rs extensions/ui/hosts/desktop/src/platform/pdf/pages_tests.rs extensions/ui/hosts/desktop/src/live/tests/zoom.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/permissions.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_live_page.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/polish.test.ts	drive	2	todo	
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/spot.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/store.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/store.test.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/tests/drive_actions.rs (export and ask covered; Reveal from chat and author naming not)
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/strings.test.ts	drive	2	done	extensions/ui/crates/ui-views/src/drive/locale_tests.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/tabs.test.ts	drive	2	done	extensions/ui/crates/ui-views/tests/drive_share_tabs.rs
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/text.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/thumbs.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/text.test.ts	drive	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/text_view/mod.rs (JSON layout covered; extension sniffing, size limits and line numbers not built)
+test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/thumbs.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/tests/drive_thumbs_host.rs
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/drive/viewer.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents-live.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents-live.test.ts	drive	2	todo	(blocked on core: core harness agent tests)
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/documents.test.ts	drive	2	todo	(blocked on core: core documents and harness tests)
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/agent.test.ts	drive	2	done	core:crates/tests/unit/app/harness/src/members/drive/agent_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/answer.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the RPC encoder shim.
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/artifacts.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/artifacts.test.ts	drive	2	done	extensions/ui/hosts/desktop/src/live/tests/kept_artifacts.rs extensions/ui/hosts/desktop/src/live/artifact/kept/listing.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/backend.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/capabilities.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests per-version capability switches that the pinned core makes moot.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/cells.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments_cells.rs
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/comments.test.ts	drive	2	done	core:crates/tests/integration/files/src/documents_comments.rs core:crates/tests/integration/files/src/documents_comments_refusals.rs core:crates/tests/integration/files/src/documents_comments_reopen.rs
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/links.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/live.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/mentions.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/links.test.ts	drive	2	todo	(blocked on core: person-session gating of links in the core harness)
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/live.test.ts	drive	2	todo	(blocked on core: broker tests belong in core live_pages)
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/mentions.test.ts	drive	2	todo	(blocked on core: mention follower)
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/runtime.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the plugin lease and process runtime, an OpenCode-only seam.
 test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/service.test.ts	drive	2	absent	2026-12-03 owner ruling: not ported. Tests the RPC service wrapper.
-test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/share.test.ts	drive	2	todo	
-test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive-live.test.ts	drive	2	todo	
+test	dynwork-desktop@main:dynwork/packages/server-plugin/test/drive/share.test.ts	drive	2	todo	(blocked on core: share-card settle in the harness Drive member)
+test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive-live.test.ts	drive	2	todo	(blocked on core: core Drive client live-instance suite)
 test	dynwork-desktop@main:dynwork/packages/sp-client/test/drive.test.ts	drive	2	done	core:crates/tests/unit/domain/drive/src/client_tests.rs core:crates/tests/unit/domain/drive/src/upload_tests.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/bridge.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/flow.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/seam.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/labels.js	live-pages	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/bridge.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/platform/webview/pane.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/pane.rs (built; reached only in a --features webview build, not compiled on this machine: no glib/webkit2gtk)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/labels.js	live-pages	2	todo	(blocked on core: LivePagePermissions.servers ServerName carries no connection state; seam: a connection-state field on ServerName)
 source	systemprompt-dynapps@next:storage/files/js/workspace/live/page.js	live-pages	2	done	extensions/ui/crates/ui-views/src/drive/live_page/mod.rs extensions/ui/hosts/desktop/src/live/drive/ui/draw.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/prompts.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/router.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/router.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/flow.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-boot.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-core.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-mcp.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-use.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/shell.js	live-pages	2	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/live/viewer.js	live-pages	2	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/prompts.js	live-pages	2	done	extensions/ui/crates/ui-views/src/drive/live_page/panel.rs extensions/ui/crates/ui-views/src/drive/live_page/panel_words.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/grants.rs extensions/ui/crates/ui-views/tests/drive_live_page.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/router.js	live-pages	2	todo	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/router.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/timing.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/flow.rs (built and tested; reached only through the web pane, i.e. a --features webview build)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-boot.js	live-pages	2	todo	(blocked on core: live-page runtime served by core's frame route)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-core.js	live-pages	2	todo	(blocked on core: live-page runtime served by core's frame route)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-mcp.js	live-pages	2	todo	(blocked on core: live-page runtime served by core's frame route)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/runtime-use.js	live-pages	2	todo	(blocked on core: live-page runtime served by core's frame route)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/shell.js	live-pages	2	todo	extensions/ui/crates/ui-views/src/drive/live_page/view.rs (status line built; embed mode not built)
+source	systemprompt-dynapps@next:storage/files/js/workspace/live/viewer.js	live-pages	2	done	extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/runtime.rs extensions/ui/hosts/desktop/src/live/drive/ui/live_frame/pane_tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/actions.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/awareness.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/wire.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/comments.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/composer.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/comments.js	editor	3	todo	extensions/ui/crates/ui-views/src/drive/workspace/comments.rs (bodies drawn formatted; quoted-range highlight in the text and the picked-up line, blocked on core's mention follower, not built)
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/composer.js	editor	3	todo	extensions/ui/crates/ui-views/src/drive/workspace/comment_body/note.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_intents.rs (note drawn and Send and Mod+Enter held; the reply field offers only people the Drive already lists, so a person found by search cannot be picked yet)
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/contended.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/run.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/editor.js	editor	3	done	extensions/ui/crates/ui-components/src/editor extensions/ui/hosts/desktop/src/live/drive/edit
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/ids.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/ids.js	editor	3	todo	(blocked on core: duplicate block id reassignment on paste in core collab/rich/blocks.rs)
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/live.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/collab extensions/ui/hosts/desktop/src/live/drive/edit/run.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/loro.js	editor	3	done	extensions/ui/crates/ui-views/src/editor/source
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown-dom.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mention-token.js	editor	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mentions.js	editor	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown-dom.js	editor	3	done	extensions/ui/crates/ui-views/src/drive/workspace/comment_body/draw.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/markdown.js	editor	3	done	extensions/ui/crates/ui-views/src/drive/workspace/comment_body/parse.rs extensions/ui/crates/ui-views/src/drive/workspace/comment_body/inline.rs extensions/ui/crates/ui-views/src/drive/workspace/comment_body/scan.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mention-token.js	editor	3	done	extensions/ui/crates/ui-views/src/drive/workspace/comment_body/scan.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mentions.js	editor	3	done	extensions/ui/crates/ui-views/src/drive/workspace/comment_body/draw.rs extensions/ui/crates/ui-views/src/drive/workspace/comment_body/scan.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/menus.js	editor	3	done	extensions/ui/crates/ui-components/src/editor
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/model.js	editor	3	done	core:crates/domain/drive/src/collab/rich/read.rs core:crates/domain/drive/src/collab/rich/model.rs extensions/ui/crates/ui-components/src/editor/model/kind.rs extensions/ui/crates/ui-components/src/editor/model/inline.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/doc/mount.js	editor	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
@@ -178,12 +178,12 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/grid.js	sheet	
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/keys.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/layout.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/mount.js	sheet	3	done	extensions/ui/hosts/desktop/src/live/drive/sheet extensions/ui/hosts/desktop/src/live/drive/ui/desks.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/presence.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/projection.js	sheet	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/presence.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet/peers.rs extensions/ui/hosts/desktop/src/live/drive/edit/presence.rs extensions/ui/hosts/desktop/src/live/drive/slides/peers_tests.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/projection.js	sheet	3	todo	(the read-only projection grid in drive/workspace should draw through SheetState with SheetAccess::View)
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/replica.js	sheet	3	done	core:crates/domain/drive/src/collab/sheet/mod.rs core:crates/domain/drive/src/collab/sheet/book.rs extensions/ui/hosts/desktop/src/live/drive/sheet/copy.rs extensions/ui/hosts/desktop/src/live/drive/sheet/tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/selection.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet
-source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/style.js	sheet	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/slides/cursors.js	slides	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/sheet/style.js	sheet	3	done	extensions/ui/crates/ui-views/src/sheet/style.rs extensions/ui/crates/ui-views/src/sheet/look.rs extensions/ui/crates/ui-views/tests/editor_sheet_collab.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/slides/cursors.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/edit/presence.rs extensions/ui/hosts/desktop/src/live/drive/slides/mod.rs extensions/ui/crates/ui-views/src/slides/shape.rs extensions/ui/hosts/desktop/src/live/drive/slides/peers_tests.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/deck.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides/deck.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/editor.js	slides	3	done	extensions/ui/hosts/desktop/src/live/drive/slides
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/filmstrip.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
@@ -195,18 +195,18 @@ source	systemprompt-dynapps@next:storage/files/js/workspace/slides/shape-text.js
 source	systemprompt-dynapps@next:storage/files/js/workspace/slides/stage.js	slides	3	done	extensions/ui/crates/ui-views/src/slides
 source	systemprompt-dynapps@next:storage/files/js/documents/documents-api.js	workspace	3	done	core:crates/domain/drive/src/client/documents.rs core:crates/domain/drive/src/client/collaboration.rs core:crates/domain/drive/src/client/lifecycle.rs core:crates/domain/drive/src/client/review.rs core:crates/domain/drive/src/client/collab_session.rs
 source	systemprompt-dynapps@next:storage/files/js/documents/documents-events.js	workspace	3	done	core:crates/domain/drive/src/client/live.rs extensions/ui/hosts/desktop/src/live/drive/actions/watch.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/commands.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access-requests.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-class.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-comments.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/commands.js	workspace	3	todo	extensions/ui/hosts/desktop/src/live/drive/actions/export.rs extensions/ui/crates/ui-views/src/drive/browser/menus.rs (export and ask built; the left-out notice is blocked on core: DocumentBytes needs left_out from x-export-left-out)
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access-requests.js	workspace	3	todo	(blocked on core: Drive client has no access-request methods)
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-access.js	workspace	3	todo	extensions/ui/crates/ui-views/src/drive/share/outside.rs (drawn Withheld; blocked on core: DriveClient::access_history(id))
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-class.js	workspace	3	todo	(blocked on core: no classification read/set in the Drive client or routes)
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-comments.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/comments.rs extensions/ui/crates/ui-views/src/drive/workspace/comment_body/draw.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-details.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-owner.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-proposals.js	workspace	3	todo	
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-request-access.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-owner.js	workspace	3	todo	extensions/ui/crates/ui-views/src/drive/share/outside.rs extensions/ui/crates/ui-views/src/drive/share/transfer.rs (transfer built; Revoke all drawn Withheld, blocked on core: DriveClient::revoke_all_grants(id), DELETE /api/v1/documents/{id}/grants/all)
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-proposals.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/proposal_review.rs extensions/ui/crates/ui-views/src/drive/bindings.rs extensions/ui/hosts/desktop/src/live/destinations/drive_intents.rs extensions/ui/hosts/desktop/src/live/tests/work_review.rs
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-request-access.js	workspace	3	todo	(blocked on core: Drive client has no access-request methods)
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-share.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/share/people.rs extensions/ui/crates/ui-views/src/drive/share/model.rs extensions/ui/crates/ui-views/src/drive/share/invites.rs extensions/ui/crates/ui-views/src/drive/share/links.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-sharing.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/share/panel.rs extensions/ui/crates/ui-views/src/drive/share/mod.rs
-source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	todo	
+source	systemprompt-dynapps@next:storage/files/js/workspace/drawer-versions.js	workspace	3	done	extensions/ui/crates/ui-sections/src/drive/port.rs extensions/ui/crates/ui-views/src/drive/section/panels.rs extensions/ui/hosts/desktop/src/live/drive/ui/workspace_intents.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/drawer.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/workspace/drawer.rs extensions/ui/crates/ui-components/src/drawer_tabs/mod.rs
 source	systemprompt-dynapps@next:storage/files/js/workspace/editors.js	workspace	3	done	extensions/ui/hosts/desktop/src/live/drive/edit
 source	systemprompt-dynapps@next:storage/files/js/workspace/folder-picker.js	workspace	3	done	extensions/ui/crates/ui-views/src/drive/browser/edits.rs extensions/ui/crates/ui-views/src/drive/browser/footer.rs

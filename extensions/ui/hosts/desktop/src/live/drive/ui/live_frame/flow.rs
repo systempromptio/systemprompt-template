@@ -5,24 +5,21 @@ use systemprompt_identifiers::{DocumentId, McpServerId, McpToolName};
 use systemprompt_models::documents::live_pages::{
     CallRequest, ConsentDecision, ConsentState, LivePagePermissions,
 };
-use systemprompt_ui_views::drive::live_page::{
-    LiveIntent, LivePage, LivePrompt, LiveServer, LiveTool,
-};
+use systemprompt_ui_views::drive::live_page::LiveIntent;
 
 use super::super::super::super::{Effect, LiveApp};
 use super::super::super::actions::DriveRequest;
 use super::super::DriveUiEffect;
 use super::router::{
-    self, DENIED, FAILED, FrameCall, FrameMessage, Initialized, LIMIT, PROTOCOL, UNDECLARED,
-    UNKNOWN,
+    self, DENIED, FAILED, FrameCall, FrameMessage, Initialized, LIMIT, UNDECLARED, UNKNOWN,
 };
-use super::{CALL_LIMIT, LiveCall, LiveConsent, LiveDesk, LiveHeard};
+use super::{CALL_LIMIT, LiveCall, LiveConsent, LiveDesk, LiveHeard, grants, timing};
 
-const fn desk(app: &mut LiveApp) -> &mut LiveDesk {
+pub(super) const fn desk(app: &mut LiveApp) -> &mut LiveDesk {
     &mut app.drive.ui.live
 }
 
-fn ask(app: &mut LiveApp, call: LiveCall) {
+pub(super) fn ask(app: &mut LiveApp, call: LiveCall) {
     app.push(Effect::DriveUi(DriveUiEffect::Live(call)));
 }
 
@@ -30,14 +27,17 @@ pub(crate) fn opened(app: &mut LiveApp, document: DocumentId) {
     if desk(app).document.as_ref() == Some(&document) {
         return;
     }
+    let kept = desk(app).kept_scroll.take().filter(|(d, _)| d == &document);
     *desk(app) = LiveDesk {
         document: Some(document.clone()),
+        kept_scroll: kept,
         ..LiveDesk::default()
     };
+    ask(app, LiveCall::Source(document.clone()));
     ask(app, LiveCall::Permissions(document));
 }
 
-fn declared(p: &LivePagePermissions) -> Vec<(McpServerId, Vec<McpToolName>)> {
+pub(super) fn declared(p: &LivePagePermissions) -> Vec<(McpServerId, Vec<McpToolName>)> {
     p.capabilities
         .as_ref()
         .and_then(|c| c.mcp.as_ref())
@@ -108,6 +108,7 @@ fn route(app: &mut LiveApp, call: FrameCall) {
         },
         LiveConsent::Once | LiveConsent::Always => {
             d.calls += 1;
+            timing::started(d, call.id);
             let request = CallRequest {
                 server: call.server,
                 tool: call.tool,
@@ -134,27 +135,26 @@ fn flush(app: &mut LiveApp) {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the web pane hands a frame's messages here and takes the replies once its message router lands; no pane loads in this build"
-    )
-)]
 pub(crate) fn frame_message(app: &mut LiveApp, payload: &str) {
     match router::parse(payload) {
         Some(FrameMessage::Initialize { id }) => {
             let d = &app.drive.ui.live;
             let servers = d.permissions.as_ref().map(declared).unwrap_or_default();
-            let said = Initialized {
-                protocol: PROTOCOL,
-                servers: servers.iter().map(|(s, _)| s).collect(),
-                calls_left: CALL_LIMIT.saturating_sub(d.calls),
-            };
+            let said = Initialized::new(
+                servers.iter().map(|(s, _)| s).collect(),
+                CALL_LIMIT.saturating_sub(d.calls),
+            );
             let reply = router::reply(id, &said);
             post(app, reply);
         },
         Some(FrameMessage::Call(call)) => route(app, call),
+        Some(FrameMessage::Size { height }) => desk(app).height = Some(height),
+        Some(FrameMessage::Runtime(asked)) => {
+            desk(app).withheld = true;
+            if let Some(reply) = super::runtime::runtime(asked) {
+                post(app, reply);
+            }
+        },
         Some(FrameMessage::Unknown { id }) => {
             post(app, router::refuse(id, UNKNOWN, "unknown method"));
         },
@@ -175,6 +175,15 @@ pub(crate) fn intent(app: &mut LiveApp, intent: LiveIntent) {
         LiveIntent::AllowOnce => decide(app, LiveConsent::Once, None),
         LiveIntent::AllowAlways => decide(app, LiveConsent::Always, Some(ConsentDecision::Granted)),
         LiveIntent::Deny => decide(app, LiveConsent::Denied, Some(ConsentDecision::Denied)),
+        LiveIntent::Revoke(index) => grants::revoke(app, index),
+        LiveIntent::Place {
+            x,
+            y,
+            width,
+            height,
+        } => {
+            desk(app).place = Some([x as f32, y as f32, width as f32, height as f32]);
+        },
         LiveIntent::Retry => {
             if let Some(id) = app.drive.open.as_ref().map(|o| o.id.clone()) {
                 desk(app).document = None;
@@ -204,9 +213,24 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: LiveHeard) {
                 Err(problem) => desk(app).problem = Some(problem),
             }
         },
-        LiveHeard::Decided { result, .. } => {
-            if let Err(problem) = result {
-                tracing::warn!(%problem, "a live page's consent was not recorded");
+        LiveHeard::Decided { document, result } => match result {
+            Ok(p) if desk(app).document.as_ref() == Some(&document) => {
+                let d = desk(app);
+                if d.consent == LiveConsent::Reading {
+                    d.consent = standing(&p);
+                }
+                d.permissions = Some(*p);
+            },
+            Ok(_) => {},
+            Err(problem) => tracing::warn!(%problem, "a live page's consent was not recorded"),
+        },
+        LiveHeard::Source { document, result } => {
+            if desk(app).document.as_ref() != Some(&document) {
+                return;
+            }
+            match result {
+                Ok(html) => desk(app).source = Some(html),
+                Err(problem) => desk(app).problem = Some(problem),
             }
         },
         LiveHeard::Called {
@@ -214,7 +238,8 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: LiveHeard) {
             frame,
             result,
         } => {
-            if desk(app).document.as_ref() != Some(&document) {
+            if desk(app).document.as_ref() != Some(&document) || !timing::settled(desk(app), frame)
+            {
                 return;
             }
             let reply = match result {
@@ -226,58 +251,6 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: LiveHeard) {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the web pane hands a frame's messages here and takes the replies once its message router lands; no pane loads in this build"
-    )
-)]
 pub(crate) fn take_outbox(app: &mut LiveApp) -> Vec<String> {
     std::mem::take(&mut desk(app).outbox)
-}
-
-#[must_use]
-pub(crate) fn page(
-    app: &LiveApp,
-    (document, name): (&DocumentId, &str),
-    publisher: String,
-) -> LivePage {
-    let d = &app.drive.ui.live;
-    let p = d
-        .permissions
-        .as_ref()
-        .filter(|_| d.document.as_ref() == Some(document));
-    let named = |id: &McpServerId| {
-        p.and_then(|p| p.servers.iter().find(|s| &s.id == id))
-            .map_or_else(|| id.as_str().to_owned(), |s| s.name.clone())
-    };
-    let servers: Vec<LiveServer> = p
-        .map(declared)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(id, tools)| LiveServer {
-            name: named(&id),
-            tools: tools
-                .into_iter()
-                .map(|name| LiveTool {
-                    name,
-                    writes: false,
-                })
-                .collect(),
-            id,
-        })
-        .collect();
-    let prompt = (d.consent == LiveConsent::Asking).then(|| LivePrompt::Consent {
-        servers: servers.iter().map(|s| s.id.clone()).collect(),
-    });
-    LivePage {
-        locale: app.locale,
-        document: document.clone(),
-        name: name.to_owned(),
-        publisher,
-        servers,
-        prompt,
-        frame: super::super::live_frame(app.drive.ui.live_slot.view()),
-    }
 }

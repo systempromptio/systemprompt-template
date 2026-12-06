@@ -51,6 +51,13 @@ pub fn sheet_view<S: SheetHost>(t: &Tokens, s: &SheetState, layer: &mut Vec<El>)
                 .px(t.layout.space.sm),
         );
     }
+    if s.comment_withheld {
+        frame = frame.child(
+            typography::caption(t, s.size, W::CommentWithheld.text(s.locale))
+                .key("sheet-comment-withheld")
+                .px(t.layout.space.sm),
+        );
+    }
     frame
         .child(tool_row::<S>(t, s, layer))
         .child(formula_bar::<S>(t, s))

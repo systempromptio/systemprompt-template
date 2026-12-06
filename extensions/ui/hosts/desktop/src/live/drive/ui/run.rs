@@ -45,6 +45,19 @@ pub enum DriveUiEffect {
         document: DocumentId,
         name: String,
     },
+    Export {
+        document: DocumentId,
+        name: String,
+        format: ContentFormat,
+    },
+    // Why: one thumbnail ask for a card, and the wake for the next retry.
+    Thumb {
+        key: crate::platform::thumbs::ThumbKey,
+        document: DocumentId,
+    },
+    ThumbWait {
+        after: Duration,
+    },
 }
 
 /// What the system answers.
@@ -65,6 +78,14 @@ pub enum DriveUiEvent {
         name: String,
         bytes: Option<Vec<u8>>,
     },
+    // Why: what a thumbnail ask came back with, none when it failed or ran
+    // out of time; and the wake a retry waited for.
+    Thumb {
+        key: crate::platform::thumbs::ThumbKey,
+        answer: Option<systemprompt_drive::client::DriveThumbnail>,
+    },
+    ThumbDue,
+    DownloadMissing,
 }
 
 pub(crate) fn choose_files(app: &mut LiveApp) {
@@ -131,6 +152,11 @@ pub fn on_event(app: &mut LiveApp, event: &DriveUiEvent) {
         DriveUiEvent::PdfRendered => rendered(app),
         DriveUiEvent::Live(heard) => super::live_frame::on_event(app, heard.clone()),
         DriveUiEvent::Downloaded { name, bytes } => downloaded(app, name, bytes.as_ref()),
+        DriveUiEvent::Thumb { key, answer } => {
+            super::thumb_ask::heard(app, key.clone(), answer.as_ref());
+        },
+        DriveUiEvent::ThumbDue => super::thumb_ask::due(app),
+        DriveUiEvent::DownloadMissing => super::browser::download_missing(app),
     }
 }
 
@@ -214,20 +240,36 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
         DriveUiEffect::PdfJobs(jobs) => render(link, jobs),
         DriveUiEffect::Live(call) => super::live_frame::run(link, call),
         DriveUiEffect::Download { document, name } => download(link, document, name),
+        DriveUiEffect::Export {
+            document,
+            name,
+            format,
+        } => super::super::actions::run_export(link, (document, name, format)),
+        DriveUiEffect::Thumb { key, document } => super::thumb_run::run(link, key, document),
+        DriveUiEffect::ThumbWait { after } => {
+            link.runtime.spawn(async move {
+                tokio::time::sleep(after).await;
+                link.post(Event::DriveUi(DriveUiEvent::ThumbDue));
+            });
+        },
     }
 }
 
 fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
     link.runtime.spawn(async move {
-        let bytes = match link.services.person.client(&link.services.drive) {
-            Ok(client) => client
-                .content(&document, ContentFormat::Stored, None)
-                .await
-                .map(|read| read.bytes)
-                .map_err(|error| tracing::warn!(%error, "the document was not read to save"))
-                .ok(),
+        let read = match link.services.person.client(&link.services.drive) {
+            Ok(client) => Some(client.content(&document, ContentFormat::Stored, None).await),
             Err(_) => None,
         };
+        if matches!(read, Some(Err(systemprompt_drive::DriveError::NotFound { .. }))) {
+            link.post(Event::DriveUi(DriveUiEvent::DownloadMissing));
+            return;
+        }
+        let bytes = read.and_then(|read| {
+            read.map(|read| read.bytes)
+                .map_err(|error| tracing::warn!(%error, "the document was not read to save"))
+                .ok()
+        });
         link.post(Event::DriveUi(DriveUiEvent::Downloaded { name, bytes }));
     });
 }

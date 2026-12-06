@@ -5,7 +5,7 @@ use super::driver::{DriverFault, PaneDriver, PaneEvent};
 use super::pane::Bounds;
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) enum DriverCall {
+pub(crate) enum DriverCall {
     Create {
         pane: u32,
         name: String,
@@ -24,16 +24,20 @@ pub(super) enum DriverCall {
         pane: u32,
         message: String,
     },
+    Run {
+        pane: u32,
+        script: String,
+    },
     Close {
         pane: u32,
     },
 }
 
 #[derive(Debug, Default)]
-pub(super) struct RecordingDriver {
-    pub(super) calls: Vec<DriverCall>,
-    pub(super) queued: Vec<PaneEvent>,
-    pub(super) failing: bool,
+pub(crate) struct RecordingDriver {
+    pub(crate) calls: Vec<DriverCall>,
+    pub(crate) queued: Vec<PaneEvent>,
+    pub(crate) failing: bool,
 }
 
 impl RecordingDriver {
@@ -71,6 +75,13 @@ impl PaneDriver for RecordingDriver {
         self.record(DriverCall::Post {
             pane,
             message: message.to_owned(),
+        })
+    }
+
+    fn run(&mut self, pane: u32, script: &str) -> Result<(), DriverFault> {
+        self.record(DriverCall::Run {
+            pane,
+            script: script.to_owned(),
         })
     }
 

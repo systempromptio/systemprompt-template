@@ -161,6 +161,7 @@ pub fn on_platform(app: &mut LiveApp, event: PlatformEvent) {
         PlatformEvent::Saved(end) => {
             if let SaveEnd::Failed(error) = &end {
                 tracing::warn!(%error, "the document was not saved");
+                super::drive::ui::save_failed(app);
             }
             app.platform.saving = false;
             app.platform.saved = Some(end);

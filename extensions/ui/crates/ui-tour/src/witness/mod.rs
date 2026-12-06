@@ -19,6 +19,7 @@ use systemprompt_ui_components::drawer;
 use systemprompt_ui_components::environment::{self, Environment};
 use systemprompt_ui_components::theme::rune::Runtime;
 
+mod once;
 mod timing;
 
 // Why: opacity this close to one is a finished entrance; an element styled
@@ -57,6 +58,7 @@ struct Watch {
     connected: Vec<String>,
     phase: BTreeMap<String, f64>,
     cycled: BTreeMap<String, usize>,
+    wrapped: BTreeSet<String>,
     fades: timing::Fades,
     reduced: bool,
     env: Environment,
@@ -191,6 +193,9 @@ fn record(w: &mut Watch, seen: &[Seen]) {
             if was.is_some_and(|was| (was - p).abs() > f64::EPSILON) {
                 w.cycled.insert(e.path.clone(), frame);
             }
+            if was.is_some_and(|was| p < was) {
+                w.wrapped.insert(e.path.clone());
+            }
         }
         // Why: a path missing from the frame before (gone, or leaving) that
         // shows again is a new mount; its first life's frame would pair it
@@ -270,8 +275,13 @@ fn looping(w: &Watch) -> Vec<String> {
     w.cycled
         .iter()
         .filter(|&(_, &at)| at == w.frame)
+        .filter(|&(path, _)| !once::played_out(w, path))
         .map(|(path, _)| path.clone())
         .collect()
+}
+
+pub fn one_shot_running() -> bool {
+    WATCH.with(|w| once::under_way(&w.borrow()))
 }
 
 pub fn take() -> Witness {

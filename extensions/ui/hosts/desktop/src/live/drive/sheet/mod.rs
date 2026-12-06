@@ -110,6 +110,12 @@ impl SheetDesk {
         match asked {
             SheetEffect::CopyText(text) => out.push(SheetOut::Copy(text)),
             SheetEffect::ReadClipboard => out.push(SheetOut::ReadClipboard),
+            // Why: core's client anchor names a node and a quote but no cell
+            // range, so a comment cannot be pinned to cells from here yet.
+            SheetEffect::CommentCells(range) => {
+                tracing::debug!(sheet = %range.sheet, cells = %range.a1, "a cell comment is withheld");
+                self.state.withhold_comment();
+            },
             SheetEffect::Nothing => {},
         }
         Ok(out)

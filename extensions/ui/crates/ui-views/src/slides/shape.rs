@@ -135,12 +135,11 @@ pub(super) fn on_stage<S: SlidesHost>(
     if at.editable && !at.editing {
         el = pressable::<S>(el, RowRef(id), at.selected && at.editable);
     }
-    for peer in &at.peers {
-        el = el.child(typography::caption(
-            t,
-            at.size,
-            one(W::Peer, at.locale, ("name", peer)),
-        ));
+    for (n, peer) in at.peers.iter().enumerate() {
+        el = el.child(
+            typography::caption(t, at.size, one(W::Peer, at.locale, ("name", peer)))
+                .key(format!("slide-peer-{}-{n}", shape.id)),
+        );
     }
     if at.selected && at.editable && !at.editing {
         el = grips::<S>(t, el, shape, at);

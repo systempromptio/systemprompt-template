@@ -109,11 +109,12 @@ fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
     }
     match reader(app, id).map(|r| &r.body) {
         None | Some(DriveBody::Loading) => DocBody::Loading,
-        Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => {
-            DocBody::Unknown
-        },
+        Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => DocBody::Unknown,
         Some(DriveBody::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
-        Some(DriveBody::Text(text)) => DocBody::Text(paragraphs(text)),
+        Some(DriveBody::Text(text)) => {
+            let (format, mime) = format_of(app, id);
+            DocBody::Text(paragraphs(&super::text_view::shown(text, (format.as_str(), mime.as_str()))))
+        },
         Some(DriveBody::Page(_) | DriveBody::Unreadable | DriveBody::Desk(_)) => DocBody::Unknown,
         Some(DriveBody::Failed(problem)) => DocBody::Failed {
             cause: problem.text(app.locale),
@@ -122,23 +123,7 @@ fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
 }
 
 fn outline(body: &DocBody) -> Vec<DocHeading> {
-    let (DocBody::Markdown(paras) | DocBody::Text(paras)) = body else {
-        return Vec::new();
-    };
-    paras
-        .iter()
-        .enumerate()
-        .filter_map(|(i, p)| {
-            let level = p.chars().take_while(|c| *c == '#').count();
-            let text = p.trim_start_matches('#').trim();
-            (level > 0 && !text.is_empty()).then(|| DocHeading {
-                id: RowRef(i.to_string()),
-                paragraph: i,
-                level: u8::try_from(level).unwrap_or(u8::MAX),
-                text: text.to_owned(),
-            })
-        })
-        .collect()
+    super::workspace_outline::headings(body)
 }
 
 // Why: what the person may do follows the access the opened document
@@ -158,6 +143,18 @@ fn people(app: &LiveApp) -> Vec<Person> {
             id: p.user_id.to_string(),
             name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
         })
+        .collect()
+}
+
+// Why: a person the Drive names without an access on the document cannot
+// see it; a reply mentioning them shares it with them.
+fn unshared(app: &LiveApp) -> Vec<String> {
+    app.drive
+        .actions
+        .people
+        .iter()
+        .filter(|p| p.access.is_none())
+        .map(|p| p.user_id.to_string())
         .collect()
 }
 
@@ -223,6 +220,7 @@ pub(crate) fn document(app: &LiveApp, id: &DocumentId, name: &str) -> WorkspaceD
             }),
         selected: ui.selected.clone(),
         people: people(app),
+        unshared: unshared(app),
         facts: facts(app, held),
         revisions: revisions(held),
         panes: DocPanes {

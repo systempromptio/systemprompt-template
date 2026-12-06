@@ -430,3 +430,57 @@ fn the_browser_speaks_the_pages_language() {
         Some("Documentos")
     );
 }
+
+#[test]
+fn a_document_menu_offers_export_and_ask_the_agent() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.menu = Some(RowRef("msa".to_owned()));
+    let rt = run(app, view, REGULAR, false);
+    let base = item_key("msa");
+    for tail in ["export-pdf", "export-md", "ask"] {
+        assert!(
+            has(&rt, &format!("{base}-menu-{tail}")),
+            "{tail} is offered"
+        );
+    }
+}
+
+#[test]
+fn a_folder_menu_offers_no_export() {
+    let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
+    app.page.menu = Some(RowRef("contracts".to_owned()));
+    let rt = run(app, view, REGULAR, false);
+    let base = item_key("contracts");
+    assert!(!has(&rt, &format!("{base}-menu-export-pdf")));
+    assert!(!has(&rt, &format!("{base}-menu-ask")));
+}
+
+#[test]
+fn export_and_ask_are_in_the_palette_in_every_language() {
+    use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, workspace_bindings};
+    let row = RowRef("msa".to_owned());
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let browser: Vec<BrowserIntent> = browser_bindings(locale)
+            .iter()
+            .filter_map(|b| b.intent(Some(row.clone())))
+            .collect();
+        for wanted in [
+            BrowserIntent::ExportPdf(row.clone()),
+            BrowserIntent::ExportMarkdown(row.clone()),
+            BrowserIntent::AskAgent(row.clone()),
+        ] {
+            assert!(browser.contains(&wanted), "{wanted:?} in {locale:?}");
+        }
+        let workspace: Vec<WorkspaceIntent> = workspace_bindings(locale)
+            .iter()
+            .filter_map(|b| b.intent(None))
+            .collect();
+        for wanted in [
+            WorkspaceIntent::ExportPdf,
+            WorkspaceIntent::ExportMarkdown,
+            WorkspaceIntent::AskAgent,
+        ] {
+            assert!(workspace.contains(&wanted), "{wanted:?} in {locale:?}");
+        }
+    }
+}

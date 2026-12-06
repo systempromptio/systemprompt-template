@@ -119,6 +119,9 @@ pub(crate) fn panel(app: &LiveApp, id: &DocumentId, name: &str) -> SharePanel {
     panel.roles.clone_from(&ui.roles);
     panel.revoking.clone_from(&ui.revoking);
     panel.transfer.clone_from(&ui.transfer);
+    panel.person = super::share_links::person_state(app);
+    panel.made_invite = super::share_links::made_invite(app, id);
+    panel.link_rule = super::share_links::link_rule(app);
     panel
 }
 
@@ -139,6 +142,7 @@ pub(crate) fn open_on(app: &mut LiveApp, row: &RowRef) {
     ui.refused = None;
     ui.link_refused = None;
     ui.searched.clear();
+    app.drive.actions.made_invite = None;
     push(app, DriveRequest::Grants(id.clone()));
     push(app, DriveRequest::Invites(id.clone()));
     push(app, DriveRequest::PublicLinks(id));

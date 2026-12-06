@@ -10,6 +10,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 
 use super::bar::action;
+use super::comment_body::{composer_note, note_view};
 use super::model::{DocThread, WorkspaceDocument};
 use super::words::WorkspaceWords as W;
 use super::{WorkspaceHost, WorkspaceIntent, WorkspaceParts};
@@ -48,11 +49,19 @@ pub(super) fn reply<S: 'static>(
         .disabled(sending)
         .view(t, parts.reply, host.reply);
     let send = host.send;
+    let note = composer_note(
+        &parts.reply.edit.text,
+        &doc.people,
+        &doc.unshared,
+        doc.can_share,
+    );
+    let held = note.as_ref().is_some_and(|n| n.blocked);
     col()
         .key(format!("reply-{id}"))
         .w_full()
         .gap(t.layout.space.xs)
         .child(field)
+        .children(note.map(|n| note_view(t, format!("reply-note-{id}"), &n, (size, locale))))
         .child(
             row()
                 .gap(t.layout.space.xs)
@@ -63,7 +72,7 @@ pub(super) fn reply<S: 'static>(
                         W::SendReply.text(locale),
                         ButtonKind::Primary,
                     ),
-                    (sending, size),
+                    (sending || held, size),
                     (send, WorkspaceIntent::SendReply),
                 ))
                 .child(action(

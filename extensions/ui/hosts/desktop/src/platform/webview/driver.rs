@@ -41,6 +41,7 @@ pub trait PaneDriver {
     fn move_to(&mut self, pane: u32, bounds: Bounds) -> Result<(), DriverFault>;
     fn navigate(&mut self, pane: u32, document: u64, html: &str) -> Result<(), DriverFault>;
     fn post(&mut self, pane: u32, message: &str) -> Result<(), DriverFault>;
+    fn run(&mut self, pane: u32, script: &str) -> Result<(), DriverFault>;
     fn close(&mut self, pane: u32);
     fn events(&mut self) -> Vec<PaneEvent>;
 }
@@ -129,6 +130,7 @@ impl<D: PaneDriver> PaneHost<D> {
                     .navigate(pane, document, &document_html(html, *scripts))
             },
             Request::Post(message) => self.driver.post(pane, message),
+            Request::Run(script) => self.driver.run(pane, script),
             Request::Dispose => {
                 if std::mem::take(shown) {
                     self.driver.close(pane);
@@ -139,6 +141,11 @@ impl<D: PaneDriver> PaneHost<D> {
             },
         };
         done.map_err(PaneFault::Driver)
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn driver_mut(&mut self) -> &mut D {
+        &mut self.driver
     }
 
     #[cfg(test)]

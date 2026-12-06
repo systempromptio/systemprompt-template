@@ -94,6 +94,25 @@ pub struct LinkOpens {
     pub last: String,
 }
 
+/// How the person's own session on the instance stands: none given,
+/// ended, held, or waiting on its renewal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PersonState {
+    #[default]
+    Unavailable,
+    Ended,
+    On,
+    Renewing,
+}
+
+/// An invitation just made: its address and the link that opens it, shown
+/// once and never kept.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MadeInvite {
+    pub email: String,
+    pub url: String,
+}
+
 /// What waits for the person's second press.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Revoking {
@@ -131,6 +150,9 @@ pub struct SharePanel {
     pub busy: bool,
     pub refusal: Option<String>,
     pub link_refused: Option<String>,
+    pub person: PersonState,
+    pub made_invite: Option<MadeInvite>,
+    pub link_rule: Option<super::rules::LinkRule>,
 }
 
 impl SharePanel {
@@ -155,6 +177,9 @@ impl SharePanel {
             busy: false,
             refusal: None,
             link_refused: None,
+            person: PersonState::Unavailable,
+            made_invite: None,
+            link_rule: None,
         }
     }
 

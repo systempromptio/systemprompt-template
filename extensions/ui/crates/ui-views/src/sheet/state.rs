@@ -82,6 +82,8 @@ pub struct SheetState {
     pub(crate) calc: Calc,
     pub(crate) rev: u64,
     pub(crate) edits: Vec<SheetEdit>,
+    pub(crate) peers: Vec<super::peers::SheetPeer>,
+    pub(crate) comment_withheld: bool,
 }
 
 impl SheetState {
@@ -117,6 +119,8 @@ impl SheetState {
             calc,
             rev: 0,
             edits: Vec::new(),
+            peers: Vec::new(),
+            comment_withheld: false,
         };
         state.adopt(pages);
         Ok(state)

@@ -22,7 +22,7 @@ use super::super::{Effect, Event, LiveApp, Page, palette, view, work};
 use super::drive_desks::{DECK_MIME, SHEET_MIME, Server, doc_id, opened, pump, settle};
 use super::drive_join::{DOC, browsing, open_document};
 
-const COMMENT: &str = "9f3e4d5c-6071-4c8d-8e9f-1a2b3c4d5e6f";
+pub(super) const COMMENT: &str = "9f3e4d5c-6071-4c8d-8e9f-1a2b3c4d5e6f";
 const WINDOW: (f32, f32) = (1400.0, 900.0);
 
 fn comment(body: &str) -> DriveComment {
@@ -50,7 +50,7 @@ fn effects(app: &mut LiveApp) -> Vec<Effect> {
 }
 
 // Why: a markdown document opened, its preview read and comments answered.
-fn read_open() -> LiveApp {
+pub(super) fn read_open() -> LiveApp {
     let mut app = browsing("markdown", "text/markdown");
     open_document(&mut app, DOC);
     app.on(Event::Drive(DriveEvent::Preview {

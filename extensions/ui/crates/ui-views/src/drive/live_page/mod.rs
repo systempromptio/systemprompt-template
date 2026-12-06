@@ -4,12 +4,18 @@
 //! The view shows who published it and what it may call, asks consent for
 //! its connectors and approval for each call that may change data (once or
 //! always, or deny), and leaves a web-pane slot for the host to fill through
-//! its webview platform. A refused or unavailable page says so instead. A
-//! press hands the host a [`LiveIntent`].
+//! its webview platform. A refused or unavailable page says so instead. The
+//! permissions panel says where the viewer stands on each connector (granted,
+//! ask first, blocked) with Forget, and the status line says how many calls
+//! are left, the heading being read and what the window withholds. A press
+//! hands the host a [`LiveIntent`].
 
+mod panel;
+mod panel_words;
 mod view;
 mod words;
 
+pub use panel::{forget_key, grant_key};
 pub use view::{live_frame_key, live_page};
 pub(crate) use words::LiveWords;
 
@@ -25,6 +31,25 @@ pub struct LiveServer {
     pub id: McpServerId,
     pub name: String,
     pub tools: Vec<LiveTool>,
+    pub grant: LiveGrant,
+}
+
+/// Where the viewer stands on one connector of the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiveGrant {
+    Granted,
+    AskFirst,
+    Blocked,
+}
+
+/// The status line: calls left of the page's limit, the heading being read,
+/// and whether the page asked for the runtime the window withholds.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LiveStatus {
+    pub calls_left: u32,
+    pub limit: u32,
+    pub reading: Option<String>,
+    pub withheld: bool,
 }
 
 /// A tool the page may call, and whether a call may change data.
@@ -66,6 +91,7 @@ pub struct LivePage {
     pub publisher: String,
     pub servers: Vec<LiveServer>,
     pub prompt: Option<LivePrompt>,
+    pub status: LiveStatus,
     pub frame: LiveFrame,
 }
 
@@ -86,6 +112,15 @@ pub enum LiveIntent {
     AllowAlways,
     Deny,
     Retry,
+    // Why: forget the decision on the page's nth connector.
+    Revoke(usize),
+    // Why: where the frame's slot was laid out, in whole logical pixels.
+    Place {
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
 }
 
 impl IntoMake<Self> for LiveIntent {

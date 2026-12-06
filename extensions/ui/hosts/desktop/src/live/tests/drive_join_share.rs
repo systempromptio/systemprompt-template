@@ -4,10 +4,12 @@
 //! the second press.
 
 use systemprompt_identifiers::PublicLinkId;
-use systemprompt_models::documents::client::DriveGrant;
+use systemprompt_models::documents::client::{DriveGrant, DriveInviteMade};
+use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::share::{Revoking, ShareIntent, ShareLevel, ShareOffer};
 use systemprompt_ui_views::transcript::RowRef;
 
+use super::super::accounts::InstancesEffect;
 use super::super::drive::actions::{DriveAnswer, DriveRequest};
 use super::super::drive::ui::{share_intent, share_panel};
 use super::super::{Effect, Event, LiveApp};
@@ -127,4 +129,45 @@ fn a_public_link_is_made_and_revoked_on_the_second_press() {
     assert!(app.drive.ui.share.revoking.is_none());
     share_intent(&mut app, ShareIntent::Close);
     assert!(!share_panel(&app, &doc(&app), "Plan.md").open);
+}
+
+fn invite_made(id: &systemprompt_identifiers::DocumentId) -> DriveInviteMade {
+    serde_json::from_value(serde_json::json!({
+        "invite": {
+            "id": "5a6b7c8d-9e0f-4a1b-8c2d-4e5f6a7b8c9d", "document_id": id.as_str(),
+            "email": "guest@outside.org", "level": "view", "invited_by": USER,
+            "created_at": "2026-12-05T00:00:00Z", "expires_at": "2027-01-04T00:00:00Z"
+        },
+        "token": "tok", "path": "/s/tok"
+    }))
+    .unwrap_or_else(|e| panic!("{e}"))
+}
+
+#[test]
+fn an_outside_address_is_invited_for_thirty_days_and_send_by_mail_opens_the_mailto() {
+    let mut app = shared();
+    let id = doc(&app);
+    app.drive.ui.share.invite.edit = TextEdit::new("Guest@Outside.org");
+    share_intent(&mut app, ShareIntent::InviteEmail);
+    assert!(matches!(
+        requests(&mut app).pop(),
+        Some(DriveRequest::CreateInvite { request, .. })
+            if request.email == "guest@outside.org" && request.days == Some(30)
+    ));
+    app.on(Event::DriveAction(DriveAnswer::InviteMade {
+        id: id.clone(),
+        result: Ok(Box::new(invite_made(&id))),
+    }));
+    let made = share_panel(&app, &id, "Plan.md").made_invite;
+    assert!(made.is_some_and(|m| m.url.ends_with("/s/tok")));
+    drop(app.take_effects());
+    share_intent(&mut app, ShareIntent::MailInvite);
+    let opened = app.take_effects().into_iter().any(|e| {
+        matches!(e, Effect::Instances(InstancesEffect::OpenInstance(url))
+            if url.starts_with("mailto:guest@outside.org?subject=Plan.md%2C%20shared%20with%20you&body=")
+                && url.contains("%2Fs%2Ftok"))
+    });
+    assert!(opened, "Send by mail opens the mailto through the system");
+    share_intent(&mut app, ShareIntent::HideInvite);
+    assert!(share_panel(&app, &id, "Plan.md").made_invite.is_none());
 }

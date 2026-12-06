@@ -11,11 +11,12 @@ use systemprompt_ui_views::components::mention_field::MentionState;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::DriveIntent;
-use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, outline_fits};
+use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, composer_note, outline_fits};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::destinations::drive;
 use super::super::super::{LiveApp, work};
+use super::super::actions;
 use super::browser_notice::refuse;
 use super::workspace_layout::{download, go_to, open_id, open_tab, page, present, toggle_info};
 use super::{share, workspace, workspace_marks, workspace_place};
@@ -71,8 +72,20 @@ fn send_comment(app: &mut LiveApp) {
 // land, so a refusal leaves it to send again.
 fn send_reply(app: &mut LiveApp) {
     let typed = app.drive.ui.workspace.reply.edit.text.clone();
+    if reply_held(app, &typed) {
+        return;
+    }
     app.drive.section.replying = TextEdit::new(typed);
     dispatch(app, I::SendReply);
+}
+
+// Why: a reply naming someone without access waits while the author may
+// not share, the way the disabled Send says; Mod+Enter is held the same.
+fn reply_held(app: &LiveApp, typed: &str) -> bool {
+    open_id(app).is_some_and(|(id, name)| {
+        let doc = workspace::document(app, &id, &name);
+        composer_note(typed, &doc.people, &doc.unshared, doc.can_share).is_some_and(|n| n.blocked)
+    })
 }
 
 fn reply_to(app: &mut LiveApp, row: Option<RowRef>) {
@@ -186,6 +199,11 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
             }
         },
         WorkspaceIntent::Download => download(app),
+        WorkspaceIntent::ExportPdf => actions::export_open(app, actions::ExportAs::Pdf),
+        WorkspaceIntent::ExportMarkdown => actions::export_open(app, actions::ExportAs::Markdown),
+        WorkspaceIntent::AskAgent => actions::ask_open(app),
+        WorkspaceIntent::ResizeOutline(width) => super::workspace_panes::resize(app, width),
+        WorkspaceIntent::SettleOutline => super::workspace_panes::settle(app),
         WorkspaceIntent::PreviousPage => page(app, false),
         WorkspaceIntent::NextPage => page(app, true),
         other => section(app, other),

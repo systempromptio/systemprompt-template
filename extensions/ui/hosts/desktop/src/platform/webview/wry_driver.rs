@@ -2,6 +2,7 @@
 //! every navigation put to the frame policy.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -9,6 +10,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use wry::dpi::{LogicalPosition, LogicalSize};
 use wry::raw_window_handle::HasWindowHandle;
 use wry::{PageLoadEvent, Rect, WebView, WebViewBuilder};
+
+use super::observer::observer;
 
 use super::driver::{DriverFault, PaneDriver, PaneEvent, navigation_allowed};
 use super::pane::Bounds;
@@ -30,9 +33,30 @@ struct ChildView {
     document: Arc<AtomicU64>,
 }
 
+// Why: Rune lends its native window's handle only inside a callback, so a
+// child view is built there; a parent is any window that lends one so.
+pub trait Parent {
+    fn child(
+        &self,
+        build: Box<dyn FnOnce(&dyn HasWindowHandle) -> wry::Result<WebView> + '_>,
+    ) -> Result<WebView, DriverFault>;
+}
+
+impl Parent for rune::WindowHandle {
+    fn child(
+        &self,
+        build: Box<dyn FnOnce(&dyn HasWindowHandle) -> wry::Result<WebView> + '_>,
+    ) -> Result<WebView, DriverFault> {
+        self.with_raw_handle(|handle| build(&handle))
+            .map_err(backend)?
+            .map_err(backend)
+    }
+}
+
 /// The wry driver: the panes of one window, their events on a channel.
 pub struct WryPanes<W> {
     window: W,
+    wake: Rc<dyn Fn()>,
     views: BTreeMap<u32, ChildView>,
     sender: Sender<PaneEvent>,
     inbox: Receiver<PaneEvent>,
@@ -47,11 +71,12 @@ impl<W> std::fmt::Debug for WryPanes<W> {
     }
 }
 
-impl<W: HasWindowHandle> WryPanes<W> {
-    pub fn new(window: W) -> Self {
+impl<W: Parent> WryPanes<W> {
+    pub fn new(window: W, wake: Rc<dyn Fn()>) -> Self {
         let (sender, inbox) = channel();
         Self {
             window,
+            wake,
             views: BTreeMap::new(),
             sender,
             inbox,
@@ -63,34 +88,42 @@ impl<W: HasWindowHandle> WryPanes<W> {
     }
 }
 
-impl<W: HasWindowHandle> PaneDriver for WryPanes<W> {
+impl<W: Parent> PaneDriver for WryPanes<W> {
     fn create(&mut self, pane: u32, name: &str, bounds: Bounds) -> Result<(), DriverFault> {
         let document = Arc::new(AtomicU64::new(0));
         let frame = name.to_owned();
         let (loads, messages) = (self.sender.clone(), self.sender.clone());
         let (loaded, sent) = (Arc::clone(&document), Arc::clone(&document));
-        let view = WebViewBuilder::new()
-            .with_bounds(rect(bounds))
-            .with_navigation_handler(move |url| navigation_allowed(&frame, &url))
-            .with_on_page_load_handler(move |event, _| {
-                if matches!(event, PageLoadEvent::Finished) {
-                    // Why: discard-ok: a closed host has dropped the receiver.
-                    drop(loads.send(PaneEvent::Loaded {
-                        pane,
-                        document: loaded.load(Ordering::Acquire),
-                    }));
-                }
-            })
-            .with_ipc_handler(move |request| {
-                // Why: discard-ok: a closed host has dropped the receiver.
-                drop(messages.send(PaneEvent::Message {
-                    pane,
-                    document: sent.load(Ordering::Acquire),
-                    payload: request.into_body(),
-                }));
-            })
-            .build_as_child(&self.window)
-            .map_err(backend)?;
+        let script = observer();
+        let (woken, waking) = (Rc::clone(&self.wake), Rc::clone(&self.wake));
+        let view = self
+            .window
+            .child(Box::new(move |parent: &dyn HasWindowHandle| {
+                WebViewBuilder::new()
+                    .with_bounds(rect(bounds))
+                    .with_initialization_script(&script)
+                    .with_navigation_handler(move |url| navigation_allowed(&frame, &url))
+                    .with_on_page_load_handler(move |event, _| {
+                        if matches!(event, PageLoadEvent::Finished) {
+                            // Why: discard-ok: a closed host has dropped the receiver.
+                            drop(loads.send(PaneEvent::Loaded {
+                                pane,
+                                document: loaded.load(Ordering::Acquire),
+                            }));
+                            woken();
+                        }
+                    })
+                    .with_ipc_handler(move |request| {
+                        // Why: discard-ok: a closed host has dropped the receiver.
+                        drop(messages.send(PaneEvent::Message {
+                            pane,
+                            document: sent.load(Ordering::Acquire),
+                            payload: request.into_body(),
+                        }));
+                        waking();
+                    })
+                    .build_as_child(&parent)
+            }))?;
         self.views.insert(pane, ChildView { view, document });
         Ok(())
     }
@@ -115,6 +148,13 @@ impl<W: HasWindowHandle> PaneDriver for WryPanes<W> {
             .evaluate_script(&format!(
                 "window.dispatchEvent(new MessageEvent('message', {{ data: {data} }}))"
             ))
+            .map_err(backend)
+    }
+
+    fn run(&mut self, pane: u32, script: &str) -> Result<(), DriverFault> {
+        self.view(pane)?
+            .view
+            .evaluate_script(script)
             .map_err(backend)
     }
 

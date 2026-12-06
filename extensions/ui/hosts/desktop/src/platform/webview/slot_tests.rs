@@ -22,6 +22,7 @@ fn kinds(host: &PaneHost<RecordingDriver>) -> Vec<&'static str> {
             DriverCall::Move { .. } => "move",
             DriverCall::Navigate { .. } => "navigate",
             DriverCall::Post { .. } => "post",
+            DriverCall::Run { .. } => "run",
             DriverCall::Close { .. } => "close",
         })
         .collect()

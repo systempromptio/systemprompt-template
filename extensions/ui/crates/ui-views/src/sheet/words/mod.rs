@@ -71,6 +71,9 @@ systemprompt_ui_components::catalogue_keys! {
         CmdDeleteSheet,
         CmdNextSheet,
         CmdPreviousSheet,
+        PeerAt,
+        CmdCommentCells,
+        CommentWithheld,
     }
 }
 

@@ -122,3 +122,52 @@ fn tabs_past_the_width_wait_in_the_overflow_and_the_selected_one_stays() {
         );
     });
 }
+
+mod link_rules {
+    use systemprompt_ui_views::components::locale::Locale;
+    use systemprompt_ui_views::drive::share::rules::{LinkDraft, LinkRule, link_draft};
+
+    use crate::drive_share_panel::{host, panel, view};
+    use crate::work_support::{find, run};
+
+    #[test]
+    fn a_link_lives_thirty_days_unless_fewer_and_its_password_keeps_the_rules() {
+        let none = LinkDraft {
+            password: None,
+            days: 30,
+        };
+        assert_eq!(link_draft("", None), Ok(none));
+        assert_eq!(link_draft("   ", Some(7)).map(|d| d.days), Ok(7));
+        assert_eq!(
+            link_draft("correct horse", Some(1)),
+            Ok(LinkDraft {
+                password: Some("correct horse".to_owned()),
+                days: 1
+            })
+        );
+        assert_eq!(link_draft("short", Some(7)), Err(LinkRule::Password));
+        assert_eq!(
+            link_draft(&"é".repeat(37), Some(7)),
+            Err(LinkRule::Password)
+        );
+        assert!(link_draft(&"é".repeat(36), Some(7)).is_ok());
+        assert_eq!(link_draft("", Some(0)), Err(LinkRule::Days));
+        assert_eq!(link_draft("", Some(31)), Err(LinkRule::Days));
+    }
+
+    #[test]
+    fn the_panel_says_the_rules_and_a_broken_one_shuts_create() {
+        let rt = run(host(panel(Locale::En)), view, false);
+        assert_eq!(
+            find(&rt, "share-link-rules").text.as_deref(),
+            Some("A link lasts up to 30 days. A password, if set, takes 8 characters or more.")
+        );
+        let mut p = panel(Locale::En);
+        p.link_rule = Some(LinkRule::Days);
+        let rt = run(host(p), view, false);
+        assert_eq!(
+            find(&rt, "share-link-rule").label.as_deref(),
+            Some("Pick an expiry from tomorrow to 30 days from now.")
+        );
+    }
+}

@@ -10,7 +10,7 @@ use systemprompt_models::documents::live_pages::{
     CallRequest, Capabilities, ConsentDecision, ConsentState, DecideRequest, LivePagePermissions,
     LivePageViewer, McpDeclaration, ServerDeclaration, ServerName,
 };
-use systemprompt_ui_views::drive::live_page::{LiveIntent, LivePrompt};
+use systemprompt_ui_views::drive::live_page::{LiveGrant, LiveIntent, LivePrompt};
 use tokio::runtime::{Builder, Runtime};
 
 use super::super::super::super::tests::signed_in;
@@ -25,6 +25,7 @@ const VIEWER: &str = "user-me";
 
 struct FakeSeam {
     states: BTreeMap<String, ConsentState>,
+    revoked: Mutex<Vec<String>>,
     calls: Mutex<Vec<CallRequest>>,
     decisions: Mutex<Vec<DecideRequest>>,
 }
@@ -84,6 +85,15 @@ impl LivePageSeam for FakeSeam {
         };
         Box::pin(async move { Ok::<_, LiveProblem>(serde_json::Value::from(n)) })
     }
+
+    fn revoke(&self, _: &DocumentId, scope: &str) -> SeamFuture<'_, LivePagePermissions> {
+        self.revoked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(scope.to_owned());
+        let answer = permissions(BTreeMap::new());
+        Box::pin(async move { Ok(answer) })
+    }
 }
 
 struct Rig {
@@ -99,6 +109,7 @@ impl Rig {
             app: signed_in(),
             seam: FakeSeam {
                 states,
+                revoked: Mutex::new(Vec::new()),
                 calls: Mutex::new(Vec::new()),
                 decisions: Mutex::new(Vec::new()),
             },
@@ -251,4 +262,26 @@ fn the_frame_is_told_what_it_may_call_and_a_malformed_message_is_dropped() {
     assert_eq!(replies.len(), 2);
     assert!(replies[0].contains("governance-live/1") && replies[0].contains("crm"));
     assert_eq!(code(&replies[1]), Some(-32601));
+}
+
+#[test]
+fn forgetting_a_connector_revokes_it_and_the_page_asks_again() {
+    let granted = BTreeMap::from([("mcp:crm".to_owned(), ConsentState::Granted)]);
+    let mut rig = Rig::new(granted);
+    let shown = page(&rig.app, (&rig.doc, "Pipeline"), "Ana".to_owned());
+    assert_eq!(shown.servers[0].grant, LiveGrant::Granted);
+    assert_eq!(shown.prompt, None);
+    intent(&mut rig.app, LiveIntent::Revoke(0));
+    rig.pump();
+    let revoked = rig
+        .seam
+        .revoked
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    assert_eq!(revoked, ["mcp:crm"]);
+    assert_eq!(rig.app.drive.ui.live.consent, LiveConsent::Asking);
+    let shown = page(&rig.app, (&rig.doc, "Pipeline"), "Ana".to_owned());
+    assert_eq!(shown.servers[0].grant, LiveGrant::AskFirst);
+    assert!(matches!(shown.prompt, Some(LivePrompt::Consent { .. })));
 }

@@ -16,6 +16,8 @@ pub const MAX_ID: usize = 256;
 
 pub const LONGEST_REPORT: usize = 32 * 1024;
 
+pub const LONGEST_FRAME_MESSAGE: usize = 64 * 1024;
+
 pub const LARGEST_DOCUMENT: usize = 64 * 1024 * 1024;
 
 /// Whether a page's own scripts run (`DynWork`'s D5: the instance decides).

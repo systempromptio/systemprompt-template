@@ -64,6 +64,9 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdKeepSheetName => "Conservar el nombre anterior de la hoja",
         SheetWords::CmdDeleteSheet => "Eliminar la hoja",
         SheetWords::CmdNextSheet => "Ir a la hoja siguiente",
+        SheetWords::PeerAt => "{{name}} ha seleccionado {{range}}",
+        SheetWords::CmdCommentCells => "Comentar las celdas seleccionadas",
+        SheetWords::CommentWithheld => "Esta aplicación aún no puede fijar un comentario en celdas",
         SheetWords::CmdPreviousSheet => "Ir a la hoja anterior",
     }
 }

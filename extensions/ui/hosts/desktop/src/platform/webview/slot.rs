@@ -127,6 +127,23 @@ impl LiveSlot {
         }
     }
 
+    #[must_use]
+    pub fn document(&self) -> Option<&str> {
+        self.document.as_deref()
+    }
+
+    pub fn post<D: PaneDriver>(&mut self, host: &mut PaneHost<D>, message: &str) {
+        if self.document.is_some() {
+            self.send(host, &Request::Post(message.to_owned()));
+        }
+    }
+
+    pub fn run<D: PaneDriver>(&mut self, host: &mut PaneHost<D>, script: &str) {
+        if self.document.is_some() {
+            self.send(host, &Request::Run(script.to_owned()));
+        }
+    }
+
     // Why: a disposed pane is never reused, so the next document gets the next
     // number.
     pub fn close<D: PaneDriver>(&mut self, host: &mut PaneHost<D>) {
