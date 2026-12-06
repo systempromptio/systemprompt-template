@@ -11,9 +11,9 @@ use systemprompt_ui_sections::artifact::{
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::docks::PendingArtifactAction;
 
-use super::PhoneState;
-use super::artifact::ArtifactPhoneSay as Say;
-use super::artifact_port::{call, island_of, live_refused};
+use super::super::PhoneState;
+use super::ArtifactPhoneSay as Say;
+use super::port::{call, context, island_of, live_refused};
 use crate::live::artifact::ArtifactCall;
 use crate::platform::HapticKind;
 
@@ -95,6 +95,7 @@ fn run_action(s: &mut PhoneState, id: RowRef, document: String, action: String) 
         asking.refused = None;
     }
     s.platform.haptic(HapticKind::Commit);
+    let owned = context(s);
     call(
         s,
         ArtifactCall::Run {
@@ -104,11 +105,13 @@ fn run_action(s: &mut PhoneState, id: RowRef, document: String, action: String) 
             server,
             tool,
             input,
+            context: owned,
         },
     );
 }
 
 pub(super) fn live(s: &mut PhoneState, request: ArtifactRequest) {
+    let held = context(s);
     match request {
         ArtifactRequest::Declare { id, document } => {
             let found = island_of(s, &document).map(|i| wire::manifest(&i).to_string());
@@ -119,6 +122,7 @@ pub(super) fn live(s: &mut PhoneState, request: ArtifactRequest) {
                         id,
                         document,
                         capabilities,
+                        context: held,
                     },
                 ),
                 None => live_refused(s, id, LiveRefusal::Withheld),
@@ -137,6 +141,7 @@ pub(super) fn live(s: &mut PhoneState, request: ArtifactRequest) {
                     document,
                     server,
                     allow,
+                    context: held,
                 },
             );
         },
@@ -151,6 +156,7 @@ pub(super) fn live(s: &mut PhoneState, request: ArtifactRequest) {
                         id,
                         document,
                         binding,
+                        context: held,
                     },
                 ),
                 None => live_refused(s, id, LiveRefusal::Withheld),

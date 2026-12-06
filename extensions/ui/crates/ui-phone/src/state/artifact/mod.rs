@@ -24,6 +24,9 @@ use systemprompt_ui_views::inline_artifact::ArtifactEdits;
 use super::PhoneState;
 use crate::platform::HapticKind;
 
+mod live;
+mod news;
+mod port;
 pub mod words;
 
 pub use words::ArtifactPhoneSay;
@@ -89,7 +92,7 @@ impl ArtifactPort for PhoneState {
     }
 
     fn request(&mut self, request: ArtifactRequest) {
-        super::artifact_port::request(self, request);
+        port::request(self, request);
     }
 }
 

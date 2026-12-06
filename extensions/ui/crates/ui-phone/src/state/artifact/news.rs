@@ -7,8 +7,8 @@
 use systemprompt_ui_sections::artifact::{ArtifactAnswer, KeptItem, KeptRef, answer};
 use systemprompt_ui_sections::row::RowRef;
 
-use super::PhoneState;
-use super::artifact::kept_doc;
+use super::super::PhoneState;
+use super::kept_doc;
 use crate::live::artifact::{ArtifactNews, Found, doc_row, source, wire_body};
 use crate::platform::HapticKind;
 
@@ -175,6 +175,7 @@ impl PhoneState {
             } => {
                 written(self, id, document, revision);
             },
+            ArtifactNews::Said(said) => super::port::say_once(self, said),
         }
     }
 }

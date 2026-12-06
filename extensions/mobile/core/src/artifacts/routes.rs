@@ -6,8 +6,9 @@ use serde_json::{Value, json};
 
 use super::refusal::{LiveFault, PutFault};
 
-const LIVE: &str = "api/v1/documents/live-pages/";
-const DOCUMENTS: &str = "api/v1/documents/";
+const LIVE: &str = "/api/v1/documents/live-pages/";
+const DOCUMENTS: &str = "/api/v1/documents/";
+pub const CONTEXT_HEADER: &str = "x-context-id";
 
 fn plain(document: &str) -> bool {
     !document.is_empty()
@@ -45,7 +46,12 @@ pub fn call_body(server: &str, tool: &str, input: &Value, approval: &Value) -> V
     })
 }
 
-pub fn refusal(bytes: &[u8]) -> LiveFault {
+pub const REAUTH: &str = "reauth";
+
+pub fn refusal(status: u16, bytes: &[u8]) -> LiveFault {
+    if status == 401 {
+        return LiveFault::Code(REAUTH.to_owned());
+    }
     serde_json::from_slice::<Value>(bytes)
         .ok()
         .and_then(|body| {
@@ -58,7 +64,7 @@ pub fn refusal(bytes: &[u8]) -> LiveFault {
 
 pub fn answer(status: u16, bytes: &[u8]) -> Result<Value, LiveFault> {
     if status >= 400 {
-        return Err(refusal(bytes));
+        return Err(refusal(status, bytes));
     }
     serde_json::from_slice(bytes).map_err(|_undecodable| LiveFault::Failed)
 }
@@ -79,8 +85,23 @@ pub fn committed(status: u16, bytes: &[u8]) -> Result<String, PutFault> {
                     .and_then(Value::as_str)
                     .map(str::to_owned)
             })
-            .ok_or(PutFault::Other),
-        409 => Err(PutFault::Stale),
-        _ => Err(PutFault::Other),
+            .ok_or(PutFault::Refused(LiveFault::Failed)),
+        409 => Err(PutFault::Stale(stale_head(bytes))),
+        other => Err(PutFault::Refused(refusal(other, bytes))),
     }
+}
+
+pub fn stale_head(bytes: &[u8]) -> Option<String> {
+    serde_json::from_slice::<Value>(bytes)
+        .ok()?
+        .pointer("/detail/head_revision")?
+        .as_str()
+        .map(str::to_owned)
+}
+
+pub fn context_header(context: Option<&str>) -> Result<(&'static str, &str), LiveFault> {
+    context
+        .filter(|c| !c.is_empty())
+        .map(|c| (CONTEXT_HEADER, c))
+        .ok_or(LiveFault::NoContext)
 }

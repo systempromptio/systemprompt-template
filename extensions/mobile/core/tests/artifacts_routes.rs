@@ -7,11 +7,11 @@ use systemprompt_mobile_app::artifacts::{LiveFault, PutFault, routes};
 fn a_plain_document_joins_under_the_live_pages_route() {
     assert_eq!(
         routes::live_path("doc_1-a", "mcp/call").as_deref(),
-        Some("api/v1/documents/live-pages/doc_1-a/mcp/call")
+        Some("/api/v1/documents/live-pages/doc_1-a/mcp/call")
     );
     assert_eq!(
         routes::content_path("doc_1").as_deref(),
-        Some("api/v1/documents/doc_1/content")
+        Some("/api/v1/documents/doc_1/content")
     );
 }
 
@@ -46,6 +46,10 @@ fn a_refusal_carries_the_error_key_or_fails() {
         Err(LiveFault::Code("consent_required".to_owned()))
     );
     assert_eq!(routes::answer(500, b"oops"), Err(LiveFault::Failed));
+    assert_eq!(
+        routes::answer(401, br#"{"code":"unauthorized","message":"x"}"#),
+        Err(LiveFault::Code("reauth".to_owned()))
+    );
     assert_eq!(routes::answer(200, br#"{"ok":1}"#), Ok(json!({"ok": 1})));
 }
 
@@ -59,11 +63,44 @@ fn a_tool_error_is_not_data() {
 
 #[test]
 fn a_conflict_is_stale_and_a_commit_reads_the_revision() {
-    assert_eq!(routes::committed(409, b"{}"), Err(PutFault::Stale));
+    assert_eq!(routes::committed(409, b"{}"), Err(PutFault::Stale(None)));
+    assert_eq!(
+        routes::committed(
+            409,
+            br#"{"error_key":"stale_base","detail":{"head_revision":"r9","base_revision":"r1"}}"#
+        ),
+        Err(PutFault::Stale(Some("r9".to_owned())))
+    );
+    assert_eq!(
+        routes::committed(403, br#"{"error_key":"agent_forbidden"}"#),
+        Err(PutFault::Refused(LiveFault::Code(
+            "agent_forbidden".to_owned()
+        )))
+    );
+    assert_eq!(
+        routes::committed(401, b"{}"),
+        Err(PutFault::Refused(LiveFault::Code("reauth".to_owned())))
+    );
     assert_eq!(
         routes::committed(201, br#"{"revision":{"id":"r2"}}"#),
         Ok("r2".to_owned())
     );
-    assert_eq!(routes::committed(200, b"{}"), Err(PutFault::Other));
-    assert_eq!(routes::committed(500, b"{}"), Err(PutFault::Other));
+    assert_eq!(
+        routes::committed(200, b"{}"),
+        Err(PutFault::Refused(LiveFault::Failed))
+    );
+    assert_eq!(
+        routes::committed(500, b"{}"),
+        Err(PutFault::Refused(LiveFault::Failed))
+    );
+}
+
+#[test]
+fn no_live_page_call_goes_without_a_context() {
+    assert_eq!(routes::context_header(None), Err(LiveFault::NoContext));
+    assert_eq!(routes::context_header(Some("")), Err(LiveFault::NoContext));
+    assert_eq!(
+        routes::context_header(Some("ctx_1")),
+        Ok(("x-context-id", "ctx_1"))
+    );
 }

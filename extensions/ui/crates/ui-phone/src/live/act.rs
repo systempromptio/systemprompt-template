@@ -182,7 +182,10 @@ async fn run(inner: &Arc<Inner>, intent: Intent) -> Result<(), MobileError> {
             Ok(())
         },
         Intent::Drive(call) => super::drive::run(inner, *call).await,
-        Intent::Artifacts(call) => super::artifact::run(inner, call).await,
+        Intent::Artifacts(call) => {
+            super::artifact::run(inner, call).await;
+            Ok(())
+        },
         Intent::Governance(call) => {
             super::governance::run(inner, call).await;
             Ok(())

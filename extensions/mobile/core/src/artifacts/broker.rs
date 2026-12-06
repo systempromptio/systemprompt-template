@@ -1,6 +1,9 @@
-//! [`LiveBroker`]: the person's live-page routes over HTTP with the signed-in
+//! [`LiveBroker`]: the live-page routes over HTTP with the signed-in
 //! session's bearer: the manifest read and declared, the viewer's consent and
-//! one approved call. Built again for every job, so an ended session's access
+//! one approved call. The phone's session is the bridge session its sign-in
+//! minted (audiences `bridge` and `mcp`), which the routes accept; every
+//! call names the conversation's owned context as `x-context-id` and none is
+//! sent without one. Built again for every job, so an ended session's access
 //! is refused rather than reused.
 
 use serde_json::Value;
@@ -42,11 +45,14 @@ impl LiveBroker {
         method: reqwest::Method,
         url: Url,
         body: Option<&Value>,
+        context: Option<&str>,
     ) -> Result<Value, LiveFault> {
+        let (name, context) = routes::context_header(context)?;
         let mut request = self
             .http
             .request(method, url)
-            .bearer_auth(self.access.token().as_str());
+            .bearer_auth(self.access.token().as_str())
+            .header(name, context);
         if let Some(body) = body {
             request = request.json(body);
         }
@@ -59,31 +65,45 @@ impl LiveBroker {
         routes::answer(status, &bytes)
     }
 
-    pub async fn manifest(&self, document: &str) -> Result<Value, LiveFault> {
+    pub async fn manifest(
+        &self,
+        document: &str,
+        context: Option<&str>,
+    ) -> Result<Value, LiveFault> {
         let url = self.live(document, "manifest")?;
-        self.send(reqwest::Method::GET, url, None).await
+        self.send(reqwest::Method::GET, url, None, context).await
     }
 
-    pub async fn declare(&self, document: &str, capabilities: Value) -> Result<Value, LiveFault> {
+    pub async fn declare(
+        &self,
+        document: &str,
+        capabilities: Value,
+        context: Option<&str>,
+    ) -> Result<Value, LiveFault> {
         let url = self.live(document, "manifest")?;
-        self.send(reqwest::Method::PUT, url, Some(&capabilities))
+        self.send(reqwest::Method::PUT, url, Some(&capabilities), context)
             .await
     }
 
-    pub async fn permissions(&self, document: &str) -> Result<Value, LiveFault> {
+    pub async fn permissions(
+        &self,
+        document: &str,
+        context: Option<&str>,
+    ) -> Result<Value, LiveFault> {
         let url = self.live(document, "permissions")?;
-        self.send(reqwest::Method::GET, url, None).await
+        self.send(reqwest::Method::GET, url, None, context).await
     }
 
     pub async fn decide(
         &self,
         document: &str,
-        server: &str,
-        allow: bool,
+        (server, allow): (&str, bool),
+        context: Option<&str>,
     ) -> Result<Value, LiveFault> {
         let url = self.live(document, "permissions")?;
         let body = routes::decide_body(server, allow);
-        self.send(reqwest::Method::POST, url, Some(&body)).await
+        self.send(reqwest::Method::POST, url, Some(&body), context)
+            .await
     }
 
     // Why: every tool counts as a write at the pin, so a call is approved
@@ -91,9 +111,8 @@ impl LiveBroker {
     pub async fn approve_and_call(
         &self,
         document: &str,
-        server: &str,
-        tool: &str,
-        input: Value,
+        (server, tool, input): (&str, &str, Value),
+        context: Option<&str>,
     ) -> Result<Value, LiveFault> {
         let approve = routes::approve_body(server, tool, &input);
         let grant = self
@@ -101,6 +120,7 @@ impl LiveBroker {
                 reqwest::Method::POST,
                 self.live(document, "mcp/approve")?,
                 Some(&approve),
+                context,
             )
             .await?;
         let approval = grant.get("approval").cloned().ok_or(LiveFault::Failed)?;
@@ -110,6 +130,7 @@ impl LiveBroker {
                 reqwest::Method::POST,
                 self.live(document, "mcp/call")?,
                 Some(&call),
+                context,
             )
             .await?;
         routes::checked(result)

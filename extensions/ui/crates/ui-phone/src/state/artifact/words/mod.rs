@@ -1,7 +1,9 @@
 //! The words the phone itself adds to Artifacts, one table per language.
 //!
 //! Why a session artifact's content is on the computer, why Keep and Pin
-//! wait there, and the approval sheet's title, body and two answers.
+//! wait there, the approval sheet's title, body and two answers, and why an
+//! edit or a listing was refused (the phone's session writes as an app, an
+//! ended sign-in, a conversation the instance does not know).
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
@@ -20,6 +22,9 @@ systemprompt_ui_components::catalogue_keys! {
         Allow,
         Deny,
         Version,
+        EditOnComputer,
+        SignInAgain,
+        UnknownContext,
     }
 }
 

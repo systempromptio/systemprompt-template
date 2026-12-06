@@ -15,7 +15,7 @@ use super::super::Ctx;
 use super::super::words::ShellWords as Shell;
 use super::Sheet;
 use crate::state::PhoneState;
-use crate::state::artifact_words::ArtifactPhoneSay as W;
+use crate::state::artifact::ArtifactPhoneSay as W;
 
 pub const ARTIFACT_SHEET_KEY: &str = "artifact-action";
 pub const ARTIFACT_SHEET_MIC_KEY: &str = "artifact-action-mic";

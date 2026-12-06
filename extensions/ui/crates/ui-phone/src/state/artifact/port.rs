@@ -14,8 +14,8 @@ use systemprompt_ui_sections::artifact::{
 };
 use systemprompt_ui_sections::row::RowRef;
 
-use super::artifact::{ArtifactPhoneSay as Say, kind_of};
-use super::{Intent, PhoneState};
+use super::super::{Intent, PhoneState};
+use super::{ArtifactPhoneSay as Say, kind_of};
 use crate::live::artifact::{ArtifactCall, to_wire};
 use crate::platform::HapticKind;
 use crate::route::Screen;
@@ -30,7 +30,7 @@ pub(super) fn live_refused(s: &mut PhoneState, id: RowRef, refusal: LiveRefusal)
     answer(s, ArtifactAnswer::LiveRefused { id, refusal });
 }
 
-fn say_once(s: &mut PhoneState, said: Say) {
+pub(super) fn say_once(s: &mut PhoneState, said: Say) {
     let said = said.text(s.locale).to_owned();
     s.announcements.push(said.clone());
     s.overlay.toast(ToastSpec::new(Tone::Neutral, said));
@@ -62,6 +62,12 @@ fn submit_text(s: &PhoneState, id: &RowRef, values: &[(String, Value)]) -> Strin
         .chain(lines)
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+// Why: the open conversation's context, which the person owns; every
+// live-page call names it.
+pub(super) fn context(s: &PhoneState) -> Option<String> {
+    s.artifacts.kept_for.as_ref().map(ToString::to_string)
 }
 
 pub(super) fn island_of(s: &PhoneState, document: &str) -> Option<wire::KeptArtifact> {
@@ -121,7 +127,7 @@ fn write(
     s.artifacts
         .pending
         .insert(id.clone(), (island, base_version));
-    let context = s.artifacts.kept_for.as_ref().map(ToString::to_string);
+    let context = context(s);
     let document = kept.document;
     call(
         s,
@@ -184,7 +190,7 @@ pub(super) fn request(s: &mut PhoneState, request: ArtifactRequest) {
             if let Some(art) = s.artifacts.section.items.get_mut(&id) {
                 art.look.kept.pinned = !pinned;
             }
-            s.platform.haptic(HapticKind::Refused);
+            refuse(s, Asked::Keep(id), ArtifactProblem::Withheld);
             say_once(s, Say::PinHere);
         },
         ArtifactRequest::OpenInDrive { document, .. } => {
@@ -192,6 +198,6 @@ pub(super) fn request(s: &mut PhoneState, request: ArtifactRequest) {
             s.open_document(document);
         },
         ArtifactRequest::Prompt { text, .. } => s.send(Intent::ChatSend(text)),
-        request => super::artifact_live::live(s, request),
+        request => super::live::live(s, request),
     }
 }

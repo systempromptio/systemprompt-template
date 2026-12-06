@@ -10,6 +10,7 @@
 //! present (a sheet on a phone) from the same state; their words are in
 //! [`strings`].
 
+mod artifact_draw;
 mod cards;
 pub mod composer;
 mod held;
@@ -21,6 +22,7 @@ pub mod transcript;
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::conversation::ConversationIntent;
 
+pub use artifact_draw::{ArtifactDraw, DrawCard};
 pub use composer::{COMPOSER_KEY, ComposerSlots, composer, send_state, suggestions};
 pub use sessions::{RowLook, session_list, session_row};
 pub use strings::ConversationWords;

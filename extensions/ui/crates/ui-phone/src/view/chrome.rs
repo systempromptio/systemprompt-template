@@ -87,8 +87,7 @@ fn title(screen: &Screen, s: &PhoneState) -> String {
         Screen::Documents | Screen::Document(_) => super::drive::title(s, screen),
         Screen::Preferences => say(W::Settings),
         Screen::Setting(section) => section.title_in(s.locale).to_owned(),
-        Screen::Remote => super::remote::remote_title(&s.remote),
-        Screen::Artifact(id) => s.artifact_title(id),
+        Screen::Remote | Screen::Artifact(_) => super::artifact::page_title(s, screen),
     }
 }
 

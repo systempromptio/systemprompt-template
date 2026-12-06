@@ -19,5 +19,14 @@ pub(super) const fn text(key: ArtifactPhoneSay) -> &'static str {
         ArtifactPhoneSay::Allow => "Permitir",
         ArtifactPhoneSay::Deny => "Denegar",
         ArtifactPhoneSay::Version => "Versión {{n}}",
+        ArtifactPhoneSay::EditOnComputer => {
+            "Por ahora, los cambios se guardan desde el ordenador; el inicio de sesión de este teléfono no puede escribir en tu nombre."
+        },
+        ArtifactPhoneSay::SignInAgain => {
+            "Tu sesión ha terminado. Inicia sesión de nuevo y vuelve a intentarlo."
+        },
+        ArtifactPhoneSay::UnknownContext => {
+            "La instancia no reconoce esta conversación como tuya, así que no se pueden leer sus artefactos guardados."
+        },
     }
 }

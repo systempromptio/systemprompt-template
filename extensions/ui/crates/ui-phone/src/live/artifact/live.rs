@@ -1,15 +1,15 @@
 //! One live step of a kept artifact through the fork's broker: declare the
 //! island's manifest, decide a connector, refresh (approve and call in one
 //! step, the result projected at the binding and never written back), or
-//! run an action's tool with exactly the input the sheet showed.
+//! run an action's tool with exactly the input the sheet showed. Every step
+//! names the conversation's owned context; with none, nothing is sent.
 
 use std::sync::Arc;
 
 use chrono::Utc;
 // JSON: MCP-protocol boundary, a tool's input and result are schema-less.
 use serde_json::Value;
-use systemprompt_artifact_wire::source::data_of;
-use systemprompt_artifact_wire::{Binding, project_binding};
+use systemprompt_artifact_wire::{Binding, data_owned, project_binding};
 use systemprompt_mobile_app::artifacts::LiveBroker;
 use systemprompt_ui_sections::artifact::{ArtifactAnswer, LiveRefusal, Stamp};
 use systemprompt_ui_sections::row::RowRef;
@@ -30,7 +30,8 @@ fn stamp() -> Stamp {
 }
 
 fn refreshed(result: &Value, binding: &Binding, id: RowRef) -> ArtifactAnswer {
-    let projected = project_binding(data_of(result), binding);
+    let data = data_owned(result);
+    let projected = project_binding(&data, binding);
     let missing = projected.missing.into_iter().map(|m| m.path).collect();
     match projected.body {
         Some(body) => ArtifactAnswer::Refreshed {
@@ -49,14 +50,14 @@ fn refreshed(result: &Value, binding: &Binding, id: RowRef) -> ArtifactAnswer {
 async fn declare(
     inner: &Inner,
     broker: &LiveBroker,
-    id: RowRef,
-    document: String,
+    (id, document): (RowRef, String),
     capabilities: &str,
+    context: Option<&str>,
 ) {
     let Ok(capabilities) = serde_json::from_str::<Value>(capabilities) else {
         return refused(inner, id, LiveRefusal::Invalid);
     };
-    let view = match broker.declare(&document, capabilities).await {
+    let view = match broker.declare(&document, capabilities, context).await {
         Ok(view) => view,
         Err(fault) => return refused(inner, id, refusal(&fault)),
     };
@@ -65,11 +66,11 @@ async fn declare(
         return refused(inner, id, LiveRefusal::NotDeclared);
     }
     answer(inner, ArtifactAnswer::Declared(id.clone()));
-    let read = broker.manifest(&document).await.ok();
+    let read = broker.manifest(&document, context).await.ok();
     let Some(view) = read.and_then(|v| serde_json::from_value(v).ok()) else {
         return;
     };
-    let permissions = broker.permissions(&document).await.ok();
+    let permissions = broker.permissions(&document, context).await.ok();
     let permissions = permissions.and_then(|p| serde_json::from_value(p).ok());
     heard_read(inner, id, document, (view, permissions));
 }
@@ -91,19 +92,36 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
         ArtifactCall::Declare {
             document,
             capabilities,
+            context,
             ..
-        } => declare(inner, &broker, id, document, &capabilities).await,
+        } => {
+            declare(
+                inner,
+                &broker,
+                (id, document),
+                &capabilities,
+                context.as_deref(),
+            )
+            .await
+        },
         ArtifactCall::Consent {
             document,
             server,
             allow,
+            context,
             ..
-        } => match broker.decide(&document, &server, allow).await {
+        } => match broker
+            .decide(&document, (&server, allow), context.as_deref())
+            .await
+        {
             Ok(_permissions) => answer(inner, ArtifactAnswer::Consented { id, granted: allow }),
             Err(fault) => refused(inner, id, refusal(&fault)),
         },
         ArtifactCall::Refresh {
-            document, binding, ..
+            document,
+            binding,
+            context,
+            ..
         } => {
             let Ok(binding) = serde_json::from_str::<Binding>(&binding) else {
                 return refused(inner, id, LiveRefusal::Invalid);
@@ -111,9 +129,8 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
             let called = broker
                 .approve_and_call(
                     &document,
-                    &binding.server,
-                    &binding.tool,
-                    binding.input.clone(),
+                    (&binding.server, &binding.tool, binding.input.clone()),
+                    context.as_deref(),
                 )
                 .await;
             match called {
@@ -127,13 +144,14 @@ pub(super) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
             server,
             tool,
             input,
+            context,
             ..
         } => {
             let Ok(input) = serde_json::from_str::<Value>(&input) else {
                 return refused(inner, id, LiveRefusal::Invalid);
             };
             match broker
-                .approve_and_call(&document, &server, &tool, input)
+                .approve_and_call(&document, (&server, &tool, input), context.as_deref())
                 .await
             {
                 Ok(_result) => answer(inner, ArtifactAnswer::ActionRan { id, action }),

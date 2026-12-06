@@ -14,8 +14,9 @@ use crate::artifact_scene::{
     INPUT, art, asking, call_of, calls, card, chat_with, hear, id, in_chat, kept, live,
     live_island, ran, seed_island, table,
 };
-use crate::support::{COMPACT, find, has, run, settle, tap, words};
+use crate::support::{COMPACT, context, find, has, run, settle, tap, words};
 use systemprompt_artifact_wire::ActionRun;
+use systemprompt_ui_phone::state::artifact;
 
 #[test]
 fn an_action_asks_in_a_sheet_with_deny_first_and_focus_on_deny() {
@@ -107,6 +108,7 @@ fn an_island_that_changed_after_the_ask_sends_nothing() {
 #[test]
 fn consent_and_a_refresh_fold_into_the_section() {
     let mut state = in_chat();
+    artifact::enter(&mut state, &context(1));
     seed_island(&mut state, "doc-w1", live_island());
     state.artifacts.section.hold_kept(live("w1"));
     hear(
@@ -117,9 +119,10 @@ fn consent_and_a_refresh_fold_into_the_section() {
         },
     );
     assert_eq!(art(&state, "w1").look.kept.live.consent, Consent::Granted);
+    let owned = context(1).to_string();
     state.artifact_intent(ArtifactIntent::Refresh(id("w1")));
     assert!(calls(&state).iter().any(
-        |call| matches!(call, ArtifactCall::Refresh { document, .. } if document == "doc-w1")
+        |call| matches!(call, ArtifactCall::Refresh { document, context, .. } if document == "doc-w1" && context.as_deref() == Some(owned.as_str()))
     ));
     hear(
         &mut state,

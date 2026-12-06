@@ -17,5 +17,14 @@ pub(super) const fn text(key: ArtifactPhoneSay) -> &'static str {
         ArtifactPhoneSay::Allow => "Allow",
         ArtifactPhoneSay::Deny => "Deny",
         ArtifactPhoneSay::Version => "Version {{n}}",
+        ArtifactPhoneSay::EditOnComputer => {
+            "For now, edits are saved from the computer; this phone's sign-in cannot write as you."
+        },
+        ArtifactPhoneSay::SignInAgain => {
+            "Your sign-in has ended. Sign in again, then try once more."
+        },
+        ArtifactPhoneSay::UnknownContext => {
+            "The instance does not know this conversation as yours, so its kept artifacts cannot be read."
+        },
     }
 }

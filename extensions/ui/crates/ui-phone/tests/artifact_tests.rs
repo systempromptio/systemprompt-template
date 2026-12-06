@@ -6,8 +6,7 @@
 use systemprompt_artifact_wire::decode_html;
 use systemprompt_ui_phone::components::locale::Catalogue;
 use systemprompt_ui_phone::live::artifact::{ArtifactCall, to_wire};
-use systemprompt_ui_phone::state::artifact::ArtifactRefLine;
-use systemprompt_ui_phone::state::artifact_words::ArtifactPhoneSay;
+use systemprompt_ui_phone::state::artifact::{ArtifactPhoneSay, ArtifactRefLine};
 use systemprompt_ui_phone::{Effect, HapticKind, Screen};
 use systemprompt_ui_sections::artifact::{
     ArtifactAnswer, ArtifactIntent, ArtifactProblem, Body, EditOp, EditTarget, Field, FieldControl,

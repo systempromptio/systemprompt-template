@@ -4,8 +4,6 @@
 //! ended session says with its next step, and a pill back to the newest line
 //! while the reader is scrolled up.
 
-use std::rc::Rc;
-
 use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
@@ -15,7 +13,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollPos, Tx, col, icon, row};
 use systemprompt_ui_components::typography::{body, meta};
 use systemprompt_ui_components::{focus, motion};
-use systemprompt_ui_sections::conversation::model::{ArtifactCard, Line};
+use systemprompt_ui_sections::conversation::model::Line;
 use systemprompt_ui_sections::conversation::naming::agent_display;
 use systemprompt_ui_sections::conversation::transcript::{Transcript, TranscriptLoad};
 use systemprompt_ui_sections::conversation::{
@@ -38,21 +36,7 @@ pub struct TranscriptLook<P> {
     // shown with no Allow or Deny.
     pub decides: bool,
     pub link: fn(&mut P, &str),
-    // Why: a host that holds artifact bodies draws them inline; None, or an
-    // answer of None for one card, keeps the card that opens its page.
-    pub artifact: Option<ArtifactDraw>,
-}
-
-/// How a host draws one artifact card inline in place of the card.
-#[derive(Clone)]
-pub struct ArtifactDraw(pub Rc<DrawCard>);
-
-pub type DrawCard = dyn Fn(&Tokens, SizeClass, &ArtifactCard) -> Option<El>;
-
-impl std::fmt::Debug for ArtifactDraw {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ArtifactDraw").finish_non_exhaustive()
-    }
+    pub artifact: Option<super::ArtifactDraw>,
 }
 
 fn drawn<P: ConversationPort + 'static>(
@@ -83,14 +67,10 @@ fn drawn<P: ConversationPort + 'static>(
             cards::tools(t, locale, (index, look.size, open), calls, host.send)
         },
         Line::Plan(steps) => cards::plan(t, locale, (index, look.size), steps),
-        Line::Artifact(made) => {
-            let inline_draw = look.artifact.as_ref();
-            if let Some(inline) = inline_draw.and_then(|draw| (draw.0)(t, look.size, made)) {
-                return inline;
-            }
+        Line::Artifact(made) => super::artifact_draw::inline(look, t, made).unwrap_or_else(|| {
             let opens = state.can(ConversationCapability::Artifacts);
             cards::artifact(t, locale, (index, look.size, opens), made, host.send)
-        },
+        }),
     }
 }
 

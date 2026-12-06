@@ -17,5 +17,14 @@ pub(super) const fn text(key: ArtifactPhoneSay) -> &'static str {
         ArtifactPhoneSay::Allow => "Toestaan",
         ArtifactPhoneSay::Deny => "Weigeren",
         ArtifactPhoneSay::Version => "Versie {{n}}",
+        ArtifactPhoneSay::EditOnComputer => {
+            "Wijzigingen worden voorlopig vanaf de computer opgeslagen; de aanmelding van deze telefoon kan niet namens jou schrijven."
+        },
+        ArtifactPhoneSay::SignInAgain => {
+            "Je aanmelding is verlopen. Meld je opnieuw aan en probeer het nog eens."
+        },
+        ArtifactPhoneSay::UnknownContext => {
+            "De instantie kent dit gesprek niet als het jouwe, dus de bewaarde artefacten kunnen niet worden gelezen."
+        },
     }
 }

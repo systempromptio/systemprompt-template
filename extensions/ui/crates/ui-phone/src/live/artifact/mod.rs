@@ -19,7 +19,6 @@ use std::sync::Arc;
 
 use systemprompt_artifact_wire::KeptArtifact;
 use systemprompt_identifiers::ContextId;
-use systemprompt_mobile::MobileError;
 use systemprompt_mobile_app::artifacts::{LiveBroker, LiveFault};
 use systemprompt_models::documents::live_pages::{LivePageManifestView, LivePagePermissions};
 use systemprompt_ui_sections::artifact::{ArtifactAnswer, LiveRefusal};
@@ -29,6 +28,7 @@ pub use convert::wire_body;
 pub use convert_back::to_wire;
 
 use super::{Inner, Update};
+use crate::state::artifact::ArtifactPhoneSay;
 
 pub const DOC_ROW: &str = "doc:";
 
@@ -54,18 +54,21 @@ pub enum ArtifactCall {
         id: RowRef,
         document: String,
         capabilities: String,
+        context: Option<String>,
     },
     Consent {
         id: RowRef,
         document: String,
         server: String,
         allow: bool,
+        context: Option<String>,
     },
     // Why: the island's binding as JSON text, projected over the result.
     Refresh {
         id: RowRef,
         document: String,
         binding: String,
+        context: Option<String>,
     },
     // Why: exactly the input the approval sheet showed, as JSON text.
     Run {
@@ -75,6 +78,7 @@ pub enum ArtifactCall {
         server: String,
         tool: String,
         input: String,
+        context: Option<String>,
     },
 }
 
@@ -111,6 +115,9 @@ pub enum ArtifactNews {
         document: String,
         revision: String,
     },
+    // Why: a reason only the phone words (a write core takes for an app's,
+    // an ended sign-in, a conversation the instance does not know).
+    Said(ArtifactPhoneSay),
 }
 
 fn tell(inner: &Inner, news: ArtifactNews) {
@@ -133,22 +140,13 @@ pub(crate) fn refusal(fault: &LiveFault) -> LiveRefusal {
         LiveFault::Failed => LiveRefusal::Failed,
         LiveFault::NotSignedIn => LiveRefusal::Withheld,
         LiveFault::ToolError => LiveRefusal::ToolError,
+        LiveFault::NoContext => LiveRefusal::NoContext,
     }
 }
 
-pub(crate) async fn run(inner: &Arc<Inner>, call: ArtifactCall) -> Result<(), MobileError> {
+pub(crate) async fn run(inner: &Arc<Inner>, call: ArtifactCall) {
     match call {
-        ArtifactCall::List(context) => {
-            let conversation = RowRef(context.to_string());
-            let found = list::list(inner, context).await?;
-            tell(
-                inner,
-                ArtifactNews::Listed {
-                    conversation,
-                    found,
-                },
-            );
-        },
+        ArtifactCall::List(context) => list::listed(inner, context).await,
         ArtifactCall::Write {
             id,
             document,
@@ -158,7 +156,6 @@ pub(crate) async fn run(inner: &Arc<Inner>, call: ArtifactCall) -> Result<(), Mo
         } => write::write(inner, (id, document), base, html, context).await,
         call => live::run(inner, call).await,
     }
-    Ok(())
 }
 
 pub(crate) fn heard_read(
@@ -177,6 +174,10 @@ pub(crate) fn heard_read(
             permissions: permissions.map(Box::new),
         },
     );
+}
+
+pub(crate) fn said(inner: &Inner, said: ArtifactPhoneSay) {
+    tell(inner, ArtifactNews::Said(said));
 }
 
 pub(crate) fn heard_written(inner: &Inner, id: RowRef, document: String, revision: String) {

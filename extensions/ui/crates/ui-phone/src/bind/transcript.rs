@@ -23,8 +23,6 @@ use crate::clock::{absolute, elapsed};
 use crate::model::ListPhase;
 use crate::route::Screen;
 use crate::state::{Intent, PhoneState};
-use super::artifact_cards::{artifact_refs, place_cards};
-use crate::state::artifact;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 // Why: how much of a tool call's arguments its row shows.
@@ -185,9 +183,7 @@ fn turn(snapshot: &ConversationSnapshot) -> Turn {
 
 #[must_use]
 pub fn conversation(s: &PhoneState, snapshot: &ConversationSnapshot) -> Transcript {
-    let entries = entries(snapshot);
-    let last_is_mine = matches!(entries.last(), Some(Heard::Mine { .. }));
-    let entries = place_cards(s, entries);
+    let (entries, last_is_mine) = super::artifact_cards::placed(s, entries(snapshot));
     let agent = snapshot.agent.to_string();
     let conversation = snapshot.context_id.as_ref().map(row_ref);
     let title = conversation
@@ -233,12 +229,7 @@ pub fn conversation(s: &PhoneState, snapshot: &ConversationSnapshot) -> Transcri
 // the list is read again so its row, and its menu, exist.
 pub(super) fn changed(s: &mut PhoneState, snapshot: &ConversationSnapshot) {
     s.chat_connection = stream_connection(&snapshot.stream);
-    match snapshot.context_id.as_ref() {
-        Some(context) => artifact::enter(s, context),
-        None => artifact::leave(s),
-    }
-    let at = entries(snapshot).len();
-    artifact::hear_refs(s, artifact_refs(snapshot), at);
+    super::artifact_cards::heard(s, snapshot, entries(snapshot).len());
     let next = conversation(s, snapshot);
     let named = next.conversation.clone();
     let unnamed = s

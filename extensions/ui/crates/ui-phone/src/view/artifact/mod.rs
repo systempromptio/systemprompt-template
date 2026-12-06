@@ -15,15 +15,15 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_components::typography::{TextRole, role};
 use systemprompt_ui_sections::artifact::ArtifactState;
 use systemprompt_ui_sections::row::RowRef;
-use systemprompt_ui_views::conversation::transcript::ArtifactDraw;
+use systemprompt_ui_views::conversation::ArtifactDraw;
 use systemprompt_ui_views::inline_artifact::{
     ArtifactEdits, InlineHost, Lens, Route, artifacts_count, inline_artifact,
 };
 
 use super::Ctx;
+use crate::route::Screen;
 use crate::state::PhoneState;
-use crate::state::artifact::ArtifactRefLine;
-use crate::state::artifact_words::ArtifactPhoneSay as W;
+use crate::state::artifact::{ArtifactPhoneSay as W, ArtifactRefLine};
 
 pub const ARTIFACT_PAGE_KEY: &str = "artifact-page";
 pub const ARTIFACT_REF_KEY: &str = "artifact-reference";
@@ -48,6 +48,16 @@ fn block(
         (edits, state.problem),
         HOST,
     ))
+}
+
+// Why: the bar's title on the two pages whose title their own state names:
+// an artifact's page (the section's title, else the reference's) and the
+// remote page.
+pub(super) fn page_title(s: &PhoneState, screen: &Screen) -> String {
+    match screen {
+        Screen::Artifact(id) => s.artifact_title(id),
+        _ => super::remote::remote_title(&s.remote),
+    }
 }
 
 // Why: the transcript's inline drawing; it owns copies of what it draws,
