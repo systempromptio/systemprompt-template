@@ -103,7 +103,7 @@ impl ServiceLink {
         let Some(mut changes) = person.changes() else {
             return;
         };
-        self.runtime.spawn(async move {
+        self.follow_task("person held", async move {
             let mut heard = None;
             loop {
                 changes.borrow_and_update();

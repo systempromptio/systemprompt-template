@@ -16,8 +16,6 @@ use crate::platform::thumbs::{ASK_TIMEOUT, DISK_CAP, DiskCache, ThumbKey};
 
 const FOLDER: &str = "drive-thumbs";
 
-static SWEPT: Once = Once::new();
-
 fn image(bytes: Vec<u8>) -> DriveThumbnail {
     DriveThumbnail::Image {
         bytes,
@@ -27,8 +25,8 @@ fn image(bytes: Vec<u8>) -> DriveThumbnail {
     }
 }
 
-fn from_disk(cache: &DiskCache, key: &ThumbKey) -> Option<DriveThumbnail> {
-    SWEPT.call_once(|| cache.sweep());
+fn from_disk(swept: &Once, cache: &DiskCache, key: &ThumbKey) -> Option<DriveThumbnail> {
+    swept.call_once(|| cache.sweep());
     cache.read(key).map(image)
 }
 
@@ -42,13 +40,14 @@ fn keep(cache: &DiskCache, key: &ThumbKey, thumb: &DriveThumbnail) {
 }
 
 pub(super) fn run(link: &'static ServiceLink, key: ThumbKey, document: DocumentId) {
-    link.runtime.spawn(async move {
+    link.spawn_task("thumbnail", async move {
         let cache = DiskCache::new(link.services.paths.cache.join(FOLDER), DISK_CAP);
         let (disk, wanted) = (cache.clone(), key.clone());
-        let kept = tokio::task::spawn_blocking(move || from_disk(&disk, &wanted))
-            .await
-            .ok()
-            .flatten();
+        let kept =
+            tokio::task::spawn_blocking(move || from_disk(&link.thumbs_swept, &disk, &wanted))
+                .await
+                .ok()
+                .flatten();
         let answer = if kept.is_some() {
             kept
         } else {
@@ -66,11 +65,7 @@ pub(super) fn run(link: &'static ServiceLink, key: ThumbKey, document: DocumentI
                 .flatten();
             if let Some(thumb) = fetched.clone() {
                 let (disk, at) = (cache, key.clone());
-                // Why: discard-ok: the keep is only for the next start; the picture is told to
-                // the window either way.
-                drop(tokio::task::spawn_blocking(move || {
-                    keep(&disk, &at, &thumb);
-                }));
+                link.blocking_task("thumbnail keep", move || keep(&disk, &at, &thumb));
             }
             fetched
         };

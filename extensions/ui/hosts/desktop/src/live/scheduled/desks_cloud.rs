@@ -43,7 +43,7 @@ pub(super) fn cloud_check(app: &mut LiveApp, last: bool) {
     } else if last {
         app.desks.cards.cloud_gone(link.services.routines.desk());
     } else {
-        link.runtime.spawn(async move {
+        link.follow_task("cloud wait", async move {
             tokio::time::sleep(CLOUD_WAIT).await;
             link.post(Event::Desks(DesksEvent::CloudDue));
         });

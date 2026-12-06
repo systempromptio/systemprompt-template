@@ -207,7 +207,7 @@ fn heard(app: &mut LiveApp, event: PlatformEvent) {
 fn saved(link: &'static ServiceLink, result: FileDialogResult, bytes: Arc<[u8]>) {
     match result {
         Ok(Some(path)) => {
-            link.runtime.spawn_blocking(move || {
+            link.blocking_task("save file", move || {
                 let end = match save_dialog::write(&path, &bytes) {
                     Ok(()) => SaveEnd::Saved(path),
                     Err(error) => SaveEnd::Failed(error),

@@ -28,7 +28,7 @@ impl ServiceLink {
         self.follow_person();
         self.watched(s.sync.subscribe(), Event::Sync);
         let mut enabled = s.enablement.subscribe();
-        self.runtime.spawn(async move {
+        self.follow_task("enabled feed", async move {
             loop {
                 let listed: Option<Vec<String>> = {
                     let current = enabled.borrow_and_update();
@@ -56,12 +56,14 @@ impl ServiceLink {
         self.batched(s.routines.desk().subscribe(), |heard| {
             Event::Desks(desks::DesksEvent::Heard(heard))
         });
-        self.runtime
-            .spawn(messages_feed::follow(s.members.clone(), move |frame| {
+        self.follow_task(
+            "messages feed",
+            messages_feed::follow(s.members.clone(), move |frame| {
                 self.post(Event::Members(MemberEvent::Messages(
                     MessagesEvent::Stream(frame),
                 )));
-            }));
+            }),
+        );
         self.handle.update(move |app: &mut LiveApp, _: &mut Tx| {
             app.desks.cards.seed(self.services.routines.desk());
         });
@@ -72,7 +74,7 @@ impl ServiceLink {
         mut feed: watch::Receiver<T>,
         wrap: fn(T) -> Event,
     ) {
-        self.runtime.spawn(async move {
+        self.follow_task("watched feed", async move {
             loop {
                 self.post(wrap(feed.borrow_and_update().clone()));
                 if feed.changed().await.is_err() {
@@ -87,7 +89,7 @@ impl ServiceLink {
         mut feed: broadcast::Receiver<T>,
         wrap: fn(Vec<T>) -> Event,
     ) {
-        self.runtime.spawn(async move {
+        self.follow_task("batched feed", async move {
             loop {
                 let first = match feed.recv().await {
                     Ok(item) => item,

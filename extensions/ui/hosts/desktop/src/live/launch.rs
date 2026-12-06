@@ -173,7 +173,10 @@ pub struct Stopper {
 
 impl Stopper {
     pub fn stop(self) {
-        self.runtime.block_on(self.link.services.shutdown());
+        self.runtime.block_on(async {
+            self.link.stop_tasks().await;
+            self.link.services.shutdown().await;
+        });
         self.runtime.shutdown_timeout(RUNTIME_DRAIN);
     }
 }

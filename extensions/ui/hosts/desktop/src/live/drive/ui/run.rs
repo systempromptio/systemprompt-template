@@ -191,7 +191,7 @@ fn fetch(
     link: &'static ServiceLink,
     (document, revision, source): (DocumentId, Option<DocumentRevisionId>, PdfSource),
 ) {
-    link.runtime.spawn(async move {
+    link.spawn_task("pdf fetch", async move {
         let bytes = match link.services.person.client(&link.services.drive) {
             Ok(client) => client
                 .content(&document, ContentFormat::Stored, revision.as_ref())
@@ -208,7 +208,7 @@ fn fetch(
 pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
     match effect {
         DriveUiEffect::Watch { round, after } => {
-            link.runtime.spawn(async move {
+            link.follow_task("drive watch wake", async move {
                 tokio::time::sleep(after).await;
                 link.post(Event::DriveUi(DriveUiEvent::WatchDue(round)));
             });
@@ -247,7 +247,7 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
         } => super::super::actions::run_export(link, (document, name, format)),
         DriveUiEffect::Thumb { key, document } => super::thumb_run::run(link, key, document),
         DriveUiEffect::ThumbWait { after } => {
-            link.runtime.spawn(async move {
+            link.follow_task("thumb wake", async move {
                 tokio::time::sleep(after).await;
                 link.post(Event::DriveUi(DriveUiEvent::ThumbDue));
             });
@@ -256,7 +256,7 @@ pub fn run(link: &'static ServiceLink, effect: DriveUiEffect) {
 }
 
 fn download(link: &'static ServiceLink, document: DocumentId, name: String) {
-    link.runtime.spawn(async move {
+    link.spawn_task("document download", async move {
         let read = match link.services.person.client(&link.services.drive) {
             Ok(client) => Some(client.content(&document, ContentFormat::Stored, None).await),
             Err(_) => None,

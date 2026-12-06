@@ -6,7 +6,7 @@ use std::sync::Mutex;
 
 use systemprompt_harness::client::instances::InstanceBook;
 use systemprompt_identifiers::DocumentId;
-use tokio::task::JoinHandle;
+use systemprompt_traits::OwnedTask;
 
 use super::scheduled::runs::RunsService;
 use crate::platform::pdf::worker::PdfWorker;
@@ -16,7 +16,7 @@ pub(crate) struct Held {
     // Why: none until the ledger first opens; a failed open is tried again
     // on the next read.
     pub(super) book: Mutex<Option<InstanceBook>>,
-    pub(super) channels: Mutex<Vec<(DocumentId, JoinHandle<()>)>>,
+    pub(super) channels: Mutex<Vec<(DocumentId, OwnedTask<()>)>>,
     // Why: one render thread, started on the first PDF page asked.
     pub(super) pdf: Mutex<Option<PdfWorker>>,
     // Why: kept with the instance it was made for.

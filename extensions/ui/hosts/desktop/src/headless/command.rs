@@ -24,7 +24,7 @@ use systemprompt_harness::command::{ExitStatus, HeadlessHost, MemorySettings, St
 use systemprompt_harness::contract::Dependencies;
 use systemprompt_harness::extension::{HostInfo, SettingsAccess};
 use systemprompt_harness_brand::Identity;
-use systemprompt_traits::CancellationToken;
+use systemprompt_traits::{CancellationToken, OwnedTask};
 
 use crate::live::paths::LivePaths;
 use crate::live::product;
@@ -97,12 +97,18 @@ pub fn execute(args: Vec<String>) -> ExitStatus {
     );
     let cancel = CancellationToken::new();
     let interrupted = cancel.clone();
-    runtime.spawn(async move {
-        if tokio::signal::ctrl_c().await.is_ok() {
-            tracing::info!("interrupted");
-            interrupted.cancel();
-        }
-    });
+    let interrupt = {
+        let _entered = runtime.enter();
+        OwnedTask::spawn("interrupt", async move {
+            match tokio::signal::ctrl_c().await {
+                Ok(()) => {
+                    tracing::info!("interrupted");
+                    interrupted.cancel();
+                },
+                Err(error) => tracing::warn!(%error, "an interrupt cannot be heard"),
+            }
+        })
+    };
     let streams = Streams {
         input: BufReader::new(std::io::stdin()),
         output: std::io::stdout(),
@@ -112,6 +118,7 @@ pub fn execute(args: Vec<String>) -> ExitStatus {
         &host, args, streams, &cancel,
     ));
     tracing::info!(?status, "command finished");
+    interrupt.abort();
     runtime.shutdown_timeout(RUNTIME_DRAIN);
     status
 }

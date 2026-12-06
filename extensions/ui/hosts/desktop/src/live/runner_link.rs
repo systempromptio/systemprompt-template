@@ -4,6 +4,7 @@
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Mutex, Once, OnceLock};
 
+use systemprompt_traits::BackgroundTasks;
 use systemprompt_ui_views::components::theme::rune::AppHandle;
 use tokio::runtime::Handle;
 
@@ -28,6 +29,10 @@ pub fn connect(
         hold: Mutex::new(Hold::default()),
         applied: AtomicU8::new(applied),
         people_followed: Once::new(),
+        resume_watched: Once::new(),
+        thumbs_swept: Once::new(),
+        document_watch: Mutex::new(None),
+        tasks: BackgroundTasks::new(),
     };
     if LINK.set(link).is_err() {
         return Err(LaunchError::Twice);

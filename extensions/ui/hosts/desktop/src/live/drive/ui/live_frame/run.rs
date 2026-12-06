@@ -94,7 +94,7 @@ async fn source(s: &Services, document: &DocumentId) -> Result<String, LiveProbl
 }
 
 pub(crate) fn run(link: &'static ServiceLink, call: LiveCall) {
-    link.runtime.spawn(async move {
+    link.spawn_task("live page call", async move {
         if let LiveCall::Source(document) = &call {
             let result = source(&link.services, document).await;
             let document = document.clone();

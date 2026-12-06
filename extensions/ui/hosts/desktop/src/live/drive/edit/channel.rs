@@ -14,7 +14,7 @@ use super::EditEvent;
 pub(super) fn open(link: &'static ServiceLink, id: DocumentId) {
     close(link, &id);
     let task_id = id.clone();
-    let task = link.runtime.spawn(async move {
+    let task = link.owned_task("drive edit channel", async move {
         let channel = super::run::client(link).map(|c| c.collab_live(&task_id));
         if let Some(Ok(mut channel)) = channel {
             while let Some(event) = channel.next().await {

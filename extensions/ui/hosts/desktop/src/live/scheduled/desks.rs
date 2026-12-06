@@ -132,7 +132,7 @@ pub fn on_event(app: &mut LiveApp, heard: DesksEvent) {
 }
 
 fn due_after(link: &'static ServiceLink, after: std::time::Duration) {
-    link.runtime.spawn(async move {
+    link.follow_task("runs due", async move {
         tokio::time::sleep(after).await;
         link.post(Event::Desks(DesksEvent::Runs(RunsEvent::Due)));
     });
@@ -146,7 +146,7 @@ pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
         DesksEffect::Chat(effect) => super::cloud_chat::run(link, effect),
         DesksEffect::Runs(effect) => match runs_service(&link.services) {
             Some(service) => {
-                link.runtime.spawn(async move {
+                link.spawn_task("runs desk", async move {
                     if let Some(event) = service.carry(effect).await {
                         link.post(Event::Desks(DesksEvent::Runs(event)));
                     }
@@ -161,7 +161,7 @@ pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
         },
         DesksEffect::Plans(effect) => {
             let runner = Arc::clone(&link.services.plans);
-            link.runtime.spawn(async move {
+            link.spawn_task("plans desk", async move {
                 let carried = move || carry_with(effect, Some(runner.as_ref()));
                 let event = tokio::task::spawn_blocking(carried).await;
                 if let Ok(event) = event {

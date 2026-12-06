@@ -1,7 +1,7 @@
 //! The instances' effects carried out on the tokio side: the account store's
 //! probe, browser sign-in, activation and removal, and the ledger's store.
 
-use std::sync::{Arc, Once, PoisonError};
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 use chrono::{Local, Utc};
@@ -87,8 +87,9 @@ pub fn run(link: &'static ServiceLink, effect: InstancesEffect) {
         watch_resume(link);
     }
     let s = &link.services;
-    link.runtime
-        .spawn(async move { deliver(link, answer(s, effect).await) });
+    link.spawn_task("instances answer", async move {
+        deliver(link, answer(s, effect).await);
+    });
 }
 
 // Why: the answer is applied on the window's thread, as an `Event` is.
@@ -125,9 +126,8 @@ pub fn woke(wall: Duration, monotonic: Duration) -> bool {
 }
 
 fn watch_resume(link: &'static ServiceLink) {
-    static STARTED: Once = Once::new();
-    STARTED.call_once(|| {
-        link.runtime.spawn(async move {
+    link.resume_watched.call_once(|| {
+        link.follow_task("resume watch", async move {
             let (mut wall, mut mono) = (SystemTime::now(), Instant::now());
             loop {
                 tokio::time::sleep(LOOK).await;

@@ -83,7 +83,7 @@ pub(crate) fn run(
     link: &'static ServiceLink,
     (document, name, format): (DocumentId, String, ContentFormat),
 ) {
-    link.runtime.spawn(async move {
+    link.spawn_task("document export", async move {
         let bytes = match link.services.person.client(&link.services.drive) {
             Ok(client) => client
                 .content(&document, format, None)

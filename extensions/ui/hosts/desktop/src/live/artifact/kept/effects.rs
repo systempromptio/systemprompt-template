@@ -72,25 +72,25 @@ pub(crate) fn run_effect(link: &'static ServiceLink, effect: KeptEffect) {
     let file = link.services.paths.state.join(FILE);
     match effect {
         KeptEffect::LoadBook => {
-            link.runtime.spawn_blocking(move || {
+            link.blocking_task("kept book load", move || {
                 link.post(Event::Kept(super::KeptNews(KeptHeard::Book(load(&file)))));
             });
         },
         KeptEffect::Save(book) => {
-            link.runtime.spawn_blocking(move || {
+            link.blocking_task("kept book save", move || {
                 if let Err(error) = save(&file, &book) {
                     tracing::warn!(%error, "the kept-artifact record could not be written");
                 }
             });
         },
         KeptEffect::Wake(ms) => {
-            link.runtime.spawn(async move {
+            link.follow_task("kept wake", async move {
                 tokio::time::sleep(Duration::from_millis(ms)).await;
                 link.post(Event::Kept(super::KeptNews(KeptHeard::Tick)));
             });
         },
         job => {
-            link.runtime.spawn(async move {
+            link.spawn_task("kept artifact", async move {
                 let heard = match wire(&link.services).await {
                     Ok(wire) => carry(&wire, job).await,
                     Err(refusal) => unserved(job, refusal),

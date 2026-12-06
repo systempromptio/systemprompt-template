@@ -65,6 +65,7 @@ pub mod remote;
 pub mod rules;
 pub mod runner;
 mod runner_link;
+mod runner_tasks;
 pub mod scheduled;
 pub mod services;
 pub mod session_menu;
