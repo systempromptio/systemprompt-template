@@ -50,6 +50,12 @@ fn listed(s: &mut PhoneState, conversation: RowRef, found: Vec<Found>) {
             stamp: None,
         });
         opened.push((id.clone(), f.document.clone(), src.clone(), consent));
+        if let Some(refusal) = f.unread {
+            reads.push(ArtifactAnswer::LiveRefused {
+                id: id.clone(),
+                refusal,
+            });
+        }
         if src.is_some() {
             reads.push(ArtifactAnswer::LiveRead {
                 id,

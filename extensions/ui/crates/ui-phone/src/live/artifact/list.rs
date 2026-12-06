@@ -14,12 +14,14 @@ use systemprompt_mobile::{
     ContentFormat, DocumentScope, Documents, FeatureFault, FeaturePhase, MobileError,
 };
 use systemprompt_mobile_app::artifacts::LiveBroker;
-use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactAsked, ArtifactProblem};
+use systemprompt_ui_sections::artifact::{
+    ArtifactAnswer, ArtifactAsked, ArtifactProblem, LiveRefusal,
+};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::Inner;
 use super::super::act::surface;
-use super::{ArtifactNews, Found, answer, broker, said, tell};
+use super::{ArtifactNews, Found, answer, broker, refusal, said, tell};
 use crate::state::artifact::ArtifactPhoneSay;
 
 const HTML: &str = "html";
@@ -60,25 +62,37 @@ fn faulted(phase: &FeaturePhase) -> Option<MobileError> {
     })
 }
 
-async fn live_side(broker: Option<&LiveBroker>, found: &mut Found, context: &str) {
-    let Some(broker) = broker else {
+async fn live_side(broker: &LiveBroker, found: &mut Found, context: &str) {
+    let context = Some(context);
+    let view = match broker.manifest(&found.document, context).await {
+        Ok(view) => view,
+        Err(fault) => {
+            found.unread = Some(refusal(&fault));
+            return;
+        },
+    };
+    let Ok(view) = serde_json::from_value(view) else {
+        found.unread = Some(LiveRefusal::Invalid);
         return;
     };
-    let context = Some(context);
-    // Why: discard-ok: an unread manifest leaves the source Unknown, which the
-    // block says; the kept body still draws.
-    if let Ok(view) = broker.manifest(&found.document, context).await {
-        found.live.0 = serde_json::from_value(view).ok();
-    }
-    // Why: discard-ok: unread permissions leave the consent Unknown.
-    if let Ok(permissions) = broker.permissions(&found.document, context).await {
-        found.live.1 = serde_json::from_value(permissions).ok();
-    }
+    found.live.0 = Some(view);
+    let permissions = match broker.permissions(&found.document, context).await {
+        Ok(permissions) => permissions,
+        Err(fault) => {
+            found.unread = Some(refusal(&fault));
+            return;
+        },
+    };
+    let Ok(permissions) = serde_json::from_value(permissions) else {
+        found.unread = Some(LiveRefusal::Invalid);
+        return;
+    };
+    found.live.1 = Some(permissions);
 }
 
 async fn one(
     docs: &Documents,
-    (broker, context): (Option<&LiveBroker>, &str),
+    (broker, context): (Result<&LiveBroker, LiveRefusal>, &str),
     document: String,
 ) -> Option<Found> {
     let id = DocumentId::try_new(document.as_str()).ok()?;
@@ -91,9 +105,13 @@ async fn one(
         revision: read.revision,
         island,
         live: (None, None),
+        unread: None,
     };
     if live {
-        live_side(broker, &mut found, context).await;
+        match broker {
+            Ok(broker) => live_side(broker, &mut found, context).await,
+            Err(refusal) => found.unread = Some(refusal),
+        }
     }
     Some(found)
 }
@@ -103,12 +121,17 @@ pub(super) async fn list(
     context: ContextId,
 ) -> Result<Vec<Found>, MobileError> {
     let docs = surface(inner, |s| s.documents.as_ref())?;
-    // Why: discard-ok: with no broker every live source reads Unknown.
-    let broker = broker(inner).ok();
+    let broker = broker(inner).map_err(|fault| refusal(&fault));
     let owned = context.to_string();
     let mut found = Vec::new();
     for document in documents_of(&docs, context).await? {
-        if let Some(item) = one(&docs, (broker.as_ref(), &owned), document).await {
+        if let Some(item) = one(
+            &docs,
+            (broker.as_ref().map_err(|refusal| *refusal), &owned),
+            document,
+        )
+        .await
+        {
             found.push(item);
         }
     }
