@@ -5,12 +5,12 @@
 
 use chrono::DateTime;
 use systemprompt_drive::collab::LiveReplica;
+use systemprompt_drive::collab::session::{CollabAccess, CollabJoinAnswer, CollabMode};
 use systemprompt_identifiers::{DocumentEditSessionId, DocumentId, DocumentNodeId, UserId};
 use systemprompt_models::documents::{
     AwarenessCursor, AwarenessMode, AwarenessState, DocumentAwarenessEvent,
 };
 use systemprompt_ui_views::components::locale::Locale;
-use systemprompt_ui_views::editor::collab::{CollabAccess, CollabJoinAnswer, CollabMode};
 use systemprompt_ui_views::sheet::GridRange;
 use systemprompt_ui_views::slides::{DeckPeer, SlidesIntent, dispatch};
 use systemprompt_ui_views::transcript::RowRef;

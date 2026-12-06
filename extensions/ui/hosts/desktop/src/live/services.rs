@@ -42,6 +42,7 @@ use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
 use systemprompt_identifiers::InstallId;
+use systemprompt_plans_runner::PlansExtension;
 use systemprompt_traits::{BackgroundTasks, CancellationToken};
 use url::Url;
 
@@ -68,9 +69,7 @@ pub(crate) const WIRED: [SpExtensionRegistration; 10] = [
     SpExtensionRegistration::core::<RoutinesExtension>(RoutinesExtension::ID),
     SpExtensionRegistration::core::<RemoteDeskExtension>(RemoteDeskExtension::ID),
     SpExtensionRegistration::of::<MembersExtension>(MembersExtension::ID),
-    SpExtensionRegistration::of::<systemprompt_plans_runner::PlansExtension>(
-        systemprompt_plans_runner::PlansExtension::ID,
-    ),
+    SpExtensionRegistration::of::<PlansExtension>(PlansExtension::ID),
 ];
 
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
