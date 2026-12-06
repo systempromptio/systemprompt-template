@@ -23,6 +23,7 @@ import uniffi.systemprompt_mobile.AppFacts
 import uniffi.systemprompt_mobile.CleartextPolicy
 import uniffi.systemprompt_mobile.ManagedConfig
 import uniffi.systemprompt_mobile.MobilePlatform
+import uniffi.systemprompt_mobile.PersonSignIn
 import uniffi.systemprompt_mobile.SignInOptions
 import uniffi.systemprompt_mobile_app.openApp
 import uniffi.systemprompt_mobile_app.setSignInOptions
@@ -90,13 +91,26 @@ class AppHolder(private val context: Context) {
     fun recordSignInOptions(managed: ManagedConfig?) {
         // Why: the shell waits for both the app and the options; touching it opens the one App.
         app.run {
-            setSignInOptions(SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed))
+            setSignInOptions(
+                SignInOptions(redirect = redirect, deviceName = Build.MODEL, managed = managed, person = person)
+            )
         }
     }
 
     /** The browser sign-in's redirect: the app id as a scheme, caught by MainActivity's intent filter. */
     // Why: the host is what the manifest's intent filter names; MainActivity checks the same one.
     val redirect: String get() = context.packageName + "://" + REDIRECT_HOST
+
+    /**
+     * The operator's person_ui client for the phone (services/identity/phone-person-ui.yaml); an instance that
+     * declares none leaves the person's UI session absent and the sign-in stands.
+     */
+    private val person: PersonSignIn
+        get() = PersonSignIn(
+            clientId = PERSON_CLIENT,
+            redirectUri = context.packageName + ":/person-ui",
+            scope = "user"
+        )
 
     /**
      * The managed configuration an EMM's app restrictions (res/xml/app_restrictions.xml) set, passed to core as
@@ -145,6 +159,7 @@ class AppHolder(private val context: Context) {
     private companion object {
         const val TAG = "MobileHost"
         const val REDIRECT_HOST = "sign-in"
+        const val PERSON_CLIENT = "phone-person-ui"
         const val MANAGED_INSTANCE = "instance_address"
         const val MANIFEST_KEY = "manifest_key"
         const val OTHER_INSTANCES_ALLOWED = "other_instances_allowed"

@@ -3,7 +3,8 @@
 
 use std::ffi::c_char;
 
-use systemprompt_mobile::{AppBuild, AppFacts, CleartextPolicy, MobilePlatform};
+use systemprompt_identifiers::ClientId;
+use systemprompt_mobile::{AppBuild, AppFacts, CleartextPolicy, MobilePlatform, PersonSignIn};
 
 use crate::abi::text_in;
 
@@ -58,4 +59,20 @@ impl Device {
             host: systemprompt_identifiers::HostId::new("harness"),
         }
     }
+}
+
+// Why: the operator's `person_ui` client for the phone
+// (services/identity/phone-person-ui.yaml); an instance that declares none
+// leaves the person's UI session absent and the sign-in stands.
+const PERSON_CLIENT: &str = "phone-person-ui";
+const PERSON_REDIRECT: &str = "io.systemprompt.mobile:/person-ui";
+
+pub(crate) fn person_sign_in() -> Option<PersonSignIn> {
+    ClientId::try_new(PERSON_CLIENT)
+        .ok()
+        .map(|client_id| PersonSignIn {
+            client_id,
+            redirect_uri: PERSON_REDIRECT.to_owned(),
+            scope: "user".to_owned(),
+        })
 }

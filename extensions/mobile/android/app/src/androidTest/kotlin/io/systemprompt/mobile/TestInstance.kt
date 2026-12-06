@@ -45,7 +45,7 @@ object TestInstance {
     }
 
     fun signIn(app: App): SignIn =
-        app.signIn(SignInOptions(redirect = REDIRECT, deviceName = "emulator", managed = null), NoBrowser)
+        app.signIn(SignInOptions(redirect = REDIRECT, deviceName = "emulator", managed = null, person = null), NoBrowser)
 
     /** Enters the instance's address, chooses the pairing-code path and redeems [code]. */
     suspend fun pairWith(app: App, code: String): SignIn {

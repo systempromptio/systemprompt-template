@@ -1,0 +1,29 @@
+# The phone apps' person_ui OAuth client.
+#
+# An iOS or Android app that signs in through the browser also opens the
+# person's own UI session with this client, so the person's document actions
+# on the phone carry the person and not the device credential. Public (no
+# secret); the redirect is the app's private-use scheme, compared and never
+# followed. client_id, redirect and scope must match the phone hosts'
+# PersonSignIn (extensions/ui/hosts/ios/src/facts.rs and
+# extensions/mobile/android/app/src/main/kotlin/io/systemprompt/mobile/AppHolder.kt).
+#
+# The owner must be a user, so the file declares a service account for it.
+users:
+  - email: phone-apps@localhost.localdomain
+    name: Phone app clients
+    kind: service
+    roles:
+      - user
+oauth_clients:
+  - client_id: phone-person-ui
+    name: Phone app (person session)
+    owner: phone-apps@localhost.localdomain
+    redirect_uris:
+      - io.systemprompt.mobile:/person-ui
+    grant_types:
+      - authorization_code
+      - refresh_token
+    scopes:
+      - user
+    person_ui: true

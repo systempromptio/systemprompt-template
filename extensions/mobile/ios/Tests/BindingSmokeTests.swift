@@ -29,7 +29,7 @@ final class BindingSmokeTests: XCTestCase {
     }
 
     private func signIn(_ app: App) throws -> SignIn {
-        let options = SignInOptions(redirect: Self.redirect, deviceName: "simulator", managed: nil)
+        let options = SignInOptions(redirect: Self.redirect, deviceName: "simulator", managed: nil, person: nil)
         return try app.signIn(options: options, browser: NoBrowser())
     }
 

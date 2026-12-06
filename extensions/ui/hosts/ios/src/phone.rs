@@ -20,7 +20,7 @@ use systemprompt_ui_phone::model::SignInStage;
 use systemprompt_ui_phone::{Client, DevicePlatform, HapticKind, PhoneState};
 
 use crate::abi::{SpHost, SpHostConfig, text_in};
-use crate::facts::{Device, SpPhoneFacts};
+use crate::facts::{Device, SpPhoneFacts, person_sign_in};
 use crate::keyboard::KeyboardMotion;
 
 pub const REDIRECT: &str = "io.systemprompt.mobile:/sign-in";
@@ -252,6 +252,7 @@ pub(crate) unsafe extern "C" fn sp_ui_phone_create(
                     redirect: REDIRECT.to_owned(),
                     device_name: Some(device.name),
                     managed: None,
+                    person: person_sign_in(),
                 },
             );
             PhoneState::new(viewport, client)
