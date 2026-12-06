@@ -165,7 +165,7 @@ async fn a_run_drives_each_phase_to_done_through_the_executor() {
     assert_eq!(starts[0].model.as_deref(), Some("sonnet"));
     assert_eq!(starts[1].model.as_deref(), Some("haiku"));
     assert_eq!(starts[0].directory, project.path());
-    assert_eq!(load_runs(rig.state.path()).plans.len(), 0);
+    assert_eq!(load_runs(rig.state.path()).unwrap().plans.len(), 0);
     rig.cancel.cancel();
 }
 

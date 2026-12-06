@@ -33,11 +33,17 @@ pub struct RunsFile {
     pub groups: Vec<GroupMark>,
 }
 
-pub fn load(state: &Path) -> RunsFile {
-    fs::read_to_string(state.join(RUNS_FILE))
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+pub const SET_ASIDE: &str = "runs.json.unreadable";
+
+pub fn load(state: &Path) -> Result<RunsFile, RunsError> {
+    let text = match fs::read_to_string(state.join(RUNS_FILE)) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(RunsFile::default());
+        },
+        Err(error) => return Err(RunsError::Read(error)),
+    };
+    serde_json::from_str(&text).map_err(RunsError::Decode)
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -46,6 +52,10 @@ pub enum RunsError {
     Encode(#[from] serde_json::Error),
     #[error(transparent)]
     Write(#[from] PlanError),
+    #[error("the plans runs file could not be read")]
+    Read(#[source] std::io::Error),
+    #[error("the plans runs file does not parse")]
+    Decode(#[source] serde_json::Error),
 }
 
 impl RunsError {
@@ -53,6 +63,8 @@ impl RunsError {
         match self {
             Self::Encode(_) => "encode",
             Self::Write(error) => error.kind.code(),
+            Self::Read(_) => "read",
+            Self::Decode(_) => "decode",
         }
     }
 }
@@ -70,11 +82,19 @@ pub struct RunsStore {
 }
 
 impl RunsStore {
-    pub fn open(state: &Path) -> Self {
-        Self {
+    pub fn open(state: &Path) -> Result<Self, RunsError> {
+        Ok(Self {
             state: state.to_path_buf(),
-            file: Mutex::new(load(state)),
-        }
+            file: Mutex::new(load(state)?),
+        })
+    }
+
+    pub fn set_aside(state: &Path) -> Result<Self, RunsError> {
+        fs::rename(state.join(RUNS_FILE), state.join(SET_ASIDE)).map_err(RunsError::Read)?;
+        Ok(Self {
+            state: state.to_path_buf(),
+            file: Mutex::new(RunsFile::default()),
+        })
     }
 
     fn change(&self, work: impl FnOnce(&mut RunsFile)) -> Result<(), RunsError> {

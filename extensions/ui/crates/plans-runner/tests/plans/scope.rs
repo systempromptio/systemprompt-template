@@ -51,7 +51,7 @@ async fn next_phase_runs_one_phase_and_stops() {
     tokio::time::sleep(Duration::from_millis(400)).await;
     assert_eq!(statuses(&dir), [PhaseStatus::Done, PhaseStatus::Pending]);
     assert_eq!(fake.starts.lock().unwrap().len(), 1);
-    assert_eq!(load_runs(rig.state.path()).plans.len(), 0);
+    assert_eq!(load_runs(rig.state.path()).unwrap().plans.len(), 0);
     let activity = fs::read_to_string(dir.join(ACTIVITY_FILE)).unwrap();
     assert!(activity.contains("plan.stepped"));
     rig.cancel.cancel();
