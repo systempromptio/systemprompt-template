@@ -7,7 +7,7 @@
 //! Each part is a pure function from tokens, a core model and a size class to
 //! an element. A press or a key never changes state here: it hands the host a
 //! [`FrameIntent`] through the [`Dispatch`] function the host passes in, and
-//! the host maps it to a harness action. [`commands`] is the one table of
+//! the host maps it to a harness action. `commands` is the one table of
 //! every intent with its keybinding or palette entry. The working pane's
 //! own intents are [`work::WorkIntent`]s; [`FrameIntent::Work`] carries one
 //! wherever a frame control, chord or palette entry raises it.

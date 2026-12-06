@@ -19,7 +19,7 @@
 //!
 //! A running indicator is [`crate::indicators`]' shimmer or spinner. The
 //! phone's finger-driven motion (a pushed page, the drawer, a sheet, the
-//! keyboard) is in [`finger`] and re-exported here.
+//! keyboard) is in `finger` and re-exported here.
 //!
 //! Motion is structural: a window's root carries `El::instant_changes`
 //! (see [`still_root`]), so nothing inside it moves, enters or leaves on
