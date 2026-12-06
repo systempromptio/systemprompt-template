@@ -2,6 +2,8 @@
 //! changes, the projects followed as the list and the ledger arrive, the
 //! welcome's key and every extras' entry in the command palette.
 
+use std::time::Duration;
+
 use systemprompt_identifiers::engine::ProjectId;
 use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::palette::PaletteEntry;
@@ -10,6 +12,7 @@ use systemprompt_ui_views::frame::projects::{
     ProjectLoad, ProjectOrder, ProjectOrderIntent, project_order_bindings,
 };
 use systemprompt_ui_views::home::hero::hero_bindings_in;
+use systemprompt_ui_views::home::hero::typing::CHAR_MS;
 use systemprompt_ui_views::transcript::{Binding, Reach, RowRef};
 use systemprompt_ui_views::update::update_flow_bindings_in;
 
@@ -17,7 +20,7 @@ use super::super::toasts::words::HostWords;
 use super::super::{Effect, LiveApp, Page};
 use super::{
     ExtrasHost, ProjectMove, ShellExtras, hero_intent, named, project_host, projects_of,
-    random_unit,
+    random_unit, typing_now,
 };
 
 const HERO: &str = "Hero:";
@@ -64,6 +67,12 @@ pub fn follow_hero(app: &mut LiveApp) {
     let shown = app.gate.is_none() && app.open.is_none() && app.page == Page::Session;
     let named = named(&app.accounts);
     app.shell_extras.hero.follow(shown, named, random_unit());
+    // Why: the welcome types on the clock, not on an event: while it types
+    // a wake one keystroke on redraws it, and its settle wakes it again.
+    if typing_now(&app.shell_extras, (app.locale, &app.accounts)) {
+        let gap = Duration::from_secs_f64(CHAR_MS / 1000.0);
+        app.push(Effect::WakeToasts(gap));
+    }
 }
 
 // Why: the projects the list names, noted in the ledger once it is read

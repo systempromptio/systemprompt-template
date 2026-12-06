@@ -18,6 +18,7 @@ mod held;
 mod input;
 #[cfg(test)]
 mod locale_tests;
+mod send_motion;
 mod state;
 mod strings;
 mod suggest;
@@ -31,6 +32,10 @@ pub use empty::{EmptyParts, empty_session, empty_session_with};
 pub use extras::{ComposerExtras, Dictating, Upload, UploadPhase};
 pub use held::{AttachmentDetail, AttachmentKind, Refusal, attachment_size};
 pub use input::INPUT_KEY;
+pub use send_motion::{
+    MotionFrame, SEND_RING_KEY, SEND_TINT_KEY, SHAKE_TINT_KEY, SendMotion, SendMotionKind,
+    motion_frame,
+};
 pub use state::{ComposerState, SendPhase, attachment_name};
 pub use suggest::{Trigger, trigger, with_command, with_mention};
 

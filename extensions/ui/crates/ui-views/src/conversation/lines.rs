@@ -17,7 +17,7 @@ use super::Dispatch;
 use super::strings::ConversationWords as W;
 
 // Why: the share of the page's width my bubble may take.
-const BUBBLE_SHARE: f32 = 0.8;
+const BUBBLE_SHARE: f32 = 0.78;
 
 fn prose_style(t: &Tokens) -> MarkdownStyle {
     let p = &t.phone;

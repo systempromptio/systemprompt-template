@@ -18,7 +18,7 @@ use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::frame::projects::project_list;
 
-pub use hero::{HeroShowing, hero_intent, named, random_unit, welcome};
+pub use hero::{HeroShowing, hero_intent, named, random_unit, typing_now, welcome};
 pub use live::{follow_hero, follow_projects, palette_entries, run_palette, shell_key};
 pub use projects::{ProjectMove, ProjectShelf, project_host, projects_of};
 

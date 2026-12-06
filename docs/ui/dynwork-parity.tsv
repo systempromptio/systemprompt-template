@@ -420,19 +420,19 @@ test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/model.test.ts	br
 test	dynwork-desktop@main:dynwork/packages/gui/test/views/brain/store.test.ts	brain	5	absent	2026-12-05 owner ruling: not ported. The Brain replaces the knowledge view; the knowledge rebuild is dropped, so the web Brain store tests have no native counterpart.
 contract	dynwork-desktop@main:dynwork/packages/ui/src/contract.ts	look	6	absent	2026-12-03 owner ruling: not ported. Checks CSS override hooks against OpenCode data-component/data-slot sources; the native views have no upstream DOM to restyle.
 source	dynwork-desktop@main:dynwork/packages/branding/src/identity.ts	look	6	done	extensions/harness/brand/src/identity.rs extensions/harness/brand/src/channel.rs
-source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/logo.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/new-session-wordmark.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/branding/src/outline.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.css	look	6	absent	2026-12-05 owner ruling: not ported. DynWork lockup letter colours are not shipped.
+source	dynwork-desktop@main:dynwork/packages/branding/src/lockup.tsx	look	6	absent	2026-12-05 owner ruling: not ported. No DynWork lockup; the product brand mark stands in it.
+source	dynwork-desktop@main:dynwork/packages/branding/src/logo.tsx	look	6	absent	2026-12-05 owner ruling: not ported. The native port ships the systemprompt.io mark; its animated build is ported on that mark (ui-components mark_build).
+source	dynwork-desktop@main:dynwork/packages/branding/src/new-session-wordmark.tsx	look	6	absent	2026-12-05 owner ruling: not ported. The new session shows the product brand mark over the hero phrase (home/hero/mod.rs).
+source	dynwork-desktop@main:dynwork/packages/branding/src/outline.ts	look	6	absent	2026-12-05 owner ruling: not ported. DynWork path data is not shipped; mark_build splits the systemprompt.io mark instead.
 source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.css	look	6	absent	2026-12-03 owner ruling: not ported. A dark-mode opacity override of an upstream DOM layer; no native equivalent needed.
-source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.tsx	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/branding/src/wordmark.tsx	look	6	absent	2026-12-05 owner ruling: not ported. surface::wordmark draws the product wordmark.
 source	dynwork-desktop@main:dynwork/packages/ui/legacy/bubble.css	look	6	absent	2026-12-03 owner ruling: not ported. The flag-off pre-redesign bubble look; the native port ships only the redesign.
 source	dynwork-desktop@main:dynwork/packages/ui/motion/motion.css	look	6	done	extensions/ui/themes/dynwork/theme.json extensions/ui/crates/ui-theme/src/kit_motion.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/busy.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/button.css	look	6	absent	2026-12-03 owner ruling: not ported. Pill buttons, variants, press scale and focus ring are kit values in the dynwork theme declaration.
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-parts.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-size.css	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-parts.css	look	6	done	extensions/ui/crates/ui-views/src/transcript/message/working.rs extensions/ui/crates/ui-views/src/transcript/message/mod.rs extensions/ui/crates/ui-views/tests/transcript_working.rs
+source	dynwork-desktop@main:dynwork/packages/ui/overrides/chat-size.css	look	6	done	extensions/ui/hosts/desktop/src/live/layout/chat.rs extensions/ui/hosts/desktop/src/live/shell_reading.rs extensions/ui/hosts/desktop/src/live/tests/layout.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/composer.css	look	6	todo	extensions/ui/crates/ui-views/src/composer/effort.rs
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/contexts.css	look	6	absent	2026-12-03 owner ruling: not ported. Specificity fixes for OpenCode contexts (search field pills); the native kit draws one search field look from tokens.
 source	dynwork-desktop@main:dynwork/packages/ui/overrides/conversation.css	look	6	todo	
@@ -453,14 +453,14 @@ source	dynwork-desktop@main:dynwork/packages/ui/script/chat-parts.ts	look	6	abse
 source	dynwork-desktop@main:dynwork/packages/ui/script/font.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build-time font advance measurement for generating CSS container queries.
 source	dynwork-desktop@main:dynwork/packages/ui/script/foot.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build script writing foot.css.
 source	dynwork-desktop@main:dynwork/packages/ui/script/tokens.ts	look	6	absent	2026-12-03 owner ruling: not ported. Build script turning tokens.json into CSS; the theme JSON is read directly.
-source	dynwork-desktop@main:dynwork/packages/ui/src/appearance-view.tsx	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/appearance-view.tsx	look	6	done	extensions/ui/crates/ui-views/src/settings/appearance_text.rs extensions/ui/crates/ui-views/src/settings/strings/look/en.rs extensions/ui/hosts/desktop/src/live/settings_page.rs extensions/ui/crates/ui-views/tests/settings_prefs.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/channel.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/chat-parts.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/chat-size.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/chat-parts.ts	look	6	done	extensions/ui/crates/ui-views/src/transcript/message/working.rs extensions/ui/crates/ui-views/tests/transcript_working.rs
+source	dynwork-desktop@main:dynwork/packages/ui/src/chat-size.ts	look	6	done	extensions/ui/crates/ui-views/src/settings/prefs.rs extensions/ui/hosts/desktop/src/live/layout/chat.rs extensions/ui/hosts/desktop/src/live/prefs.rs extensions/ui/hosts/desktop/src/live/tests/prefs.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/foot.css	look	6	absent	2026-12-03 owner ruling: not ported. Generated container queries; the behaviour is the foot fit (foot.ts).
-source	dynwork-desktop@main:dynwork/packages/ui/src/components/hero.tsx	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.css	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.tsx	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/components/hero.tsx	look	6	done	extensions/ui/crates/ui-views/src/home/hero/mod.rs extensions/ui/hosts/desktop/src/live/shell_extras/hero.rs extensions/ui/hosts/desktop/src/live/shell_extras/live.rs
+source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.css	look	6	done	extensions/ui/crates/ui-components/src/mark_build/timeline.rs extensions/ui/crates/ui-components/tests/mark_build.rs
+source	dynwork-desktop@main:dynwork/packages/ui/src/components/isotipo-build.tsx	look	6	done	extensions/ui/crates/ui-components/src/mark_build/mod.rs extensions/ui/crates/ui-components/src/mark_build/timeline.rs extensions/ui/crates/ui-components/src/mark_build/draw.rs extensions/ui/crates/ui-components/tests/mark_build.rs
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/send.tsx	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/splash.css	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/components/splash.tsx	look	6	todo	
@@ -476,38 +476,38 @@ source	dynwork-desktop@main:dynwork/packages/ui/src/hero.ts	look	6	done	extensio
 source	dynwork-desktop@main:dynwork/packages/ui/src/splash.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/status-preview.ts	look	6	todo	
 source	dynwork-desktop@main:dynwork/packages/ui/src/status.ts	look	6	todo	
-source	dynwork-desktop@main:dynwork/packages/ui/src/theme.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/theme.ts	look	6	absent	2026-12-05 owner ruling: not ported. The systemprompt.io brand ships Light, Dark and System (styling session, owner 2026-12-03); forcing one theme is DynWork's own decision. Contrast checks live in ui-theme/tests/colour.rs and dynwork_look.rs.
 source	dynwork-desktop@main:dynwork/packages/ui/src/tokens.ts	look	6	done	extensions/ui/themes/dynwork/theme.json extensions/ui/themes/dynwork/pins.tsv extensions/ui/crates/ui-theme/tests/load.rs
-source	dynwork-desktop@main:dynwork/packages/ui/src/typing.ts	look	6	todo	
+source	dynwork-desktop@main:dynwork/packages/ui/src/typing.ts	look	6	done	extensions/ui/crates/ui-views/src/home/hero/typing.rs extensions/ui/crates/ui-views/tests/hero_typing.rs
 source	dynwork-desktop@main:dynwork/packages/ui/tokens/tokens.css	look	6	done	extensions/ui/themes/dynwork/theme.json
-test	dynwork-desktop@main:dynwork/packages/branding/test/icons.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/branding/test/icons.test.ts	look	6	absent	2026-12-05 owner ruling: not ported. No DynWork app icons.
 test	dynwork-desktop@main:dynwork/packages/branding/test/identity.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/branding/test/logo.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/branding/test/theme.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/branding/test/logo.test.ts	look	6	absent	2026-12-05 owner ruling: not ported. No DynWork logo paths to test.
+test	dynwork-desktop@main:dynwork/packages/branding/test/theme.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/dynwork_look.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/busy-mark.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/cascade.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. Tests CSS specificity against OpenCode contexts.
 test	dynwork-desktop@main:dynwork/packages/ui/test/channel.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/chat-parts.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/chat-size.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/chat-parts.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/transcript_working.rs extensions/ui/crates/ui-views/tests/conversation_looks.rs
+test	dynwork-desktop@main:dynwork/packages/ui/test/chat-size.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/settings_prefs.rs extensions/ui/hosts/desktop/src/live/tests/prefs.rs extensions/ui/hosts/desktop/src/live/tests/layout.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/contract.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. Tests OpenCode hook existence.
 test	dynwork-desktop@main:dynwork/packages/ui/test/conversation.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/flag.test.ts	look	6	absent	2026-12-03 owner ruling: not ported. The redesign flag is not ported.
-test	dynwork-desktop@main:dynwork/packages/ui/test/fonts.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/fonts.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/fonts.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/foot.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/hero.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/hero_view.rs
-test	dynwork-desktop@main:dynwork/packages/ui/test/kit.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/motion.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/kit.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/dynwork_look.rs
+test	dynwork-desktop@main:dynwork/packages/ui/test/motion.test.ts	look	6	done	extensions/ui/crates/ui-components/tests/motion/keyframes.rs extensions/ui/crates/ui-components/tests/motion.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/narrow.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/project-order.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/settings.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/shell.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/settings.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/settings_look.rs
+test	dynwork-desktop@main:dynwork/packages/ui/test/shell.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/shell_look.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/sidebar-fade.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/splash.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/status-preview.test.ts	look	6	todo	
 test	dynwork-desktop@main:dynwork/packages/ui/test/status.test.ts	look	6	todo	
-test	dynwork-desktop@main:dynwork/packages/ui/test/theme.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/theme.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/dynwork_look.rs extensions/ui/crates/ui-theme/tests/colour.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/tokens.test.ts	look	6	done	extensions/ui/crates/ui-theme/tests/load.rs extensions/ui/crates/ui-theme/tests/coverage.rs
-test	dynwork-desktop@main:dynwork/packages/ui/test/typing.test.ts	look	6	todo	
+test	dynwork-desktop@main:dynwork/packages/ui/test/typing.test.ts	look	6	done	extensions/ui/crates/ui-views/tests/hero_typing.rs
 test	dynwork-desktop@main:dynwork/packages/ui/test/views.test.ts	look	6	todo	
 contract	dynwork-desktop@main:dynwork/packages/gui/src/accounts/contract.ts	shell	6	done	core:crates/infra/device/src/view.rs core:crates/infra/device/src/accounts/snapshot.rs core:crates/app/harness/src/sync/counts.rs
 contract	dynwork-desktop@main:dynwork/packages/gui/src/update-test/contract.ts	shell	6	todo	

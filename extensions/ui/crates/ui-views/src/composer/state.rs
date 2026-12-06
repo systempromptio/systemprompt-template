@@ -11,6 +11,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::held::{AttachmentDetail, Refusal};
+use super::send_motion::SendMotion;
 
 /// Where the last send stands.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -48,6 +49,10 @@ pub struct ComposerState {
     pub effort: Option<EffortLevel>,
     pub picking_effort: bool,
     pub locale: Locale,
+    // Why: the send motion's stamp and the host clock it was last drawn at
+    // (send_motion).
+    pub motion: Option<SendMotion>,
+    pub clock: f64,
 }
 
 impl ComposerState {

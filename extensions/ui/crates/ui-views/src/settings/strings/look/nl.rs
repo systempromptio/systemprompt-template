@@ -71,6 +71,16 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         },
         LookWords::ThemeFont => "Lettertype van het thema",
         LookWords::FontSize => "Lettergrootte",
+        LookWords::ChatSize => "Tekstgrootte van het gesprek",
+        LookWords::ChatNormal => "Normaal",
+        LookWords::ChatNormalAbout => "Het gesprek even groot als de rest van het venster",
+        LookWords::ChatLargeAbout => {
+            "Het gesprek een stap groter; de rest van het venster blijft zoals het is"
+        },
+        LookWords::ChatVeryLarge => "Zeer groot",
+        LookWords::ChatVeryLargeAbout => {
+            "Het gesprek twee stappen groter; de rest van het venster blijft zoals het is"
+        },
         LookWords::Zoom => "Zoom",
         LookWords::ReduceMotion => "Beweging beperken",
         LookWords::Focused => "Smal",
@@ -95,7 +105,7 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         LookWords::MotionOffAbout => "Toon alle animaties",
         LookWords::SizeSmall => "Klein",
         LookWords::SizeDefault => "Standaard",
-        LookWords::SizeLarge => "Groot",
+        LookWords::ChatLarge | LookWords::SizeLarge => "Groot",
         LookWords::SizeLarger => "Groter",
         LookWords::SizeLargest => "Grootst",
         LookWords::ZoomPercent => "{{percent}}%",

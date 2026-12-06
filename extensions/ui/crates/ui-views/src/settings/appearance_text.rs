@@ -1,5 +1,5 @@
 //! The text and motion groups of the appearance section: the interface
-//! and code fonts, the font size and zoom, and whether motion is reduced,
+//! and code fonts, the font size, the conversation's text size and zoom, and whether motion is reduced,
 //! each where the host offers it; a group with nothing in it is left out.
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::rune::El;
 use super::SettingsModel;
 use super::appearance::{control, group};
 use super::appearance_layout::{Segment, segmented};
-use super::prefs::{FONT_STEPS, MotionPref, Pref, PrefsAccess, ZOOM_STEPS};
+use super::prefs::{CHAT_SIZES, FONT_STEPS, MotionPref, Pref, PrefsAccess, ZOOM_STEPS};
 use super::strings::{LookWords, look};
 
 const MOTION: [MotionPref; 3] = [MotionPref::System, MotionPref::On, MotionPref::Off];
@@ -50,6 +50,22 @@ pub(super) fn text<S: 'static>(
                 current: p.font_size,
                 words: look::font_size,
                 pref: Pref::FontSize,
+            },
+        ));
+    }
+    if access.offers("chat-size") {
+        rows.push(segmented(
+            t,
+            model,
+            access,
+            size,
+            Segment {
+                key: "chat-size",
+                label: LookWords::ChatSize.text(l),
+                values: &CHAT_SIZES[..],
+                current: p.chat_size,
+                words: look::chat_size,
+                pref: Pref::ChatSize,
             },
         ));
     }

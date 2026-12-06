@@ -132,6 +132,7 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
             collapse_long_messages: false,
             wrap_code: false,
             show_agent: false,
+            chat_size: super::super::layout::SavedChatSize::default(),
         },
         look: super::super::look::SavedLook {
             zoom: 125,

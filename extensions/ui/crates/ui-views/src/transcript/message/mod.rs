@@ -1,11 +1,12 @@
 //! The two voices of the conversation and the reasoning between them: the
-//! person's message on one quiet fill at the surface radius, a long one
-//! folded at a bound under Show more where the reader asked for that,
+//! person's message on one quiet fill, its trailing bottom corner tight, a long
+//! one folded at a bound under Show more where the reader asked for that,
 //! its time shown on hover or focus on a desktop and always on a phone, the
 //! assistant's reply as markdown across the column under the agent's name
 //! where the reader asked for it, and reasoning folded
 //! under a disclosure. A streaming reply takes its words as they arrive,
-//! with no motion of its own; the viewport keeps the end in view.
+//! with no motion of its own; the viewport keeps the end in view. While a
+//! turn works its line carries the building mark (see `working`).
 
 use systemprompt_ui_components::chip::Chip;
 use systemprompt_ui_components::feedback::Tone;
@@ -18,6 +19,7 @@ use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography::TextRole;
 
 mod fold;
+mod working;
 
 pub(crate) use fold::Fold;
 
@@ -30,8 +32,23 @@ use crate::look;
 use systemprompt_ui_components::size_class::SizeClass;
 
 // Why: a message from the person takes at most this share of the column,
-// so the two voices read apart at a glance.
-const BUBBLE_SHARE: f32 = 0.8;
+// so the two voices read apart at a glance (DynWork's 78 percent).
+const BUBBLE_SHARE: f32 = 0.78;
+// Why: a reply's lines stop at a readable measure, about DynWork's 680
+// points, however wide the window.
+const MEASURE_IN_ROWS: f32 = 21.0;
+
+pub(crate) fn measure(t: &Tokens) -> f32 {
+    t.layout.row_tall * MEASURE_IN_ROWS
+}
+
+// Why: the bubble's corners: the surface radius on three, the control's on
+// the trailing bottom, the corner nearest the person's edge, so the bubble
+// reads as said from that side (DynWork's 20 20 6 20).
+pub(crate) const fn bubble_corners(t: &Tokens) -> [f32; 4] {
+    let (wide, tight) = (t.layout.surface_radius, t.layout.control_radius);
+    [wide, wide, tight, wide]
+}
 
 #[expect(
     clippy::too_many_lines,
@@ -61,7 +78,7 @@ pub(crate) fn user<S: 'static>(
         .py(s.sm)
         .gap(s.xs)
         .fill(k.c.layer_02)
-        .radius(t.layout.surface_radius);
+        .corners(bubble_corners(t));
     if !text_body.is_empty() {
         let body = TextRole::Body.style(t, size);
         let words = text(text_body.to_owned())
@@ -151,8 +168,8 @@ pub(crate) fn assistant<S: 'static>(
     let reply = if source.trim().is_empty() {
         // Why: a reply that has started but has no words yet holds the
         // space its first line will take with the same still line as the
-        // pending reply; the header's run dot is the one thing that moves.
-        working(t, (l, size), "reply-waiting")
+        // pending reply.
+        working::line(t, (l, size), "reply-waiting", true)
     } else {
         Markdown::new(format!("{key}-md"), source.to_owned())
             .streaming(streaming)
@@ -165,15 +182,21 @@ pub(crate) fn assistant<S: 'static>(
         .role("group")
         .label(W::Assistant.text(l))
         .w_full()
+        .max_w(measure(t))
         .busy(streaming)
         .hover_group_shared(message.to_owned())
         .children(agent.map(|name| {
-            text(name.to_owned())
+            let name = text(name.to_owned())
                 .key("reply-agent")
                 .role("text")
                 .font(TextRole::Meta.style(t, size))
-                .color(t.kit.c.text_muted)
+                .color(t.kit.c.text_muted);
+            row()
+                .gap(t.layout.space.xxs)
+                .center_y()
                 .pb(t.layout.space.xxs)
+                .children((!streaming).then(|| working::done(t)))
+                .child(name)
         }))
         .child(reply);
     if streaming {
@@ -181,23 +204,6 @@ pub(crate) fn assistant<S: 'static>(
     } else {
         el
     }
-}
-
-// Why: the muted line a reply shows before its first word, still: the
-// header's run dot is the view's one running indicator.
-fn working(t: &Tokens, (l, size): (Locale, SizeClass), key: &'static str) -> El {
-    row()
-        .key(key)
-        .role("status")
-        .label(W::Working.text(l))
-        .h(TextRole::Body.style(t, size).line_height)
-        .center_y()
-        .child(
-            text(W::Working.text(l))
-                .font(TextRole::Body.style(t, size))
-                .color(t.kit.c.text_muted)
-                .a11y_hidden(),
-        )
 }
 
 // Why: The assistant's place in the transcript from the moment a run is busy
@@ -210,7 +216,7 @@ pub(crate) fn pending(t: &Tokens, l: Locale, size: SizeClass) -> El {
         .w_full()
         .busy(true)
         .live_region(LiveRegion::Polite)
-        .child(working(t, (l, size), "pending-line"))
+        .child(working::line(t, (l, size), "pending-line", false))
 }
 
 pub(crate) const PENDING_KEY: &str = "reply-pending";

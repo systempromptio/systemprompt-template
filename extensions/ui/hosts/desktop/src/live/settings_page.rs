@@ -62,6 +62,7 @@ pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, reduced_motion: 
         prefs: Some(PrefsAccess {
             prefs: ViewPrefs {
                 layout: app.settings.layout,
+                chat_size: app.settings.chat_size,
                 follow_up: look.follow_up,
                 zoom: look.zoom,
                 reduce_motion: look.reduce_motion,

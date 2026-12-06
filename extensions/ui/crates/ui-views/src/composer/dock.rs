@@ -16,6 +16,7 @@ use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_components::{effects, glyphs, text_field};
 
 use super::extras::{self, ComposerExtras};
+use super::send_motion::{self, SendMotionKind};
 use super::strings::{self, ComposerWords as W};
 use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase, chips, effort, input};
 use crate::look;
@@ -97,7 +98,11 @@ fn send_button<S: 'static>(
     if disabled {
         return button;
     }
+    let lens = host.state;
     button.on_press_tx(move |state: &mut S, tx| {
+        if sending {
+            lens(state).stamp(SendMotionKind::Launch, tx.clock());
+        }
         send(state, pressed.clone());
         if sending {
             input::keep_focus(tx);
@@ -239,7 +244,12 @@ fn surface<S: 'static>(
                 .filter(|_| !size.is_compact())
                 .map(|n| meter(t, l, n, size)),
         )
-        .child(send_button(t, composer, size, host));
+        .child(send_motion::launch(
+            t,
+            composer,
+            (size, more.reduced_motion),
+            send_button(t, composer, size, host),
+        ));
     let el = el
         .child(input::input(t, composer, size, host))
         .children(levels)
@@ -252,7 +262,8 @@ fn surface<S: 'static>(
         .radius(t.layout.surface_radius)
         .continuous_corners();
     let el = text_field::field_edge(t, el);
-    effects::drop_target(t, el, more.dropping)
+    let el = effects::drop_target(t, el, more.dropping);
+    send_motion::shake(t, composer, more.reduced_motion, el)
 }
 
 pub fn composer<S: 'static>(

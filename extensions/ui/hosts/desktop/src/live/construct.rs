@@ -92,7 +92,8 @@ impl LiveApp {
             drafts,
             confirm_delete: None,
             settings: SettingsState::with_layout(prefs.scheme.into(), prefs.layout.into())
-                .with_look(prefs.look.into()),
+                .with_look(prefs.look.into())
+                .with_chat_size(prefs.layout.chat_size()),
             notices: destinations::notifications::Notices::default(),
             notifications: systemprompt_ui_sections::notifications::NotificationsState::default(),
             brain: destinations::brain::BrainState::default(),

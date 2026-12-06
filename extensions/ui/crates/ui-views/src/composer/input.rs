@@ -11,9 +11,10 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextStyle, Tx};
 use systemprompt_ui_components::theme::rune_kit::{Kit, TextAreaMetrics};
 
+use super::send_motion::SendMotionKind;
 use super::strings::ComposerWords as W;
 use super::suggest::{Trigger, trigger};
-use super::{ComposerHost, ComposerIntent, ComposerState};
+use super::{ComposerHost, ComposerIntent, ComposerState, SendPhase};
 use crate::frame::hit_target;
 use systemprompt_ui_components::locale::Catalogue;
 
@@ -26,10 +27,18 @@ pub const INPUT_KEY: &str = "composer-input";
 fn on_key<S: 'static>(host: ComposerHost<S>, state: &mut S, ev: &KeyEvent, tx: &mut Tx) -> bool {
     let composer = (host.state)(state);
     let intent = match ev.key {
+        // Why: Enter while an input method composes is the composition's.
+        Key::Enter if composer.draft.is_composing() => return false,
         Key::Enter if !ev.mods.shift && !ev.mods.alt => {
             if !composer.can_send() {
+                // Why: an empty Enter shakes the composer and keeps focus
+                // where it is; a send in flight does neither.
+                if composer.is_empty() && !matches!(composer.phase, SendPhase::Sending) {
+                    composer.stamp(SendMotionKind::Shake, tx.clock());
+                }
                 return true;
             }
+            composer.stamp(SendMotionKind::Launch, tx.clock());
             ComposerIntent::Send
         },
         Key::Up if host.offers.edit_last && composer.draft.text.is_empty() => {

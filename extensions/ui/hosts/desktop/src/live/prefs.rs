@@ -169,7 +169,7 @@ impl LiveApp {
             scheme: self.settings.theme.into(),
             work: Some(self.work.save()),
             inspector: false,
-            layout: self.settings.layout.into(),
+            layout: SavedLayout::from(self.settings.layout).with_chat_size(self.settings.chat_size),
             look: self.settings.look.into(),
             update: self.update.saved.clone(),
             language: Some(self.locale.tag().to_owned()),

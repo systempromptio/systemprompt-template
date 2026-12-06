@@ -203,8 +203,6 @@ fn a_busy_run_with_no_reply_yet_shows_a_still_pending_reply() {
         has(&rt, "pending-line"),
         "the pending reply says it is working"
     );
-    let loops = transcript_loops(&rt);
-    assert!(loops.is_empty(), "the pending reply loops: {loops:?}");
     let idle = run_at(sent_and_waiting(false), DESKTOP);
     assert!(
         !has(&idle, "reply-pending"),

@@ -16,6 +16,50 @@ pub const ZOOM_STEPS: [u16; 11] = [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 
 // theme's own.
 pub const FONT_STEPS: [i8; 5] = [-1, 0, 1, 2, 3];
 
+// Why: how large the conversation's text draws, apart from the rest of the
+// window: each size is a number of rungs up the theme's type scale.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum ChatSize {
+    #[default]
+    Normal,
+    Large,
+    VeryLarge,
+}
+
+pub const CHAT_SIZES: [ChatSize; 3] = [ChatSize::Normal, ChatSize::Large, ChatSize::VeryLarge];
+
+impl ChatSize {
+    // Why: a stored value this build does not know (an edited file, a
+    // retired size) reads as normal.
+    #[must_use]
+    pub fn size(stored: Option<&str>) -> Self {
+        match stored {
+            Some("large") => Self::Large,
+            Some("xlarge") => Self::VeryLarge,
+            _ => Self::Normal,
+        }
+    }
+
+    // Why: normal stores nothing, so the default leaves no key behind.
+    #[must_use]
+    pub const fn choice(self) -> Option<&'static str> {
+        match self {
+            Self::Normal => None,
+            Self::Large => Some("large"),
+            Self::VeryLarge => Some("xlarge"),
+        }
+    }
+
+    #[must_use]
+    pub const fn rungs(self) -> usize {
+        match self {
+            Self::Normal => 0,
+            Self::Large => 1,
+            Self::VeryLarge => 2,
+        }
+    }
+}
+
 /// What a message written while a run is going does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum FollowUp {
@@ -86,6 +130,7 @@ pub enum Pref {
     UiFont(String),
     CodeFont(String),
     FontSize(i8),
+    ChatSize(ChatSize),
     Zoom(u16),
     ReduceMotion(MotionPref),
 }
@@ -103,6 +148,7 @@ impl Pref {
             Self::UiFont(_) => "ui-font",
             Self::CodeFont(_) => "code-font",
             Self::FontSize(_) => "font-size",
+            Self::ChatSize(_) => "chat-size",
             Self::Zoom(_) => "zoom",
             Self::ReduceMotion(_) => "reduce-motion",
         }
@@ -118,6 +164,7 @@ pub struct Prefs {
     pub ui_font: String,
     pub code_font: String,
     pub font_size: i8,
+    pub chat_size: ChatSize,
     pub zoom: u16,
     pub reduce_motion: MotionPref,
 }
@@ -131,6 +178,7 @@ impl Default for Prefs {
             ui_font: String::new(),
             code_font: String::new(),
             font_size: 0,
+            chat_size: ChatSize::Normal,
             zoom: DEFAULT_ZOOM,
             reduce_motion: MotionPref::default(),
         }
@@ -149,6 +197,7 @@ impl Prefs {
             Pref::UiFont(v) => self.ui_font = v,
             Pref::CodeFont(v) => self.code_font = v,
             Pref::FontSize(v) => self.font_size = v,
+            Pref::ChatSize(v) => self.chat_size = v,
             Pref::Zoom(v) => self.zoom = v,
             Pref::ReduceMotion(v) => self.reduce_motion = v,
         }

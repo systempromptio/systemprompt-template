@@ -20,8 +20,8 @@ use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current};
 use systemprompt_ui_views::frame::{Destination, LayoutPrefs, SizeClass};
 use systemprompt_ui_views::governance::{LiveLine, PolicySource};
 use systemprompt_ui_views::settings::{
-    AboutFacts, AccountFacts, ModelChoice, RuleDraft, SaveBook, SettingsOffers, SettingsSection,
-    ThemeChoice,
+    AboutFacts, AccountFacts, ChatSize, ModelChoice, RuleDraft, SaveBook, SettingsOffers,
+    SettingsSection, ThemeChoice,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -75,6 +75,8 @@ pub struct SettingsState {
     pub written_layout: LayoutPrefs,
     pub look: Look,
     pub written_look: Look,
+    pub chat_size: ChatSize,
+    pub written_chat_size: ChatSize,
 }
 
 impl SettingsState {

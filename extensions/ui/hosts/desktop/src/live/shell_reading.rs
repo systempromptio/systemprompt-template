@@ -60,10 +60,13 @@ pub(super) fn reading(
     if let Some(open) = app.open.as_ref() {
         // Why: a subagent's session is read, not written to.
         if open.session.as_ref().is_some_and(is_subagent) {
-            return (transcript(t, &app.transcript, T_HOST, size), None);
+            return (
+                transcript(app.chat_tokens(t), &app.transcript, T_HOST, size),
+                None,
+            );
         }
         let docked = composer_with(
-            t,
+            app.chat_tokens(t),
             &chips,
             C_HOST,
             (size, Placement::Docked),
@@ -72,10 +75,13 @@ pub(super) fn reading(
         // Why: whatever blocks the conversation takes the composer's place.
         let slot = slot_view(t, &app.dock, size, D_HOST, docked);
         let place = composer_place(app, t, size, slot);
-        return (transcript(t, &app.transcript, T_HOST, size), Some(place));
+        return (
+            transcript(app.chat_tokens(t), &app.transcript, T_HOST, size),
+            Some(place),
+        );
     }
     let centred = composer_with(
-        t,
+        app.chat_tokens(t),
         &chips,
         C_HOST,
         (size, Placement::Centred),
@@ -85,7 +91,12 @@ pub(super) fn reading(
     // goes with the first send, so the empty page's composer names it too.
     let centred = composer_place(app, t, size, centred);
     // Why: the welcome greets the person over the empty session's composer.
-    let welcome = shell_extras::welcome(t, &app.shell_extras, (app.locale, &app.accounts), size);
+    let welcome = shell_extras::welcome(
+        t,
+        &app.shell_extras,
+        (app.locale, &app.accounts),
+        (size, extras.reduced_motion),
+    );
     let centred = match welcome {
         Some(hero) => col()
             .w_full()

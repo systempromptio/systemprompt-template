@@ -121,6 +121,14 @@ pub fn entrance(t: &Tokens, el: El) -> El {
         .transition_motion(enter(t, t.motion.normal), Anim::INSTANT)
 }
 
+// Why: an entrance held back until `after` seconds into a timed sequence
+// whose moments the caller keeps as data (the mark's build), so its delay
+// stays inside the kit's motion helpers.
+#[must_use]
+pub fn entering_after(el: El, after: f32) -> El {
+    el.enter_delay(after)
+}
+
 // Why: a list's rows on its first showing: each enters as a message does,
 // `stagger_step` after the one before, and rows past `stagger_max` with
 // the last of them, so a long list never trails. The caller keys the rows

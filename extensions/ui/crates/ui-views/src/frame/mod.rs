@@ -47,6 +47,7 @@ mod sidebar;
 mod status;
 mod status_bar;
 mod status_flyout;
+pub mod status_pill;
 pub(crate) mod strings;
 mod titlebar;
 mod titlebar_controls;
@@ -56,6 +57,8 @@ pub(crate) mod update_strings;
 mod whats_new;
 mod window;
 pub mod work;
+
+pub use sidebar::channel;
 
 pub use account_menu::{AccountMenu, MenuAccess};
 pub use app_menu::AppMenu;

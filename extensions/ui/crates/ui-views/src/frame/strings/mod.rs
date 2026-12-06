@@ -1,6 +1,7 @@
 //! Every word the frame shows, one table per language, so the view bodies
 //! hold none.
 
+pub(crate) mod foot;
 mod sync;
 
 use systemprompt_ui_components::locale::Plural;

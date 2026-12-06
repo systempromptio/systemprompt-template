@@ -215,6 +215,31 @@ fn the_brand_panel_holds_the_surfaces_figure_between_the_logo_and_the_pitch() {
     );
 }
 
+// Why: the splash's opening plays the mark's build once: the tile, the
+// chevron and the slash land in turn, every piece is at rest by the time the
+// name starts, and the name is at rest by the splash's end.
+#[test]
+fn the_opening_builds_the_mark_then_reveals_the_name() {
+    use systemprompt_ui_views::components::mark_build::{
+        BUILT, PIECES, Part, REST, TOTAL, frame, moment,
+    };
+    let t = systemprompt_ui_tour::probe::tokens(BRAND, false);
+    let starts: Vec<f32> = PIECES.iter().map(|p| moment(*p).start).collect();
+    assert!(starts.windows(2).all(|w| w[0] < w[1]), "{starts:?}");
+    let name = moment(Part::Name);
+    assert!(BUILT <= name.start && (name.end - TOTAL).abs() < 1e-4);
+    for part in PIECES {
+        assert_eq!(frame(t, part, name.start), REST, "{part:?} still moving");
+        assert!(frame(t, part, 0.0).opacity < 1.0, "{part:?} starts built");
+    }
+    let hidden = frame(t, Part::Name, BUILT);
+    assert!(
+        (hidden.clip - 1.0).abs() < 1e-4,
+        "the name shows before its moment"
+    );
+    assert_eq!(frame(t, Part::Name, TOTAL), REST);
+}
+
 // The wordmark stays whole inside the brand panel's content at the narrowest
 // Regular window and at 800 wide, where it was cut off by its column.
 #[test]

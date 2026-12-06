@@ -61,6 +61,16 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         LookWords::CodeFontHint => "A monospace family name; leave empty for the theme's",
         LookWords::ThemeFont => "Theme font",
         LookWords::FontSize => "Font size",
+        LookWords::ChatSize => "Chat text size",
+        LookWords::ChatNormal => "Normal",
+        LookWords::ChatNormalAbout => "The conversation at the size of the rest of the window",
+        LookWords::ChatLargeAbout => {
+            "The conversation one step larger; the rest of the window stays as it is"
+        },
+        LookWords::ChatVeryLarge => "Very large",
+        LookWords::ChatVeryLargeAbout => {
+            "The conversation two steps larger; the rest of the window stays as it is"
+        },
         LookWords::Zoom => "Zoom",
         LookWords::ReduceMotion => "Reduce motion",
         LookWords::Focused => "Focused",
@@ -81,7 +91,7 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         LookWords::MotionOffAbout => "Show every animation",
         LookWords::SizeSmall => "Small",
         LookWords::SizeDefault => "Default",
-        LookWords::SizeLarge => "Large",
+        LookWords::ChatLarge | LookWords::SizeLarge => "Large",
         LookWords::SizeLarger => "Larger",
         LookWords::SizeLargest => "Largest",
         LookWords::ZoomPercent => "{{percent}}%",

@@ -46,9 +46,9 @@ pub use page::{
     settings_with,
 };
 pub use prefs::{
-    ColourTheme, ColourThemeId, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp,
-    FontFields, MotionPref, Notifications, Pref, PrefSet, Prefs, PrefsAccess, SettingsExtras,
-    ZOOM_STEPS,
+    CHAT_SIZES, ChatSize, ColourTheme, ColourThemeId, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM,
+    FONT_STEPS, FollowUp, FontFields, MotionPref, Notifications, Pref, PrefSet, Prefs, PrefsAccess,
+    SettingsExtras, ZOOM_STEPS,
 };
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups_in};
 pub use updates::UpdatesAccess;

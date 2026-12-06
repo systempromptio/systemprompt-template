@@ -1,15 +1,16 @@
 //! The welcome over a new session: one phrase picked once per showing,
 //! never the one shown last, greeting the signed-in person by first name.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::frame::SizeClass;
+use systemprompt_ui_views::home::hero::typing::{self, Speed};
 use systemprompt_ui_views::home::hero::{
-    HeroIntent, HeroPhrase, HeroState, first_name, hero, pick,
+    HeroIntent, HeroPhrase, HeroState, first_name, hero_typing, pick, segments,
 };
 
 use super::{ExtrasHost, ShellExtras};
@@ -19,6 +20,8 @@ use super::{ExtrasHost, ShellExtras};
 pub struct HeroShowing {
     last: Option<HeroPhrase>,
     showing: Option<HeroPhrase>,
+    begun: Option<Instant>,
+    seed: u32,
 }
 
 impl HeroShowing {
@@ -27,14 +30,39 @@ impl HeroShowing {
     pub fn follow(&mut self, shown: bool, named: bool, random: f64) -> Option<HeroPhrase> {
         if !shown {
             self.showing = None;
+            self.begun = None;
             return None;
         }
         let phrase = self
             .showing
             .unwrap_or_else(|| pick(self.last, random, named));
+        if self.begun.is_none() {
+            self.begun = Some(Instant::now());
+            self.seed = u32::try_from(random.to_bits() >> 32).unwrap_or(0);
+        }
         self.showing = Some(phrase);
         self.last = Some(phrase);
         Some(phrase)
+    }
+
+    // Why: how many chars of the phrase show now; None when it is whole
+    // (typed out, or motion reduced).
+    #[must_use]
+    pub fn typed(&self, locale: Locale, name: Option<&str>, reduced: bool) -> Option<usize> {
+        let (phrase, begun) = (self.showing?, self.begun?);
+        if reduced {
+            return None;
+        }
+        let runs = segments(locale, phrase, name);
+        let ms = begun.elapsed().as_secs_f64() * 1000.0;
+        let speed = Speed::seeded(self.seed);
+        (!typing::done(&runs, ms, speed)).then(|| typing::count(&runs, ms, speed))
+    }
+
+    // Why: the host wakes once a keystroke while this is true.
+    #[must_use]
+    pub fn typing(&self, locale: Locale, name: Option<&str>) -> bool {
+        self.typed(locale, name, false).is_some()
     }
 
     #[must_use]
@@ -65,7 +93,7 @@ pub fn welcome(
     t: &'static Tokens,
     extras: &ShellExtras,
     (locale, accounts): (Locale, &AccountsSnapshot),
-    size: SizeClass,
+    (size, reduced): (SizeClass, bool),
 ) -> Option<El> {
     let phrase = extras.hero.showing()?;
     let state = HeroState {
@@ -73,13 +101,21 @@ pub fn welcome(
         phrase,
         name: person(accounts),
     };
-    Some(hero(t, &state, size))
+    let typed = extras.hero.typed(locale, state.name.as_deref(), reduced);
+    Some(hero_typing(t, &state, size, typed))
 }
 
 pub fn hero_intent<S: ExtrasHost>(s: &mut S, intent: HeroIntent) {
     match intent {
         HeroIntent::Compose => s.focus_composer(),
     }
+}
+
+// Why: whether the welcome is still typing, so the host wakes for the next
+// keystroke.
+#[must_use]
+pub fn typing_now(extras: &ShellExtras, (locale, accounts): (Locale, &AccountsSnapshot)) -> bool {
+    extras.hero.typing(locale, person(accounts).as_deref())
 }
 
 // Why: whether the welcome may greet by name, for `follow`.

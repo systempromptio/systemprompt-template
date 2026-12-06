@@ -7,6 +7,7 @@
 //! the app menu, the sync state and its toggle, so it has no head row of its
 //! own; at Compact the drawer, headed by the brand and the drawer's close.
 
+pub mod channel;
 mod empty;
 mod extras;
 mod foot;

@@ -6,16 +6,26 @@
 
 use serde::{Deserialize, Serialize};
 use systemprompt_ui_views::frame::{LayoutPrefs, TimelineWidth};
-use systemprompt_ui_views::settings::{Pref, SaveState, SettingsSection, ThemeChoice};
+use systemprompt_ui_views::settings::{ChatSize, Pref, SaveState, SettingsSection, ThemeChoice};
 
 use super::error::LiveError;
 use super::look::LOOK_KEYS;
 use super::settings::SCHEME_KEY;
-use super::{Effect, LiveApp};
+use super::{Effect, LiveApp, SettingsState};
+
+mod chat;
+
+pub use chat::{SavedChatSize, chat_scaled};
 
 // Why: the save-state keys of the layout's controls, the keys Settings
 // reads them by (`Pref::key`).
-pub const LAYOUT_KEYS: [&str; 4] = ["timeline", "collapse-long", "wrap-code", "show-agent"];
+pub const LAYOUT_KEYS: [&str; 5] = [
+    "timeline",
+    "collapse-long",
+    "wrap-code",
+    "show-agent",
+    "chat-size",
+];
 
 /// The conversation's width, as the window file writes it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +46,39 @@ pub struct SavedLayout {
     pub collapse_long_messages: bool,
     pub wrap_code: bool,
     pub show_agent: bool,
+    #[serde(skip_serializing_if = "chat_is_normal")]
+    pub chat_size: SavedChatSize,
+}
+
+// Why: normal writes no key, so a window file stays as it was.
+fn chat_is_normal(size: &SavedChatSize) -> bool {
+    size.0 == ChatSize::Normal
+}
+
+impl SavedLayout {
+    #[must_use]
+    pub const fn chat_size(&self) -> ChatSize {
+        self.chat_size.0
+    }
+
+    #[must_use]
+    pub const fn with_chat_size(self, size: ChatSize) -> Self {
+        Self {
+            chat_size: SavedChatSize(size),
+            ..self
+        }
+    }
+}
+
+impl SettingsState {
+    #[must_use]
+    pub fn with_chat_size(self, chat_size: ChatSize) -> Self {
+        Self {
+            chat_size,
+            written_chat_size: chat_size,
+            ..self
+        }
+    }
 }
 
 impl Default for SavedLayout {
@@ -55,6 +98,7 @@ impl From<LayoutPrefs> for SavedLayout {
             collapse_long_messages: l.collapse_long_messages,
             wrap_code: l.wrap_code,
             show_agent: l.show_agent,
+            chat_size: SavedChatSize::default(),
         }
     }
 }
@@ -85,6 +129,11 @@ impl LiveApp {
         &self.settings.layout
     }
 
+    #[must_use]
+    pub const fn chat_size(&self) -> ChatSize {
+        self.settings.chat_size
+    }
+
     // Why: the layout the frame draws, the person's as saved.
     #[must_use]
     pub const fn frame_layout(&self) -> LayoutPrefs {
@@ -102,11 +151,13 @@ impl LiveApp {
         let key = pref.key();
         let mut next = self.settings.layout;
         let mut look = self.settings.look;
+        let mut chat = self.settings.chat_size;
         match pref {
             Pref::Timeline(v) => next.timeline = v,
             Pref::CollapseLong(v) => next.collapse_long_messages = v,
             Pref::WrapCode(v) => next.wrap_code = v,
             Pref::ShowAgent(v) => next.show_agent = v,
+            Pref::ChatSize(v) => chat = v,
             Pref::FollowUp(v) => look.follow_up = v,
             Pref::Zoom(v) => look.zoom = v,
             Pref::ReduceMotion(v) => look.reduce_motion = v,
@@ -116,10 +167,14 @@ impl LiveApp {
                 return;
             },
         }
-        if next == self.settings.layout && look == self.settings.look {
+        if next == self.settings.layout
+            && look == self.settings.look
+            && chat == self.settings.chat_size
+        {
             return;
         }
         self.settings.layout = next;
+        self.settings.chat_size = chat;
         self.settings.look = look;
         self.settings.saves.set(key, SaveState::Saving);
         let prefs = self.prefs();
@@ -151,6 +206,7 @@ impl LiveApp {
                 self.settings.written = self.settings.theme;
                 self.settings.written_layout = self.settings.layout;
                 self.settings.written_look = self.settings.look;
+                self.settings.written_chat_size = self.settings.chat_size;
                 self.settings.saves.set(SCHEME_KEY, SaveState::Saved);
                 for key in saving {
                     self.settings.saves.set(key, SaveState::Saved);
@@ -170,6 +226,7 @@ impl LiveApp {
                 self.settings.theme = self.settings.written;
                 self.settings.layout = self.settings.written_layout;
                 self.settings.look = self.settings.written_look;
+                self.settings.chat_size = self.settings.written_chat_size;
                 for key in saving {
                     let cause = cause.clone();
                     self.settings.saves.set(key, SaveState::Refused { cause });

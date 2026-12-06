@@ -9,6 +9,7 @@
 
 mod phrase;
 mod strings;
+pub mod typing;
 
 pub use phrase::{HeroPhrase, HeroSegment, first_name, pick, plain, segments};
 
@@ -62,20 +63,35 @@ pub fn hero_bindings_in(locale: Locale) -> Vec<Binding<HeroIntent>> {
     ]
 }
 
-fn phrase(t: &Tokens, state: &HeroState, size: SizeClass) -> El {
+// Why: the caret that follows the typed text; it goes when the phrase is
+// whole.
+const CARET: &str = "\u{258F}";
+
+// Why: the label always holds the whole phrase; the drawn text is the typed
+// part and a caret while `typed` is a count of chars, the whole phrase when
+// it is None.
+fn phrase(t: &Tokens, state: &HeroState, size: SizeClass, typed: Option<usize>) -> El {
     let runs = segments(state.locale, state.phrase, state.name.as_deref());
     let whole = plain(&runs);
     let accent = Tone::Accent.colors(t).fg;
     let mut at = 0;
     let mut spans = Vec::new();
-    for run in &runs {
+    let mut shown = String::new();
+    let drawn: Vec<HeroSegment> =
+        typed.map_or_else(|| runs.clone(), |n| typing::visible_count(&runs, n));
+    for run in &drawn {
         let end = at + run.text.len();
         if run.mark {
             spans.push(Span::new(at, end).color(accent));
         }
+        shown.push_str(&run.text);
         at = end;
     }
-    rich(whole.clone(), spans)
+    if typed.is_some() {
+        spans.push(Span::new(at, at + CARET.len()).color(accent));
+        shown.push_str(CARET);
+    }
+    rich(shown, spans)
         .key(HERO_PHRASE_KEY)
         .role("heading")
         .level(1)
@@ -87,6 +103,13 @@ fn phrase(t: &Tokens, state: &HeroState, size: SizeClass) -> El {
 
 #[must_use]
 pub fn hero(t: &Tokens, state: &HeroState, size: SizeClass) -> El {
+    hero_typing(t, state, size, None)
+}
+
+// Why: the welcome with `typed` chars of its phrase showing and a caret, or
+// the whole phrase when None (done, or motion reduced).
+#[must_use]
+pub fn hero_typing(t: &Tokens, state: &HeroState, size: SizeClass, typed: Option<usize>) -> El {
     let scale = if size.is_compact() {
         MARK_COMPACT
     } else {
@@ -102,5 +125,5 @@ pub fn hero(t: &Tokens, state: &HeroState, size: SizeClass) -> El {
         .gap(if size.is_compact() { s.md } else { s.lg })
         .px(s.md)
         .child(brand_mark(t, HERO_MARK_KEY, t.icons.lg * scale))
-        .child(phrase(t, state, size))
+        .child(phrase(t, state, size, typed))
 }

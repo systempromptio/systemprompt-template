@@ -3,7 +3,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
-use super::super::prefs::{FollowUp, MotionPref};
+use super::super::prefs::{ChatSize, FollowUp, MotionPref};
 use super::super::{SettingsSection, ThemeChoice};
 use crate::frame::TimelineWidth;
 
@@ -54,6 +54,13 @@ systemprompt_ui_components::catalogue_keys! {
         CodeFontHint,
         ThemeFont,
         FontSize,
+        ChatSize,
+        ChatNormal,
+        ChatNormalAbout,
+        ChatLarge,
+        ChatLargeAbout,
+        ChatVeryLarge,
+        ChatVeryLargeAbout,
         Zoom,
         ReduceMotion,
         Focused,
@@ -190,6 +197,16 @@ pub(crate) fn font_size(l: Locale, step: i8) -> (String, &'static str) {
         _ => LookWords::SizeLargest,
     };
     pair(l, (words, None))
+}
+
+#[must_use]
+pub(crate) fn chat_size(l: Locale, size: ChatSize) -> (String, &'static str) {
+    let keys = match size {
+        ChatSize::Normal => (LookWords::ChatNormal, LookWords::ChatNormalAbout),
+        ChatSize::Large => (LookWords::ChatLarge, LookWords::ChatLargeAbout),
+        ChatSize::VeryLarge => (LookWords::ChatVeryLarge, LookWords::ChatVeryLargeAbout),
+    };
+    pair(l, (keys.0, Some(keys.1)))
 }
 
 // Why: a zoom level as the steps name it, the percentage in the language's

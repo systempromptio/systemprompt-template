@@ -2,6 +2,10 @@
 //! given: Compact (a phone, a narrow window), Regular (a desktop window) and
 //! Wide (a large display with room for a third column).
 
+mod narrow;
+
+pub use narrow::{DetailsAt, SHEET_SHARE, SideRegion, SubNav};
+
 use crate::theme::{Rows, Tokens};
 
 // Why: one definition of the breakpoints: core's screen size classes, which

@@ -341,6 +341,26 @@ fn walking_the_rows_keeps_the_panel_still() {
     }
 }
 
+// The chosen model carries the one check, in the accent colour, inside
+// its own row; no other row has one.
+#[test]
+fn the_chosen_model_carries_the_one_accent_check() {
+    let mut rt = run_at(opened(DpHost::new(BRAND, false, DESKTOP), ready()), DESKTOP);
+    settle(&mut rt);
+    let marks: Vec<_> = rt
+        .elements()
+        .into_iter()
+        .filter(|e| e.key.as_deref() == Some("current") && !e.exiting)
+        .collect();
+    assert_eq!(marks.len(), 1, "one check");
+    let row = find(&rt, "picker-option-claude-sonnet").rect;
+    let mark = marks[0].rect;
+    assert!(
+        mark[0] >= row[0] && mark[1] >= row[1] && mark[0] + mark[2] <= row[0] + row[2] + 0.5,
+        "the check sits in the chosen row: {mark:?} in {row:?}"
+    );
+}
+
 // The active model row carries one mark, the quiet selection fill, as the
 // sidebar's selected row does: no accent rule down its edge.
 #[test]

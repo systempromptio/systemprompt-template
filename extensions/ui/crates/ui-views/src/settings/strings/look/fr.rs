@@ -73,6 +73,15 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         },
         LookWords::ThemeFont => "Police du thème",
         LookWords::FontSize => "Taille du texte",
+        LookWords::ChatSize => "Taille du texte de la conversation",
+        LookWords::ChatNormal => "Normale",
+        LookWords::ChatNormalAbout => "La conversation à la taille du reste de la fenêtre",
+        LookWords::ChatLargeAbout => {
+            "La conversation un cran plus grande ; le reste de la fenêtre ne change pas"
+        },
+        LookWords::ChatVeryLargeAbout => {
+            "La conversation deux crans plus grande ; le reste de la fenêtre ne change pas"
+        },
         LookWords::Zoom => "Zoom",
         LookWords::ReduceMotion => "Réduire les animations",
         LookWords::Focused => "Étroite",
@@ -95,9 +104,9 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         LookWords::MotionOffAbout => "Affiche toutes les animations",
         LookWords::SizeSmall => "Petite",
         LookWords::SizeDefault => "Par défaut",
-        LookWords::SizeLarge => "Grande",
+        LookWords::ChatLarge | LookWords::SizeLarge => "Grande",
         LookWords::SizeLarger => "Plus grande",
-        LookWords::SizeLargest => "Très grande",
+        LookWords::ChatVeryLarge | LookWords::SizeLargest => "Très grande",
         LookWords::ZoomPercent => "{{percent}} %",
         LookWords::Light => "Clair",
         LookWords::Dark => "Sombre",

@@ -13,9 +13,16 @@
 //! and hears when a drag settles it ([`Drawer::on_settle`]); a release reads
 //! the finger's velocity from the clocked drag ([`DrawerState::drag_to_at`]).
 
+mod layer;
+mod sheet;
+mod shell;
 mod state;
+mod words;
 
-pub use state::DrawerState;
+pub use sheet::{SHEET, Sheet};
+pub use shell::{DETAILS, DETAILS_BUTTON, NAV, ShellDetails, ShellNav, TITLE, ViewShell};
+pub use state::{DrawerSide, DrawerState};
+pub use words::ShellWords;
 
 use crate::layout::hairline;
 use crate::motion;

@@ -224,3 +224,40 @@ fn a_busy_run_pulses_one_dot_and_the_title_holds_still() {
         systemprompt_ui_components::environment::Environment::default(),
     );
 }
+
+// A destination's title takes the accent display role (DynWork's view
+// shell: an accent page title), not the session header's body weight.
+#[test]
+fn a_destination_title_is_an_accent_page_title() {
+    use systemprompt_ui_components::drawer::{TITLE, ViewShell};
+    use systemprompt_ui_components::locale::Locale;
+    use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
+    use systemprompt_ui_components::typography::TextRole;
+
+    fn shell(_: &(), _: &mut Cx<()>) -> El {
+        let t = systemprompt_ui_tour::probe::tokens(BRAND, false);
+        let mut layer = Vec::new();
+        ViewShell::<()> {
+            key: "scheduled".to_owned(),
+            title: "Scheduled".to_owned(),
+            size: SizeClass::Regular,
+            locale: Locale::En,
+            window: DESKTOP,
+            reduced: true,
+            nav: None,
+            details: None,
+        }
+        .build(t, &mut layer)
+    }
+    let t = systemprompt_ui_tour::probe::tokens(BRAND, false);
+    let mut rt = Runtime::new((), shell, DESKTOP, Env::new(false, 2.0));
+    rt.frame(0.0);
+    let title = find(&rt, &format!("scheduled{TITLE}"));
+    assert_eq!(title.role, "heading");
+    assert_eq!(title.text_color, Some(t.kit.c.text_accent));
+    let page = TextRole::PageTitle.style(t, SizeClass::Regular);
+    let style = title
+        .text_style
+        .unwrap_or_else(|| panic!("the title has no text style"));
+    assert!((style.size - page.size).abs() < 0.01, "{}", style.size);
+}

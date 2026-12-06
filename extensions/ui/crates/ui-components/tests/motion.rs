@@ -11,6 +11,7 @@ mod motion {
     pub(crate) mod enable;
     pub(crate) mod finger;
     pub(crate) mod grammar;
+    pub(crate) mod keyframes;
     pub(crate) mod overlays;
     pub(crate) mod press;
     pub(crate) mod reduced;
