@@ -206,8 +206,8 @@ impl BrainState {
                     on: filter.has_status(s),
                 })
                 .collect(),
-            searching: self.searched.is_some() || filter.kind.is_some() || filter.subject.is_some(),
             more: self.searched.is_none() && self.listing.next.is_some(),
+            searching: self.searched.is_some() || filter.kind.is_some() || filter.subject.is_some(),
             selected: self.listing.selected.as_ref().map(|id| row(id.as_str())),
             queue: self.queue(now),
             open: self.open_fact(now),
