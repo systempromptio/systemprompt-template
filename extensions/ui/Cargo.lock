@@ -9029,7 +9029,6 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "croner",
- "systemprompt-artifact-wire",
  "systemprompt-ui-components",
  "thiserror 2.0.21",
 ]
