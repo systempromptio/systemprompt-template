@@ -1,0 +1,25 @@
+# Web paths the template leaves out on purpose: the CRM, Pages and SEO
+# destinations. scripts/ui/web-parity-ledger.py marks a web file matching one
+# of these `excluded` in docs/ui/web-parity.tsv, and scripts/ui/web-sync.sh
+# drops it from a merge. One extended regex per line over a repository path;
+# each also names where the same code would sit in the template's crate split,
+# so the pattern holds for both trees. The comment above an entry is its reason.
+
+# CRM and SEO views (lists, board, detail, forms, tables) and their models.
+^extensions/ui/crates/ui-views/src/business/(model_)?(crm|seo)(_[a-z_]+)?\.rs$
+# The Pages destination's views (the site page list and inline editor).
+^extensions/ui/crates/ui-views/src/business/pages(_[a-z_]+)?\.rs$
+# SEO word catalogues.
+^extensions/ui/crates/ui-views/src/business/strings/seo/
+# The CRM scenes example.
+^extensions/ui/crates/ui-views/examples/crm/
+# The CRM, Pages and SEO members: reads, writes, wire types and models.
+^extensions/ui/(hosts/desktop/src/live/members|crates/device-members/src)/(wire_)?(crm|seo|pages)(_[a-z_]+)?\.rs$
+# Their host tests.
+^extensions/ui/hosts/desktop/src/live/tests/members_(crm|seo|pages)(_[a-z_]+)?\.rs$
+# CRM keys in the Drive live-page policy: the template's policy reads no CRM or SEO.
+^extensions/ui/hosts/desktop/src/live/drive/crm_keys\.rs$
+# SEO tour states.
+^extensions/ui/hosts/desktop-tour/src/live/states_seo\.rs$
+# The design note for the three destinations.
+^docs/ui/business-destinations\.md$

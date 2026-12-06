@@ -63,6 +63,7 @@ scripts/motion-tokens-exemptions.txt 45
 scripts/raw-metrics-exemptions.txt 222
 scripts/template-fields-exemptions.txt 6
 scripts/toolkit-closure-exemptions.txt 0
+scripts/web-parity-exemptions.txt 9
 tests/common/gates/lint-sqlx.allow 3
 tests/contract/admin/gates/lint-sqlx.allow 23
 tests/integration/admin-config/gates/lint-sqlx.allow 11
