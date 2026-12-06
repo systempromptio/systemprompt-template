@@ -3,7 +3,6 @@
 //! with the conversation's context, and the transcript cards drawn for them.
 
 use systemprompt_mobile::ConversationSnapshot;
-use systemprompt_ui_sections::artifact::ArtifactBody;
 use systemprompt_ui_sections::conversation::lines::Heard;
 use systemprompt_ui_sections::conversation::model::ArtifactCard;
 use systemprompt_ui_sections::row::RowRef;

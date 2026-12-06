@@ -18,7 +18,6 @@ const STANDS_APART: f32 = 0.02;
 // Why: the bubble is a tint of the page, so no channel moves further than
 // this from it.
 const A_TINT: f32 = 0.2;
-const READS: f32 = 4.5;
 
 fn composite(top: Color, under: Color) -> Color {
     let mix = |t: f32, b: f32| top.a.mul_add(t, (1.0 - top.a) * b);
@@ -28,16 +27,6 @@ fn composite(top: Color, under: Color) -> Color {
         b: mix(top.b, under.b),
         a: 1.0,
     }
-}
-
-fn luminance(c: Color) -> f32 {
-    0.0722f32.mul_add(c.b, 0.2126f32.mul_add(c.r, 0.7152 * c.g))
-}
-
-fn ratio(one: Color, two: Color) -> f32 {
-    let (a, b) = (luminance(one), luminance(two));
-    let (hi, lo) = if a >= b { (a, b) } else { (b, a) };
-    (hi + 0.05) / (lo + 0.05)
 }
 
 fn apart(one: Color, two: Color) -> f32 {

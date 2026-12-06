@@ -61,7 +61,7 @@ pub struct PhaseRead {
 
 // Why: one file a phase changed, as its front keeps it: the plans contract's
 // own record.
-pub use systemprompt_device_members::routines::plans::FileChange as FileRead;
+pub(crate) use systemprompt_device_members::routines::plans::FileChange as FileRead;
 
 // Why: a phase front's flat keys are all the panel draws; a phase written
 // by hand that the plan cannot read still lists, as pending.

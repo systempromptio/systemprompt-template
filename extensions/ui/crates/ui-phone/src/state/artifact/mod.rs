@@ -15,7 +15,7 @@ use std::collections::{HashMap, HashSet};
 use systemprompt_artifact_wire::KeptArtifact;
 use systemprompt_identifiers::ContextId;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, BodyKind, dispatch,
+    ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, BodyKind, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::docks::PendingArtifactAction;

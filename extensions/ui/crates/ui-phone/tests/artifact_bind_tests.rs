@@ -12,7 +12,6 @@ use systemprompt_ui_phone::components::locale::{Catalogue, Locale};
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::live::artifact::ArtifactCall;
 use systemprompt_ui_phone::state::artifact::ArtifactPhoneSay;
-use systemprompt_ui_sections::artifact::ArtifactBody;
 use systemprompt_ui_sections::conversation::model::Line;
 
 use crate::artifact_scene::{EN, calls, in_chat};

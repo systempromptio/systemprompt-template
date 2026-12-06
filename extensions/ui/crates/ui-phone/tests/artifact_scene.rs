@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use systemprompt_artifact_wire::{Column, KeptArtifact, ListItem, decode_html};
+use systemprompt_artifact_wire::{KeptArtifact, decode_html};
 use systemprompt_ui_phone::bind::apply;
 use systemprompt_ui_phone::components::locale::Locale;
 use systemprompt_ui_phone::entry::install_theme;
