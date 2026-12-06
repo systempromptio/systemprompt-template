@@ -5,7 +5,8 @@
 //! model yet for a session's applied rules or its decision log, so the host
 //! reduces its audit rows to these.
 
-use systemprompt_models::session::rules::{Action, Rule};
+pub use systemprompt_models::session::governance::LastDecision;
+use systemprompt_models::session::rules::Rule;
 use systemprompt_models::session::time::Ago;
 use systemprompt_screens::governance::{InstanceName, SyncLine};
 use systemprompt_ui_components::locale::Locale;
@@ -23,14 +24,6 @@ pub enum PolicySource {
     User,
     Project,
     Default,
-}
-
-/// The last decision the governor took, as the live line says it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LastDecision {
-    pub action: Action,
-    pub tool: String,
-    pub ago: Ago,
 }
 
 /// The live line's facts.
