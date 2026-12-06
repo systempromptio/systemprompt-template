@@ -2,10 +2,9 @@
 //! sides, the phone's copy of the desktop's reading, so neither loses a field.
 
 use systemprompt_artifact_wire as wire;
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, Block, BlockSpan, Field, FieldControl, Picture, PictureSource, Plot, Point,
-    Polarity, Series, Tile, Value,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, Block, BlockSpan, Field, FieldControl, Picture,
+    PictureSource, Plot, Point, Polarity, Series, Tile, Value,
 };
 
 fn value(cell: &wire::Cell) -> Value {
@@ -127,9 +126,9 @@ pub fn wire_body(body: &wire::Body) -> ArtifactBody {
         wire::Body::Table { columns, rows } => ArtifactBody::Table {
             columns: columns
                 .iter()
-                .map(|c| Column {
+                .map(|c| ArtifactColumn {
                     key: c.key.clone(),
-                    label: c.label.clone(),
+                    heading: c.label.clone(),
                     numeric: c.numeric,
                 })
                 .collect(),
@@ -138,9 +137,9 @@ pub fn wire_body(body: &wire::Body) -> ArtifactBody {
         wire::Body::List { items } => ArtifactBody::List {
             items: items
                 .iter()
-                .map(|i| ListItem {
+                .map(|i| ArtifactListItem {
                     title: i.title.clone(),
-                    detail: i.detail.clone(),
+                    note: i.detail.clone(),
                     done: i.done,
                 })
                 .collect(),

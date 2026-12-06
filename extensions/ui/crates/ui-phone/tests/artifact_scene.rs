@@ -14,8 +14,8 @@ use systemprompt_ui_phone::model::Admitted;
 use systemprompt_ui_phone::state::artifact::ArtifactRefLine;
 use systemprompt_ui_phone::{Intent, MemoryPlatform, PhoneState, Screen};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, Artifact, ArtifactAnswer, ArtifactBody, ArtifactIntent, Declared, KeptItem,
-    KeptRef, LiveAction, LiveSource, Value,
+    ActionKind, Artifact, ArtifactAnswer, ArtifactBody, ArtifactColumn, ArtifactIntent,
+    ArtifactListItem, Declared, KeptItem, KeptRef, LiveAction, LiveSource, Value,
 };
 use systemprompt_ui_sections::conversation::model::{ArtifactCard, Line};
 use systemprompt_ui_sections::row::RowRef;
@@ -31,9 +31,9 @@ pub(crate) fn id(text: &str) -> RowRef {
 }
 
 pub(crate) fn table() -> ArtifactBody {
-    let column = |key: &str, numeric| Column {
+    let column = |key: &str, numeric| ArtifactColumn {
         key: key.to_owned(),
-        label: key.to_uppercase(),
+        heading: key.to_uppercase(),
         numeric,
     };
     let row = |name: &str, n: f64| vec![Value::Text(name.to_owned()), Value::Number(n)];
@@ -44,9 +44,9 @@ pub(crate) fn table() -> ArtifactBody {
 }
 
 pub(crate) fn list() -> ArtifactBody {
-    let item = |title: &str| ListItem {
+    let item = |title: &str| ArtifactListItem {
         title: title.to_owned(),
-        detail: None,
+        note: None,
         done: Some(false),
     };
     ArtifactBody::List {

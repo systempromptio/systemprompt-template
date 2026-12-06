@@ -16,7 +16,7 @@ pub fn to_wire(body: &ArtifactBody) -> wire::Body {
                 .iter()
                 .map(|c| wire::Column {
                     key: c.key.clone(),
-                    label: c.label.clone(),
+                    label: c.heading.clone(),
                     numeric: c.numeric,
                 })
                 .collect(),
@@ -30,7 +30,7 @@ pub fn to_wire(body: &ArtifactBody) -> wire::Body {
                 .iter()
                 .map(|i| wire::ListItem {
                     title: i.title.clone(),
-                    detail: i.detail.clone(),
+                    detail: i.note.clone(),
                     done: i.done,
                 })
                 .collect(),

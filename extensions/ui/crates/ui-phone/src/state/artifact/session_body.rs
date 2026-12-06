@@ -4,10 +4,9 @@
 //! section's body so the phone draws it inline. Text that does not decode keeps
 //! the reference.
 
-use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_models::session as stored;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, Field, FieldControl, Plot, Point, Series, Value,
+    ArtifactBody, ArtifactColumn, ArtifactListItem, Field, FieldControl, Plot, Point, Series, Value,
 };
 
 fn value(cell: &stored::Cell) -> Value {
@@ -72,9 +71,9 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
         stored::ArtifactBody::Table { columns, rows } => ArtifactBody::Table {
             columns: columns
                 .iter()
-                .map(|c| Column {
+                .map(|c| ArtifactColumn {
                     key: c.key.clone(),
-                    label: c.label.clone(),
+                    heading: c.label.clone(),
                     numeric: c.numeric,
                 })
                 .collect(),
@@ -86,9 +85,9 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
         stored::ArtifactBody::List { items } => ArtifactBody::List {
             items: items
                 .iter()
-                .map(|i| ListItem {
+                .map(|i| ArtifactListItem {
                     title: i.title.clone(),
-                    detail: i.detail.clone(),
+                    note: i.detail.clone(),
                     done: i.done,
                 })
                 .collect(),
