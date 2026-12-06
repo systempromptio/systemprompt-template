@@ -6,7 +6,7 @@ use axum::http::{HeaderMap, HeaderValue};
 use systemprompt::identifiers::headers::HOST;
 use systemprompt::identifiers::{HostId, HostProductId};
 use systemprompt::models::bridge::host::{
-    ConfigOwner, HookFamily, HostAppKind, HostCatalog, HostDescriptor,
+    ConfigOwner, HookFamily, HostAppKind, HostCatalog, HostDescriptor, SkillLayout,
 };
 use systemprompt::models::mcp::ExecutionSource;
 use systemprompt_web_admin::hook_host::{
@@ -30,6 +30,7 @@ fn catalog() -> HostCatalog {
             config_owner: ConfigOwner::Host,
             min_bridge_version: None,
             hook_family: HookFamily::HostOwned,
+            skill_layout: SkillLayout::Claude,
         })
         .expect("harness is not a bridge host")
 }
