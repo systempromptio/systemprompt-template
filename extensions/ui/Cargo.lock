@@ -8622,6 +8622,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde_json",
  "systemprompt-mobile",
+ "tracing",
  "uniffi",
  "url",
 ]
@@ -8672,7 +8673,6 @@ dependencies = [
  "systemprompt-device-members",
  "systemprompt-engine",
  "systemprompt-harness",
- "systemprompt-identifiers",
  "systemprompt-routines",
  "systemprompt-traits",
  "tempfile",
