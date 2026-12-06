@@ -9,9 +9,7 @@ use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::governance::{InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
-use systemprompt_ui_screens::session_header::{
-    DiffSummary, HeaderState, RunPhase, SessionHeader,
-};
+use systemprompt_ui_screens::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };

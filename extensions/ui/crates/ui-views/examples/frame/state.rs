@@ -8,9 +8,7 @@ use systemprompt_models::session::time::Ago;
 use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_screens::frame::ProjectEntry;
-use systemprompt_ui_screens::session_header::{
-    DiffSummary, HeaderState, RunPhase, SessionHeader,
-};
+use systemprompt_ui_screens::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
 };

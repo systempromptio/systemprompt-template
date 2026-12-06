@@ -4,9 +4,7 @@
 //! rather than a page of its own.
 
 use systemprompt_models::session::{IdClock, SessionId};
-use systemprompt_ui_screens::session_header::{
-    DiffSummary, HeaderState, RunPhase, SessionHeader,
-};
+use systemprompt_ui_screens::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
 
 const TITLES: [&str; 6] = [

@@ -12,9 +12,7 @@ use systemprompt_models::session::time::Ago;
 use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_screens::governance::SyncLine;
 use systemprompt_ui_screens::frame::{FrameModel, MainArea, TitleBarModel};
-use systemprompt_ui_screens::session_header::{
-    DiffSummary, HeaderState, RunPhase, SessionHeader,
-};
+use systemprompt_ui_screens::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::size_class::SizeClass;

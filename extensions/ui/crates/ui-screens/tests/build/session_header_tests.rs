@@ -1,9 +1,7 @@
 use systemprompt::engine::run::RunStatus;
 use systemprompt::engine::store::MessageId;
 use systemprompt_models::session::{DiffSummary, RevertMarker};
-use systemprompt_ui_screens::build::session_header::{
-    HeaderState, RunPhase, header_state,
-};
+use systemprompt_ui_screens::build::session_header::{HeaderState, RunPhase, header_state};
 
 use crate::support::{child, session};
 

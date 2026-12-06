@@ -1,9 +1,7 @@
 //! The screen state each model is in, always one it declares.
 
 use systemprompt_screens::states::{ScreenState, ScreenStates};
-use systemprompt_ui_screens::session_header::{
-    DiffSummary, HeaderState, RunPhase, SessionHeader,
-};
+use systemprompt_ui_screens::session_header::{DiffSummary, HeaderState, RunPhase, SessionHeader};
 use systemprompt_ui_screens::sidebar::{EmptyList, SessionEntry, SidebarModel, SidebarRow};
 
 use crate::support::id;
