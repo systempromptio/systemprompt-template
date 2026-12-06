@@ -2,7 +2,7 @@ use systemprompt_device_members::routines::plans::{
     DecisionHow, DecisionOption, DecisionStatus, Executor,
 };
 use systemprompt_plans_runner::decisions::{
-    Ask, Decide, answer, answers_for, ask, decide, held_question, next_number, slug,
+    Answer, Ask, Decide, answer, answers_for, ask, decide, held_question, next_number, slug,
 };
 use systemprompt_plans_runner::store::{PlanLocks, read_plan, write_phase};
 
@@ -72,9 +72,11 @@ fn decisions_are_numbered_and_a_blocking_one_holds_its_phase() {
     let answered = answer(
         &PlanLocks::default(),
         &dir,
-        &first.file,
-        "blue",
-        DecisionHow::Option,
+        &Answer {
+            file: &first.file,
+            text: "blue",
+            how: DecisionHow::Option,
+        },
         "t2",
     )
     .unwrap();

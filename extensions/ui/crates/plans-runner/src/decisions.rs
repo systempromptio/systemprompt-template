@@ -152,14 +152,20 @@ pub fn decide(
 
 // Why: core writes the answer; the options not chosen are then kept as
 // rejected, as DynWork's answer did.
+#[derive(Debug, Clone, Copy)]
+pub struct Answer<'a> {
+    pub file: &'a str,
+    pub text: &'a str,
+    pub how: DecisionHow,
+}
+
 pub fn answer(
     locks: &PlanLocks,
     dir: &Path,
-    file: &str,
-    text: &str,
-    how: DecisionHow,
+    given: &Answer<'_>,
     now: &str,
 ) -> Result<DecisionFile, PlanError> {
+    let Answer { file, text, how } = *given;
     let path = dir.join(DECISIONS).join(file);
     locks.locked(&dir.join(DECISIONS), || {
         let answered = answer_decision(

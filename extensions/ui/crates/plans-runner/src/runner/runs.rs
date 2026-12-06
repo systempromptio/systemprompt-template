@@ -103,6 +103,7 @@ impl RunsStore {
         work(&mut next);
         save(&self.state, &next)?;
         *file = next;
+        drop(file);
         Ok(())
     }
 

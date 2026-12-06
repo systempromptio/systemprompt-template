@@ -47,7 +47,7 @@ pub enum StaleGroup {
     Unverifiable {
         group: u32,
         #[source]
-        source: MarkError,
+        source: Box<MarkError>,
     },
     #[error("group {group} now names a process this runner did not start")]
     NotOurs { group: u32 },
@@ -77,7 +77,10 @@ pub fn stop_recorded(recorded: &GroupMark) -> Result<(), StaleGroup> {
     let Some(mark) = &recorded.mark else {
         return Err(StaleGroup::Unmarked { group });
     };
-    let now = spawn_mark(group).map_err(|source| StaleGroup::Unverifiable { group, source })?;
+    let now = spawn_mark(group).map_err(|source| StaleGroup::Unverifiable {
+        group,
+        source: Box::new(source),
+    })?;
     if now != *mark {
         return Err(StaleGroup::NotOurs { group });
     }

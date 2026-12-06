@@ -219,7 +219,12 @@ impl PlansHandle {
         text: &str,
         how: DecisionHow,
     ) -> Result<DecisionFile, PlansError> {
-        let answered = decisions::answer(self.locks(), dir, file, text, how, &now())?;
+        let answered = decisions::answer(
+            self.locks(),
+            dir,
+            &decisions::Answer { file, text, how },
+            &now(),
+        )?;
         self.publish(PlanChange {
             dir: dir.to_path_buf(),
             phase: None,
