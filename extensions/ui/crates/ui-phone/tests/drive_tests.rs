@@ -191,7 +191,13 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
         bytes: b"# Notes".to_vec(),
     }));
     assert_eq!(state.drive.uploads[0].name, "notes.md");
-    assert!(state.drive.is_uploading());
+    assert!(
+        state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     let sent = calls(&mut state);
     let ticket = match sent.as_slice() {
         [
@@ -215,7 +221,13 @@ fn a_picked_file_is_uploaded_to_the_folder_shown_and_a_closed_picker_sends_nothi
     state.drive_intent(DriveIntent::Upload);
     state.file_picked(None);
     assert_eq!(calls(&mut state).len(), 0);
-    assert!(!state.drive.is_uploading());
+    assert!(
+        !state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     state.file_picked(None);
     assert!(
         calls(&mut state).is_empty(),

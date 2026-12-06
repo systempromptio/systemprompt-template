@@ -228,8 +228,17 @@ async fn a_file_is_uploaded(rt: &mut Runtime<PhoneState>, instance: &ScriptedIns
             bytes: b"# Notes\n\nHello from the phone.\n".to_vec(),
         }));
     });
-    assert!(rt.state.drive.is_uploading());
-    until(rt, "the upload answered", |s| !s.drive.is_uploading()).await;
+    assert!(
+        rt.state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
+    until(rt, "the upload answered", |s| {
+        !s.drive.uploads.iter().any(|upload| !upload.is_settled())
+    })
+    .await;
     assert!(
         rt.state.drive.notice.is_none(),
         "{:?}",

@@ -95,7 +95,13 @@ fn a_file_the_device_would_not_hand_over_refuses_the_upload_once() {
     assert_eq!(notice.title, NoticeTitle::Uploaded);
     assert_eq!(notice.problem, DriveProblem::FileUnread);
     assert_eq!(platform.haptics(), vec![HapticKind::Refused]);
-    assert!(!state.drive.is_uploading());
+    assert!(
+        !state
+            .drive
+            .uploads
+            .iter()
+            .any(|upload| !upload.is_settled())
+    );
     state.file_refused(PickRefusal::Unread);
     assert_eq!(platform.haptics().len(), 1, "the pick was answered once");
 }

@@ -73,11 +73,6 @@ impl DriveState {
             .find(|upload| upload.ticket == ticket)
     }
 
-    #[must_use]
-    pub fn is_uploading(&self) -> bool {
-        self.uploads.iter().any(|upload| !upload.is_settled())
-    }
-
     // Why: what is typed and not yet asked of the host narrows the rows
     // held by name, so the list answers each key before the search lands.
     #[must_use]

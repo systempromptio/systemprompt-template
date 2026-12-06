@@ -38,7 +38,7 @@ fn each_upload_keeps_its_own_progress_and_landing_reads_the_folder() {
     });
     assert_eq!(asked, [read_of(None, "")]);
     assert_eq!(fake.state.uploads[0].stage, UploadStage::Done);
-    assert!(fake.state.is_uploading());
+    assert!(fake.state.uploads.iter().any(|upload| !upload.is_settled()));
     fake.press(DriveIntent::DismissUploads);
     assert_eq!(fake.state.uploads.len(), 1);
 }

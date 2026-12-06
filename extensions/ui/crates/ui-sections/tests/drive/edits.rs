@@ -191,12 +191,12 @@ fn an_upload_names_the_folder_shown_and_says_when_it_fails() {
         name: "scan.pdf".to_owned(),
         total: 10,
     });
-    assert!(fake.state.is_uploading());
+    assert!(fake.state.uploads.iter().any(|upload| !upload.is_settled()));
     fake.hear(DriveAnswer::Refused {
         asked: Asked::Upload(Some(ticket)),
         problem: DriveProblem::FileUnread,
     });
-    assert!(!fake.state.is_uploading());
+    assert!(!fake.state.uploads.iter().any(|upload| !upload.is_settled()));
     assert_eq!(
         fake.state.notice.map(|n| n.title),
         Some(NoticeTitle::Uploaded)
