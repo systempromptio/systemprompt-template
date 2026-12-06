@@ -116,6 +116,11 @@ impl FarmClient {
             .await
     }
 
+    pub async fn mark_viewed(&self, task: &RunId) -> Result<(), FarmError> {
+        self.call_unit("farm_mark_task_viewed", &FarmTaskArgs { task_id: task })
+            .await
+    }
+
     pub async fn answer(&self, task: &RunId, seq: u64, answer: &str) -> Result<(), FarmError> {
         let args = FarmAnswerArgs {
             task_id: task,

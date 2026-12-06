@@ -10,7 +10,7 @@ use super::intent::ScheduledIntent;
 use super::list::visible;
 use super::model::{DeleteAsk, RoutineSort};
 use super::port::{ScheduledPort, ScheduledRequest};
-use super::problem::{Capability, NoticeTitle, ScheduledNotice, ScheduledProblem};
+use super::problem::{ScheduledCapability, ScheduledNoticeTitle, ScheduledNotice, ScheduledProblem};
 use super::state::{ScheduledPage, ScheduledState};
 use crate::row::RowRef;
 use systemprompt_ui_components::locale::Locale;
@@ -141,9 +141,9 @@ pub fn dispatch<P: ScheduledPort>(port: &mut P, intent: ScheduledIntent) {
         // one that reaches here cannot, and says so.
         ScheduledIntent::CreateWithChat => {
             port.scheduled().notice = Some(ScheduledNotice {
-                title: NoticeTitle::NotOpened,
+                title: ScheduledNoticeTitle::NotOpened,
                 problem: ScheduledProblem::Withheld {
-                    capability: Capability::Chat,
+                    capability: ScheduledCapability::Chat,
                 },
             });
         },

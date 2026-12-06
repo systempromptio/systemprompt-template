@@ -9,7 +9,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use crate::live::services::PLANS_DIR;
+use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_device_members::routines::write_plan_front;
 use systemprompt_device_members::routines::plans::{PlanFront, PlanLevel};
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -92,7 +92,7 @@ const PLAN: &str = "2026-12-export";
 
 fn active_plan() -> (Work, PathBuf) {
     let root = std::env::temp_dir().join(format!("plans-host-{}", uuid::Uuid::new_v4()));
-    let dir = root.join(PLANS_DIR).join(PLAN);
+    let dir = root.join(RoutinesConfig::dynwork().plans_dir).join(PLAN);
     fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("{e}"));
     let front = PlanFront {
         id: PLAN.to_owned(),

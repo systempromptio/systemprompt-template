@@ -210,7 +210,7 @@ fn follow_pdf(app: &mut LiveApp, id: Option<&DocumentId>) {
 // Why: run after every change, like the edit session's flush, so the desk
 // open always matches the document shown.
 pub fn follow(app: &mut LiveApp) {
-    super::thumb_ask::heard(app);
+    super::thumb_ask::answered(app);
     super::thumb_ask::want(app);
     super::workspace_panes::follow(app);
     let id = app.drive.open.as_ref().map(|o| o.id.clone());

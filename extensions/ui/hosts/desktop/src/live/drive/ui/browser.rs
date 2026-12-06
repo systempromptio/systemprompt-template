@@ -8,7 +8,7 @@ use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_screens::build::drive::web_link;
 use systemprompt_ui_sections::drive::model::DocKind;
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer, DriveIntent, DriveProblem, Ticket, answer, dispatch,
+    DriveAsked, DriveAnswer, DriveIntent, DriveProblem, Ticket, answer, dispatch,
 };
 use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::components::multiselect::Pick;
@@ -118,7 +118,7 @@ fn refuse_download(app: &mut LiveApp, problem: DriveProblem) {
     answer(
         app,
         DriveAnswer::Refused {
-            asked: Asked::Download,
+            asked: DriveAsked::Download,
             problem,
         },
     );

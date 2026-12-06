@@ -5,8 +5,9 @@
 //! the reference.
 
 use systemprompt_models::session as stored;
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
+    ArtifactBody, Field, FieldControl, Plot, Point, Series, Value,
 };
 
 fn value(cell: &stored::Cell) -> Value {
@@ -85,7 +86,7 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
         stored::ArtifactBody::List { items } => ArtifactBody::List {
             items: items
                 .iter()
-                .map(|i| Item {
+                .map(|i| ListItem {
                     title: i.title.clone(),
                     detail: i.detail.clone(),
                     done: i.done,

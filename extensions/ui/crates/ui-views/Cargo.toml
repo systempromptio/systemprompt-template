@@ -30,9 +30,10 @@ systemprompt-ui-screens = { workspace = true }
 systemprompt-models = { workspace = true, features = ["session"] }
 systemprompt-identifiers = { workspace = true }
 systemprompt-drive = { workspace = true, features = ["collab"] }
+# Why: a sheet cell's style is read from the workbook's JSON style record.
+serde_json = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 systemprompt-ui-tour = { workspace = true }
 
 [lints]

@@ -96,6 +96,8 @@ systemprompt-device = { workspace = true, features = ["secret-service"] }
 # Why: core's scripted instance serves a harness release on the feed, so one
 # test runs the window's check, download and restart over a real server.
 [dev-dependencies]
+# Why: the in-memory cloud chats the cloud chat tests drive (tests/fake_chats).
+async-trait = "0.1"
 systemprompt-scripted-instance = { workspace = true }
 systemprompt-ui-tour = { workspace = true }
 

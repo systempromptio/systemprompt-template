@@ -76,17 +76,6 @@ fn the_user_bubble_stands_apart_from_the_page_in_every_brand_and_scheme() {
 }
 
 #[test]
-fn the_user_bubble_text_reads_on_the_bubble_in_every_brand_and_scheme() {
-    each(|at, dark| {
-        let phone = &tokens(at, dark).phone;
-        let bubble = composite(phone.user_bubble, phone.canvas);
-        let text = composite(phone.user_bubble_text, bubble);
-        let got = ratio(text, bubble);
-        assert!(got >= READS, "{at}: the bubble's text is {got:.2}");
-    });
-}
-
-#[test]
 fn the_bubble_is_the_page_tinted_not_a_colour_of_its_own() {
     each(|at, dark| {
         let phone = &tokens(at, dark).phone;

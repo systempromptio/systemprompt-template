@@ -3,7 +3,7 @@
 //! and the same reply goes once the author may share.
 
 use systemprompt_models::documents::client::DrivePerson;
-use systemprompt_ui_sections::drive::model::{Access, DocKind, Opened};
+use systemprompt_ui_sections::drive::model::{Access, DocKind, DriveOpened};
 use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -23,7 +23,7 @@ fn replying(access: Access) -> LiveApp {
     .unwrap_or_else(|e| panic!("{e}"));
     app.drive.actions.people = vec![grace];
     if let Some(reader) = app.drive.section.reader.as_mut() {
-        reader.opened = Some(Opened {
+        reader.opened = Some(DriveOpened {
             id: RowRef(DOC.to_owned()),
             name: "Plan.md".to_owned(),
             kind: DocKind::Markdown,

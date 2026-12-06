@@ -20,7 +20,7 @@ use super::super::scheduled::plans::{
     HandleRunner, PlanRunMode, PlanRunner, PlansDesk, PlansEffect, carry_with, scope_of,
 };
 use super::{account, app, signed_in};
-use crate::live::services::PLANS_DIR;
+use systemprompt_device_members::routines::config::RoutinesConfig;
 
 const PLAN: &str = "2026-12-approve";
 const PERSON: &str = "ada@acme.example";
@@ -36,7 +36,7 @@ impl Drop for Work {
 
 fn active_plan() -> (Work, PathBuf) {
     let root = std::env::temp_dir().join(format!("plans-lane-{}", uuid::Uuid::new_v4()));
-    let dir = root.join(PLANS_DIR).join(PLAN);
+    let dir = root.join(RoutinesConfig::dynwork().plans_dir).join(PLAN);
     let phase = dir.join("phases/01-check");
     fs::create_dir_all(&phase).unwrap_or_else(|e| panic!("{e}"));
     let front = PlanFront {

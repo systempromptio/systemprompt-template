@@ -7,7 +7,7 @@
 
 use systemprompt_device::accounts::{AccountsSnapshot, ProbeResult};
 use systemprompt_device::view::SignInOutcome;
-use systemprompt_harness::client::screen::destinations::DestinationsModel;
+use systemprompt_ui_screens::destinations::DestinationsModel;
 use systemprompt_models::bridge::clients::DiscoveryClients;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::signin::{AddressProblem, SignInIntent, SignInStage};

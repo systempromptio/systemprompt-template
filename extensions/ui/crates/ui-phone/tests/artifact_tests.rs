@@ -12,7 +12,7 @@ use systemprompt_ui_sections::artifact::{
     ArtifactAnswer, ArtifactBody, ArtifactIntent, ArtifactProblem, EditOp, EditTarget, Field,
     FieldControl, KeepPhase, Submit, Value, shown_rows,
 };
-use systemprompt_ui_sections::conversation::Capability;
+use systemprompt_ui_sections::conversation::ConversationCapability;
 use systemprompt_ui_views::inline_artifact::{block_key, part_key};
 
 use crate::artifact_scene::{
@@ -34,9 +34,9 @@ fn the_fixtures_decode_as_kept_documents() {
 #[test]
 fn the_phone_serves_artifacts_and_still_withholds_the_rest() {
     let state = in_chat();
-    assert!(state.conversation.serves.has(Capability::Artifacts));
-    assert!(!state.conversation.serves.has(Capability::Mentions));
-    assert!(!state.conversation.serves.has(Capability::Attachments));
+    assert!(state.conversation.serves.has(ConversationCapability::Artifacts));
+    assert!(!state.conversation.serves.has(ConversationCapability::Mentions));
+    assert!(!state.conversation.serves.has(ConversationCapability::Attachments));
 }
 
 #[test]

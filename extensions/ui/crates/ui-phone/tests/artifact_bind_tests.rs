@@ -58,7 +58,6 @@ fn reference(name: &str, kind: &str, title: &str, version: u32) -> ChatArtifact 
         kind: kind.to_owned(),
         title: title.to_owned(),
         version,
-        body_json: None,
     }
 }
 
@@ -86,44 +85,6 @@ fn a_snapshot_with_two_references_holds_both_and_asks_for_the_kept_documents() {
             .count()
     });
     assert_eq!(cards, 2, "each reference has its card in the transcript");
-}
-
-fn heard_with(refs: Vec<ChatArtifact>) -> systemprompt_ui_phone::PhoneState {
-    let mut state = in_chat();
-    open_chat(&mut state, Vec::new());
-    open(&mut state).conversation = Some(RowRef(context(1).to_string()));
-    apply(&mut state, Update::Conversation(snapshot(refs)));
-    state
-}
-
-#[test]
-fn a_body_the_snapshot_carries_draws_inline_instead_of_the_reference() {
-    let mut carried = reference("a1", "table", "Revenue", 2);
-    carried.body_json = Some(
-        r#"{"type":"table","columns":[{"key":"region","label":"Region","numeric":false}],"rows":[["North"]]}"#
-            .to_owned(),
-    );
-    let state = heard_with(vec![carried, reference("a2", "text", "Draft plan", 1)]);
-    let held = state.artifacts.section.get(&RowRef("a1".to_owned()));
-    assert!(
-        matches!(held.and_then(|a| a.body.as_ref()), Some(ArtifactBody::Table { rows, .. }) if rows.len() == 1),
-        "{held:?}"
-    );
-    let bare = state.artifacts.section.get(&RowRef("a2".to_owned()));
-    assert!(
-        bare.is_some_and(|a| a.body.is_none()),
-        "no body keeps the reference"
-    );
-    assert_eq!(state.artifacts.refs.len(), 2);
-}
-
-#[test]
-fn a_body_that_does_not_decode_keeps_the_reference() {
-    let mut garbled = reference("a1", "text", "Notes", 1);
-    garbled.body_json = Some("{\"type\":\"nonsense\"}".to_owned());
-    let state = heard_with(vec![garbled]);
-    let held = state.artifacts.section.get(&RowRef("a1".to_owned()));
-    assert!(held.is_some_and(|a| a.body.is_none()), "{held:?}");
 }
 
 #[test]

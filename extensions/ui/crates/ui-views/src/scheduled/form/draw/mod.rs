@@ -20,6 +20,7 @@ use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::page::{Measure, Page, Place, gutter};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
+use systemprompt_ui_components::theme::rune_kit::Field;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, ScrollSpec, col, row};
 use systemprompt_ui_components::{glyphs, typography};
 
@@ -70,6 +71,30 @@ pub(super) fn problem_line(t: &Tokens, key: &str, words: String, size: SizeClass
 
 pub(super) fn section(t: &Tokens, key: &str, title: &str, size: SizeClass) -> El {
     section_with(t, (key, title), size, None)
+}
+
+// Why: a group of inputs (the trigger chips, the place, a row list) is
+// named as a text field names itself, in the kit field's label, so every
+// label on the form shares one style; the group keeps the name for readers.
+pub(super) fn field_section(t: &Tokens, key: &str, title: &str) -> El {
+    let label = Field::new()
+        .label(title.to_owned())
+        .build(&t.kit)
+        .key(format!("routine-{key}-title"))
+        .w_full()
+        .a11y_hidden();
+    col()
+        .key(format!("routine-{key}"))
+        .role("group")
+        .label(title.to_owned())
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(
+            row()
+                .key(format!("routine-{key}-head"))
+                .w_full()
+                .child(label),
+        )
 }
 
 // Why: a section's own action (add, manage) sits at its title's trailing

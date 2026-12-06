@@ -57,6 +57,7 @@ systemprompt_ui_views::components::catalogue_keys! {
         TrayAwaiting,
         TrayUnreadOne,
         TrayUnreadOther,
+        ChooseFolder,
         TrayTooltip,
         FailureCause,
         FailureArguments,

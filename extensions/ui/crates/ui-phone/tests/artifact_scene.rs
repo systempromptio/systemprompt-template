@@ -13,8 +13,9 @@ use systemprompt_ui_phone::live::artifact::{ArtifactCall, ArtifactNews, Found};
 use systemprompt_ui_phone::model::Admitted;
 use systemprompt_ui_phone::state::artifact::ArtifactRefLine;
 use systemprompt_ui_phone::{Intent, MemoryPlatform, PhoneState, Screen};
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, Artifact, ArtifactAnswer, ArtifactBody, ArtifactIntent, Column, Declared, Item,
+    ActionKind, Artifact, ArtifactAnswer, ArtifactBody, ArtifactIntent, Declared,
     KeptItem, KeptRef, LiveAction, LiveSource, Value,
 };
 use systemprompt_ui_sections::conversation::model::{ArtifactCard, Line};
@@ -44,7 +45,7 @@ pub(crate) fn table() -> ArtifactBody {
 }
 
 pub(crate) fn list() -> ArtifactBody {
-    let item = |title: &str| Item {
+    let item = |title: &str| ListItem {
         title: title.to_owned(),
         detail: None,
         done: Some(false),
@@ -170,7 +171,7 @@ pub(crate) fn in_chat() -> PhoneState {
 // A phone whose device has a clipboard, so a copy lands somewhere.
 pub(crate) fn with_clipboard() -> (PhoneState, Arc<MemoryPlatform>) {
     install_theme();
-    let platform = Arc::new(MemoryPlatform::with_files());
+    let platform = Arc::new(MemoryPlatform::new(true));
     let mut state = PhoneState::offline(COMPACT, Arc::<MemoryPlatform>::clone(&platform)).at(now());
     state.admitted = Admitted::ALL;
     state.routes.reset(Screen::Chat);

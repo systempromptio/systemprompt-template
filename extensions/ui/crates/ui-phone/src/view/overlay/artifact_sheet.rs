@@ -133,7 +133,7 @@ pub(super) fn sheet(c: &Ctx<'_>, s: &PhoneState) -> Option<Sheet> {
     let words = if s.listening {
         Shell::StopDictation
     } else {
-        Shell::AnswerByVoice
+        Shell::Dictate
     };
     let sheet = Sheet::new(ARTIFACT_SHEET_KEY, W::SheetTitle.text(s.locale), deny).child(body);
     Some(sheet.action(c, ARTIFACT_SHEET_MIC_KEY, words.text(s.locale), listen))

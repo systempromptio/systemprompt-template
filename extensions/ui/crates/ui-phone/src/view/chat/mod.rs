@@ -15,7 +15,7 @@ mod sheets;
 
 use systemprompt_identifiers::CallId;
 use systemprompt_ui_components::locale::Catalogue;
-use systemprompt_ui_components::theme::rune::{El, ScrollPos, col};
+use systemprompt_ui_components::theme::rune::{El, ScrollPos, col, row};
 use systemprompt_ui_sections::approvals::ApprovalsIntent;
 use systemprompt_ui_sections::conversation::ConversationIntent;
 use systemprompt_ui_sections::conversation::model::SessionRow;

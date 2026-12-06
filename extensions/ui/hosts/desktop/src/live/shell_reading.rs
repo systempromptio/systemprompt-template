@@ -80,12 +80,13 @@ pub(super) fn reading(
             Some(place),
         );
     }
+    let extras = app.composer_extras();
     let centred = composer_with(
         app.chat_tokens(t),
         &chips,
         C_HOST,
         (size, Placement::Centred),
-        &app.composer_extras(),
+        &extras,
     );
     // Why: a subject bound from the pane before any session is open still
     // goes with the first send, so the empty page's composer names it too.

@@ -28,7 +28,7 @@ fn text() -> ArtifactBody {
     }
 }
 
-fn opened(body: ArtifactBody, f: impl FnOnce(&mut App)) -> App {
+fn opened(body: ArtifactBody, f: impl FnOnce(&mut InlineFixture)) -> InlineFixture {
     let mut fixture = app(SizeClass::Compact, Some(body));
     if let Some(art) = fixture.state.items.get_mut(&id()) {
         art.look.expanded = true;
@@ -37,7 +37,7 @@ fn opened(body: ArtifactBody, f: impl FnOnce(&mut App)) -> App {
     fixture
 }
 
-fn look(fixture: &mut App, f: impl FnOnce(&mut systemprompt_ui_sections::artifact::ArtifactLook)) {
+fn look(fixture: &mut InlineFixture, f: impl FnOnce(&mut systemprompt_ui_sections::artifact::ArtifactLook)) {
     if let Some(art) = fixture.state.items.get_mut(&id()) {
         f(&mut art.look);
     }

@@ -4,7 +4,7 @@ use systemprompt_plans_runner::PlansExtension;
 
 // Why: the desktop's WIRED list is the host's own (crate-private); the
 // registration line is read from its source, the way the window links it.
-const DESKTOP_SERVICES: &str = include_str!("../../../../hosts/desktop/src/live/services/mod.rs");
+const DESKTOP_SERVICES: &str = include_str!("../../../../hosts/desktop/src/live/services.rs");
 
 #[test]
 fn the_desktop_wires_the_plans_extension() {

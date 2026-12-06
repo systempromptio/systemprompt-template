@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use systemprompt_ui_sections::drive::{DriveProblem, NoticeTitle};
+use systemprompt_ui_sections::drive::{DriveProblem, DriveNoticeTitle};
 use systemprompt_ui_sections::scheduled::InstanceFault;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::rune::FileDialogError;
@@ -29,7 +29,7 @@ fn told(app: &LiveApp) -> Option<(String, String)> {
 }
 
 fn not_downloaded(cause: &str) -> (String, String) {
-    let title = NoticeTitle::Downloaded.words().text(Locale::En);
+    let title = DriveNoticeTitle::Downloaded.words().text(Locale::En);
     (title.to_owned(), cause.to_owned())
 }
 

@@ -21,7 +21,7 @@ mod words;
 
 pub use sheet::{SHEET, Sheet};
 pub use shell::{DETAILS, DETAILS_BUTTON, NAV, ShellDetails, ShellNav, TITLE, ViewShell};
-pub use state::{DrawerSide, DrawerState};
+pub use state::DrawerState;
 pub use words::ShellWords;
 
 use crate::layout::hairline;

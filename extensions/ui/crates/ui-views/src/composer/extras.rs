@@ -57,6 +57,8 @@ pub struct ComposerExtras {
     // Why: files are dragged over the window, so the composer shows it
     // takes them (the drop target, native bar 4.2).
     pub dropping: bool,
+    // Why: pass `Cx::is_reduced_motion`: the listening mark is then still.
+    pub reduced_motion: bool,
 }
 
 impl Default for ComposerExtras {
@@ -68,6 +70,7 @@ impl Default for ComposerExtras {
             model_chip: true,
             control_fault: None,
             dropping: false,
+            reduced_motion: false,
         }
     }
 }

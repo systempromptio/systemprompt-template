@@ -61,7 +61,7 @@ pub(super) fn table() -> ArtifactBody {
     }
 }
 
-pub(super) fn app(size: SizeClass, body: Option<ArtifactBody>) -> App {
+pub(super) fn app(size: SizeClass, body: Option<ArtifactBody>) -> InlineFixture {
     let mut state = ArtifactState::default();
     match body {
         Some(body) => state.hold(id(), "Revenue".to_owned(), 2, body),

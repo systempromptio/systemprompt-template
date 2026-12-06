@@ -51,6 +51,7 @@ pub(super) const fn text(key: HostWords) -> &'static str {
         HostWords::TrayAwaiting => "waiting on your approval",
         HostWords::TrayUnreadOne => "{{count}} unread notification",
         HostWords::TrayUnreadOther => "{{count}} unread notifications",
+        HostWords::ChooseFolder => "Choose folder",
         HostWords::TrayTooltip => "{{app}}: {{status}}",
         HostWords::FailureCause => "{{app}} could not start: {{cause}}.",
         HostWords::FailureArguments => "the launch arguments were not understood ({{detail}})",
