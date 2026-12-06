@@ -64,10 +64,6 @@ pub(super) fn heard(s: &mut PhoneState, snapshot: &ConversationSnapshot, at: usi
     artifact::hear_refs(s, artifact_refs(snapshot), at);
 }
 
-// Why: the snapshot of Stage 3's core pin (a51b92dad0) carries no artifact
-// body; core 67d2e46e31 adds `ChatArtifact::body_json`, and with it the
-// bodies are decoded by `session_body::decoded` and held in the section.
-
 // Why: whether the last line is mine is read before the cards are placed.
 pub(super) fn placed(s: &PhoneState, entries: Vec<Heard>) -> (Vec<Heard>, bool) {
     let last_is_mine = matches!(entries.last(), Some(Heard::Mine { .. }));
