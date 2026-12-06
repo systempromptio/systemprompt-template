@@ -32,6 +32,8 @@ const WRITTEN: &[&str] = &[
     code::STORE,
     code::NOT_ACTIVATED,
     code::CLOSED,
+    code::LEFT_RUNNING,
+    code::RUNS_UNREADABLE,
 ];
 
 fn filled(names: &[&str]) -> BTreeMap<String, String> {

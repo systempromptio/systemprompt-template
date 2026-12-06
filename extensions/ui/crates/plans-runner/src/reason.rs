@@ -35,6 +35,8 @@ pub mod code {
     pub const STORE: &str = "store";
     pub const NOT_ACTIVATED: &str = "notActivated";
     pub const CLOSED: &str = "closed";
+    pub const LEFT_RUNNING: &str = "leftRunning";
+    pub const RUNS_UNREADABLE: &str = "runsUnreadable";
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
