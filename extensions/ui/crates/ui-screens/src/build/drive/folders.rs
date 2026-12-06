@@ -9,7 +9,7 @@ use systemprompt_identifiers::DocumentFolderId;
 
 /// One visible folder: its depth in the tree and whether it can open.
 #[derive(Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate a visible folder row of the Drive tree, not the repository row
+// Why: lint-ok: core-duplicate a visible Drive tree row, not the repo row
 pub struct FolderRow {
     pub id: DocumentFolderId,
     pub name: String,

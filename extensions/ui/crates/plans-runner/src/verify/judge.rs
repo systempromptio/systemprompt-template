@@ -57,7 +57,7 @@ pub enum Verdict {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-// Why: lint-ok: core-duplicate a plan verifier's pass/fail verdict, not a migration-owner judgement
+// Why: lint-ok: core-duplicate a plan verifier's verdict, not migration's
 pub struct Judged {
     pub verdict: Verdict,
     pub reason: String,

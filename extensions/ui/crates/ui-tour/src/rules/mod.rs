@@ -54,7 +54,7 @@ pub trait Check {
 /// `focus_trapped`, `focus_restored`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "rule", rename_all = "snake_case")]
-// Why: lint-ok: core-duplicate a UI tour layout or focus assertion, not a governance rule
+// Why: lint-ok: core-duplicate a UI tour assertion, not a governance rule
 pub enum Rule {
     AlignedStart(AlignedStart),
     Below(Below),

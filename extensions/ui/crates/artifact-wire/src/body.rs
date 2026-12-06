@@ -66,7 +66,7 @@ impl Body {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate kept-artifact wire column; serde-only crate, no core models link
+// Why: lint-ok: core-duplicate kept-artifact column; serde-only crate
 pub struct Column {
     pub key: String,
     pub label: String,
@@ -105,7 +105,7 @@ impl Cell {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate kept-artifact wire list item; serde-only crate, no core models link
+// Why: lint-ok: core-duplicate kept-artifact list item; serde-only crate
 pub struct ListItem {
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -123,14 +123,14 @@ pub enum ChartKind {
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-// Why: lint-ok: core-duplicate kept-artifact wire series; serde-only crate, no core models link
+// Why: lint-ok: core-duplicate kept-artifact series; serde-only crate
 pub struct Series {
     pub name: String,
     pub points: Vec<Point>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
-// Why: lint-ok: core-duplicate kept-artifact wire point; serde-only crate, no core models link
+// Why: lint-ok: core-duplicate kept-artifact point; serde-only crate
 pub struct Point {
     pub label: String,
     pub value: f64,

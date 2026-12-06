@@ -31,7 +31,7 @@ pub(crate) const fn metadata() -> ExtensionMetadata {
 
 /// The brain extension: team memory over the instance's brain API.
 #[derive(Debug, Clone, Copy, Default)]
-// Why: lint-ok: core-duplicate the device-side brain member, not the server brain extension
+// Why: lint-ok: core-duplicate device-side brain member, not the server one
 pub struct BrainExtension;
 
 impl SpExtension for BrainExtension {

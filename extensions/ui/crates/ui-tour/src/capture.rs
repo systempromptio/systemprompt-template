@@ -42,7 +42,7 @@ pub type View<S> = fn(&S, &mut Cx<S>) -> El;
 /// element, keyed or not, and `witness` what the frames that reached the state
 /// showed.
 #[derive(Debug)]
-// Why: lint-ok: core-duplicate a tour frame capture (tree, focus, witness), not a shell capture
+// Why: lint-ok: core-duplicate a tour frame capture, not a shell capture
 pub struct Capture {
     pub tree: Value,
     pub busy: BTreeSet<String>,

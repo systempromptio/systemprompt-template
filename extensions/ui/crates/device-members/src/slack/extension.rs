@@ -18,7 +18,7 @@ use crate::slack::handle::{Shared, SlackHandle};
 /// `notifications` member provided before it. Its applier admits the handle
 /// while the applied instance enables `slack` and withholds it otherwise. It
 /// contributes no service: it never calls Slack or the instance.
-// Why: lint-ok: core-duplicate the device-side Slack member over notifications, not the server one
+// Why: lint-ok: core-duplicate device Slack member, not the server one
 pub struct SlackExtension {
     shared: Arc<Shared>,
 }

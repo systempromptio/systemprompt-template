@@ -10,7 +10,7 @@ pub const MIN_SIDE: i64 = 228_600;
 
 /// A shape's position and size in slide units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-// Why: lint-ok: core-duplicate the deck view's shape frame; ui-views links no drive/files deck
+// Why: lint-ok: core-duplicate deck view shape frame; no drive/files dep
 pub struct DeckFrame {
     pub x: i64,
     pub y: i64,

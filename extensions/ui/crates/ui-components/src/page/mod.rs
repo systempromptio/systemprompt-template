@@ -92,7 +92,7 @@ pub const fn rhythm(t: &Tokens, place: Place, size: SizeClass) -> f32 {
 crate::opaque_debug!(Page);
 
 /// A page: built once per frame from what the view holds.
-// Why: lint-ok: core-duplicate the kit's page layout widget, not a live or loopback page
+// Why: lint-ok: core-duplicate the kit's page layout widget
 pub struct Page {
     key: String,
     title: String,
