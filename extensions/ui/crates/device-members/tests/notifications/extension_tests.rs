@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use systemprompt::harness::contract::SpExtension;
+use systemprompt::harness::extension::ExtensionId;
 use systemprompt_device_members::notifications::{
     FeedStatus, NotificationsExtension, NotificationsHandle,
 };
@@ -15,7 +16,7 @@ fn the_extension_is_named_notifications_and_optional() {
     let metadata = NotificationsExtension::default().metadata();
     assert_eq!(metadata.id.as_str(), "notifications");
     assert!(!metadata.required);
-    assert_eq!(metadata.dependencies, Vec::new());
+    assert_eq!(metadata.dependencies, Vec::<ExtensionId>::new());
 }
 
 #[tokio::test]

@@ -27,13 +27,6 @@ pub struct LinkDraft {
     pub days: u32,
 }
 
-/// The link the instance takes: `days` from 1 to 30, 30 when none is
-/// asked; a password trimmed to nothing is none, else 8 characters to 72
-/// bytes.
-///
-/// # Errors
-///
-/// The rule the asked link breaks.
 pub fn link_draft(password: &str, days: Option<i64>) -> Result<LinkDraft, LinkRule> {
     let days = match days {
         None => LINK_DAYS,
@@ -52,8 +45,6 @@ pub fn link_draft(password: &str, days: Option<i64>) -> Result<LinkDraft, LinkRu
     Ok(LinkDraft { password, days })
 }
 
-/// The address typed in the invite field when it names no one yet and is
-/// one plain email, lower-cased as the instance keeps it.
 #[must_use]
 pub fn outside_email(invite: &MentionState) -> Option<String> {
     if invite.edit.pills().next().is_some() {

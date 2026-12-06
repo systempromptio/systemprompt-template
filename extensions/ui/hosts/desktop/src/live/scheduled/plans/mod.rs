@@ -26,7 +26,7 @@ pub use desk::PlansDesk;
 pub use desk_run::signed_person;
 pub use files::{PhaseRead, PlanRead, PlansFault, carry_with, list_plans, read_plan};
 pub use map::{detail_among, detail_of, summary_of};
-pub use runner::{PlanRunMode, PlanRunner, PlanWake};
+pub use runner::{PlanNews, PlanRunMode, PlanRunner, PlanWake};
 pub use runner_handle::{HandleRunner, plan_runner, scope_of};
 
 /// A change a person makes to a plan's files: its front, a decision's
@@ -84,7 +84,8 @@ pub enum PlansEffect {
 pub enum PlansEvent {
     Listed(Result<Vec<PlanRead>, Arc<PlansFault>>),
     Changed(Result<Box<PlanRead>, Arc<PlansFault>>),
-    Ran(Result<(), String>),
+    Ran(Result<(), Arc<PlansFault>>),
     Moved(Box<PlanRead>),
+    Faulted(String),
     Read { name: String, text: Option<String> },
 }

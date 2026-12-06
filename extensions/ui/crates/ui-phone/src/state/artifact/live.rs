@@ -68,7 +68,7 @@ fn run_action(s: &mut PhoneState, id: RowRef, document: String, action: String) 
     let Some((server, tool, input)) = shown else {
         return live_refused(s, id, LiveRefusal::Withheld);
     };
-    let held = serde_json::from_str::<serde_json::Value>(&input).ok();
+    let held = serde_json::from_str::<serde_json::Value>(&input);
     let same = s
         .artifacts
         .islands
@@ -79,7 +79,7 @@ fn run_action(s: &mut PhoneState, id: RowRef, document: String, action: String) 
                 server: sv,
                 tool: tl,
                 input: at,
-            } => *sv == server && *tl == tool && held.as_ref() == Some(at),
+            } => *sv == server && *tl == tool && held.as_ref().is_ok_and(|held| held == at),
             ActionRun::Prompt { .. } => false,
         });
     if !same {

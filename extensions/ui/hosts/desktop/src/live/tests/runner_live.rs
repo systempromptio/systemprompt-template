@@ -17,7 +17,7 @@ use systemprompt_device_members::routines::plans::{
 use systemprompt_harness::extension::BackgroundService;
 use systemprompt_plans_runner::handle::{ChangeKind, PlanRunMode, PlansHandle};
 use systemprompt_plans_runner::runner::PlansRunner;
-use systemprompt_plans_runner::store::{self, NewPlan, read_plan, write_phase};
+use systemprompt_plans_runner::store::{self, NewPlan, PlanLocks, read_plan, write_phase};
 use systemprompt_traits::CancellationToken;
 use tokio::runtime::Builder;
 
@@ -77,6 +77,7 @@ fn plan(project: &Path) -> PathBuf {
     )
     .unwrap_or_else(|e| panic!("{e}"));
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-say",
         &phase(),

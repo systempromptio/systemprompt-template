@@ -30,7 +30,6 @@ pub struct Pose {
     pub clip: f32,
 }
 
-/// Every piece at rest: the built mark.
 pub const REST: Pose = Pose {
     rotate: 0.0,
     scale: 1.0,
@@ -99,16 +98,12 @@ pub const MOMENTS: [Moment; 4] = [
     },
 ];
 
-/// The mark's three pieces, without the name.
 pub const PIECES: [Part; 3] = [Part::Tile, Part::Chevron, Part::Slash];
 
-/// When the mark's last piece comes to rest.
 pub const BUILT: f32 = 1.56;
-/// When the name comes to rest: the splash's whole length.
 pub const TOTAL: f32 = 2.4;
 // Why: how long the built mark rests before it builds again (chat-parts.ts).
 pub const REST_HOLD: f32 = 0.4;
-/// One loop of the working mark: the build, then the rest.
 pub const CYCLE: f32 = BUILT + REST_HOLD;
 
 #[must_use]

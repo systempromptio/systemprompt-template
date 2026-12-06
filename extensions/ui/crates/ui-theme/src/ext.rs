@@ -7,6 +7,7 @@ use rune::{Color, Curve, Easing, Spring, TextStyle};
 use rune_kit::Kit;
 
 use crate::chart::ChartColors;
+use crate::fixed::DECELERATE;
 use crate::kit_metrics::TouchVariant;
 use crate::phone::PhoneColors;
 
@@ -106,6 +107,11 @@ pub struct Motion {
     pub release_lookahead: f32,
     pub drift: f32,
     pub dim_falloff: f32,
+}
+
+impl Motion {
+    pub const DECELERATE: Easing =
+        Easing::cubic(DECELERATE[0], DECELERATE[1], DECELERATE[2], DECELERATE[3]);
 }
 
 impl Motion {

@@ -16,7 +16,7 @@ use systemprompt_device_members::routines::{
     DecisionAnswer, DecisionFile, answer_decision, read_decisions,
 };
 
-use crate::store::{Plan, PlanError, PlanErrorKind, locked, write_atomic};
+use crate::store::{Plan, PlanError, PlanErrorKind, PlanLocks, write_atomic};
 
 pub const DECISIONS: &str = "decisions";
 pub const PERSON: &str = "user";
@@ -108,8 +108,13 @@ fn written(dir: &Path, front: DecisionFront, body: &str) -> Result<DecisionFile,
     })
 }
 
-pub fn ask(dir: &Path, input: &Ask, now: &str) -> Result<DecisionFile, PlanError> {
-    locked(&dir.join(DECISIONS), || {
+pub fn ask(
+    locks: &PlanLocks,
+    dir: &Path,
+    input: &Ask,
+    now: &str,
+) -> Result<DecisionFile, PlanError> {
+    locks.locked(&dir.join(DECISIONS), || {
         let mut front = base(
             next_number(dir),
             DecisionStatus::Pending,
@@ -124,8 +129,13 @@ pub fn ask(dir: &Path, input: &Ask, now: &str) -> Result<DecisionFile, PlanError
     })
 }
 
-pub fn decide(dir: &Path, input: &Decide, now: &str) -> Result<DecisionFile, PlanError> {
-    locked(&dir.join(DECISIONS), || {
+pub fn decide(
+    locks: &PlanLocks,
+    dir: &Path,
+    input: &Decide,
+    now: &str,
+) -> Result<DecisionFile, PlanError> {
+    locks.locked(&dir.join(DECISIONS), || {
         let mut front = base(
             next_number(dir),
             DecisionStatus::Decided,
@@ -143,6 +153,7 @@ pub fn decide(dir: &Path, input: &Decide, now: &str) -> Result<DecisionFile, Pla
 // Why: core writes the answer; the options not chosen are then kept as
 // rejected, as DynWork's answer did.
 pub fn answer(
+    locks: &PlanLocks,
     dir: &Path,
     file: &str,
     text: &str,
@@ -150,7 +161,7 @@ pub fn answer(
     now: &str,
 ) -> Result<DecisionFile, PlanError> {
     let path = dir.join(DECISIONS).join(file);
-    locked(&dir.join(DECISIONS), || {
+    locks.locked(&dir.join(DECISIONS), || {
         let answered = answer_decision(
             dir,
             file,

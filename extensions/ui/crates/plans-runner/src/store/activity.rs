@@ -8,7 +8,7 @@ use std::path::Path;
 
 use systemprompt_device_members::routines::plans::Activity;
 
-use super::{PlanError, PlanErrorKind, locked};
+use super::{PlanError, PlanErrorKind, PlanLocks};
 
 pub const ACTIVITY_FILE: &str = "activity.jsonl";
 
@@ -23,12 +23,12 @@ fn ends_cut(file: &mut fs::File) -> std::io::Result<bool> {
     Ok(last[0] != b'\n')
 }
 
-pub fn append_activity(dir: &Path, event: &Activity) -> Result<(), PlanError> {
+pub fn append_activity(locks: &PlanLocks, dir: &Path, event: &Activity) -> Result<(), PlanError> {
     let path = dir.join(ACTIVITY_FILE);
     let io = |error: std::io::Error| PlanError::new(&path, PlanErrorKind::Io, &error);
     let line = serde_json::to_string(event)
         .map_err(|error| PlanError::new(&path, PlanErrorKind::Io, &error))?;
-    locked(dir, || {
+    locks.locked(dir, || {
         let mut file = OpenOptions::new()
             .create(true)
             .read(true)

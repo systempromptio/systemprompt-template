@@ -8,64 +8,20 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
-use systemprompt_device_members::routines::plans::{DecisionHow, PhaseStatus};
+use systemprompt_device_members::routines::plans::DecisionHow;
 use systemprompt_device_members::routines::{DecisionFile, RunExecutor, RunPlace};
 use tokio::sync::{broadcast, mpsc};
 
+pub use crate::change::{ChangeKind, PlanChange, PlansCommand};
 pub use crate::error::PlansError;
 use crate::here::HerePrompt;
-use crate::machine::Milestone;
 pub use crate::mode::{PlanRunMode, PlanRunScope};
 use crate::reason::Reason;
-use crate::store::{read_plan, update_plan};
+use crate::store::{PlanLocks, read_plan, update_plan};
 use crate::verify::{Approval, checks_of, save_approval};
 use crate::{decisions, now};
 
 const CHANGES: usize = 64;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum PlansCommand {
-    Run {
-        dir: PathBuf,
-        mode: PlanRunMode,
-        scope: PlanRunScope,
-        model: Option<String>,
-    },
-    Retry {
-        dir: PathBuf,
-        phase: String,
-        model: Option<String>,
-    },
-    Revise {
-        dir: PathBuf,
-        text: String,
-    },
-    Answered {
-        dir: PathBuf,
-    },
-    Finish {
-        dir: PathBuf,
-        phase: String,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ChangeKind {
-    Phase(PhaseStatus),
-    Milestone(Milestone),
-    Refused(Reason),
-    Revised,
-    Answered,
-    Stepped,
-    Ended,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlanChange {
-    pub dir: PathBuf,
-    pub phase: Option<String>,
-    pub kind: ChangeKind,
-}
 
 struct Inner {
     executor: RwLock<Option<Arc<dyn RunExecutor>>>,
@@ -74,6 +30,8 @@ struct Inner {
     receiver: Mutex<Option<mpsc::UnboundedReceiver<PlansCommand>>>,
     changes: broadcast::Sender<PlanChange>,
     state: RwLock<Option<PathBuf>>,
+    locks: Arc<PlanLocks>,
+    fault: RwLock<Option<Reason>>,
 }
 
 #[derive(Clone)]
@@ -98,6 +56,8 @@ impl Default for PlansHandle {
                 receiver: Mutex::new(Some(receiver)),
                 changes: broadcast::channel(CHANGES).0,
                 state: RwLock::new(None),
+                locks: Arc::default(),
+                fault: RwLock::new(None),
             }),
         }
     }
@@ -118,6 +78,35 @@ impl PlansHandle {
             .state
             .write()
             .unwrap_or_else(PoisonError::into_inner) = Some(state);
+    }
+
+    pub fn fault(&self) -> Option<Reason> {
+        self.inner
+            .fault
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    pub fn report_fault(&self, state: &Path, reason: Reason) {
+        *self
+            .inner
+            .fault
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(reason.clone());
+        self.publish(PlanChange {
+            dir: state.to_path_buf(),
+            phase: None,
+            kind: ChangeKind::Faulted(reason),
+        });
+    }
+
+    pub fn locks(&self) -> &PlanLocks {
+        &self.inner.locks
+    }
+
+    pub fn shared_locks(&self) -> Arc<PlanLocks> {
+        Arc::clone(&self.inner.locks)
     }
 
     pub fn executor(&self) -> Option<Arc<dyn RunExecutor>> {
@@ -163,10 +152,7 @@ impl PlansHandle {
 
     pub async fn available(&self, place: RunPlace) -> Result<(), PlansError> {
         let executor = self.executor().ok_or(PlansError::NoEngine)?;
-        executor
-            .available(place)
-            .await
-            .map_err(|error| PlansError::of(&error))
+        executor.available(place).await.map_err(PlansError::of)
     }
 
     fn send(&self, command: PlansCommand) -> Result<(), PlansError> {
@@ -233,7 +219,7 @@ impl PlansHandle {
         text: &str,
         how: DecisionHow,
     ) -> Result<DecisionFile, PlansError> {
-        let answered = decisions::answer(dir, file, text, how, &now())?;
+        let answered = decisions::answer(self.locks(), dir, file, text, how, &now())?;
         self.publish(PlanChange {
             dir: dir.to_path_buf(),
             phase: None,
@@ -253,7 +239,7 @@ impl PlansHandle {
     pub fn activate(&self, dir: &Path, by: &str) -> Result<(), PlansError> {
         self.approve(dir, by)?;
         let at = now();
-        update_plan(dir, |front| {
+        update_plan(self.locks(), dir, |front| {
             if !front.is_activated() {
                 front.activated = Some(at.clone());
                 front.activated_by = Some(by.to_owned());

@@ -2,7 +2,7 @@ use std::fs;
 
 use systemprompt_device_members::routines::plans::{Activity, Executor, PhaseStatus, PlanState};
 use systemprompt_plans_runner::store::{
-    self, PlanErrorKind, append_activity, list, read_plan, update_phase, write_phase,
+    self, PlanErrorKind, PlanLocks, append_activity, list, read_plan, update_phase, write_phase,
 };
 
 use super::support::{PLANS, phase, plan};
@@ -21,8 +21,22 @@ fn event(what: &str) -> Activity {
 fn a_new_plan_is_a_draft_with_its_phases_in_order() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Ship the report");
-    write_phase(&dir, "02-check", &phase(Executor::Person, None), "check").unwrap();
-    write_phase(&dir, "01-write", &phase(Executor::Sonnet, None), "write").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "02-check",
+        &phase(Executor::Person, None),
+        "check",
+    )
+    .unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-write",
+        &phase(Executor::Sonnet, None),
+        "write",
+    )
+    .unwrap();
     let read = read_plan(&dir).unwrap();
     assert_eq!(read.state(), PlanState::Draft);
     assert_eq!(
@@ -45,8 +59,15 @@ fn a_new_plan_is_a_draft_with_its_phases_in_order() {
 fn a_phase_update_keeps_its_body() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Body");
-    write_phase(&dir, "01-a", &phase(Executor::Haiku, None), "the body").unwrap();
-    update_phase(&dir, "01-a", |front| {
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Haiku, None),
+        "the body",
+    )
+    .unwrap();
+    update_phase(&PlanLocks::default(), &dir, "01-a", |front| {
         front.status = Some(PhaseStatus::Running);
     })
     .unwrap();
@@ -79,12 +100,12 @@ fn a_broken_frontmatter_names_its_line_and_column_and_the_list_still_loads() {
 fn an_activity_append_after_a_half_written_line_starts_a_new_one() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Activity");
-    append_activity(&dir, &event("first")).unwrap();
+    append_activity(&PlanLocks::default(), &dir, &event("first")).unwrap();
     let file = dir.join("activity.jsonl");
     let mut text = fs::read_to_string(&file).unwrap();
     text.push_str("{\"at\":\"cut");
     fs::write(&file, text).unwrap();
-    append_activity(&dir, &event("second")).unwrap();
+    append_activity(&PlanLocks::default(), &dir, &event("second")).unwrap();
     let read: Vec<Activity> = fs::read_to_string(&file)
         .unwrap()
         .lines()
@@ -100,5 +121,14 @@ fn an_activity_append_after_a_half_written_line_starts_a_new_one() {
 fn a_name_that_leaves_the_folder_is_refused() {
     let root = tempfile::tempdir().unwrap();
     let dir = plan(root.path(), "Escape");
-    assert!(write_phase(&dir, "../out", &phase(Executor::Haiku, None), "x").is_err());
+    assert!(
+        write_phase(
+            &PlanLocks::default(),
+            &dir,
+            "../out",
+            &phase(Executor::Haiku, None),
+            "x"
+        )
+        .is_err()
+    );
 }

@@ -11,14 +11,15 @@ use std::time::Duration;
 
 use tokio::process::Command;
 
-use super::{CheckOutcome, TAIL_LINES};
+use super::{CheckOutcome, GroupMark, MarkError, TAIL_LINES, spawn_mark};
 use crate::reason::{Reason, code};
+use crate::runner::RunsError;
 
-// Why: the runner records each check's process group in runs.json, so a
-// restart kills a check the last run left behind.
+// Why: the runner records each check's process group in runs.json with its
+// spawn marker, so a restart stops a check the last run left behind.
 pub trait CheckWatch: Send + Sync {
-    fn started(&self, group: u32);
-    fn ended(&self, group: u32);
+    fn started(&self, recorded: GroupMark) -> Result<(), RunsError>;
+    fn ended(&self, group: u32) -> Result<(), RunsError>;
 }
 
 pub const fn kills(windows: bool, timed_out: bool, running: bool) -> bool {
@@ -45,10 +46,21 @@ pub fn kill_group(group: u32) {
     }
 }
 
+fn marked(group: u32) -> GroupMark {
+    let mark = match spawn_mark(group) {
+        Ok(mark) => Some(mark),
+        Err(MarkError::Unsupported) => None,
+        Err(fault) => {
+            tracing::warn!(%fault, group, "the check's group is recorded unmarked; no restart signals it");
+            None
+        },
+    };
+    GroupMark { group, mark }
+}
+
 fn command_for(text: &str) -> Command {
     if cfg!(windows) {
-        let shell = std::env::var("ComSpec").unwrap_or_else(|_unset| "cmd.exe".to_owned());
-        let mut command = Command::new(shell);
+        let mut command = Command::new("cmd.exe");
         command.args(["/d", "/s", "/c", text]);
         command
     } else {
@@ -58,11 +70,11 @@ fn command_for(text: &str) -> Command {
     }
 }
 
-fn tail_of(log: &Path) -> String {
-    let text = fs::read_to_string(log).unwrap_or_default();
+fn tail_of(log: &Path) -> std::io::Result<String> {
+    let text = fs::read_to_string(log)?;
     let lines: Vec<&str> = text.trim_end().lines().collect();
     let from = lines.len().saturating_sub(TAIL_LINES);
-    lines[from..].join("\n")
+    Ok(lines[from..].join("\n"))
 }
 
 fn open_log(log: &Path) -> std::io::Result<File> {
@@ -88,7 +100,13 @@ pub async fn shell(
     };
     let ran = run_logged(text, folder, &mut file, seconds, watch).await;
     drop(file);
-    let tail = tail_of(log);
+    let tail = match tail_of(log) {
+        Ok(tail) => tail,
+        Err(error) => {
+            let reason = Reason::code(code::LOG).with("file", &error);
+            return CheckOutcome::Unrunnable { reason, tail: None };
+        },
+    };
     match ran {
         Err(error) => CheckOutcome::Unrunnable {
             reason: Reason::code(code::COULD_NOT_START).with("error", &error),
@@ -136,8 +154,11 @@ async fn run_logged(
     command.process_group(0);
     let mut child = command.spawn()?;
     let group = child.id();
-    if let Some(group) = group {
-        watch.started(group);
+    if let Some(group) = group
+        && let Err(error) = watch.started(marked(group))
+    {
+        kill_group(group);
+        return Err(std::io::Error::other(error));
     }
     let waited = tokio::time::timeout(Duration::from_secs(seconds), child.wait()).await;
     let timed_out = waited.is_err();
@@ -156,7 +177,7 @@ async fn run_logged(
         },
     };
     if let Some(group) = group {
-        watch.ended(group);
+        watch.ended(group).map_err(std::io::Error::other)?;
     }
     match status {
         None => {

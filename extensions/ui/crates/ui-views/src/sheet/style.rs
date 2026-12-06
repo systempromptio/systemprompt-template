@@ -47,6 +47,7 @@ pub struct CellLook {
 // colour reads as grey, and is drawn in the neutral tone.
 const GREY_SPREAD: u8 = 40;
 
+// JSON: a colour in the engine's style JSON, a `#rrggbb` string.
 fn rgb(value: Option<&Value>) -> Option<[u8; 3]> {
     let hex = value?.as_str()?.strip_prefix('#')?;
     if hex.len() != 6 {

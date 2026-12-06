@@ -69,7 +69,7 @@ impl Drive {
         };
         let place = to_disk(&live.state);
         let at = now();
-        let written = update_phase(dir, phase, |front| {
+        let written = update_phase(self.handle.locks(), dir, phase, |front| {
             front.status = Some(place.status);
             front.round = place.round;
             front.session.clone_from(&place.session);
@@ -104,7 +104,7 @@ impl Drive {
             reference: Some(phase.to_owned()),
             message,
         };
-        if let Err(error) = append_activity(dir, &activity) {
+        if let Err(error) = append_activity(self.handle.locks(), dir, &activity) {
             tracing::warn!(%error, "a phase's activity could not be written");
         }
         self.handle.publish(PlanChange {
@@ -135,9 +135,16 @@ impl Drive {
                 question,
                 stale,
             } => {
-                let plan = read_plan(dir).ok();
-                let held = plan.as_ref().and_then(|plan| held_question(plan, phase));
-                let paused = plan.is_some_and(|plan| plan.front.paused == Some(true));
+                let plan = match read_plan(dir) {
+                    Ok(plan) => plan,
+                    Err(error) => {
+                        let reason = Reason::code(code::STORE).with("kind", error.kind.code());
+                        self.refuse(dir, Some(phase), reason);
+                        return None;
+                    },
+                };
+                let held = held_question(&plan, phase);
+                let paused = plan.front.paused == Some(true);
                 return Some(Event::Followed {
                     attempt,
                     outcome: Ending::Cut,
@@ -157,7 +164,13 @@ impl Drive {
     pub(crate) fn notify(&self, dir: &Path, phase: &str, milestone: Milestone) {
         if let (Milestone::Blocked, Some(State::Blocked { reason, .. })) =
             (milestone, self.live.get(dir).map(|live| &live.state))
-            && let Err(error) = append_result(dir, phase, &reason.for_model(), BLOCKED_MARK)
+            && let Err(error) = append_result(
+                self.handle.locks(),
+                dir,
+                phase,
+                &reason.for_model(),
+                BLOCKED_MARK,
+            )
         {
             tracing::warn!(%error, "a blocked phase's reason could not be written");
         }
@@ -214,8 +227,8 @@ impl Drive {
                 Ok(()) => executor
                     .start(start)
                     .await
-                    .map_err(|error| refusal(&PlansError::of(&error))),
-                Err(error) => Err(refusal(&PlansError::of(&error))),
+                    .map_err(|error| refusal(&PlansError::of(error))),
+                Err(error) => Err(refusal(&PlansError::of(error))),
             };
             Work::Opened {
                 dir,
@@ -228,7 +241,9 @@ impl Drive {
 
 pub(crate) fn refusal(error: &PlansError) -> Reason {
     match error {
-        PlansError::Executor(detail) => Reason::code(error.code()).caused(Reason::plain(detail)),
+        PlansError::Executor(source) => {
+            Reason::code(error.code()).caused(Reason::plain(&source.to_string()))
+        },
         other => Reason::code(other.code()),
     }
 }

@@ -98,6 +98,7 @@ pub struct Found {
     // Why: the manifest and the viewer's permissions, read when the island
     // has a live side.
     pub live: (Option<LivePageManifestView>, Option<LivePagePermissions>),
+    pub unread: Option<LiveRefusal>,
 }
 
 /// What an Artifacts call heard back, on its way to the UI thread.

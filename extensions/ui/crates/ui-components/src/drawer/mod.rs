@@ -249,14 +249,6 @@ impl<S: 'static> Drawer<S> {
             DrawerSide::Leading => panel.pin(Some(s.none), Some(s.none), None, Some(s.none)),
             DrawerSide::Trailing => panel.pin(None, Some(s.none), Some(s.none), Some(s.none)),
         };
-        // Why: while mounted the panel's edge and opacity follow the open
-        // fraction (a drag holds it part way) on the drawer's own spring, not
-        // a timed fade (N1); its entrance and exit carry it the rest of the
-        // way to and from past its edge. An opaque slide alone reads to the
-        // motion gate as a pop-in at the edge, so the panel arrives with its
-        // opacity on the same spring as its edge. Under reduced motion it is
-        // opaque while mounted: a drag still moves its edge with the finger,
-        // and nothing fades.
         let shown = if self.reduced { 1.0 } else { f };
         panel = motion::moving(panel)
             .offset((1.0 - f) * width * self.side.sign(), s.none)

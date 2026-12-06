@@ -24,7 +24,7 @@ use tokio::sync::broadcast::error::RecvError;
 
 pub use brief::{REVISE, model_of, phase_brief};
 pub use drive::next_phase;
-pub use runs::{RUNS_FILE, RunEntry, RunsFile, RunsStore, load as load_runs};
+pub use runs::{RUNS_FILE, RunEntry, RunsError, RunsFile, RunsStore, load as load_runs};
 
 use crate::handle::PlansHandle;
 use drive::Drive;
@@ -90,9 +90,7 @@ impl BackgroundService for PlansRunner {
                 },
             }
         }
+        drive.stop_checks();
         drive.work.abort_all();
-        for group in drive.runs.clear_checks() {
-            crate::verify::kill_group(group);
-        }
     }
 }

@@ -28,6 +28,7 @@ pub fn data_owned(result: &Value) -> Value {
     text_json(result).unwrap_or_else(|| result.clone())
 }
 
+// JSON: text a tool returned, parsed as its own JSON data.
 fn shaped(text: &str) -> Option<Value> {
     match serde_json::from_str::<Value>(text) {
         Ok(value @ (Value::Object(_) | Value::Array(_))) => Some(value),
@@ -35,6 +36,7 @@ fn shaped(text: &str) -> Option<Value> {
     }
 }
 
+// JSON: text a tool returned, parsed as its own JSON data.
 pub fn json_in_text(text: &str) -> Option<Value> {
     if let Some(value) = shaped(text.trim()) {
         return Some(value);

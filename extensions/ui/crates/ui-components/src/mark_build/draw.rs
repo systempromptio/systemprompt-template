@@ -4,17 +4,15 @@
 //! the word by a wipe and a short slide. Under reduced motion every piece is
 //! drawn at rest and nothing moves.
 
-use std::sync::OnceLock;
-
 use crate::feedback::Tone;
 use crate::surface::{WORDMARK_GRID, notch_path};
-use crate::theme::Tokens;
 use crate::theme::rune::{
     Anim, Beat, Color, Curve, Easing, El, LineCap, LoopSpec, Path, Sequence, Shape, Transition,
     canvas, el,
 };
+use crate::theme::{Motion, Tokens};
 
-use super::timeline::{self, CYCLE, PIECES, Part, Pose, REST, REST_HOLD};
+use super::timeline::{self, CYCLE, MOMENTS, Moment, PIECES, Part, Pose, REST, REST_HOLD};
 
 // Why: the brand icon's grid and strokes, as surface/path.rs traces them
 // from storage/files/images/icon.svg; the build needs each stroke apart.
@@ -79,56 +77,59 @@ const fn beat(pose: Pose, at: f64, easing: Easing) -> Beat {
         .easing(easing)
 }
 
-fn loop_beats(ease: Easing, part: Part) -> Vec<Beat> {
-    let m = timeline::moment(part);
-    let hold = f64::from(REST_HOLD);
-    let flat = Easing::LINEAR;
-    let mut beats = vec![
-        beat(REST, 0.0, flat),
-        beat(REST, hold, flat),
-        beat(m.from, hold + JUMP, flat),
-    ];
-    if f64::from(m.start) > JUMP {
-        beats.push(beat(m.from, hold + f64::from(m.start), flat));
+const EASE: Easing = Motion::DECELERATE;
+const FLAT: Easing = Easing::LINEAR;
+const HOLD: f64 = REST_HOLD as f64;
+const TILE: Moment = MOMENTS[0];
+const CHEVRON_AT: Moment = MOMENTS[1];
+const SLASH_AT: Moment = MOMENTS[2];
+
+static LOOP_TILE: [Beat; 5] = [
+    beat(REST, 0.0, FLAT),
+    beat(REST, HOLD, FLAT),
+    beat(TILE.from, HOLD + JUMP, FLAT),
+    beat(REST, HOLD + TILE.end as f64, EASE),
+    beat(REST, CYCLE as f64, FLAT),
+];
+static LOOP_CHEVRON: [Beat; 6] = [
+    beat(REST, 0.0, FLAT),
+    beat(REST, HOLD, FLAT),
+    beat(CHEVRON_AT.from, HOLD + JUMP, FLAT),
+    beat(CHEVRON_AT.from, HOLD + CHEVRON_AT.start as f64, FLAT),
+    beat(REST, HOLD + CHEVRON_AT.end as f64, EASE),
+    beat(REST, CYCLE as f64, FLAT),
+];
+static LOOP_SLASH: [Beat; 5] = [
+    beat(REST, 0.0, FLAT),
+    beat(REST, HOLD, FLAT),
+    beat(SLASH_AT.from, HOLD + JUMP, FLAT),
+    beat(SLASH_AT.from, HOLD + SLASH_AT.start as f64, FLAT),
+    beat(REST, HOLD + SLASH_AT.end as f64, EASE),
+];
+static ONCE_TILE: [Beat; 2] = [
+    beat(TILE.from, 0.0, FLAT),
+    beat(REST, TILE.end as f64, EASE),
+];
+static ONCE_CHEVRON: [Beat; 3] = [
+    beat(CHEVRON_AT.from, 0.0, FLAT),
+    beat(CHEVRON_AT.from, CHEVRON_AT.start as f64, FLAT),
+    beat(REST, CHEVRON_AT.end as f64, EASE),
+];
+static ONCE_SLASH: [Beat; 3] = [
+    beat(SLASH_AT.from, 0.0, FLAT),
+    beat(SLASH_AT.from, SLASH_AT.start as f64, FLAT),
+    beat(REST, SLASH_AT.end as f64, EASE),
+];
+
+const fn beats(play: Play, part: Part) -> &'static [Beat] {
+    match (play, part) {
+        (Play::Loop, Part::Tile | Part::Name) => &LOOP_TILE,
+        (Play::Loop, Part::Chevron) => &LOOP_CHEVRON,
+        (Play::Loop, Part::Slash) => &LOOP_SLASH,
+        (Play::Once | Play::Rest, Part::Tile | Part::Name) => &ONCE_TILE,
+        (Play::Once | Play::Rest, Part::Chevron) => &ONCE_CHEVRON,
+        (Play::Once | Play::Rest, Part::Slash) => &ONCE_SLASH,
     }
-    let end = hold + f64::from(m.end);
-    beats.push(beat(REST, end, ease));
-    if f64::from(CYCLE) - end > JUMP {
-        beats.push(beat(REST, f64::from(CYCLE), flat));
-    }
-    beats
-}
-
-fn once_beats(ease: Easing, part: Part) -> Vec<Beat> {
-    let m = timeline::moment(part);
-    let mut beats = vec![beat(m.from, 0.0, Easing::LINEAR)];
-    if f64::from(m.start) > JUMP {
-        beats.push(beat(m.from, f64::from(m.start), Easing::LINEAR));
-    }
-    beats.push(beat(REST, f64::from(m.end), ease));
-    beats
-}
-
-type Beats = [Vec<Beat>; 3];
-
-static LOOPS: OnceLock<Beats> = OnceLock::new();
-static ONCE: OnceLock<Beats> = OnceLock::new();
-
-// Why: Rune's sequences hold static beats; the curve is the theme's one
-// ease-out, the same in every theme, so the beats are built from it once.
-fn beats(
-    store: &'static OnceLock<Beats>,
-    t: &Tokens,
-    build: fn(Easing, Part) -> Vec<Beat>,
-    part: Part,
-) -> &'static [Beat] {
-    let all = store.get_or_init(|| PIECES.map(|p| build(t.motion.decelerate, p)));
-    let index = match part {
-        Part::Tile | Part::Name => 0,
-        Part::Chevron => 1,
-        Part::Slash => 2,
-    };
-    all.get(index).map_or(&[], Vec::as_slice)
 }
 
 fn reduced() -> bool {
@@ -152,8 +153,8 @@ pub fn mark(t: &Tokens, key: impl Into<String>, side: f32, play: Play) -> El {
             return layer;
         }
         let frames = match play {
-            Play::Loop => Sequence::new(beats(&LOOPS, t, loop_beats, part)).repeating(),
-            Play::Once | Play::Rest => Sequence::new(beats(&ONCE, t, once_beats, part)),
+            Play::Loop => Sequence::new(beats(play, part)).repeating(),
+            Play::Once | Play::Rest => Sequence::new(beats(play, part)),
         };
         layer
             .animated_changes()

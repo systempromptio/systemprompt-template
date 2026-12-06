@@ -18,8 +18,8 @@ pub enum PlansError {
     Closed,
     #[error(transparent)]
     Store(#[from] PlanError),
-    #[error("the executor refused: {0}")]
-    Executor(String),
+    #[error("the executor refused")]
+    Executor(#[source] ExecError),
 }
 
 impl PlansError {
@@ -35,12 +35,12 @@ impl PlansError {
         }
     }
 
-    pub fn of(error: &ExecError) -> Self {
+    pub fn of(error: ExecError) -> Self {
         match error {
             ExecError::NoEngine => Self::NoEngine,
             ExecError::Withheld => Self::Withheld,
             ExecError::ModeUnavailable { .. } => Self::ModeUnavailable,
-            other => Self::Executor(other.to_string()),
+            other => Self::Executor(other),
         }
     }
 }

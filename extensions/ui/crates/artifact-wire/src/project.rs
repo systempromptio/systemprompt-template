@@ -33,7 +33,8 @@ struct Report {
 }
 
 impl Report {
-    fn unchecked(&mut self, outer: &Path, found: &[Value], paths: impl Iterator<Item = &Path>) {
+    // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
+    fn unchecked(&mut self, outer: &Path, found: &[Value], paths: &[&Path]) {
         if !found.is_empty() {
             return;
         }
@@ -161,6 +162,7 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
     }
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn list(
     report: &mut Report,
     result: &Value,
@@ -168,7 +170,8 @@ fn list(
     [title, detail, done]: [Option<&Path>; 3],
 ) -> Option<Body> {
     let found = report.array(items, result)?;
-    report.unchecked(items, found, title.into_iter().chain(detail).chain(done));
+    let picked: Vec<&Path> = [title, detail, done].into_iter().flatten().collect();
+    report.unchecked(items, found, &picked);
     Some(Body::List {
         items: found
             .iter()
@@ -183,6 +186,7 @@ fn list(
     })
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn pick<'a>(
     report: &mut Report,
     items: &Path,
@@ -192,6 +196,7 @@ fn pick<'a>(
     path.and_then(|p| report.read(p, inner(items, p), item))
 }
 
+// JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn chart(
     report: &mut Report,
     result: &Value,
@@ -200,7 +205,7 @@ fn chart(
     series: &str,
 ) -> Option<Body> {
     let found = report.array(points, result)?;
-    report.unchecked(points, found, [label, value].into_iter());
+    report.unchecked(points, found, &[label, value]);
     let points = found
         .iter()
         .filter_map(|point| {
@@ -229,7 +234,8 @@ fn chart(
 // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.
 fn table(report: &mut Report, result: &Value, rows: &Path, columns: &[ColumnPick]) -> Option<Body> {
     let found = report.array(rows, result)?;
-    report.unchecked(rows, found, columns.iter().map(|pick| &pick.path));
+    let picked: Vec<&Path> = columns.iter().map(|pick| &pick.path).collect();
+    report.unchecked(rows, found, &picked);
     let shaped = found
         .iter()
         .map(|row| {

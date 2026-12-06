@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -16,16 +16,22 @@ use super::{
 
 pub const BLOCKED_MARK: &str = "<!-- plans:blocked -->";
 
-type Locks = Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>;
-static LOCKS: LazyLock<Locks> = LazyLock::new(Locks::default);
+/// One lock per plan folder, so this process writes a plan's files one at a
+/// time; the plans handle owns the one registry its runner and tools share.
+#[derive(Debug, Default)]
+pub struct PlanLocks {
+    held: Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>,
+}
 
-pub fn locked<A>(dir: &Path, work: impl FnOnce() -> A) -> A {
-    let lock = {
-        let mut all = LOCKS.lock().unwrap_or_else(PoisonError::into_inner);
-        Arc::clone(all.entry(dir.to_path_buf()).or_default())
-    };
-    let _held = lock.lock().unwrap_or_else(PoisonError::into_inner);
-    work()
+impl PlanLocks {
+    pub fn locked<A>(&self, dir: &Path, work: impl FnOnce() -> A) -> A {
+        let lock = {
+            let mut all = self.held.lock().unwrap_or_else(PoisonError::into_inner);
+            Arc::clone(all.entry(dir.to_path_buf()).or_default())
+        };
+        let _held = lock.lock().unwrap_or_else(PoisonError::into_inner);
+        work()
+    }
 }
 
 pub fn write_atomic(file: &Path, text: &str) -> Result<(), PlanError> {
@@ -45,11 +51,12 @@ fn render<T: Serialize>(file: &Path, front: &T, body: &str) -> Result<String, Pl
 }
 
 fn rewrite<T: Serialize + DeserializeOwned>(
+    locks: &PlanLocks,
     dir: &Path,
     file: &Path,
     change: impl FnOnce(&mut T),
 ) -> Result<T, PlanError> {
-    locked(dir, || {
+    locks.locked(dir, || {
         let (mut front, body): (T, String) = read_front(file)?;
         change(&mut front);
         write_atomic(file, &render(file, &front, &body)?)?;
@@ -68,30 +75,33 @@ fn segment(dir: &Path, name: &str) -> Result<PathBuf, PlanError> {
 }
 
 pub fn update_plan(
+    locks: &PlanLocks,
     dir: &Path,
     change: impl FnOnce(&mut PlanFront),
 ) -> Result<PlanFront, PlanError> {
-    rewrite(dir, &dir.join(PLAN_FILE), change)
+    rewrite(locks, dir, &dir.join(PLAN_FILE), change)
 }
 
-pub fn write_body(dir: &Path, body: &str) -> Result<(), PlanError> {
+pub fn write_body(locks: &PlanLocks, dir: &Path, body: &str) -> Result<(), PlanError> {
     let file = dir.join(PLAN_FILE);
-    locked(dir, || {
+    locks.locked(dir, || {
         let (front, _old): (PlanFront, String) = read_front(&file)?;
         write_atomic(&file, &render(&file, &front, body)?)
     })
 }
 
 pub fn update_phase(
+    locks: &PlanLocks,
     dir: &Path,
     phase: &str,
     change: impl FnOnce(&mut PhaseFront),
 ) -> Result<PhaseFront, PlanError> {
     let file = segment(&dir.join(PHASES), phase)?.join(PHASE_FILE);
-    rewrite(dir, &file, change)
+    rewrite(locks, dir, &file, change)
 }
 
 pub fn write_phase(
+    locks: &PlanLocks,
     dir: &Path,
     phase: &str,
     front: &PhaseFront,
@@ -99,29 +109,44 @@ pub fn write_phase(
 ) -> Result<(), PlanError> {
     let file = segment(&dir.join(PHASES), phase)?.join(PHASE_FILE);
     let text = render(&file, front, body)?;
-    locked(dir, || write_atomic(&file, &text))
+    locks.locked(dir, || write_atomic(&file, &text))
 }
 
-pub fn remove_phase(dir: &Path, phase: &str) -> Result<(), PlanError> {
+pub fn remove_phase(locks: &PlanLocks, dir: &Path, phase: &str) -> Result<(), PlanError> {
     let folder = segment(&dir.join(PHASES), phase)?;
-    locked(dir, || {
+    locks.locked(dir, || {
         fs::remove_dir_all(&folder)
             .map_err(|error| PlanError::new(&folder, PlanErrorKind::Io, &error))
     })
 }
 
-pub fn write_result(dir: &Path, phase: &str, text: &str) -> Result<(), PlanError> {
+pub fn write_result(
+    locks: &PlanLocks,
+    dir: &Path,
+    phase: &str,
+    text: &str,
+) -> Result<(), PlanError> {
     let file = segment(&dir.join(PHASES), phase)?.join(RESULT_FILE);
-    locked(dir, || write_atomic(&file, text))
+    locks.locked(dir, || write_atomic(&file, text))
 }
 
 // Why: what an earlier call wrote after the same mark is replaced, so a
 // phase blocked again keeps one reason of the runner, and the agent's text
 // before the mark stays.
-pub fn append_result(dir: &Path, phase: &str, text: &str, mark: &str) -> Result<(), PlanError> {
+pub fn append_result(
+    locks: &PlanLocks,
+    dir: &Path,
+    phase: &str,
+    text: &str,
+    mark: &str,
+) -> Result<(), PlanError> {
     let file = segment(&dir.join(PHASES), phase)?.join(RESULT_FILE);
-    locked(dir, || {
-        let old = fs::read_to_string(&file).unwrap_or_default();
+    locks.locked(dir, || {
+        let old = match fs::read_to_string(&file) {
+            Ok(old) => old,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(PlanError::new(&file, PlanErrorKind::Io, &error)),
+        };
         let kept = old
             .find(mark)
             .map_or(old.as_str(), |at| &old[..at])

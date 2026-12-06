@@ -5,21 +5,27 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use systemprompt_plans_runner::{PlanRunMode as Place, PlanRunScope, PlansError, PlansHandle};
+use systemprompt_plans_runner::{
+    ChangeKind, PlanRunMode as Place, PlanRunScope, PlansError, PlansHandle,
+};
+use systemprompt_traits::OwnedTask;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
-use super::runner::{PlanRunMode, PlanRunner, PlanWake, follow};
+use super::runner::{PlanNews, PlanRunMode, PlanRunner, PlanWake, follow};
 
 // Why: called inside the runtime when the services start, which carry the
-// runner it returns.
+// runner it returns and with it the task that follows the handle's changes.
 pub fn plan_runner(plans: PlansHandle) -> Arc<dyn PlanRunner> {
-    let runner: Arc<dyn PlanRunner> = Arc::new(HandleRunner {
+    let runner = HandleRunner {
         plans,
         runtime: Handle::current(),
-    });
-    follow(runner.as_ref());
-    runner
+    };
+    let follower = follow(&runner);
+    Arc::new(FollowedRunner {
+        runner,
+        _follower: follower,
+    })
 }
 
 #[derive(Debug, Clone)]
@@ -28,8 +34,10 @@ pub struct HandleRunner {
     pub runtime: Handle,
 }
 
-fn said(error: &PlansError) -> String {
-    error.code().to_owned()
+#[derive(Debug)]
+struct FollowedRunner {
+    runner: HandleRunner,
+    _follower: OwnedTask<()>,
 }
 
 #[must_use]
@@ -44,8 +52,8 @@ pub const fn scope_of(mode: &PlanRunMode) -> PlanRunScope {
 // pending phase and stops; running one phase is the handle's retry of that
 // phase, with the phase's own model.
 impl PlanRunner for HandleRunner {
-    fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), String> {
-        let taken = match mode {
+    fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), PlansError> {
+        match mode {
             PlanRunMode::All | PlanRunMode::Next => self.runtime.block_on(self.plans.run_scoped(
                 dir,
                 Place::Local,
@@ -53,36 +61,62 @@ impl PlanRunner for HandleRunner {
                 None,
             )),
             PlanRunMode::From(phase) => self.runtime.block_on(self.plans.retry(dir, phase, None)),
-        };
-        taken.map_err(|error| said(&error))
+        }
     }
 
-    fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), String> {
+    fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), PlansError> {
         self.runtime
             .block_on(self.plans.retry(dir, phase, model.map(str::to_owned)))
-            .map_err(|error| said(&error))
     }
 
-    fn revise(&self, dir: &Path, text: &str) -> Result<(), String> {
-        self.runtime
-            .block_on(self.plans.revise(dir, text))
-            .map_err(|error| said(&error))
+    fn revise(&self, dir: &Path, text: &str) -> Result<(), PlansError> {
+        self.runtime.block_on(self.plans.revise(dir, text))
     }
 
-    fn approve(&self, dir: &Path, by: &str) -> Result<(), String> {
-        self.plans.approve(dir, by).map_err(|error| said(&error))
+    fn approve(&self, dir: &Path, by: &str) -> Result<(), PlansError> {
+        self.plans.approve(dir, by)
     }
 
-    fn changes(&self, wake: PlanWake) {
+    fn changes(&self, wake: PlanWake) -> OwnedTask<()> {
         let mut heard = self.plans.changes();
-        self.runtime.spawn(async move {
+        let standing = self.plans.fault();
+        let _entered = self.runtime.enter();
+        OwnedTask::spawn("plans changes", async move {
+            if let Some(reason) = standing {
+                wake(PlanNews::Faulted(reason.code));
+            }
             loop {
                 match heard.recv().await {
-                    Ok(change) => wake(change.dir),
+                    Ok(change) => match change.kind {
+                        ChangeKind::Faulted(reason) => wake(PlanNews::Faulted(reason.code)),
+                        _ => wake(PlanNews::Moved(change.dir)),
+                    },
                     Err(RecvError::Lagged(_)) => {},
                     Err(RecvError::Closed) => break,
                 }
             }
-        });
+        })
+    }
+}
+
+impl PlanRunner for FollowedRunner {
+    fn run(&self, dir: &Path, mode: &PlanRunMode) -> Result<(), PlansError> {
+        self.runner.run(dir, mode)
+    }
+
+    fn retry(&self, dir: &Path, phase: &str, model: Option<&str>) -> Result<(), PlansError> {
+        self.runner.retry(dir, phase, model)
+    }
+
+    fn revise(&self, dir: &Path, text: &str) -> Result<(), PlansError> {
+        self.runner.revise(dir, text)
+    }
+
+    fn approve(&self, dir: &Path, by: &str) -> Result<(), PlansError> {
+        self.runner.approve(dir, by)
+    }
+
+    fn changes(&self, wake: PlanWake) -> OwnedTask<()> {
+        self.runner.changes(wake)
     }
 }

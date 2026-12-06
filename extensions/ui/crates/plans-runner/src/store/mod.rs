@@ -21,7 +21,7 @@ use systemprompt_device_members::routines::{DecisionFile, read_decisions};
 
 pub use activity::{ACTIVITY_FILE, append_activity};
 pub use write::{
-    BLOCKED_MARK, NewPlan, append_result, create_plan, locked, remove_phase, update_phase,
+    BLOCKED_MARK, NewPlan, PlanLocks, append_result, create_plan, remove_phase, update_phase,
     update_plan, write_atomic, write_body, write_phase, write_result,
 };
 
@@ -158,6 +158,14 @@ fn number_of(folder: &str) -> String {
     folder.split('-').next().unwrap_or(folder).to_owned()
 }
 
+fn read_result(file: &Path) -> Result<Option<String>, PlanError> {
+    match fs::read_to_string(file) {
+        Ok(text) => Ok(Some(text)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(PlanError::new(file, PlanErrorKind::Io, &error)),
+    }
+}
+
 pub fn read_plan(dir: &Path) -> Result<Plan, PlanError> {
     let (front, body): (PlanFront, String) = read_front(&dir.join(PLAN_FILE))?;
     let mut phases = Vec::new();
@@ -172,7 +180,7 @@ pub fn read_plan(dir: &Path) -> Result<Plan, PlanError> {
         for id in names {
             let path = folder.join(&id);
             let (front, body): (PhaseFront, String) = read_front(&path.join(PHASE_FILE))?;
-            let result = fs::read_to_string(path.join(RESULT_FILE)).ok();
+            let result = read_result(&path.join(RESULT_FILE))?;
             phases.push(Phase {
                 number: number_of(&id),
                 id,

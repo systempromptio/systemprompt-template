@@ -228,6 +228,7 @@ pub(crate) fn seed_island(state: &mut PhoneState, document: &str, island: KeptAr
         revision: Some("rev-1".to_owned()),
         island,
         live: (None, None),
+        unread: None,
     }];
     apply(
         state,

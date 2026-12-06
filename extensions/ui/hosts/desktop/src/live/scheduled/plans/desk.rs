@@ -34,6 +34,7 @@ pub struct PlansDesk {
     last: Option<(String, bool)>,
     // Why: the decisions put off with Later, asked again after the rest.
     later: Vec<RowRef>,
+    pub(super) runner_fault: Option<String>,
 }
 
 impl PlansDesk {
@@ -247,6 +248,7 @@ impl PlansDesk {
         match event {
             PlansEvent::Ran(ran) => self.ran(ran),
             PlansEvent::Moved(read) => self.moved(*read),
+            PlansEvent::Faulted(code) => self.faulted(code),
             PlansEvent::Read { name, text } => {
                 self.panel.viewer = Some(PlanFileView {
                     name: RowRef(name),

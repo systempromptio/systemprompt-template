@@ -10,6 +10,7 @@ use crate::decisions::held_question;
 use crate::handle::{ChangeKind, PlanChange, PlanRunMode, PlanRunScope, PlansCommand};
 use crate::machine::{Event, from_disk};
 use crate::now;
+use crate::reason::{Reason, code};
 use crate::store::{append_activity, read_plan};
 
 impl Drive {
@@ -21,12 +22,17 @@ impl Drive {
                 scope,
                 model,
             } => {
-                self.runs.add_plan(RunEntry {
+                let kept = self.runs.add_plan(RunEntry {
                     dir: dir.clone(),
                     mode,
                     model: model.clone(),
                     scope,
                 });
+                if let Err(error) = kept {
+                    let reason = Reason::code(code::STORE).with("kind", error.kind());
+                    self.refuse(&dir, None, reason);
+                    return;
+                }
                 if !self.live.contains_key(&dir) {
                     self.begin(&dir, mode, model, false);
                 }
@@ -89,7 +95,7 @@ impl Drive {
 
     pub(crate) fn stepped(&mut self, dir: &Path, phase: &str) {
         self.live.remove(dir);
-        self.runs.remove_plan(dir);
+        self.forget(dir);
         let activity = Activity {
             at: now(),
             who: "runner".to_owned(),
@@ -97,7 +103,7 @@ impl Drive {
             reference: Some(phase.to_owned()),
             message: None,
         };
-        if let Err(error) = append_activity(dir, &activity) {
+        if let Err(error) = append_activity(self.handle.locks(), dir, &activity) {
             tracing::warn!(%error, "a stepped plan's activity could not be written");
         }
         self.handle.publish(PlanChange {

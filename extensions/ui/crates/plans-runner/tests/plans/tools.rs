@@ -1,8 +1,9 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use serde_json::json;
 use systemprompt_engine::run::extension::EngineExtension;
-use systemprompt_plans_runner::store::{list, read_plan};
+use systemprompt_plans_runner::store::{PlanLocks, list, read_plan};
 use systemprompt_plans_runner::tools::run::{At, run};
 use systemprompt_plans_runner::tools::{PERMISSION, PlanTool, PlanToolKind, PlansEngine};
 
@@ -12,6 +13,7 @@ fn tool(kind: PlanToolKind) -> PlanTool {
     PlanTool {
         kind,
         plans: PathBuf::from(PLANS),
+        locks: Arc::default(),
     }
 }
 
@@ -19,6 +21,7 @@ fn tool(kind: PlanToolKind) -> PlanTool {
 fn the_engine_offers_every_plan_tool_under_its_permission() {
     let engine = PlansEngine {
         plans: PathBuf::from(PLANS),
+        locks: Arc::default(),
     };
     let names: Vec<String> = engine
         .tools()
@@ -96,7 +99,7 @@ fn only_a_draft_changes_and_a_command_check_needs_its_command() {
     );
     assert!(empty.is_err());
     let dir = root.path().join(PLANS).join(&name);
-    systemprompt_plans_runner::store::update_plan(&dir, |front| {
+    systemprompt_plans_runner::store::update_plan(&PlanLocks::default(), &dir, |front| {
         front.activated = Some("now".to_owned());
     })
     .unwrap();

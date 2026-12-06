@@ -12,7 +12,7 @@ use systemprompt_plans_runner::handle::{
 };
 use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::runner::{PlansRunner, load_runs};
-use systemprompt_plans_runner::store::{read_plan, write_phase};
+use systemprompt_plans_runner::store::{PlanLocks, read_plan, write_phase};
 use systemprompt_routines::model::{QuestionId, RoutineRunState, RunId};
 use systemprompt_traits::CancellationToken;
 use tokio::sync::broadcast;
@@ -132,6 +132,7 @@ async fn a_run_drives_each_phase_to_done_through_the_executor() {
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Two steps");
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Sonnet, Some(command("true", None))),
@@ -140,7 +141,7 @@ async fn a_run_drives_each_phase_to_done_through_the_executor() {
     .unwrap();
     let mut second = phase(Executor::Haiku, Some(command("true", None)));
     second.depends = vec!["01".to_owned()];
-    write_phase(&dir, "02-b", &second, "second").unwrap();
+    write_phase(&PlanLocks::default(), &dir, "02-b", &second, "second").unwrap();
     assert!(matches!(
         rig.handle.run(&dir, PlanRunMode::Local, None).await,
         Err(PlansError::NotActivated)
@@ -174,7 +175,14 @@ async fn a_withheld_place_starts_nothing() {
     let rig = rig(&fake);
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Withheld");
-    write_phase(&dir, "01-a", &phase(Executor::Sonnet, None), "first").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Sonnet, None),
+        "first",
+    )
+    .unwrap();
     rig.handle.activate(&dir, "user").unwrap();
     let refused = rig.handle.run(&dir, PlanRunMode::Farm, None).await;
     assert!(matches!(refused, Err(PlansError::Withheld)));
@@ -189,6 +197,7 @@ async fn a_session_without_the_completion_line_is_interrupted() {
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Cut");
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Opus, Some(command("true", None))),
@@ -218,7 +227,14 @@ async fn a_here_phase_with_no_conversation_port_is_withheld_and_a_person_phase_w
     let rig = rig(&fake);
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Here");
-    write_phase(&dir, "01-a", &phase(Executor::Here, None), "first").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Here, None),
+        "first",
+    )
+    .unwrap();
     rig.handle.activate(&dir, "user").unwrap();
     let mut changes = rig.handle.changes();
     rig.handle
@@ -247,7 +263,14 @@ async fn a_person_phase_is_closed_by_finish() {
     let rig = rig(&fake);
     let project = tempfile::tempdir().unwrap();
     let dir = plan(project.path(), "Person");
-    write_phase(&dir, "01-a", &phase(Executor::Person, None), "first").unwrap();
+    write_phase(
+        &PlanLocks::default(),
+        &dir,
+        "01-a",
+        &phase(Executor::Person, None),
+        "first",
+    )
+    .unwrap();
     rig.handle.activate(&dir, "user").unwrap();
     let mut changes = rig.handle.changes();
     rig.handle

@@ -27,7 +27,7 @@ pub enum BlockSpan {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-// lint-ok: duplicate-type the pure model of the artifact-wire spelling
+// Why: lint-ok: duplicate-type a section may not name artifact-wire.
 pub struct Block {
     pub title: Option<String>,
     pub span: BlockSpan,

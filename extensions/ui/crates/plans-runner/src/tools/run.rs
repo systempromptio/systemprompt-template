@@ -13,16 +13,17 @@ use systemprompt_engine::tools::{ToolError, ToolOutput};
 
 use super::{PlanTool, PlanToolKind};
 use crate::decisions::{self, Ask, Decide};
-use crate::store::{self, NewPlan, Plan, read_plan};
+use crate::store::{self, NewPlan, Plan, PlanError, read_plan};
 
 const AGENT: &str = "agent";
 
+// JSON: the arguments the model sent the tool, read into its typed input.
 fn input<T: DeserializeOwned>(value: Value) -> Result<T, ToolError> {
     serde_json::from_value(value).map_err(|error| ToolError::malformed("", error))
 }
 
-fn failed(error: impl std::fmt::Display) -> ToolError {
-    ToolError::failed(error.to_string())
+fn failed(cause: PlanError) -> ToolError {
+    ToolError::caused(cause.to_string(), cause)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -135,6 +136,7 @@ fn status_line(plan: &Plan) -> String {
     clippy::too_many_lines,
     reason = "one match over the plan tools, read top to bottom"
 )]
+// JSON: the arguments the model sent the tool, read into its typed input.
 pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, ToolError> {
     let now = crate::now();
     match tool.kind {
@@ -167,7 +169,8 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             let input: Named = input(value)?;
             let dir = plan_dir(tool, at, input.plan.as_deref().unwrap_or_default())?;
             draft(&dir)?;
-            store::write_body(&dir, input.body.as_deref().unwrap_or_default()).map_err(failed)?;
+            store::write_body(&tool.locks, &dir, input.body.as_deref().unwrap_or_default())
+                .map_err(failed)?;
             Ok(ToolOutput::new("plan", "The draft's text was replaced."))
         },
         PlanToolKind::Status => {
@@ -198,6 +201,7 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
                 })
                 .collect();
             let asked = decisions::ask(
+                &tool.locks,
                 &dir,
                 &Ask {
                     question: input.question,
@@ -221,6 +225,7 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             let input: DecideIn = input(value)?;
             let dir = plan_dir(tool, at, &input.plan)?;
             let decided = decisions::decide(
+                &tool.locks,
                 &dir,
                 &Decide {
                     question: input.question,
@@ -266,15 +271,20 @@ pub fn run(tool: &PlanTool, value: Value, at: At<'_>) -> Result<ToolOutput, Tool
             })) {
                 return Err(ToolError::invalid(reason.for_model()));
             }
-            store::write_phase(&dir, &input.phase, &front, &input.body).map_err(failed)?;
+            store::write_phase(&tool.locks, &dir, &input.phase, &front, &input.body)
+                .map_err(failed)?;
             Ok(ToolOutput::new(input.phase, "Phase written."))
         },
         PlanToolKind::PhaseRemove => {
             let input: Named = input(value)?;
             let dir = plan_dir(tool, at, input.plan.as_deref().unwrap_or_default())?;
             draft(&dir)?;
-            store::remove_phase(&dir, input.phase.as_deref().unwrap_or_default())
-                .map_err(failed)?;
+            store::remove_phase(
+                &tool.locks,
+                &dir,
+                input.phase.as_deref().unwrap_or_default(),
+            )
+            .map_err(failed)?;
             Ok(ToolOutput::new("phase", "Phase removed."))
         },
     }

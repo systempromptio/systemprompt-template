@@ -4,7 +4,7 @@ use std::time::Duration;
 use systemprompt_device_members::routines::plans::{Executor, PhaseStatus};
 use systemprompt_plans_runner::handle::{ChangeKind, PlanRunMode, PlanRunScope};
 use systemprompt_plans_runner::runner::load_runs;
-use systemprompt_plans_runner::store::{ACTIVITY_FILE, read_plan, write_phase};
+use systemprompt_plans_runner::store::{ACTIVITY_FILE, PlanLocks, read_plan, write_phase};
 
 use super::runner::{Fake, rig, until};
 use super::support::{command, phase, plan};
@@ -12,6 +12,7 @@ use super::support::{command, phase, plan};
 fn two_phases(project: &std::path::Path) -> std::path::PathBuf {
     let dir = plan(project, "Two steps");
     write_phase(
+        &PlanLocks::default(),
         &dir,
         "01-a",
         &phase(Executor::Sonnet, Some(command("true", None))),
@@ -20,7 +21,7 @@ fn two_phases(project: &std::path::Path) -> std::path::PathBuf {
     .unwrap();
     let mut second = phase(Executor::Haiku, Some(command("true", None)));
     second.depends = vec!["01".to_owned()];
-    write_phase(&dir, "02-b", &second, "second").unwrap();
+    write_phase(&PlanLocks::default(), &dir, "02-b", &second, "second").unwrap();
     dir
 }
 
