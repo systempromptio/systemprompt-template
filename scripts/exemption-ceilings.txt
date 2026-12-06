@@ -30,7 +30,7 @@ extensions/ui/hosts/desktop/gates/check-dead-pub.allow 1
 extensions/ui/hosts/desktop/gates/check-discarded-results.allow 1
 extensions/ui/hosts/desktop/gates/check-duplicate-types.allow 1
 extensions/ui/hosts/desktop/gates/check-library-bans.allow 1
-extensions/ui/hosts/desktop/gates/lint-core-globals.allow 10
+extensions/ui/hosts/desktop/gates/lint-core-globals.allow 9
 extensions/ui/hosts/desktop/gates/lint-env-vars.allow 13
 extensions/ui/hosts/desktop/gates/lint-json-value.allow 1
 extensions/ui/hosts/ios/gates/check-discarded-results.allow 1
