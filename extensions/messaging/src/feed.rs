@@ -34,9 +34,10 @@ impl ChannelFeed {
     }
 
     async fn active_people(&self) -> Result<Vec<UserId>, MessagingError> {
+        let active = self.users.list_active_ids(i64::MAX).await?;
         Ok(self
             .users
-            .list_all()
+            .find_by_ids(&active)
             .await?
             .into_iter()
             .filter(is_active_person)
