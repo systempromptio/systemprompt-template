@@ -25,6 +25,7 @@ pub fn content_path(document: &str) -> Option<String> {
     plain(document).then(|| format!("{DOCUMENTS}{document}/content"))
 }
 
+// JSON: a live-page route body; it carries an MCP tool input, schema-less.
 pub fn decide_body(server: &str, allow: bool) -> Value {
     json!({
         "scope": format!("mcp:{server}"),
@@ -32,16 +33,19 @@ pub fn decide_body(server: &str, allow: bool) -> Value {
     })
 }
 
+// JSON: a live-page route body; it carries an MCP tool input, schema-less.
 pub fn approve_body(server: &str, tool: &str, input: &Value) -> Value {
     json!({ "server": server, "tool": tool, "input": input })
 }
 
 // Why: no approval travels; core serves the call only as an operator's
 // pinned read.
+// JSON: a live-page route body; it carries an MCP tool input, schema-less.
 pub fn read_body(server: &str, tool: &str, input: &Value) -> Value {
     json!({ "server": server, "tool": tool, "input": input, "cache": false })
 }
 
+// JSON: a live-page route body; it carries an MCP tool input, schema-less.
 pub fn call_body(server: &str, tool: &str, input: &Value, approval: &Value) -> Value {
     json!({
         "server": server,
@@ -73,6 +77,7 @@ pub fn refusal(status: u16, bytes: &[u8]) -> LiveFault {
         .map_or(LiveFault::Failed, LiveFault::Code)
 }
 
+// JSON: a live-page route answer; it carries an MCP tool result, schema-less.
 pub fn answer(status: u16, bytes: &[u8]) -> Result<Value, LiveFault> {
     if status >= 400 {
         return Err(refusal(status, bytes));
@@ -80,6 +85,7 @@ pub fn answer(status: u16, bytes: &[u8]) -> Result<Value, LiveFault> {
     serde_json::from_slice(bytes).map_err(|_undecodable| LiveFault::Failed)
 }
 
+// JSON: an MCP tool result, read only for its `isError` flag.
 pub fn checked(result: Value) -> Result<Value, LiveFault> {
     if result.get("isError").and_then(Value::as_bool) == Some(true) {
         return Err(LiveFault::ToolError);

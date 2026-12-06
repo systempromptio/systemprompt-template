@@ -40,6 +40,7 @@ impl LiveBroker {
             .ok_or(LiveFault::Failed)
     }
 
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     async fn send(
         &self,
         method: reqwest::Method,
@@ -68,6 +69,7 @@ impl LiveBroker {
         routes::answer(status, &bytes)
     }
 
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn manifest(
         &self,
         document: &str,
@@ -77,6 +79,7 @@ impl LiveBroker {
         self.send(reqwest::Method::GET, url, None, context).await
     }
 
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn declare(
         &self,
         document: &str,
@@ -88,6 +91,7 @@ impl LiveBroker {
             .await
     }
 
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn permissions(
         &self,
         document: &str,
@@ -97,6 +101,7 @@ impl LiveBroker {
         self.send(reqwest::Method::GET, url, None, context).await
     }
 
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn decide(
         &self,
         document: &str,
@@ -111,6 +116,7 @@ impl LiveBroker {
 
     // Why: no approval travels, so core answers approval_required to
     // anything but an operator's pinned read, and nothing is spent.
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn call(
         &self,
         document: &str,
@@ -131,6 +137,7 @@ impl LiveBroker {
 
     // Why: the person pressed Refresh, so a call core will not serve as a
     // read is approved and spent as their act.
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn read_or_approve(
         &self,
         document: &str,
@@ -151,6 +158,7 @@ impl LiveBroker {
 
     // Why: a write, or a read the operator has not pinned, is approved and
     // spent in one step; the result is never served from the cache.
+    // JSON: the live-page routes carry MCP tool inputs and results, schema-less.
     pub async fn approve_and_call(
         &self,
         document: &str,
