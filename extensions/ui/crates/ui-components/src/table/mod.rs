@@ -38,32 +38,13 @@ pub use figures::{figure, tabular};
 pub use grid::TableView;
 use press::{RowPress, pressable};
 
-/// One column of a [`DataTable`]: its key, its heading and whether its
-/// values are figures.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TableColumn {
-    pub key: String,
-    pub label: String,
-    pub numeric: bool,
-}
-
-impl TableColumn {
-    pub fn new(key: impl Into<String>, label: impl Into<String>, numeric: bool) -> Self {
-        Self {
-            key: key.into(),
-            label: label.into(),
-            numeric,
-        }
-    }
-}
-
 /// A read-only data table. Cells are the caller's display text, row by row
 /// in column order; a short row leaves its last cells blank.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DataTable {
     key: String,
     label: String,
-    columns: Vec<TableColumn>,
+    columns: Vec<Column>,
     rows: Vec<Vec<String>>,
     caption: Option<String>,
     empty: String,
@@ -86,7 +67,7 @@ impl DataTable {
     }
 
     #[must_use]
-    pub fn columns(mut self, columns: Vec<TableColumn>) -> Self {
+    pub fn columns(mut self, columns: Vec<Column>) -> Self {
         self.columns = columns;
         self
     }
@@ -185,7 +166,7 @@ impl DataTable {
 // on the opaque ground so they do not show through, ruled off with the
 // hairline; its words are the small medium step in the secondary ink, a
 // label for the columns rather than a row of data.
-fn header(t: &Tokens, key: &str, columns: &[TableColumn], widths: &[f32]) -> El {
+fn header(t: &Tokens, key: &str, columns: &[Column], widths: &[f32]) -> El {
     let c = &t.kit.c;
     let none = t.layout.space.none;
     let mut head = row()
@@ -221,7 +202,7 @@ fn body_row(
     t: &Tokens,
     key: &str,
     (r, cells): (usize, &[String]),
-    columns: &[TableColumn],
+    columns: &[Column],
     widths: &[f32],
 ) -> El {
     let c = &t.kit.c;

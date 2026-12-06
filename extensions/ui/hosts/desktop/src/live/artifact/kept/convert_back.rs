@@ -12,28 +12,14 @@ pub(crate) fn to_wire(body: &ArtifactBody) -> wire::Body {
             markdown: markdown.clone(),
         },
         ArtifactBody::Table { columns, rows } => wire::Body::Table {
-            columns: columns
-                .iter()
-                .map(|c| wire::Column {
-                    key: c.key.clone(),
-                    label: c.label.clone(),
-                    numeric: c.numeric,
-                })
-                .collect(),
+            columns: columns.clone(),
             rows: rows
                 .iter()
                 .map(|r| r.iter().map(cell_of).collect())
                 .collect(),
         },
         ArtifactBody::List { items } => wire::Body::List {
-            items: items
-                .iter()
-                .map(|i| wire::ListItem {
-                    title: i.title.clone(),
-                    detail: i.detail.clone(),
-                    done: i.done,
-                })
-                .collect(),
+            items: items.clone(),
         },
         ArtifactBody::Chart {
             plot,

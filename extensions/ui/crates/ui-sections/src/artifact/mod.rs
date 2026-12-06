@@ -26,9 +26,7 @@ pub mod tell;
 pub mod versions;
 pub mod words;
 
-pub use body::{
-    ArtifactBody, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
-};
+pub use body::{ArtifactBody, BodyKind, Field, FieldControl, Plot, Point, Series, Value};
 pub use edit::{EditFault, EditNote, EditOp, EditTarget, apply, editable, editable_now};
 pub use intent::ArtifactIntent;
 pub use kept::{

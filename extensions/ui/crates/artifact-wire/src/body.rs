@@ -73,6 +73,16 @@ pub struct Column {
     pub numeric: bool,
 }
 
+impl Column {
+    pub fn new(key: impl Into<String>, label: impl Into<String>, numeric: bool) -> Self {
+        Self {
+            key: key.into(),
+            label: label.into(),
+            numeric,
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(untagged)]
 pub enum Cell {

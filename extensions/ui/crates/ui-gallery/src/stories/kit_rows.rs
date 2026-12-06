@@ -1,8 +1,9 @@
 //! Rows that act: a data table whose rows are pressable, and list rows that
 //! hand focus to the row pressed and keep a long title inside the row.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::list_row::ListRow;
-use systemprompt_ui_components::table::{DataTable, TableColumn};
+use systemprompt_ui_components::table::DataTable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, text};
 
@@ -14,8 +15,8 @@ const fn pick(_: &mut Gallery, _: usize) {}
 
 fn table(t: &Tokens) -> El {
     let columns = vec![
-        TableColumn::new("region", "Region", false),
-        TableColumn::new("revenue", "Revenue (USD)", true),
+        Column::new("region", "Region", false),
+        Column::new("revenue", "Revenue (USD)", true),
     ];
     let rows = [("North", "1200"), ("South", "860"), ("East", "990")]
         .iter()

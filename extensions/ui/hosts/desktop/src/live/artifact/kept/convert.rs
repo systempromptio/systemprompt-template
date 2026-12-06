@@ -3,8 +3,8 @@
 
 use systemprompt_artifact_wire as wire;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, Block, BlockSpan, Column, Field, FieldControl, Item, Picture, PictureSource,
-    Plot, Point, Polarity, Series, Tile, Value,
+    ArtifactBody, Block, BlockSpan, Field, FieldControl, Picture, PictureSource, Plot, Point,
+    Polarity, Series, Tile, Value,
 };
 
 fn value(cell: &wire::Cell) -> Value {
@@ -124,25 +124,11 @@ pub(crate) fn wire_body(body: &wire::Body) -> ArtifactBody {
             markdown: markdown.clone(),
         },
         wire::Body::Table { columns, rows } => ArtifactBody::Table {
-            columns: columns
-                .iter()
-                .map(|c| Column {
-                    key: c.key.clone(),
-                    label: c.label.clone(),
-                    numeric: c.numeric,
-                })
-                .collect(),
+            columns: columns.clone(),
             rows: rows.iter().map(|r| r.iter().map(value).collect()).collect(),
         },
         wire::Body::List { items } => ArtifactBody::List {
-            items: items
-                .iter()
-                .map(|i| Item {
-                    title: i.title.clone(),
-                    detail: i.detail.clone(),
-                    done: i.done,
-                })
-                .collect(),
+            items: items.clone(),
         },
         wire::Body::Chart {
             kind,

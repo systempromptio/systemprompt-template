@@ -6,6 +6,8 @@
 //!
 //! Not a picker: nothing is pressable, and an empty list says so in one line.
 
+use systemprompt_artifact_wire::ListItem;
+
 use crate::empty_state::EmptyState;
 use crate::feedback::Tone;
 use crate::size_class::SizeClass;
@@ -14,21 +16,12 @@ use crate::theme::rune::{El, col, el, icon, row, text};
 use crate::theme::rune_kit::glyphs;
 use crate::typography::TextRole;
 
-/// One item: a title, an optional detail, and whether it is done when the
-/// list tracks that.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DataItem {
-    pub title: String,
-    pub detail: Option<String>,
-    pub done: Option<bool>,
-}
-
 /// A read-only list of items.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DataList {
     key: String,
     label: String,
-    items: Vec<DataItem>,
+    items: Vec<ListItem>,
     empty: String,
     marks: Option<(String, String)>,
 }
@@ -45,7 +38,7 @@ impl DataList {
     }
 
     #[must_use]
-    pub fn items(mut self, items: Vec<DataItem>) -> Self {
+    pub fn items(mut self, items: Vec<ListItem>) -> Self {
         self.items = items;
         self
     }
@@ -114,7 +107,7 @@ fn mark(t: &Tokens, key: &str, i: usize, done: bool) -> El {
         .a11y_hidden()
 }
 
-fn copy(t: &Tokens, item: DataItem) -> El {
+fn copy(t: &Tokens, item: ListItem) -> El {
     let mut copy = col()
         .grow(1.0)
         .shrink()

@@ -4,13 +4,14 @@
 //! and the three kinds that draw from a kept artifact (metrics, a dashboard
 //! of blocks, an image). Each state is drawn at Compact, Regular and Wide.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, Block, BlockSpan, Column,
-    EditTarget, Item, Picture, PictureSource, Polarity, Tile, Value, Writing,
+    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, Block, BlockSpan, EditTarget,
+    Picture, PictureSource, Polarity, Tile, Value, Writing,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::inline_artifact::{
@@ -54,7 +55,7 @@ fn scene(t: &Tokens, size: SizeClass, state: &ArtifactState) -> El {
 }
 
 fn checklist() -> ArtifactBody {
-    let item = |title: &str, detail: Option<&str>, done| Item {
+    let item = |title: &str, detail: Option<&str>, done| ListItem {
         title: title.to_owned(),
         detail: detail.map(str::to_owned),
         done: Some(done),

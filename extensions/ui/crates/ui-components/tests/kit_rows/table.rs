@@ -1,4 +1,5 @@
-use systemprompt_ui_components::table::{DataTable, TableColumn};
+use systemprompt_artifact_wire::Column;
+use systemprompt_ui_components::table::DataTable;
 use systemprompt_ui_components::theme::rune::{Cx, El, Key, col};
 
 use crate::{click, element, focused, hover, inside, key, runtime, scheme_tokens};
@@ -11,8 +12,8 @@ struct State {
 
 fn table(selected: Option<usize>) -> DataTable {
     let columns = vec![
-        TableColumn::new("region", "Region", false),
-        TableColumn::new("revenue", "Revenue (USD)", true),
+        Column::new("region", "Region", false),
+        Column::new("revenue", "Revenue (USD)", true),
     ];
     let rows = [("North", "1200"), ("South", "860"), ("East", "990")]
         .iter()

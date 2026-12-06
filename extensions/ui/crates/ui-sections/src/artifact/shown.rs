@@ -2,7 +2,9 @@
 
 use std::cmp::Ordering;
 
-use super::body::{Column, Value};
+use systemprompt_artifact_wire::Column;
+
+use super::body::Value;
 use super::state::{ArtifactLook, SortDir, Sorting};
 
 #[derive(Debug, Clone, PartialEq)]

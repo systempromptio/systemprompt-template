@@ -14,9 +14,9 @@ mod words;
 mod writes;
 mod writes_title;
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactPort, ArtifactRequest, ArtifactState, Column, Field, FieldControl, Item,
-    Value,
+    ArtifactBody, ArtifactPort, ArtifactRequest, ArtifactState, Field, FieldControl, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -86,7 +86,7 @@ pub(crate) fn form(keys: &[&str]) -> ArtifactBody {
 }
 
 pub(crate) fn list(done: bool) -> ArtifactBody {
-    let item = |title: &str, ticked| Item {
+    let item = |title: &str, ticked| ListItem {
         title: title.into(),
         detail: None,
         done: done.then_some(ticked),

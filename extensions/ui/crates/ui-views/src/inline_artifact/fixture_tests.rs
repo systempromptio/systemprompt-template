@@ -1,12 +1,13 @@
 //! The app, host and artifact fixtures the inline artifact tests share.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Runtime};
 use systemprompt_ui_components::theme::rune_kit::root;
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactState, Column, SortDir, Sorting, Value,
+    ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactState, SortDir, Sorting, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_tour::probe::{has, tokens};

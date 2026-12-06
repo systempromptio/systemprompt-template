@@ -16,6 +16,8 @@ name = "harness-tour"
 path = "src/main.rs"
 
 [dependencies]
+# Why: the one table column and list item every table and list shares.
+systemprompt-artifact-wire = { workspace = true }
 systemprompt-ui-desktop = { path = "../desktop" }
 systemprompt-ui-sections = { workspace = true }
 systemprompt-ui-tour = { workspace = true }

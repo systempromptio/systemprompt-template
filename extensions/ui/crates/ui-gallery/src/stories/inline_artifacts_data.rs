@@ -2,9 +2,10 @@
 //! (a table, a chart, a list, long text, a form), each held in the section's
 //! state as the story needs it looked at.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, BodyKind, Column, Field,
-    FieldControl, Item, Load, Plot, Point, Series, SortDir, Sorting, Submit, Value,
+    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, BodyKind, Field, FieldControl,
+    Load, Plot, Point, Series, SortDir, Sorting, Submit, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -91,7 +92,7 @@ fn chart() -> ArtifactBody {
 }
 
 fn list() -> ArtifactBody {
-    let item = |title: &str, detail: &str, done: bool| Item {
+    let item = |title: &str, detail: &str, done: bool| ListItem {
         title: title.to_owned(),
         detail: Some(detail.to_owned()),
         done: Some(done),

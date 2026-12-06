@@ -4,6 +4,7 @@
 //! into one write; Cancel leaves the row as it was. Add row sits under the
 //! table.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::surface::{self, Elevation};
@@ -11,9 +12,7 @@ use systemprompt_ui_components::text_field::TextFieldProps;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Column, EditOp, Value,
-};
+use systemprompt_ui_sections::artifact::{Artifact, ArtifactIntent, ArtifactSay, EditOp, Value};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::body::button;

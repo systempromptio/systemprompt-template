@@ -1,6 +1,7 @@
 //! A column's width and how a figure is written in a data table.
 
-use super::TableColumn;
+use systemprompt_artifact_wire::Column;
+
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;
 use crate::theme::rune::TextStyle;
@@ -17,7 +18,7 @@ const ADVANCE: f32 = 0.6;
 const COLUMN_MIN: f32 = 72.0;
 const COLUMN_MAX: f32 = 320.0;
 
-pub(super) fn width(t: &Tokens, column: &TableColumn, rows: &[Vec<String>], at: usize) -> f32 {
+pub(super) fn width(t: &Tokens, column: &Column, rows: &[Vec<String>], at: usize) -> f32 {
     let longest = rows
         .iter()
         .filter_map(|r| r.get(at))

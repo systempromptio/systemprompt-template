@@ -4,13 +4,14 @@
 //! connector's consent, and an action asked with its buttons held. Each state
 //! is drawn at Compact, Regular and Wide.
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, ArtifactBody, ArtifactLook, ArtifactState, Consent, Declared, Freshness, Item,
-    KeepPhase, KeptRef, Live, LiveAction, LiveRefusal, LiveSource, Stamp,
+    ActionKind, ArtifactBody, ArtifactLook, ArtifactState, Consent, Declared, Freshness, KeepPhase,
+    KeptRef, Live, LiveAction, LiveRefusal, LiveSource, Stamp,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::inline_artifact::{
@@ -27,7 +28,7 @@ const fn edits(gallery: &mut Gallery) -> &mut ArtifactEdits {
 }
 
 fn pipeline() -> ArtifactBody {
-    let item = |title: &str, detail: &str| Item {
+    let item = |title: &str, detail: &str| ListItem {
         title: title.to_owned(),
         detail: Some(detail.to_owned()),
         done: None,

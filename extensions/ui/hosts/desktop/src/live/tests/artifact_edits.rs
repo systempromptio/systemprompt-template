@@ -5,7 +5,7 @@
 
 use systemprompt_engine::store::Change;
 use systemprompt_models::session::{
-    Artifact, ArtifactBody, ArtifactId, Cell, FieldKind, FormField, ListItem, TableColumn,
+    Artifact, ArtifactBody, ArtifactId, Cell, Column, FieldKind, FormField, ListItem,
 };
 use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactIntent, EditOp};
 use systemprompt_ui_sections::row::RowRef;
@@ -267,7 +267,7 @@ fn the_pane_form_is_not_stale_after_an_inline_edit() {
 
 #[test]
 fn the_way_back_round_trips_the_five_stored_kinds() {
-    let column = TableColumn {
+    let column = Column {
         key: "n".to_owned(),
         label: "N".to_owned(),
         numeric: true,

@@ -2,6 +2,7 @@
 //! in the kit's table view with a sortable header, a filter field above it
 //! and the sort it holds said in words.
 
+use systemprompt_artifact_wire::Column;
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Column, EditTarget, SortDir, Value, shown_rows,
+    Artifact, ArtifactIntent, ArtifactSay, EditTarget, SortDir, Value, shown_rows,
 };
 
 use super::host::{ArtifactEdits, InlineHost};

@@ -3,12 +3,13 @@
 //! sheet, the markdown), and Edit drawn disabled for a kind that cannot be
 //! edited.
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactState, EditOp, EditTarget, Item, SortDir,
+    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactState, EditOp, EditTarget, SortDir,
     Sorting, Value,
 };
 use systemprompt_ui_tour::probe::{has, has_state, keyed_node, tokens};
@@ -91,7 +92,7 @@ pub(super) fn disabled(rt: &Runtime<Rec>, key: &str) -> bool {
 }
 
 pub(super) fn checklist() -> ArtifactBody {
-    let item = |title: &str, done| Item {
+    let item = |title: &str, done| ListItem {
         title: title.to_owned(),
         detail: None,
         done: Some(done),

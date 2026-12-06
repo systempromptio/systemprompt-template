@@ -1,9 +1,10 @@
 //! Core's stored artifacts as the artifact section's bodies, and a form's
 //! values as core's cells.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_models::session::{self as stored, ArtifactKind};
 use systemprompt_ui_sections::artifact::{
-    ArtifactBody, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
+    ArtifactBody, BodyKind, Field, FieldControl, Plot, Point, Series, Value,
 };
 
 fn value(cell: &stored::Cell) -> Value {
@@ -102,7 +103,7 @@ pub(crate) fn body(body: &stored::ArtifactBody) -> ArtifactBody {
         stored::ArtifactBody::List { items } => ArtifactBody::List {
             items: items
                 .iter()
-                .map(|i| Item {
+                .map(|i| ListItem {
                     title: i.title.clone(),
                     detail: i.detail.clone(),
                     done: i.done,

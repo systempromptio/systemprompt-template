@@ -3,9 +3,10 @@
 //! activation by double press and Enter apart from selection, the compact
 //! layout dropping secondary columns, and the string table unchanged.
 
+use systemprompt_artifact_wire::Column;
+
 use super::{
-    Cell, ColumnPriority, ColumnWidth, DataTable, SortDirection, TableColumn, TableView,
-    ViewColumn, ViewRow,
+    Cell, ColumnPriority, ColumnWidth, DataTable, SortDirection, TableView, ViewColumn, ViewRow,
 };
 use crate::locale::Locale;
 use crate::row_editor::harness::{
@@ -169,8 +170,8 @@ fn an_empty_table_says_so() {
 fn strings(_: &(), _: &mut Cx<()>) -> El {
     DataTable::new("seo", "Pages")
         .columns(vec![
-            TableColumn::new("page", "Page", false),
-            TableColumn::new("views", "Views", true),
+            Column::new("page", "Page", false),
+            Column::new("views", "Views", true),
         ])
         .rows(vec![vec!["/".to_owned(), "12".to_owned()]])
         .build(tokens())

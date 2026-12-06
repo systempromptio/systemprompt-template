@@ -1,7 +1,9 @@
 //! A person's edit of a session artifact in place: what can be edited, the
 //! edit itself, and what it did, as a note the agent is later told.
 
-use super::body::{ArtifactBody, BodyKind, Column, Item, Value};
+use systemprompt_artifact_wire::{Column, ListItem};
+
+use super::body::{ArtifactBody, BodyKind, Value};
 use super::versions::Shelf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -138,7 +140,7 @@ pub fn apply(
     Ok((next, note))
 }
 
-fn edit_list(items: &mut Vec<Item>, op: &EditOp) -> Result<EditNote, EditFault> {
+fn edit_list(items: &mut Vec<ListItem>, op: &EditOp) -> Result<EditNote, EditFault> {
     match op {
         EditOp::Tick { index, done } => {
             let item = items.get_mut(*index).ok_or(EditFault::NoSuchItem(*index))?;
@@ -174,7 +176,7 @@ fn edit_list(items: &mut Vec<Item>, op: &EditOp) -> Result<EditNote, EditFault> 
                 .iter()
                 .any(|item| item.done.is_some())
                 .then_some(false);
-            items.push(Item {
+            items.push(ListItem {
                 title: title.clone(),
                 detail: None,
                 done,

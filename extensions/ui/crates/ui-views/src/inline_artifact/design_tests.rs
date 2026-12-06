@@ -3,15 +3,16 @@
 //! flight, a block still being read included (N1), and at Compact every
 //! control in each edit state is a touch target (N9).
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_sections::artifact::{ArtifactBody, EditTarget, Item};
+use systemprompt_ui_sections::artifact::{ArtifactBody, EditTarget};
 use systemprompt_ui_tour::probe::{assert_touch, find};
 
 use super::fixture_tests::{App, SIZES, app, block_view, id, run, table};
 use super::keys::block_key;
 
 fn list() -> ArtifactBody {
-    let item = |title: &str, done| Item {
+    let item = |title: &str, done| ListItem {
         title: title.to_owned(),
         detail: None,
         done: Some(done),

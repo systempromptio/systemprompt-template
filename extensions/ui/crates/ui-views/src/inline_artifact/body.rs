@@ -6,7 +6,7 @@
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::table::{DataTable, TableColumn};
+use systemprompt_ui_components::table::DataTable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
@@ -84,12 +84,7 @@ pub(super) fn read_only<S: 'static>(
     let key = part_key(stem, "body");
     match body {
         ArtifactBody::Table { columns, rows } => DataTable::new(key, title.to_owned())
-            .columns(
-                columns
-                    .iter()
-                    .map(|c| TableColumn::new(c.key.clone(), c.label.clone(), c.numeric))
-                    .collect(),
-            )
+            .columns(columns.clone())
             .rows(
                 rows.iter()
                     .map(|r| r.iter().map(|v| convert::cell(locale, v)).collect())

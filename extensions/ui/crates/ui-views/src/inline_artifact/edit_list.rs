@@ -3,6 +3,7 @@
 //! saves, Escape cancels), and a field with Add item at the foot. A tick is
 //! an edit of its own, drawn at once.
 
+use systemprompt_artifact_wire::ListItem;
 use systemprompt_ui_components::checkbox::CheckboxProps;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::size_class::SizeClass;
@@ -11,7 +12,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, TextEdit, Tx, col, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, EditOp, EditTarget, Item,
+    Artifact, ArtifactIntent, ArtifactSay, EditOp, EditTarget,
 };
 
 use systemprompt_ui_sections::row::RowRef;
@@ -26,7 +27,7 @@ pub(super) fn list<S: 'static>(
     t: &Tokens,
     at: (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    items: &[Item],
+    items: &[ListItem],
     host: InlineHost<S>,
 ) -> El {
     let (locale, size) = at;
@@ -50,7 +51,7 @@ fn tick_box<S: 'static>(
     t: &Tokens,
     size: SizeClass,
     (art, base): (&Artifact, &str),
-    (i, item, done): (usize, &Item, bool),
+    (i, item, done): (usize, &ListItem, bool),
     host: InlineHost<S>,
 ) -> El {
     let id = art.id.clone();
@@ -93,7 +94,7 @@ fn entry<S: 'static>(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    (i, item): (usize, &Item),
+    (i, item): (usize, &ListItem),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;

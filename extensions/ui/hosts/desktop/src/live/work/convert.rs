@@ -6,14 +6,15 @@
 //! the work context the engine binds the session to.
 
 use chrono::{DateTime, Utc};
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_device_members::work::model::WorkContext;
 use systemprompt_harness::client::screen::governance::ago;
 use systemprompt_identifiers::{ArtifactId, DocumentId};
 use systemprompt_models::documents::client::{DriveProposal, DriveProposalDetail};
 use systemprompt_models::session::{self as stored, Artifact};
 use systemprompt_ui_views::artifact::{
-    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, ListItem,
-    Point, Series, TableColumn,
+    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, Point,
+    Series,
 };
 use systemprompt_ui_views::drive::{ProposalCard, ProposalLine, ProposalLineKind, ProposalState};
 use systemprompt_ui_views::frame::work::WorkSubject;
@@ -98,7 +99,7 @@ fn body(body: &stored::ArtifactBody) -> ArtifactBody {
         stored::ArtifactBody::Table { columns, rows } => ArtifactBody::Table {
             columns: columns
                 .iter()
-                .map(|c| TableColumn {
+                .map(|c| Column {
                     key: c.key.clone(),
                     label: c.label.clone(),
                     numeric: c.numeric,

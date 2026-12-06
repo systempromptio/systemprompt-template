@@ -7,11 +7,11 @@
 //! Plain data in the ui-views models, so a seed builds its state without a
 //! store.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_harness::client::screen::governance::{Ago, SyncLine};
 use systemprompt_identifiers::DocumentProposalId;
 use systemprompt_ui_views::artifact::{
-    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, ListItem, Point, Series,
-    TableColumn,
+    ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, Point, Series,
 };
 use systemprompt_ui_views::drive::{
     DriveEntry, DrivePage, DrivePreview, DriveRead, EntryKind, EntrySync, PreviewBody,
@@ -149,8 +149,8 @@ pub fn proposals() -> Vec<ProposalCard> {
     ]
 }
 
-fn column(key: &str, label: &str, numeric: bool) -> TableColumn {
-    TableColumn {
+fn column(key: &str, label: &str, numeric: bool) -> Column {
+    Column {
         key: key.to_owned(),
         label: label.to_owned(),
         numeric,

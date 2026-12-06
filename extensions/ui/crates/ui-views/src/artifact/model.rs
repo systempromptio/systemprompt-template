@@ -3,6 +3,7 @@
 //! convert one into the other field by field. Times and the session stay
 //! with the host; the view needs the id, title, version and body.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_identifiers::ArtifactId;
 use systemprompt_ui_components::locale::Locale;
 
@@ -23,7 +24,7 @@ pub enum ArtifactBody {
         markdown: String,
     },
     Table {
-        columns: Vec<TableColumn>,
+        columns: Vec<Column>,
         rows: Vec<Vec<Cell>>,
     },
     List {
@@ -77,14 +78,6 @@ impl ArtifactBody {
     }
 }
 
-/// A table column: its key, heading and whether it holds figures.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TableColumn {
-    pub key: String,
-    pub label: String,
-    pub numeric: bool,
-}
-
 /// One table cell, or one form value.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Cell {
@@ -92,14 +85,6 @@ pub enum Cell {
     Number(f64),
     Bool(bool),
     Empty,
-}
-
-/// One list item.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ListItem {
-    pub title: String,
-    pub detail: Option<String>,
-    pub done: Option<bool>,
 }
 
 /// Which chart draws a series.

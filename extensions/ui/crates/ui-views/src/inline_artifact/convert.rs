@@ -2,7 +2,7 @@
 //! table cell in the words the table shows.
 
 use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
-use systemprompt_ui_components::data_list::{DataItem, DataList};
+use systemprompt_ui_components::data_list::DataList;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::markdown::Markdown;
@@ -32,16 +32,7 @@ pub(super) fn body<S: 'static>(
                 .view(t, |_: &mut S, _| {})
         },
         ArtifactBody::List { items } => DataList::new(key, title.to_owned())
-            .items(
-                items
-                    .iter()
-                    .map(|i| DataItem {
-                        title: i.title.clone(),
-                        detail: i.detail.clone(),
-                        done: i.done,
-                    })
-                    .collect(),
-            )
+            .items(items.clone())
             .marks(W::Done.text(locale), W::NotDone.text(locale))
             .empty(empty)
             .build(t),

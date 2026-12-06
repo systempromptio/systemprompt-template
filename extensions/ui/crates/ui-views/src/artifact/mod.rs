@@ -18,7 +18,7 @@ pub use body::submission;
 pub use keys::{COPY_TABLE_CHORD, SUBMIT_CHORD};
 pub use model::{
     ArtifactBody, ArtifactKind, ArtifactView, Cell, ChartKind, FieldKind, FormField,
-    FormSubmission, FormValue, ListItem, Point, Series, TableColumn,
+    FormSubmission, FormValue, Point, Series,
 };
 pub use systemprompt_ui_components::form::FormDraft;
 pub use view::{ARTIFACT_KEY, COPY_KEY, SUBMIT_KEY, VERSION_KEY, artifact, body_key};

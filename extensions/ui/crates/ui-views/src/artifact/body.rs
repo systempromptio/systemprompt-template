@@ -5,7 +5,7 @@ use std::rc::Rc;
 use systemprompt_identifiers::ArtifactId;
 
 use systemprompt_ui_components::chart::{self, Chart, ChartPoint, ChartSeries};
-use systemprompt_ui_components::data_list::{DataItem, DataList};
+use systemprompt_ui_components::data_list::DataList;
 use systemprompt_ui_components::empty_state::EmptyState;
 use systemprompt_ui_components::form::{
     self, FieldValue, FormDraft, FormEvents, FormView, FormWords,
@@ -18,7 +18,7 @@ use systemprompt_ui_components::theme::rune::El;
 
 use super::model::{
     ArtifactBody, ArtifactView, Cell, ChartKind, FieldKind, FormField, FormSubmission, FormValue,
-    ListItem, Series, TableColumn,
+    Series,
 };
 use super::strings::ArtifactWords as W;
 use super::{ArtifactHost, ArtifactIntent, SUBMIT_KEY, body_key, strings};
@@ -42,7 +42,7 @@ pub(super) fn body<S: 'static>(
             .selectable(true)
             .view(t, |_: &mut S, _| {}),
         ArtifactBody::Table { columns, rows } => DataTable::new(key, title)
-            .columns(columns.iter().map(column).collect())
+            .columns(columns.clone())
             .rows(
                 rows.iter()
                     .map(|r| r.iter().map(|c| words(locale, c)).collect())
@@ -52,7 +52,7 @@ pub(super) fn body<S: 'static>(
             .empty(W::EmptyTable.text(locale))
             .build(t),
         ArtifactBody::List { items } => DataList::new(key, title)
-            .items(items.iter().map(item).collect())
+            .items(items.clone())
             .marks(W::Done.text(locale), W::NotDone.text(locale))
             .empty(W::EmptyList.text(locale))
             .build(t),
@@ -136,18 +136,6 @@ pub(super) fn cell(value: FieldValue) -> Cell {
         FieldValue::Number(n) => Cell::Number(n),
         FieldValue::Bool(b) => Cell::Bool(b),
         FieldValue::Empty => Cell::Empty,
-    }
-}
-
-fn column(c: &TableColumn) -> table::TableColumn {
-    table::TableColumn::new(c.key.clone(), c.label.clone(), c.numeric)
-}
-
-fn item(i: &ListItem) -> DataItem {
-    DataItem {
-        title: i.title.clone(),
-        detail: i.detail.clone(),
-        done: i.done,
     }
 }
 

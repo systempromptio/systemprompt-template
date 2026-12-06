@@ -1,12 +1,13 @@
 //! The working pane's renderers: a data table, bar, line and pie charts, a
 //! form and a data list, each with the data an agent would hand back.
 
+use systemprompt_artifact_wire::{Column, ListItem};
 use systemprompt_ui_components::chart::{Chart, ChartKind, ChartPoint, ChartSeries};
-use systemprompt_ui_components::data_list::{DataItem, DataList};
+use systemprompt_ui_components::data_list::DataList;
 use systemprompt_ui_components::form::{
     FieldKind, FormDraft, FormEvents, FormField, FormView, FormWords,
 };
-use systemprompt_ui_components::table::{DataTable, TableColumn};
+use systemprompt_ui_components::table::DataTable;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
@@ -22,10 +23,10 @@ const REGIONS: [(&str, &str, f64, f64); 5] = [
 
 fn table(t: &Tokens, rows: bool) -> El {
     let columns = vec![
-        TableColumn::new("region", "Region", false),
-        TableColumn::new("owner", "Owner", false),
-        TableColumn::new("revenue", "Revenue (USD)", true),
-        TableColumn::new("growth", "Growth (%)", true),
+        Column::new("region", "Region", false),
+        Column::new("owner", "Owner", false),
+        Column::new("revenue", "Revenue (USD)", true),
+        Column::new("growth", "Growth (%)", true),
     ];
     let body: Vec<Vec<String>> = if rows {
         REGIONS
@@ -172,7 +173,7 @@ fn form(t: &Tokens, g: &Gallery) -> El {
 }
 
 fn list(t: &Tokens) -> El {
-    let item = |title: &str, detail: &str, done: bool| DataItem {
+    let item = |title: &str, detail: &str, done: bool| ListItem {
         title: title.to_owned(),
         detail: Some(detail.to_owned()),
         done: Some(done),
