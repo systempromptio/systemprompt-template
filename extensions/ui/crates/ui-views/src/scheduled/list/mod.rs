@@ -5,6 +5,7 @@
 //! selected, then the table of routines, or the state the read is in.
 
 mod bindings;
+mod chat;
 mod head;
 mod links;
 mod menu;
@@ -14,6 +15,7 @@ mod status;
 mod toolbar;
 
 pub use bindings::scheduled_list_bindings;
+pub use chat::SCHEDULED_NEW_CHAT_KEY;
 pub use links::{PageLink, page_links};
 pub use menu::{DELETE_DIALOG_KEY, RowCommand, delete_dialog, row_commands, row_menu_label};
 pub use rows::{ROUTINES_TABLE_KEY, last_words, next_words};

@@ -2,6 +2,10 @@
 
 use super::ProposalWords;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 #[must_use]
 pub(super) const fn text(key: ProposalWords) -> &'static str {
     match key {
@@ -76,5 +80,22 @@ pub(super) const fn text(key: ProposalWords) -> &'static str {
         ProposalWords::CmdReject => "Het voorstel weigeren",
         ProposalWords::CmdToggleInput => "De volledige invoer tonen of verbergen",
         ProposalWords::CmdCredentials => "De inloggegevens openen",
+        ProposalWords::CreateWithChat => "Maken met een chat",
+        ProposalWords::CmdCreateWithChat => "Een geplande taak maken in een chat",
+        ProposalWords::SetupPrompt => {
+            "Help me een geplande taak in te stellen. Vraag me wat ze moet doen, hoe vaak en wanneer ze moet draaien, en maak ze daarna aan."
+        },
+        ProposalWords::FieldEvent => "Volgt",
+        ProposalWords::FieldCommand => "Opdracht",
+        ProposalWords::WithheldLine => {
+            "{{field}}: {{value}}. Deze computer voert dit nog niet uit."
+        },
+        ProposalWords::CloudWaiting => {
+            "Wachten op toegang tot Cloud. Deze kaart kan worden beantwoord zodra Cloud klaar is."
+        },
+        ProposalWords::CloudUnavailable => {
+            "Cloud is niet beschikbaar voor dit account, dus de taak is daar niet gemaakt. De agent is op de hoogte gebracht."
+        },
+        ProposalWords::RetryValue => "Nog {{attempts}} pogingen, met {{minutes}} minuten ertussen",
     }
 }

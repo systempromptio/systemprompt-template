@@ -8,11 +8,12 @@ use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
 use super::look::{press, standing_chip, standing_word};
 use super::plan::open_plan;
+use super::revise::Field;
 use super::words::PlanWords as W;
 use super::{PlanSummary, PlansPanelIntent, PlansPanelModel};
 use crate::governance::{
@@ -23,6 +24,15 @@ use crate::governance::{
 pub const PLANS_PANEL_KEY: &str = "plans-panel";
 
 type Send<S> = fn(&mut S, PlansPanelIntent);
+
+/// What the panel borrows each frame: the field to ask for changes in and
+/// where presses go.
+#[derive(Debug)]
+pub struct PlansPanelHost<'a, S> {
+    pub revise: &'a TextEdit,
+    pub revise_lens: fn(&mut S) -> &mut TextEdit,
+    pub send: fn(&mut S, PlansPanelIntent),
+}
 
 // Why: the placeholder count fills a phone's first screen of rows.
 const SKELETON_ROWS: usize = 3;
@@ -128,11 +138,11 @@ fn list<S: 'static>(
 fn content<S: 'static>(
     t: &Tokens,
     model: &PlansPanelModel,
-    size: SizeClass,
+    (size, field): (SizeClass, Field<'_, S>),
     send: Send<S>,
 ) -> Vec<El> {
     if let Some(plan) = &model.open {
-        return open_plan(t, model, plan, (size, send));
+        return open_plan(t, model, plan, (size, send), field);
     }
     list(t, model, size, send)
 }
@@ -140,7 +150,7 @@ fn content<S: 'static>(
 fn by_load<S: 'static>(
     t: &Tokens,
     model: &PlansPanelModel,
-    size: SizeClass,
+    (size, field): (SizeClass, Field<'_, S>),
     send: Send<S>,
 ) -> Vec<El> {
     let l = model.locale;
@@ -198,7 +208,7 @@ fn by_load<S: 'static>(
                 size,
                 l,
             )];
-            out.extend(content(t, model, size, send));
+            out.extend(content(t, model, (size, field), send));
             out
         },
         PageLoad::Offline => {
@@ -207,11 +217,11 @@ fn by_load<S: 'static>(
                 .build(t)
                 .live_region(LiveRegion::Polite);
             let mut out = vec![line];
-            out.extend(content(t, model, size, send));
+            out.extend(content(t, model, (size, field), send));
             out
         },
         PageLoad::Empty => vec![muted_line(t, "plans-panel-empty", W::Empty.text(l), size)],
-        PageLoad::Ready => content(t, model, size, send),
+        PageLoad::Ready => content(t, model, (size, field), send),
     }
 }
 
@@ -221,6 +231,30 @@ pub fn plans_panel<S: 'static>(
     model: &PlansPanelModel,
     send: Send<S>,
     size: SizeClass,
+) -> El {
+    drawn(t, model, (size, None), send)
+}
+
+#[must_use]
+pub fn plans_panel_in<S: 'static>(
+    t: &Tokens,
+    model: &PlansPanelModel,
+    host: &PlansPanelHost<'_, S>,
+    size: SizeClass,
+) -> El {
+    drawn(
+        t,
+        model,
+        (size, Some((host.revise, host.revise_lens))),
+        host.send,
+    )
+}
+
+fn drawn<S: 'static>(
+    t: &Tokens,
+    model: &PlansPanelModel,
+    (size, field): (SizeClass, Field<'_, S>),
+    send: Send<S>,
 ) -> El {
     let l = model.locale;
     let s = &t.layout.space;
@@ -241,5 +275,5 @@ pub fn plans_panel<S: 'static>(
         .px(s.md)
         .py(s.md)
         .child(heading)
-        .children(by_load(t, model, size, send))
+        .children(by_load(t, model, (size, field), send))
 }

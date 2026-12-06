@@ -13,11 +13,12 @@ use systemprompt_ui_views::components::theme::rune::{Cx, El, Runtime, TextEdit, 
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::governance::{PageLoad, PolicyRefusal, PolicySource};
 use systemprompt_ui_views::plans::{
-    PLAN_DOCK_KEY, PLANS_PANEL_KEY, PlanActivityLine, PlanAnswerState, PlanCheck, PlanDecision,
-    PlanDecisionStatus, PlanDetail, PlanDockHost, PlanDockIntent, PlanDockModel, PlanDockQuestion,
-    PlanEvent, PlanExecutor, PlanLevel, PlanOption, PlanStanding, PlanStep, PlanStepStatus,
-    PlanSummary, PlanTab, PlansPanelIntent, PlansPanelModel, plan_dock, plan_dock_bindings_in,
-    plans_panel, plans_panel_bindings_in,
+    PLAN_DOCK_KEY, PLANS_PANEL_KEY, PlanActivityLine, PlanAnswerState, PlanChangedFile, PlanCheck,
+    PlanDecision, PlanDecisionStatus, PlanDetail, PlanDockHost, PlanDockIntent, PlanDockModel,
+    PlanDockQuestion, PlanEvent, PlanExecutor, PlanFileView, PlanLevel, PlanModel, PlanOption,
+    PlanPhaseChanges, PlanStanding, PlanStep, PlanStepStatus, PlanSummary, PlanTab, PlanWait,
+    PlansPanelIntent, PlansPanelModel, chosen_model, plan_dock, plan_dock_bindings_in, plans_panel,
+    plans_panel_bindings_in, step_actions,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -49,7 +50,9 @@ fn step(n: &str, status: PlanStepStatus) -> PlanStep {
         check: PlanCheck::Command {
             run: "cargo test".to_owned(),
         },
-        round: Some((1, 3)),
+        round: Some(1),
+        rounds: Some(3),
+        wait: None,
         why: (status == PlanStepStatus::Blocked).then(|| "the check failed".to_owned()),
         minutes: Some(4),
         files: 2,
@@ -88,6 +91,7 @@ fn detail(standing: PlanStanding) -> PlanDetail {
                 status: PlanStepStatus::Blocked,
             },
         }],
+        changes: Vec::new(),
     }
 }
 
@@ -240,7 +244,7 @@ fn plans_each_phase_offers_what_its_status_allows() {
 }
 
 #[test]
-fn plans_without_a_runner_running_is_not_offered_and_says_why() {
+fn plans_without_a_runner_the_presses_stay_and_the_reason_is_said() {
     let model = PlansPanelModel {
         load: PageLoad::Ready,
         open: Some(detail(PlanStanding::Blocked)),
@@ -254,8 +258,12 @@ fn plans_without_a_runner_running_is_not_offered_and_says_why() {
     rt.update(|app, _| {
         assert_eq!(
             app.sent,
-            vec![PlansPanelIntent::MarkDone(RowRef("s03".to_owned()))],
-            "only what needs no runner goes"
+            vec![
+                PlansPanelIntent::RetryStep(RowRef("s02".to_owned())),
+                PlansPanelIntent::RunAll,
+                PlansPanelIntent::MarkDone(RowRef("s03".to_owned())),
+            ],
+            "the host answers Withheld; nothing is hidden"
         );
     });
 }
@@ -279,8 +287,8 @@ fn plans_the_panel_speaks_each_language() {
             find(&rt, "plans-panel-heading").label.as_deref(),
             Some(title)
         );
-        assert_eq!(plans_panel_bindings_in(locale).len(), 19);
-        assert_eq!(plan_dock_bindings_in(locale).len(), 3);
+        assert_eq!(plans_panel_bindings_in(locale).len(), 27);
+        assert_eq!(plan_dock_bindings_in(locale).len(), 4);
     }
 }
 
@@ -407,4 +415,255 @@ fn plans_the_dock_picks_an_option_puts_away_and_draws_nothing_without_a_decision
     });
     rt.frame(0.0);
     assert!(!has(&rt, PLAN_DOCK_KEY));
+}
+
+fn waiting(n: &str, status: PlanStepStatus, wait: Option<PlanWait>) -> PlanStep {
+    PlanStep {
+        wait,
+        ..step(n, status)
+    }
+}
+
+fn waits() -> PlanDetail {
+    let mut plan = detail(PlanStanding::Waiting);
+    plan.steps = vec![
+        waiting(
+            "04",
+            PlanStepStatus::Waiting,
+            Some(PlanWait::Decision {
+                question: "Which delimiter?".to_owned(),
+            }),
+        ),
+        waiting(
+            "05",
+            PlanStepStatus::Waiting,
+            Some(PlanWait::Check {
+                detail: "cargo was not found".to_owned(),
+            }),
+        ),
+        waiting("06", PlanStepStatus::Pending, Some(PlanWait::OtherPlan)),
+        waiting("07", PlanStepStatus::Pending, None),
+        waiting(
+            "08",
+            PlanStepStatus::Waiting,
+            Some(PlanWait::Answered {
+                question: "Which delimiter?".to_owned(),
+            }),
+        ),
+    ];
+    plan
+}
+
+#[test]
+fn plans_each_waiting_phase_says_why_it_waits_and_offers_what_it_allows() {
+    let model = PlansPanelModel {
+        load: PageLoad::Ready,
+        open: Some(waits()),
+        ..PlansPanelModel::default()
+    };
+    let rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+    for n in ["04", "05", "06", "07", "08"] {
+        assert!(
+            has(&rt, &format!("plan-step-s{n}-wait")),
+            "phase {n} says why"
+        );
+    }
+    assert!(!has(&rt, "plan-step-s04-run"), "a decision holds it");
+    assert!(
+        has(&rt, "plan-step-s05-retry"),
+        "a check that could not run is retried"
+    );
+    assert!(
+        has(&rt, "plan-step-s08-run"),
+        "an answered decision runs it on"
+    );
+    let plan = waits();
+    let id = |n: &str| RowRef(format!("s{n}"));
+    assert_eq!(
+        step_actions(&plan.steps[0], PlanStanding::Waiting),
+        vec![PlansPanelIntent::CancelStep(id("04"))]
+    );
+    assert_eq!(
+        step_actions(&plan.steps[1], PlanStanding::Waiting),
+        vec![
+            PlansPanelIntent::RetryStep(id("05")),
+            PlansPanelIntent::CancelStep(id("05"))
+        ]
+    );
+    assert_eq!(step_actions(&plan.steps[0], PlanStanding::Draft).len(), 0);
+}
+
+#[test]
+fn plans_a_press_carried_out_is_busy_and_the_rest_wait() {
+    let model = PlansPanelModel {
+        load: PageLoad::Ready,
+        open: Some(detail(PlanStanding::Blocked)),
+        runner: true,
+        busy: true,
+        pressing: Some(PlansPanelIntent::RunAll),
+        ..PlansPanelModel::default()
+    };
+    let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+    tap(&mut rt, "plan-all");
+    tap(&mut rt, "plan-next");
+    tap(&mut rt, "plan-step-s02-retry");
+    rt.update(|app, _| assert!(app.sent.is_empty(), "nothing goes twice"));
+}
+
+#[test]
+fn plans_a_retry_offers_three_models_with_the_phase_model_chosen() {
+    let model = PlansPanelModel {
+        load: PageLoad::Ready,
+        open: Some(detail(PlanStanding::Blocked)),
+        runner: true,
+        ..PlansPanelModel::default()
+    };
+    let plan = detail(PlanStanding::Blocked);
+    assert_eq!(chosen_model(&model, &plan.steps[1]), PlanModel::Sonnet);
+    let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+    for name in ["haiku", "sonnet", "opus"] {
+        assert!(has(&rt, &format!("plan-step-s02-model-{name}")));
+    }
+    assert_eq!(
+        find(&rt, "plan-step-s02-model-sonnet").label.as_deref(),
+        Some("Sonnet, chosen")
+    );
+    assert!(
+        !has(&rt, "plan-step-s03-models"),
+        "only a retry picks a model"
+    );
+    tap(&mut rt, "plan-step-s02-model-opus");
+    rt.update(|app, _| {
+        assert_eq!(
+            app.sent,
+            vec![PlansPanelIntent::PickModel(
+                RowRef("s02".to_owned()),
+                PlanModel::Opus
+            )]
+        );
+        app.model.picks = vec![(RowRef("s02".to_owned()), PlanModel::Opus)];
+        let plan = detail(PlanStanding::Blocked);
+        assert_eq!(chosen_model(&app.model, &plan.steps[1]), PlanModel::Opus);
+    });
+}
+
+fn changed() -> PlanDetail {
+    let mut plan = detail(PlanStanding::Active);
+    let long: Vec<String> = (0..12).map(|i| format!("line {i}")).collect();
+    plan.changes = vec![
+        PlanPhaseChanges {
+            id: RowRef("s01".to_owned()),
+            number: "01".to_owned(),
+            title: "Phase 01".to_owned(),
+            files: vec![
+                PlanChangedFile {
+                    path: "src/export.rs".to_owned(),
+                    added: Some(3),
+                    removed: Some(1),
+                },
+                PlanChangedFile {
+                    path: "README.md".to_owned(),
+                    added: None,
+                    removed: None,
+                },
+            ],
+            result: Some(long.join("\n")),
+        },
+        PlanPhaseChanges {
+            id: RowRef("s02".to_owned()),
+            number: "02".to_owned(),
+            title: "Phase 02".to_owned(),
+            files: Vec::new(),
+            result: None,
+        },
+    ];
+    plan
+}
+
+#[test]
+fn plans_changes_list_each_phase_files_with_counts_and_open_its_files() {
+    let model = PlansPanelModel {
+        load: PageLoad::Ready,
+        open: Some(changed()),
+        tab: PlanTab::Changes,
+        ..PlansPanelModel::default()
+    };
+    let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+    assert_eq!(
+        find(&rt, "plan-changes-s01-file-0").label.as_deref(),
+        Some("src/export.rs, 3 lines added, 1 removed")
+    );
+    assert_eq!(
+        find(&rt, "plan-changes-s01-file-1").label.as_deref(),
+        Some("README.md")
+    );
+    assert!(has(&rt, "plan-changes-s02-none"));
+    tap(&mut rt, "plan-changes-s01-result");
+    tap(&mut rt, "plan-changes-s02-phase");
+    rt.update(|app, _| {
+        assert_eq!(
+            app.sent,
+            vec![
+                PlansPanelIntent::View(RowRef("phases/s01/result.md".to_owned())),
+                PlansPanelIntent::View(RowRef("phases/s02/phase.md".to_owned())),
+            ]
+        );
+    });
+    for (text, key) in [
+        (Some("# Result".to_owned()), "plan-viewer-text"),
+        (Some(String::new()), "plan-viewer-empty"),
+        (None, "plan-viewer-unreadable"),
+    ] {
+        let model = PlansPanelModel {
+            load: PageLoad::Ready,
+            open: Some(changed()),
+            tab: PlanTab::Changes,
+            viewer: Some(PlanFileView {
+                name: RowRef("phases/s01/result.md".to_owned()),
+                text,
+            }),
+            ..PlansPanelModel::default()
+        };
+        let mut rt = run(panel_app(SizeClass::Regular, model), panel, REGULAR, false);
+        assert!(has(&rt, key));
+        tap(&mut rt, "plan-viewer-close");
+        rt.update(|app, _| assert_eq!(app.sent, vec![PlansPanelIntent::CloseView]));
+    }
+}
+
+fn dock_app(model: PlanDockModel) -> DockApp {
+    DockApp {
+        brand: BRAND,
+        dark: false,
+        size: SizeClass::Regular,
+        model,
+        own: TextEdit::default(),
+        sent: Vec::new(),
+    }
+}
+
+#[test]
+fn plans_the_dock_offers_a_retry_after_a_failure_and_refuses_a_stale_answer() {
+    let failed = PlanDockModel {
+        current: Some(question()),
+        answer: PlanAnswerState::Failed {
+            reason: "disk full".to_owned(),
+        },
+        ..PlanDockModel::default()
+    };
+    let mut rt = run(dock_app(failed), dock, REGULAR, false);
+    assert!(has(&rt, "plan-dock-failed"));
+    tap(&mut rt, "plan-dock-retry");
+    rt.update(|app, _| assert_eq!(app.sent, vec![PlanDockIntent::Retry]));
+    let stale = PlanDockModel {
+        current: Some(question()),
+        answer: PlanAnswerState::Stale,
+        ..PlanDockModel::default()
+    };
+    let rt = run(dock_app(stale), dock, REGULAR, false);
+    assert!(has(&rt, "plan-dock-stale"));
+    assert!(
+        !has(&rt, "plan-dock-retry"),
+        "a stale answer is not sent again"
+    );
 }

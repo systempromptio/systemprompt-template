@@ -8,6 +8,7 @@
 //! (`systemprompt_ui_sections::scheduled`) holds the state and moves it, and
 //! [`model`], the form's and the pane's types are re-exported from it here.
 
+pub mod cloud_chat;
 pub mod credentials;
 pub mod detail;
 pub mod form;

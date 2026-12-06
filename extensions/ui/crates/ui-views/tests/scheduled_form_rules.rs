@@ -255,6 +255,7 @@ fn an_edit_reads_the_routine_back_field_for_field() {
         outputs: vec!["digest".to_owned()],
         credentials: vec!["github".to_owned()],
         enabled: false,
+        options: systemprompt_ui_views::scheduled::form::DraftOptions::default(),
     };
     let form = RoutineForm::edit(&draft, choices(), "UTC", now());
     assert_eq!(form.trigger, RoutineTrigger::Weekly);

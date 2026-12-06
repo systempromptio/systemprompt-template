@@ -13,22 +13,35 @@
 mod desk;
 mod map;
 pub mod proposals;
+mod proposals_chat;
 mod proposals_definition;
 mod proposals_map;
 mod scope;
 mod service;
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use chrono::{DateTime, Utc};
 
 use systemprompt_device_members::routines::farm::{
-    FarmError, FarmRunEvent, FarmTask, FarmTranscriptMessage,
+    FarmError, FarmRunEvent, FarmRunEventKind, FarmTask, FarmTranscriptMessage,
 };
 use systemprompt_routines::model::RunId;
-use systemprompt_ui_views::scheduled::runs::RunAction;
+use systemprompt_ui_views::components::feedback::Tone;
+use systemprompt_ui_views::components::locale::Locale;
+use systemprompt_ui_views::components::toast::ToastSpec;
+use systemprompt_ui_views::scheduled::runs::{
+    RunAction, RunEntry, RunNews, RunNotify, entry_run, run_news,
+};
+use systemprompt_ui_views::transcript::RowRef;
+
+use super::super::LiveApp;
+use super::super::toasts::ToastSubject;
+use super::ScheduledPage;
 
 pub use desk::RunsDesk;
-pub use map::{facts_of, row_of, state_of};
+pub use map::{entry_of, facts_of, local_session, row_of, session_of, state_of};
 pub use scope::RunsRoutine;
 pub use service::RunsService;
 
@@ -74,4 +87,66 @@ pub enum RunsEvent {
     // Why: the press had no farm to go to: no instance is applied yet.
     NotConnected(Option<RunAction>),
     Due,
+}
+
+// Why: each run the poll saw end, as a notice under the task's option; a
+// run already read on another surface is not news.
+#[must_use]
+pub fn news(
+    events: &[FarmRunEvent],
+    notify: RunNotify,
+    now: DateTime<Utc>,
+    locale: Locale,
+) -> Vec<RunNews> {
+    events
+        .iter()
+        .filter(|event| event.kind == FarmRunEventKind::Finished)
+        .filter(|event| event.task.viewed != Some(true))
+        .filter_map(|event| run_news(&row_of(&event.task, now), notify, locale))
+        .collect()
+}
+
+// Why: entering a task's runs opens its newest unread run; with nothing
+// unread the panel is the landing.
+#[must_use]
+pub fn entry(desk: &RunsDesk) -> Option<RowRef> {
+    let routine = desk.routine.as_ref()?;
+    let unread: Vec<RunEntry> = desk
+        .tasks
+        .values()
+        .filter(|task| routine.admits(task))
+        .map(entry_of)
+        .filter(|entry| entry.unread)
+        .collect();
+    entry_run(&unread, None)
+}
+
+fn now_s() -> f64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+// Why: a run that ended raises a toast whose Open shows it in the viewer;
+// a focused window already on the runs follows it in place instead.
+pub(crate) fn tell(app: &mut LiveApp, events: &[FarmRunEvent]) {
+    let in_place = crate::platform::window_focused()
+        && super::is_open(app)
+        && matches!(app.scheduled.page, ScheduledPage::Runs | ScheduledPage::Run);
+    if in_place {
+        return;
+    }
+    // Why: core keeps no per-task notification option yet, so every task
+    // tells of its failures and finishes, `DynWork`'s default.
+    for told in news(events, RunNotify::default(), Utc::now(), app.locale) {
+        let tone = if told.failed {
+            Tone::Danger
+        } else {
+            Tone::Success
+        };
+        let spec = ToastSpec::new(tone, told.title)
+            .description(told.description)
+            .undo(told.open);
+        app.toast_at(spec, Some(ToastSubject::ScheduledRun(told.run)), now_s());
+    }
 }

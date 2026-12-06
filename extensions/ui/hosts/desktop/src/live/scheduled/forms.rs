@@ -3,6 +3,7 @@
 //! models and credentials this window offers, and its save checked by core's
 //! reading of the schedule and sent to the store.
 
+use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
@@ -16,14 +17,18 @@ use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::toast::ToastSpec;
 use systemprompt_ui_views::scheduled::credentials::CredentialHealth;
 use systemprompt_ui_views::scheduled::form::{
-    FormAgent, FormChoices, FormCredential, RoutineDraft, RoutineForm, RoutineWhen,
+    FolderAsk, FormAgent, FormChoices, FormCredential, OptionIntent, RoutineDraft, RoutineForm,
+    RoutineWhen,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
+use super::super::platform_requests::choose_folder;
+use super::super::toasts::words::HostWords;
 use super::convert::{definition_of, draft_of, schedule_fault};
 use super::intents::{fresh_id, id_of, send};
 use super::port::refuse;
+use crate::platform::folder_picker::FolderRequest;
 
 // Why: the zone a new routine starts in; the form's zone picker changes it.
 const ZONE: &str = "UTC";
@@ -49,6 +54,37 @@ pub(crate) fn follow(app: &mut LiveApp, now: DateTime<Utc>) {
         if form.choices.agents != agents {
             form.choices.agents = agents;
         }
+    }
+    follow_folder(app);
+}
+
+// Why: a folder the form asked for is asked of the system's dialog once,
+// and its answer, when the dialog closes, is handed to the form.
+fn follow_folder(app: &mut LiveApp) {
+    let Some(form) = app.scheduled.form.as_ref() else {
+        return;
+    };
+    let ask = form.options.folder_ask;
+    let start = form.options.folder.clone().map(PathBuf::from);
+    if app.platform.choosing {
+        return;
+    }
+    match ask {
+        FolderAsk::Wanted => {
+            let title = HostWords::ChooseFolder.text(app.locale).to_owned();
+            choose_folder(app, FolderRequest { title, start });
+            if let Some(form) = app.scheduled.form.as_mut() {
+                form.options.folder_ask = FolderAsk::Open;
+            }
+        },
+        FolderAsk::Open => {
+            let chosen = app.platform.folder.take().and_then(Result::ok).flatten();
+            let path = chosen.map(|p| p.display().to_string());
+            if let Some(form) = app.scheduled.form.as_mut() {
+                form.update_option(OptionIntent::FolderChosen(path));
+            }
+        },
+        FolderAsk::Idle => {},
     }
 }
 
@@ -108,6 +144,15 @@ fn choices(app: &LiveApp, attached: &[String]) -> FormChoices {
             .collect(),
         cloud: app.scheduled.cloud.clone(),
         max_rows: 0,
+        options: super::form_options::choices(
+            app.scheduled
+                .credentials
+                .items
+                .iter()
+                .filter(|held| !held.managed)
+                .map(|held| held.name.clone())
+                .collect(),
+        ),
     }
 }
 

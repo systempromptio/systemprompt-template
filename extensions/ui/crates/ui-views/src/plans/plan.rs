@@ -1,8 +1,9 @@
 //! One plan open in the panel: Back, its title and standing, its level and
 //! who proposed it, the banner its standing calls for, the presses the
 //! standing allows (Activate and Ask for changes on a draft; Run all, Run
-//! the next phase, Pause and Cancel once active), then the tabs. With no
-//! plan runner, running and revising are drawn as not offered, with why.
+//! the next phase, Pause and Cancel once active), the field to ask for
+//! changes, then the tabs. With no plan runner the presses stay drawn and a
+//! press is answered Withheld, the reason said aloud.
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
@@ -13,9 +14,12 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
 use systemprompt_ui_components::typography;
 
+use super::changes::changes;
 use super::decisions::{activity, decisions};
 use super::look::{level_word, press, standing_chip};
-use super::steps::steps;
+use super::measure::{progress_of, progress_words};
+use super::revise::{Field, revise};
+use super::steps::{press_state, steps};
 use super::words::PlanWords as W;
 use super::{PlanDetail, PlanStanding, PlanTab, PlansPanelIntent as I, PlansPanelModel};
 
@@ -81,6 +85,8 @@ fn head<S: 'static>(
     let summary = &plan.summary;
     let who = if plan.by_ai { W::ByAi } else { W::ByPerson };
     let meta = format!("{}, {}", level_word(plan.level).text(l), who.text(l));
+    let statuses: Vec<_> = plan.steps.iter().map(|step| step.status).collect();
+    let progress = progress_words(&progress_of(&statuses), l);
     col()
         .key("plan-head")
         .w_full()
@@ -114,6 +120,11 @@ fn head<S: 'static>(
         )
         .child(typography::meta(t, size, meta).key("plan-meta").wrap())
         .child(
+            typography::meta(t, size, progress)
+                .key("plan-progress")
+                .wrap(),
+        )
+        .child(
             typography::body(t, size, plan.goal.clone())
                 .key("plan-goal")
                 .wrap(),
@@ -126,6 +137,7 @@ fn tabs<S: 'static>(t: &Tokens, model: &PlansPanelModel, send: Send<S>) -> El {
         W::TabPhases.text(l).to_owned(),
         W::TabDecisions.text(l).to_owned(),
         W::TabActivity.text(l).to_owned(),
+        W::TabChanges.text(l).to_owned(),
     ];
     let at = PlanTab::ALL
         .iter()
@@ -146,9 +158,9 @@ pub(super) fn open_plan<S: 'static>(
     model: &PlansPanelModel,
     plan: &PlanDetail,
     (size, send): (SizeClass, Send<S>),
+    field: Field<'_, S>,
 ) -> Vec<El> {
     let l = model.locale;
-    let busy = model.busy;
     let mut out = vec![head(t, model, plan, (size, send))];
     if let Some(said) = banner(plan, l) {
         out.push(
@@ -169,10 +181,16 @@ pub(super) fn open_plan<S: 'static>(
     let presses = plan_presses(plan.summary.standing);
     let unoffered = !model.runner && presses.iter().any(|(.., intent)| intent.needs_runner());
     if unoffered {
+        let live = if model.withheld {
+            LiveRegion::Assertive
+        } else {
+            LiveRegion::Polite
+        };
         out.push(
             InlineNotice::new("plan-no-runner", W::NoRunner.text(l))
                 .size_class(size)
-                .build(t),
+                .build(t)
+                .live_region(live),
         );
     }
     if !presses.is_empty() {
@@ -184,28 +202,24 @@ pub(super) fn open_plan<S: 'static>(
                 .flex_wrap()
                 .justify_end()
                 .children(presses.into_iter().map(|(name, word, kind, intent)| {
-                    let off = !model.runner && intent.needs_runner();
+                    let state = press_state(model, &intent);
                     press(
                         t,
                         (&format!("plan-{name}"), word.text(l), kind),
-                        (off, busy),
+                        state,
                         size,
                         (send, intent),
                     )
                 })),
         );
     }
+    out.extend(revise(t, model, field, (size, send)));
     out.push(tabs(t, model, send));
     let section = match model.tab {
-        PlanTab::Phases => steps(
-            t,
-            &plan.steps,
-            (plan.summary.standing, busy, model.runner),
-            (size, l),
-            send,
-        ),
-        PlanTab::Decisions => decisions(t, &plan.decisions, (size, l), (busy, send)),
+        PlanTab::Phases => steps(t, plan, model, size, send),
+        PlanTab::Decisions => decisions(t, &plan.decisions, (size, l), (model.busy, send)),
         PlanTab::Activity => activity(t, &plan.activity, (size, l)),
+        PlanTab::Changes => changes(t, plan, model, size, send),
     };
     out.push(
         col()

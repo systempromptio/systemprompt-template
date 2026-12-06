@@ -13,6 +13,9 @@ use super::{ScheduledPage, desks_draw, intent};
 pub fn page(app: &LiveApp, t: &'static Tokens, size: SizeClass, layer: &mut Vec<El>) -> El {
     match &app.scheduled.page {
         ScheduledPage::Runs => return desks_draw::runs(app, t, size),
+        ScheduledPage::Run if super::cloud_chat::is_open(app) => {
+            return super::cloud_chat::page(app, t, size);
+        },
         ScheduledPage::Run => return desks_draw::run(app, t, size),
         ScheduledPage::Plans => return desks_draw::plans(app, t, size),
         _ => {},

@@ -167,6 +167,7 @@ fn scheduled_proposals_every_kind_and_stage_draws_at_every_size_brand_and_scheme
                         ProposalStage::Asking | ProposalStage::Sending => {
                             assert_eq!(has(&rt, "routine-proposal-edit"), kind.editable());
                         },
+                        ProposalStage::CloudWaiting | ProposalStage::CloudUnavailable => {},
                     }
                 }
             }

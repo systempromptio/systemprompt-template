@@ -11,6 +11,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_components::zone_picker::ZoneState;
 
 use super::convert::wall_in;
+use super::options::{DraftOptions, FormOptions, OptionChoices};
 use super::schedule::{IntervalUnit, RoutineTrigger, zone_names};
 use crate::scheduled::credentials::{CredentialHealth, CredentialKind};
 use crate::scheduled::model::PageChrome;
@@ -126,6 +127,7 @@ pub struct RoutineDraft {
     pub outputs: Vec<String>,
     pub credentials: Vec<String>,
     pub enabled: bool,
+    pub options: DraftOptions,
 }
 
 /// The choices the host lends a form as it opens.
@@ -137,6 +139,7 @@ pub struct FormChoices {
     pub credentials: Vec<FormCredential>,
     pub cloud: CloudFarm,
     pub max_rows: usize,
+    pub options: OptionChoices,
 }
 
 /// The routine form: every field the person edits and where the form stands.
@@ -167,6 +170,7 @@ pub struct RoutineForm {
     pub inputs: Vec<IoRow>,
     pub outputs: Vec<IoRow>,
     pub enabled: bool,
+    pub options: FormOptions,
     pub attempted: bool,
     pub saving: bool,
     pub fault: Option<String>,
@@ -207,6 +211,7 @@ impl RoutineForm {
     }
 
     fn blank(choices: FormChoices, zone: &str, now: DateTime<Utc>, wall: NaiveDateTime) -> Self {
+        let options = FormOptions::new(&choices.options);
         Self {
             locale: Locale::En,
             chrome: PageChrome::InPage,
@@ -233,6 +238,7 @@ impl RoutineForm {
             inputs: Vec::new(),
             outputs: Vec::new(),
             enabled: true,
+            options,
             attempted: false,
             saving: false,
             fault: None,

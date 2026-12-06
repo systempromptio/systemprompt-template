@@ -18,13 +18,13 @@ use systemprompt_routines::model::{DeviceId, RoutineId, RunId};
 use systemprompt_routines::store::{DeviceOwner, LocalEdit, StoredRoutines};
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::governance::PageLoad;
-use systemprompt_ui_views::plans::{PlanDockIntent, PlansPanelIntent};
+use systemprompt_ui_views::plans::{PlanAnswerState, PlanDockIntent, PlansPanelIntent};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::runs::{RunAction, RunViewIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::Effect;
-use super::super::scheduled::plans::{PlansDesk, PlansEffect, carry};
+use super::super::scheduled::plans::{PlansDesk, PlansEffect, PlansEvent, PlansFault, carry};
 use super::super::scheduled::runs::{RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
 use super::super::scheduled::{ScheduledEffect, ScheduledEvent, ScheduledHostWords, intent};
 use super::signed_in;
@@ -246,4 +246,45 @@ fn running_a_plan_is_drawn_as_not_offered_and_changes_nothing() {
     apply(&mut desk, marked);
     let detail = desk.panel.open.clone().unwrap_or_else(|| panic!("open"));
     assert!(detail.steps[0].status.ended());
+}
+
+#[test]
+fn a_failed_answer_keeps_the_text_and_try_again_sends_it_again() {
+    let (held, dir) = plan_with_decision();
+    let mut desk = PlansDesk::default();
+    let listed = desk.show(held.0.clone());
+    apply(&mut desk, listed);
+    desk.own.text = "Stable, then Beta".to_owned();
+    assert_eq!(desk.on_dock(PlanDockIntent::Send).len(), 1);
+    let full = std::io::Error::other("disk full");
+    desk.on_event(PlansEvent::Changed(Err(Arc::new(PlansFault::Io(full)))));
+    assert!(matches!(desk.dock.answer, PlanAnswerState::Failed { .. }));
+    assert_eq!(desk.own.text, "Stable, then Beta", "the text is kept");
+    let again = desk.on_dock(PlanDockIntent::Retry);
+    assert_eq!(again.len(), 1, "Try again sends the same answer");
+    apply(&mut desk, again);
+    let files = read_decisions(&dir);
+    assert_eq!(files[0].front.answer.as_deref(), Some("Stable, then Beta"));
+}
+
+#[test]
+fn an_answer_to_a_decision_answered_elsewhere_is_refused_as_stale() {
+    let (held, dir) = plan_with_decision();
+    let mut desk = PlansDesk::default();
+    let listed = desk.show(held.0.clone());
+    apply(&mut desk, listed);
+    write(
+        dir.join("decisions/001-channel.md"),
+        "---\nid: 1\nstatus: answered\nquestion: Which channel?\nanswer: Stable\noptions:\n  - label: Stable\n  - label: Beta\n---\n\nWhy it matters.\n",
+    );
+    let sent = desk.on_dock(PlanDockIntent::Pick(1));
+    assert_eq!(sent.len(), 1);
+    apply(&mut desk, sent);
+    assert_eq!(desk.dock.answer, PlanAnswerState::Stale);
+    let files = read_decisions(&dir);
+    assert_eq!(
+        files[0].front.answer.as_deref(),
+        Some("Stable"),
+        "nothing is overwritten"
+    );
 }

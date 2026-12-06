@@ -99,6 +99,10 @@ systemprompt_ui_components::catalogue_keys! {
         CmdOpenChat,
         CmdRetry,
         CmdAskAccess,
+        NoticeFinished,
+        NoticeFailed,
+        NoticeOf,
+        NoticeOpen,
     }
 }
 

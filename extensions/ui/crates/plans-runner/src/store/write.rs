@@ -1,0 +1,181 @@
+//! Writes to a plan folder: each file whole through a temporary, each plan's
+//! writes one at a time.
+
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use systemprompt_device_members::routines::plans::{PhaseFront, PlanFront, PlanLevel};
+
+use super::{
+    GOAL_FILE, PHASE_FILE, PHASES, PLAN_FILE, PlanError, PlanErrorKind, RESULT_FILE, read_front,
+};
+
+pub const BLOCKED_MARK: &str = "<!-- plans:blocked -->";
+
+type Locks = Mutex<HashMap<PathBuf, Arc<Mutex<()>>>>;
+static LOCKS: LazyLock<Locks> = LazyLock::new(Locks::default);
+
+pub fn locked<A>(dir: &Path, work: impl FnOnce() -> A) -> A {
+    let lock = {
+        let mut all = LOCKS.lock().unwrap_or_else(PoisonError::into_inner);
+        Arc::clone(all.entry(dir.to_path_buf()).or_default())
+    };
+    let _held = lock.lock().unwrap_or_else(PoisonError::into_inner);
+    work()
+}
+
+pub fn write_atomic(file: &Path, text: &str) -> Result<(), PlanError> {
+    let io = |error: std::io::Error| PlanError::new(file, PlanErrorKind::Io, &error);
+    if let Some(parent) = file.parent() {
+        fs::create_dir_all(parent).map_err(io)?;
+    }
+    let staged = file.with_extension("next");
+    fs::write(&staged, text).map_err(io)?;
+    fs::rename(&staged, file).map_err(io)
+}
+
+fn render<T: Serialize>(file: &Path, front: &T, body: &str) -> Result<String, PlanError> {
+    let yaml = serde_yaml::to_string(front)
+        .map_err(|error| PlanError::new(file, PlanErrorKind::Yaml, &error))?;
+    Ok(format!("---\n{yaml}---\n\n{body}"))
+}
+
+fn rewrite<T: Serialize + DeserializeOwned>(
+    dir: &Path,
+    file: &Path,
+    change: impl FnOnce(&mut T),
+) -> Result<T, PlanError> {
+    locked(dir, || {
+        let (mut front, body): (T, String) = read_front(file)?;
+        change(&mut front);
+        write_atomic(file, &render(file, &front, &body)?)?;
+        Ok(front)
+    })
+}
+
+// Why: a caller's name must stay one path segment inside its folder.
+fn segment(dir: &Path, name: &str) -> Result<PathBuf, PlanError> {
+    let plain = Path::new(name).file_name().is_some_and(|own| own == name);
+    if plain {
+        Ok(dir.join(name))
+    } else {
+        Err(PlanError::new(dir, PlanErrorKind::Unknown, &name))
+    }
+}
+
+pub fn update_plan(
+    dir: &Path,
+    change: impl FnOnce(&mut PlanFront),
+) -> Result<PlanFront, PlanError> {
+    rewrite(dir, &dir.join(PLAN_FILE), change)
+}
+
+pub fn write_body(dir: &Path, body: &str) -> Result<(), PlanError> {
+    let file = dir.join(PLAN_FILE);
+    locked(dir, || {
+        let (front, _old): (PlanFront, String) = read_front(&file)?;
+        write_atomic(&file, &render(&file, &front, body)?)
+    })
+}
+
+pub fn update_phase(
+    dir: &Path,
+    phase: &str,
+    change: impl FnOnce(&mut PhaseFront),
+) -> Result<PhaseFront, PlanError> {
+    let file = segment(&dir.join(PHASES), phase)?.join(PHASE_FILE);
+    rewrite(dir, &file, change)
+}
+
+pub fn write_phase(
+    dir: &Path,
+    phase: &str,
+    front: &PhaseFront,
+    body: &str,
+) -> Result<(), PlanError> {
+    let file = segment(&dir.join(PHASES), phase)?.join(PHASE_FILE);
+    let text = render(&file, front, body)?;
+    locked(dir, || write_atomic(&file, &text))
+}
+
+pub fn remove_phase(dir: &Path, phase: &str) -> Result<(), PlanError> {
+    let folder = segment(&dir.join(PHASES), phase)?;
+    locked(dir, || {
+        fs::remove_dir_all(&folder)
+            .map_err(|error| PlanError::new(&folder, PlanErrorKind::Io, &error))
+    })
+}
+
+pub fn write_result(dir: &Path, phase: &str, text: &str) -> Result<(), PlanError> {
+    let file = segment(&dir.join(PHASES), phase)?.join(RESULT_FILE);
+    locked(dir, || write_atomic(&file, text))
+}
+
+// Why: what an earlier call wrote after the same mark is replaced, so a
+// phase blocked again keeps one reason of the runner, and the agent's text
+// before the mark stays.
+pub fn append_result(dir: &Path, phase: &str, text: &str, mark: &str) -> Result<(), PlanError> {
+    let file = segment(&dir.join(PHASES), phase)?.join(RESULT_FILE);
+    locked(dir, || {
+        let old = fs::read_to_string(&file).unwrap_or_default();
+        let kept = old
+            .find(mark)
+            .map_or(old.as_str(), |at| &old[..at])
+            .trim_end();
+        let lead = if kept.is_empty() {
+            String::new()
+        } else {
+            format!("{kept}\n\n")
+        };
+        write_atomic(&file, &format!("{lead}{mark}\n{text}\n"))
+    })
+}
+
+#[derive(Debug, Clone)]
+pub struct NewPlan<'a> {
+    pub title: &'a str,
+    pub level: PlanLevel,
+    pub conversation: &'a str,
+    pub by: &'a str,
+    pub now: chrono::DateTime<chrono::Utc>,
+    pub goal: &'a str,
+    pub body: &'a str,
+}
+
+pub fn create_plan(plans: &Path, plan: &NewPlan<'_>) -> Result<PathBuf, PlanError> {
+    let stem = format!(
+        "{}-{}",
+        plan.now.format("%Y-%m"),
+        crate::decisions::slug(plan.title)
+    );
+    let mut dir = plans.join(&stem);
+    let mut n = 2;
+    while dir.exists() {
+        dir = plans.join(format!("{stem}-{n}"));
+        n += 1;
+    }
+    let front = PlanFront {
+        id: dir
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or(&stem)
+            .to_owned(),
+        title: plan.title.to_owned(),
+        conversation: plan.conversation.to_owned(),
+        level: plan.level,
+        created: plan.now.to_rfc3339(),
+        created_by: plan.by.to_owned(),
+        activated: None,
+        activated_by: None,
+        paused: None,
+        cancelled: None,
+    };
+    let file = dir.join(PLAN_FILE);
+    write_atomic(&file, &render(&file, &front, plan.body)?)?;
+    write_atomic(&dir.join(GOAL_FILE), plan.goal)?;
+    Ok(dir)
+}

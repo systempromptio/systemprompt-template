@@ -104,5 +104,9 @@ pub(super) const fn text(key: RunViewWords) -> &'static str {
         RunViewWords::CmdOpenChat => "Abrir la ejecución en el chat",
         RunViewWords::CmdRetry => "Volver a leer la ejecución",
         RunViewWords::CmdAskAccess => "Pedir acceso a las ejecuciones",
+        RunViewWords::NoticeFinished => "Tarea programada terminada",
+        RunViewWords::NoticeFailed => "La tarea programada ha fallado",
+        RunViewWords::NoticeOf => "{{routine}}: {{run}}",
+        RunViewWords::NoticeOpen => "Abrir la ejecución",
     }
 }

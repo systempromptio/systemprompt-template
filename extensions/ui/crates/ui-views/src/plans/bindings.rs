@@ -5,7 +5,7 @@
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use super::words::PlanWords as W;
-use super::{PlanDockIntent, PlanTab, PlansPanelIntent};
+use super::{PlanDockIntent, PlanModel, PlanTab, PlansPanelIntent};
 use crate::transcript::{Binding, IntoMake, Make, palette};
 
 impl IntoMake<Self> for PlansPanelIntent {
@@ -49,6 +49,23 @@ pub fn plans_panel_bindings_in(locale: Locale) -> Vec<Binding<PlansPanelIntent>>
         palette(PlansPanelIntent::Answer, say(W::CmdAnswer)),
         palette(PlansPanelIntent::Refresh, say(W::CmdRefresh)),
         palette(PlansPanelIntent::AskAccess, say(W::CmdAskAccess)),
+        palette(PlansPanelIntent::Tab(PlanTab::Changes), say(W::CmdChanges)),
+        palette(PlansPanelIntent::ReviseSend, say(W::CmdReviseSend)),
+        palette(PlansPanelIntent::ReviseClose, say(W::CmdReviseClose)),
+        palette(PlansPanelIntent::View, say(W::CmdView)),
+        palette(PlansPanelIntent::CloseView, say(W::CmdCloseView)),
+        palette(
+            PlansPanelIntent::pick_model(PlanModel::Haiku),
+            say(W::CmdPickHaiku),
+        ),
+        palette(
+            PlansPanelIntent::pick_model(PlanModel::Sonnet),
+            say(W::CmdPickSonnet),
+        ),
+        palette(
+            PlansPanelIntent::pick_model(PlanModel::Opus),
+            say(W::CmdPickOpus),
+        ),
     ]
 }
 
@@ -59,5 +76,6 @@ pub fn plan_dock_bindings_in(locale: Locale) -> Vec<Binding<PlanDockIntent>> {
         palette(PlanDockIntent::Pick(0), say(W::CmdPickFirst)),
         palette(PlanDockIntent::Send, say(W::CmdSend)),
         palette(PlanDockIntent::Later, say(W::CmdLater)),
+        palette(PlanDockIntent::Retry, say(W::CmdRetryAnswer)),
     ]
 }

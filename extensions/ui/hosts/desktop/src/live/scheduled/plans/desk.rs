@@ -12,10 +12,12 @@ use systemprompt_ui_views::transcript::RowRef;
 
 use systemprompt_device_members::routines::DecisionFile;
 use systemprompt_device_members::routines::plans::{DecisionStatus, PhaseStatus};
-use systemprompt_ui_views::plans::PlanAnswerState;
+use systemprompt_ui_views::plans::{PlanAnswerState, PlanFileView};
 
-use super::files::PlanRead;
-use super::map::{asked_of, detail_of, key_of, summary_of};
+use super::desk_run::acts;
+use super::files::{PlanRead, PlansFault};
+use super::map::{asked_of, detail_among, key_of, summary_of};
+use super::runner::installed;
 use super::{PlanChange, PlansEffect, PlansEvent};
 
 /// The plans panel and dock with the plans read from the working folder.
@@ -24,9 +26,12 @@ pub struct PlansDesk {
     pub panel: PlansPanelModel,
     pub dock: PlanDockModel,
     pub own: TextEdit,
+    pub revise: TextEdit,
     pub work: Option<PathBuf>,
-    plans: Vec<PlanRead>,
-    open: Option<RowRef>,
+    pub(super) plans: Vec<PlanRead>,
+    pub(super) open: Option<RowRef>,
+    // Why: the last answer sent, sent again by Try again after a failure.
+    last: Option<(String, bool)>,
     // Why: the decisions put off with Later, asked again after the rest.
     later: Vec<RowRef>,
 }
@@ -41,10 +46,11 @@ impl PlansDesk {
     pub fn show(&mut self, work: PathBuf) -> Vec<PlansEffect> {
         self.work = Some(work.clone());
         self.panel.load = PageLoad::Loading;
+        self.panel.runner |= installed().is_some();
         vec![PlansEffect::List(work)]
     }
 
-    fn opened(&self) -> Option<&PlanRead> {
+    pub(super) fn opened(&self) -> Option<&PlanRead> {
         let open = self.open.as_ref()?;
         self.plans.iter().find(|plan| &key_of(plan) == open)
     }
@@ -87,6 +93,7 @@ impl PlansDesk {
             return Vec::new();
         };
         self.dock.answer = PlanAnswerState::Sending;
+        self.last = Some((answer.clone(), picked));
         let change = PlanChange::Answer {
             file,
             answer,
@@ -120,15 +127,24 @@ impl PlansDesk {
     }
 
     fn change(&mut self, change: PlanChange) -> Vec<PlansEffect> {
-        let Some(dir) = self.opened().map(|plan| plan.dir.clone()) else {
-            return Vec::new();
-        };
-        self.panel.busy = true;
-        self.panel.fault = None;
-        vec![PlansEffect::Change { dir, change }]
+        self.with_dir(|dir| PlansEffect::Change { dir, change })
     }
 
+    // Why: one press at a time: a press of any action while another is
+    // carried out is ignored, and the one carried out is drawn busy.
     pub fn on_panel(&mut self, intent: PlansPanelIntent) -> Vec<PlansEffect> {
+        let acts = acts(&intent);
+        if acts && self.panel.busy {
+            return Vec::new();
+        }
+        let out = self.on_press(intent.clone());
+        if acts && !out.is_empty() {
+            self.panel.pressing = Some(intent);
+        }
+        out
+    }
+
+    fn on_press(&mut self, intent: PlansPanelIntent) -> Vec<PlansEffect> {
         match intent {
             PlansPanelIntent::Open(row) => {
                 self.open = Some(row);
@@ -167,16 +183,8 @@ impl PlansDesk {
                 self.bring(&decision);
                 Vec::new()
             },
-            // Why: running phases and revising need the plan runner, which
-            // core has not ported; the panel draws them as not offered
-            // (`PlansPanelModel::runner`), so no press reaches here.
-            PlansPanelIntent::Revise
-            | PlansPanelIntent::RunAll
-            | PlansPanelIntent::RunNext
-            | PlansPanelIntent::RunStep(_)
-            | PlansPanelIntent::RetryStep(_)
-            | PlansPanelIntent::ApproveStep(_)
-            | PlansPanelIntent::AskAccess => Vec::new(),
+            PlansPanelIntent::AskAccess => Vec::new(),
+            other => self.on_run(other),
         }
     }
 
@@ -198,6 +206,10 @@ impl PlansDesk {
                 }
                 self.answer(text, false)
             },
+            PlanDockIntent::Retry => match self.last.clone() {
+                Some((answer, picked)) => self.answer(answer, picked),
+                None => Vec::new(),
+            },
             PlanDockIntent::Later => {
                 if let Some(current) = self.dock.current.take() {
                     self.later.push(current.key);
@@ -209,9 +221,15 @@ impl PlansDesk {
         }
     }
 
-    fn redraw(&mut self) {
+    pub(super) fn redraw(&mut self) {
         self.panel.plans = self.plans.iter().map(summary_of).collect();
-        self.panel.open = self.opened().map(detail_of);
+        let open = self.open.clone();
+        let other_running =
+            self.panel.plans.iter().any(|plan| {
+                plan.standing == PlanStanding::Running && Some(&plan.dir) != open.as_ref()
+            });
+        self.panel.open = self.opened().map(|plan| detail_among(plan, other_running));
+        self.stale();
         self.ask();
         self.panel.load = if self.plans.is_empty() {
             PageLoad::Empty
@@ -221,8 +239,21 @@ impl PlansDesk {
     }
 
     pub fn on_event(&mut self, event: PlansEvent) {
-        self.panel.busy = false;
+        if matches!(
+            event,
+            PlansEvent::Listed(_) | PlansEvent::Changed(_) | PlansEvent::Ran(_)
+        ) {
+            self.panel.busy = false;
+        }
         match event {
+            PlansEvent::Ran(ran) => self.ran(ran),
+            PlansEvent::Moved(read) => self.moved(*read),
+            PlansEvent::Read { name, text } => {
+                self.panel.viewer = Some(PlanFileView {
+                    name: RowRef(name),
+                    text,
+                });
+            },
             PlansEvent::Listed(Ok(plans)) => {
                 self.plans = plans;
                 self.redraw();
@@ -233,6 +264,7 @@ impl PlansDesk {
                 };
             },
             PlansEvent::Changed(Ok(read)) => {
+                self.panel.pressing = None;
                 if self.dock.answer == PlanAnswerState::Sending {
                     self.dock.answer = PlanAnswerState::Idle;
                     self.own = TextEdit::default();
@@ -244,11 +276,18 @@ impl PlansDesk {
                 self.redraw();
             },
             PlansEvent::Changed(Err(cause)) if self.dock.answer == PlanAnswerState::Sending => {
-                self.dock.answer = PlanAnswerState::Failed {
-                    reason: cause.to_string(),
+                self.dock.answer = if matches!(*cause, PlansFault::Stale) {
+                    PlanAnswerState::Stale
+                } else {
+                    PlanAnswerState::Failed {
+                        reason: cause.to_string(),
+                    }
                 };
             },
-            PlansEvent::Changed(Err(cause)) => self.panel.fault = Some(cause.to_string()),
+            PlansEvent::Changed(Err(cause)) => {
+                self.panel.pressing = None;
+                self.panel.fault = Some(cause.to_string());
+            },
         }
     }
 }

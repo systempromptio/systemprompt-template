@@ -14,17 +14,31 @@
 //! intent and changes nothing here.
 
 mod bindings;
+mod changes;
 mod decisions;
 mod dock;
 mod look;
+mod measure;
 mod panel;
 mod plan;
+mod revise;
+mod run;
 mod steps;
 mod words;
 
 pub use bindings::{plan_dock_bindings_in, plans_panel_bindings_in};
-pub use dock::{PLAN_DOCK_KEY, PlanDockHost, plan_dock};
-pub use panel::{PLANS_PANEL_KEY, plans_panel};
+pub use dock::{
+    PLAN_DOCK_KEY, PlanAnswerState, PlanDockHost, PlanDockIntent, PlanDockModel, PlanDockQuestion,
+    plan_dock,
+};
+pub use measure::{
+    PlanExcerpt, PlanProgress, duration_words, excerpt_of, progress_of, progress_words, round_words,
+};
+pub use panel::{PLANS_PANEL_KEY, PlansPanelHost, plans_panel, plans_panel_in};
+pub use run::{
+    PlanChangedFile, PlanFileView, PlanModel, PlanPhaseChanges, PlanWait, chosen_model,
+    step_actions,
+};
 
 use systemprompt_models::session::time::Ago;
 use systemprompt_ui_components::locale::Locale;
@@ -93,7 +107,9 @@ pub struct PlanStep {
     pub status: PlanStepStatus,
     pub executor: PlanExecutor,
     pub check: PlanCheck,
-    pub round: Option<(u32, u32)>,
+    pub round: Option<u32>,
+    pub rounds: Option<u32>,
+    pub wait: Option<PlanWait>,
     pub why: Option<String>,
     pub minutes: Option<u64>,
     pub files: u32,
@@ -185,6 +201,7 @@ pub struct PlanDetail {
     pub steps: Vec<PlanStep>,
     pub decisions: Vec<PlanDecision>,
     pub activity: Vec<PlanActivityLine>,
+    pub changes: Vec<PlanPhaseChanges>,
 }
 
 /// The opened plan's sections.
@@ -194,10 +211,11 @@ pub enum PlanTab {
     Phases,
     Decisions,
     Activity,
+    Changes,
 }
 
 impl PlanTab {
-    pub const ALL: [Self; 3] = [Self::Phases, Self::Decisions, Self::Activity];
+    pub const ALL: [Self; 4] = [Self::Phases, Self::Decisions, Self::Activity, Self::Changes];
 }
 
 /// The plans panel's state; `open` is the plan shown, when one is.
@@ -212,15 +230,29 @@ pub struct PlansPanelModel {
     // Why: whether the host has a plan runner; without one, running a phase
     // and revising a plan are drawn as not offered, with the reason.
     pub runner: bool,
+    // Why: a press that needs the runner when there is none is answered
+    // Withheld: the reason is said aloud, the control stays drawn.
+    pub withheld: bool,
+    // Why: the press being carried out: drawn busy, and a second press of
+    // any action is ignored until it answers.
+    pub pressing: Option<PlansPanelIntent>,
+    pub picks: Vec<(RowRef, PlanModel)>,
+    pub revising: bool,
+    pub viewer: Option<PlanFileView>,
     pub locale: Locale,
 }
 
 impl PlansPanelIntent {
+    pub fn pick_model(model: PlanModel) -> impl Fn(RowRef) -> Self {
+        move |row| Self::PickModel(row, model)
+    }
+
     #[must_use]
     pub const fn needs_runner(&self) -> bool {
         matches!(
             self,
             Self::Revise
+                | Self::ReviseSend
                 | Self::RunAll
                 | Self::RunNext
                 | Self::RunStep(_)
@@ -249,43 +281,9 @@ pub enum PlansPanelIntent {
     Answer(RowRef),
     Refresh,
     AskAccess,
-}
-
-/// The decision the dock asks, with its plan's title.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlanDockQuestion {
-    pub key: RowRef,
-    pub plan: String,
-    pub question: String,
-    pub to: Option<String>,
-    pub blocks: Option<String>,
-    pub options: Vec<PlanOption>,
-    pub file: String,
-}
-
-/// Sending an answer: one at a time, a failure kept until another try.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum PlanAnswerState {
-    #[default]
-    Idle,
-    Sending,
-    Failed {
-        reason: String,
-    },
-}
-
-/// The plans dock's state: the decision shown and how many more wait.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PlanDockModel {
-    pub current: Option<PlanDockQuestion>,
-    pub more: usize,
-    pub answer: PlanAnswerState,
-    pub locale: Locale,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlanDockIntent {
-    Pick(usize),
-    Send,
-    Later,
+    PickModel(RowRef, PlanModel),
+    ReviseSend,
+    ReviseClose,
+    View(RowRef),
+    CloseView,
 }

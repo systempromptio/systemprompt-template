@@ -85,7 +85,7 @@ fn actions<S: 'static>(t: &Tokens, card: &RoutineProposal, send: Send<S>) -> El 
     line.child(strong(
         t,
         ("routine-proposal-accept", accept.text(l), kind),
-        (false, busy),
+        (card.stage == ProposalStage::CloudWaiting, busy),
         (send, I::Accept(id)),
     ))
 }
@@ -190,6 +190,7 @@ fn settled(t: &Tokens, card: &RoutineProposal, size: SizeClass) -> Option<El> {
             reason: Some(reason),
         } => W::RejectedWhy.say(l, &[("reason", reason.as_str())]),
         ProposalStage::Rejected { reason: None } => W::Rejected.text(l).to_owned(),
+        ProposalStage::CloudUnavailable => W::CloudUnavailable.text(l).to_owned(),
         _ => return None,
     };
     Some(
@@ -250,6 +251,16 @@ pub fn routine_proposal_card<S: 'static>(
                 .size_class(size)
                 .build(t)
                 .live_region(LiveRegion::Assertive),
+            )
+            .child(actions(t, card, fields.send)),
+        ProposalStage::CloudWaiting => col()
+            .w_full()
+            .gap(t.layout.space.xs)
+            .child(
+                InlineNotice::new("routine-proposal-cloud-waiting", W::CloudWaiting.text(l))
+                    .size_class(size)
+                    .build(t)
+                    .live_region(LiveRegion::Polite),
             )
             .child(actions(t, card, fields.send)),
         _ => actions(t, card, fields.send),

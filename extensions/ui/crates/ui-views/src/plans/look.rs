@@ -9,6 +9,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 
+use super::measure::{duration_words, round_words};
 use super::words::PlanWords as W;
 use super::{PlanCheck, PlanExecutor, PlanLevel, PlanStanding, PlanStep, PlanStepStatus};
 use crate::governance::touch_height;
@@ -52,7 +53,7 @@ pub(super) const fn status_word(status: PlanStepStatus) -> W {
     }
 }
 
-const fn status_tone(status: PlanStepStatus) -> ChipTone {
+pub(super) const fn status_tone(status: PlanStepStatus) -> ChipTone {
     use PlanStepStatus as P;
     match status {
         P::Pending | P::Cancelled | P::Skipped => ChipTone::Neutral,
@@ -113,18 +114,8 @@ pub(super) fn step_facts(step: &PlanStep, l: Locale) -> String {
         PlanCheck::Unchecked => W::CheckNone.text(l).to_owned(),
     };
     let mut parts = vec![who, check];
-    if let Some((round, rounds)) = step.round {
-        parts.push(W::RoundOf.say(
-            l,
-            &[
-                ("round", &round.to_string()),
-                ("rounds", &rounds.to_string()),
-            ],
-        ));
-    }
-    if let Some(minutes) = step.minutes {
-        parts.push(W::Minutes.say(l, &[("minutes", &minutes.to_string())]));
-    }
+    parts.extend(round_words(step.round, step.rounds, l));
+    parts.extend(duration_words(step.status, step.minutes, l));
     if step.files > 0 {
         parts.push(W::Files.say(l, &[("count", &step.files.to_string())]));
     }

@@ -7,7 +7,7 @@ use systemprompt_ui_views::components::locale::Catalogue;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_views::frame::SizeClass;
-use systemprompt_ui_views::plans::{PlanDockHost, plan_dock, plans_panel};
+use systemprompt_ui_views::plans::{PlanDockHost, PlansPanelHost, plan_dock, plans_panel_in};
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::list::{PageLink, page_links};
 use systemprompt_ui_views::scheduled::proposals::{ProposalFields, routine_proposal_card};
@@ -116,6 +116,10 @@ const fn own(s: &mut LiveApp) -> &mut TextEdit {
     &mut s.desks.plans.own
 }
 
+const fn revise(s: &mut LiveApp) -> &mut TextEdit {
+    &mut s.desks.plans.revise
+}
+
 pub(super) fn plans(app: &LiveApp, t: &Tokens, size: SizeClass) -> El {
     let host = PlanDockHost {
         own: &app.desks.plans.own,
@@ -126,12 +130,12 @@ pub(super) fn plans(app: &LiveApp, t: &Tokens, size: SizeClass) -> El {
     if let Some(dock) = plan_dock(t, &app.desks.plans.dock, &host, size) {
         body = body.child(dock);
     }
-    body = body.child(plans_panel(
-        t,
-        &app.desks.plans.panel,
-        desks::plans_panel,
-        size,
-    ));
+    let panel = PlansPanelHost {
+        revise: &app.desks.plans.revise,
+        revise_lens: revise,
+        send: desks::plans_panel,
+    };
+    body = body.child(plans_panel_in(t, &app.desks.plans.panel, &panel, size));
     page(
         t,
         "scheduled-plans-page",

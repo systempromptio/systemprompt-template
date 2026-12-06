@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::model::{CloudFarm, FormLocation, RoutineForm};
+use super::options_validate::{OptionField, OptionProblem, option_problems};
 use super::schedule::{CronFault, IntervalUnit, RoutineTrigger, clock, cron_fault};
 use crate::scheduled::credentials::CredentialHealth;
 
@@ -20,6 +21,7 @@ pub enum RoutineFormField {
     Inputs,
     Outputs,
     Credentials,
+    Option(OptionField),
 }
 
 /// What is wrong with a field.
@@ -40,6 +42,7 @@ pub enum FormProblem {
     RowNameMissing,
     RowsRepeated(Vec<String>),
     CredentialsStale(Vec<String>),
+    Option(OptionProblem),
 }
 
 // Why: what keeps the schedule as written from being saved, said as the
@@ -149,6 +152,11 @@ pub fn problems(form: &RoutineForm) -> Vec<(RoutineFormField, FormProblem)> {
             FormProblem::CredentialsStale(stale),
         ));
     }
+    found.extend(
+        option_problems(form)
+            .into_iter()
+            .map(|(f, p)| (RoutineFormField::Option(f), FormProblem::Option(p))),
+    );
     found
 }
 

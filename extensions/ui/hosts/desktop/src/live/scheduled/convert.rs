@@ -90,6 +90,7 @@ pub(super) fn draft_of(definition: &RoutineDefinition) -> RoutineDraft {
             .map(|r| r.name.as_str().to_owned())
             .collect(),
         enabled: definition.enabled,
+        options: super::form_options::read(definition),
     }
 }
 
@@ -179,7 +180,7 @@ fn write_options(definition: &mut RoutineDefinition, draft: &RoutineDraft, named
 
 // Why: the environment variable a granted credential is handed to the run
 // under: its name in upper case, every other character an underscore.
-fn variable_of(name: &str) -> String {
+pub(super) fn variable_of(name: &str) -> String {
     name.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() {
@@ -235,6 +236,7 @@ pub(super) fn definition_of(
         },
     }
     write_options(&mut definition, draft, &named);
+    super::form_options::write(&mut definition, &draft.options);
     definition
 }
 

@@ -94,6 +94,9 @@ impl RoutineForm {
                 .map(|c| c.name.clone())
                 .collect(),
             enabled: self.enabled,
+            options: self
+                .options
+                .draft(self.location, &self.choices.options.fields),
         }
     }
 
@@ -109,6 +112,8 @@ impl RoutineForm {
             credential.attached = draft.credentials.contains(&credential.name);
         }
         self.enabled = draft.enabled;
+        self.options
+            .read(&draft.options, &self.choices.options.fields);
         self.read_when(&draft.when);
     }
 

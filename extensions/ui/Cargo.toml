@@ -56,6 +56,7 @@ members = [
     "tools/motion-audit",
     "hosts/ios",
     "crates/ui-phone",
+    "crates/plans-runner",
 ]
 resolver = "2"
 

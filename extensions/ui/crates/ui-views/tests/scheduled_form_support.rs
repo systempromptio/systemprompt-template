@@ -7,7 +7,7 @@ use systemprompt_ui_views::components::theme::rune_kit::root;
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::scheduled::credentials::{CredentialHealth, CredentialKind};
 use systemprompt_ui_views::scheduled::form::{
-    CloudFarm, FormAgent, FormChoices, FormCredential, RoutineForm, RoutineFormHost,
+    CloudFarm, FormAgent, FormChoices, FormCredential, OptionChoices, RoutineForm, RoutineFormHost,
     RoutineFormRequest, routine_form,
 };
 
@@ -66,6 +66,7 @@ pub(crate) fn choices() -> FormChoices {
         ],
         cloud: CloudFarm::Available,
         max_rows: 8,
+        options: OptionChoices::default(),
     }
 }
 

@@ -15,6 +15,7 @@ pub enum ScheduledIntent {
     ClearSearch,
     SortBy(RoutineSort),
     NewTask,
+    CreateWithChat,
     Retry,
     Open(RowRef),
     ToggleMenu(RowRef),

@@ -10,6 +10,7 @@ use super::intent::ScheduledIntent;
 use super::list::visible;
 use super::model::{DeleteAsk, RoutineSort};
 use super::port::{ScheduledPort, ScheduledRequest};
+use super::problem::{Capability, NoticeTitle, ScheduledNotice, ScheduledProblem};
 use super::state::{ScheduledPage, ScheduledState};
 use crate::row::RowRef;
 use systemprompt_ui_components::locale::Locale;
@@ -136,6 +137,16 @@ pub fn dispatch<P: ScheduledPort>(port: &mut P, intent: ScheduledIntent) {
     port.scheduled().notice = None;
     match intent {
         ScheduledIntent::NewTask => port.request(ScheduledRequest::Compose(None)),
+        // Why: a host that opens a chat takes this press before the section;
+        // one that reaches here cannot, and says so.
+        ScheduledIntent::CreateWithChat => {
+            port.scheduled().notice = Some(ScheduledNotice {
+                title: NoticeTitle::NotOpened,
+                problem: ScheduledProblem::Withheld {
+                    capability: Capability::Chat,
+                },
+            });
+        },
         ScheduledIntent::Retry => retry(port),
         ScheduledIntent::ConfirmDelete => edits::confirm_delete(port),
         ScheduledIntent::PauseSelected => edits::bulk(port, false),

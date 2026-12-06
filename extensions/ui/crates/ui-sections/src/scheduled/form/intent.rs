@@ -4,6 +4,7 @@
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::model::{FormLocation, FormPicker, IoRow, RoutineDraft, RoutineForm};
+use super::options_intent::OptionIntent;
 use super::schedule::{IntervalUnit, RoutineTrigger};
 use super::validate::problems;
 
@@ -26,6 +27,7 @@ pub enum RoutineFormIntent {
     AddOutput,
     RemoveOutput(usize),
     ManageCredentials,
+    Option(OptionIntent),
     Save,
     Cancel,
     ConfirmDiscard,
@@ -128,6 +130,7 @@ impl RoutineForm {
             RoutineFormIntent::RemoveInput(at) => remove_row(&mut self.inputs, at),
             RoutineFormIntent::AddOutput => add_row(&mut self.outputs, max),
             RoutineFormIntent::RemoveOutput(at) => remove_row(&mut self.outputs, at),
+            RoutineFormIntent::Option(option) => self.update_option(option),
             _ => {},
         }
     }

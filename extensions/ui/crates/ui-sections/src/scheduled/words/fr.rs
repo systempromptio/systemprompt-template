@@ -80,6 +80,7 @@ const fn more(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanModel => "Le choix d'un modèle",
         ScheduledSay::CanIo => "Les entrées et les sorties",
         ScheduledSay::CanStartPaused => "La création d'une tâche en pause",
+        ScheduledSay::CanChat => "La création d'une tâche dans un chat",
         ScheduledSay::InstanceSignIn => {
             "L'instance n'accepte plus cette connexion. Reconnectez-vous."
         },

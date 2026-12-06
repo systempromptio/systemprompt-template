@@ -5,7 +5,7 @@
 
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::chip::{Chip, ChipTone};
-use systemprompt_ui_components::locale::Catalogue;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::InlineNotice;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::text_field::TextFieldProps;
@@ -13,11 +13,53 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, LiveRegion, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
+use super::PlanOption;
 use super::look::press;
 use super::words::PlanWords as W;
-use super::{PlanAnswerState, PlanDockIntent, PlanDockModel, PlanDockQuestion};
+use crate::transcript::RowRef;
 
 pub const PLAN_DOCK_KEY: &str = "plan-dock";
+
+/// The decision the dock asks, with its plan's title.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlanDockQuestion {
+    pub key: RowRef,
+    pub plan: String,
+    pub question: String,
+    pub to: Option<String>,
+    pub blocks: Option<String>,
+    pub options: Vec<PlanOption>,
+    pub file: String,
+}
+
+/// Sending an answer: one at a time, a failure kept until another try.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum PlanAnswerState {
+    #[default]
+    Idle,
+    Sending,
+    Failed {
+        reason: String,
+    },
+    Stale,
+}
+
+/// The plans dock's state: the decision shown and how many more wait.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlanDockModel {
+    pub current: Option<PlanDockQuestion>,
+    pub more: usize,
+    pub answer: PlanAnswerState,
+    pub locale: Locale,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlanDockIntent {
+    Pick(usize),
+    Send,
+    Later,
+    Retry,
+}
 
 /// What the dock borrows each frame: the answer field and where presses go.
 #[derive(Debug)]
@@ -177,8 +219,28 @@ pub fn plan_dock<S: 'static>(
     );
     if let PlanAnswerState::Failed { reason } = &model.answer {
         let said = W::DockFailed.say(l, &[("reason", reason.as_str())]);
+        card = card
+            .child(
+                InlineNotice::new("plan-dock-failed", said)
+                    .size_class(size)
+                    .build(t)
+                    .live_region(LiveRegion::Assertive),
+            )
+            .child(press(
+                t,
+                (
+                    "plan-dock-retry",
+                    W::DockRetry.text(l),
+                    ButtonKind::Secondary,
+                ),
+                (false, false),
+                size,
+                (host.send, PlanDockIntent::Retry),
+            ));
+    }
+    if model.answer == PlanAnswerState::Stale {
         card = card.child(
-            InlineNotice::new("plan-dock-failed", said)
+            InlineNotice::new("plan-dock-stale", W::DockStale.text(l))
                 .size_class(size)
                 .build(t)
                 .live_region(LiveRegion::Assertive),

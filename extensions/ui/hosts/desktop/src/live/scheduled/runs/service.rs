@@ -38,7 +38,14 @@ impl RunsService {
     }
 
     async fn read(&self, id: &RunId) -> Result<RunRead, FarmError> {
-        let task = self.farm.task(id).await?;
+        let mut task = self.farm.task(id).await?;
+        // Why: a finished run opened in the viewer has been read.
+        if !task.phase().is_going()
+            && task.viewed == Some(false)
+            && self.farm.mark_viewed(id).await.is_ok()
+        {
+            task.viewed = Some(true);
+        }
         let transcript = self.farm.transcript(id, None).await?.messages;
         let summary = if task.phase().is_going() {
             None

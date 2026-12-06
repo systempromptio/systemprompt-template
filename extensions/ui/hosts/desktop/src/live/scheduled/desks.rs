@@ -34,6 +34,7 @@ pub struct ScheduledDesks {
     pub runs: RunsDesk,
     pub cards: ProposalCards,
     pub plans: PlansDesk,
+    pub chat: super::cloud_chat::CloudChatDesk,
 }
 
 impl ScheduledDesks {
@@ -41,6 +42,7 @@ impl ScheduledDesks {
         self.runs.set_locale(locale);
         self.cards.set_locale(locale);
         self.plans.set_locale(locale);
+        self.chat.model.locale = locale;
     }
 }
 
@@ -49,6 +51,7 @@ impl ScheduledDesks {
 pub enum DesksEffect {
     Runs(RunsEffect),
     Plans(PlansEffect),
+    Chat(super::cloud_chat::ChatEffect),
 }
 
 /// What the farm, the plan files and the proposal desk answered.
@@ -57,6 +60,8 @@ pub enum DesksEvent {
     Runs(RunsEvent),
     Plans(PlansEvent),
     Heard(Vec<DeskEvent>),
+    CloudDue,
+    Chat(super::cloud_chat::ChatEvent),
 }
 
 // Why: one farm watch per applied instance, kept with the instance it was
@@ -111,15 +116,16 @@ fn push_plans(app: &mut LiveApp, effects: Vec<PlansEffect>) {
 pub fn on_event(app: &mut LiveApp, heard: DesksEvent) {
     match heard {
         DesksEvent::Runs(event) => {
+            if let RunsEvent::Polled(Ok(events)) = &event {
+                super::runs::tell(app, events);
+            }
             let out = app.desks.runs.on_event(event, Utc::now());
             push_runs(app, out);
         },
         DesksEvent::Plans(event) => app.desks.plans.on_event(event),
-        DesksEvent::Heard(events) => {
-            for event in events {
-                app.desks.cards.heard(event);
-            }
-        },
+        DesksEvent::Chat(event) => super::cloud_chat::on_event(app, event),
+        DesksEvent::Heard(events) => super::desks_cloud::heard(app, events),
+        DesksEvent::CloudDue => super::desks_cloud::cloud_check(app, true),
     }
 }
 
@@ -130,12 +136,12 @@ fn due_after(link: &'static ServiceLink, after: std::time::Duration) {
     });
 }
 
-// Why: a run's cloud chat has no page in this window yet; the viewer's
-// Open chat does nothing until it has.
+// Why: a run's cloud chat opens on the run's page (`cloud_chat`).
 pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
     match effect {
         DesksEffect::Runs(RunsEffect::Wake(after)) => due_after(link, after),
-        DesksEffect::Runs(RunsEffect::OpenChat(_)) => {},
+        DesksEffect::Runs(RunsEffect::OpenChat(chat)) => super::cloud_chat::opened(link, &chat),
+        DesksEffect::Chat(effect) => super::cloud_chat::run(link, effect),
         DesksEffect::Runs(effect) => match runs_service(&link.services) {
             Some(service) => {
                 link.runtime.spawn(async move {
@@ -168,9 +174,23 @@ pub fn show_runs(app: &mut LiveApp, routine: Option<RunsRoutine>) {
     app.desks.runs.show_routine(routine, Utc::now());
     let out = app.desks.runs.start();
     push_runs(app, out);
+    if let Some(at) = super::runs::entry(&app.desks.runs) {
+        open_run(app, &at);
+    }
+}
+
+// Why: a routine shown from elsewhere (Edit on a run, a decided proposal):
+// Scheduled opens on its detail, as a press on its row does.
+pub fn focus_routine(app: &mut LiveApp, at: RowRef) {
+    super::open(app);
+    super::intent(app, systemprompt_ui_views::scheduled::ScheduledIntent::Open(at));
 }
 
 pub fn open_run(app: &mut LiveApp, at: &RowRef) {
+    if let Some(session) = super::runs::local_session(app.scheduled_source.store.as_ref(), at) {
+        app.select(session);
+        return;
+    }
     let Ok(id) = RunId::try_new(at.0.clone()) else {
         return;
     };

@@ -2,9 +2,13 @@
 
 use chrono::{DateTime, Utc};
 use systemprompt_device_members::routines::farm::{FarmRunPhase, FarmTask, FarmTaskState};
+use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::ago;
+use systemprompt_routines::model::RoutineConversation;
+use systemprompt_routines::store::{StoredRoutines, StoredRun};
 use systemprompt_ui_views::scheduled::runs::{
-    RunConversation, RunFacts, RunQuestion, RunTrigger, ScheduledRunRow, ScheduledRunState,
+    RunConversation, RunEntry, RunFacts, RunQuestion, RunTrigger, ScheduledRunRow,
+    ScheduledRunState,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -110,5 +114,37 @@ pub fn facts_of(read: &RunRead, now: DateTime<Utc>) -> RunFacts {
         can_cancel: going,
         can_rerun: !going && task.prompt.is_some(),
         can_reply: !going && task.resumable != Some(false),
+    }
+}
+
+// Why: a run the runner began on this device is read in its own session.
+#[must_use]
+pub fn session_of(run: &StoredRun) -> Option<SessionId> {
+    match run.conversation.as_ref()? {
+        RoutineConversation::Session { session, .. } => SessionId::parse(session).ok(),
+        RoutineConversation::Transcript
+        | RoutineConversation::External { .. }
+        | RoutineConversation::None => None,
+    }
+}
+
+#[must_use]
+pub fn local_session(store: Option<&StoredRoutines>, at: &RowRef) -> Option<SessionId> {
+    store?
+        .runs
+        .iter()
+        .find(|run| run.id.as_str() == at.0)
+        .and_then(session_of)
+}
+
+#[must_use]
+pub fn entry_of(task: &FarmTask) -> RunEntry {
+    RunEntry {
+        key: RowRef(task.task_id.as_str().to_owned()),
+        at: task
+            .created_at
+            .or(task.started_at)
+            .map(|at| at.timestamp_millis()),
+        unread: task.is_unread(),
     }
 }

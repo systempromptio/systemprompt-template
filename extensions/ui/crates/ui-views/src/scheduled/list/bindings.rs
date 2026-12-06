@@ -1,10 +1,11 @@
 //! Every list intent on a key or in the command palette.
 
-use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::multiselect::Pick;
 
 use crate::scheduled::ScheduledIntent;
 use crate::scheduled::model::{RoutineSort, ScheduledTab};
+use crate::scheduled::proposals::ProposalWords;
 use crate::scheduled::strings::{ScheduledWords as W, word};
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
@@ -20,6 +21,10 @@ pub fn scheduled_list_bindings(locale: Locale) -> Vec<Binding<ScheduledIntent>> 
     vec![
         chord(ScheduledIntent::NewTask, "Mod+N"),
         palette(ScheduledIntent::NewTask, say(W::CmdNew)),
+        palette(
+            ScheduledIntent::CreateWithChat,
+            ProposalWords::CmdCreateWithChat.text(locale),
+        ),
         chord(ScheduledIntent::Search, "Mod+F"),
         palette(ScheduledIntent::Search, say(W::CmdSearch)),
         palette(ScheduledIntent::ClearSearch, say(W::CmdClearSearch)),

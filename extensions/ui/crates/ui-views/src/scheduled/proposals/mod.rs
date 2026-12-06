@@ -14,8 +14,9 @@ mod words;
 
 pub use bindings::routine_proposal_bindings_in;
 pub use card::{ProposalFields, routine_proposal_card};
+pub(crate) use words::ProposalWords;
 
-use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::locale::{Catalogue, Locale};
 
 use crate::transcript::RowRef;
 
@@ -51,6 +52,8 @@ pub enum ProposalField {
     Retry,
     Background,
     Origin,
+    Event,
+    Command,
 }
 
 /// A field's value: the routine's own text, a switch, or nothing set.
@@ -59,6 +62,8 @@ pub enum ProposalValue {
     Text(String),
     Switch(bool),
     Unset,
+    Retry { attempts: u32, minutes: u32 },
+    Withheld(String),
 }
 
 /// One field of the proposal; `before` is set when an update changes it.
@@ -92,6 +97,8 @@ pub enum ProposalStage {
     Rejected {
         reason: Option<String>,
     },
+    CloudWaiting,
+    CloudUnavailable,
 }
 
 /// One routine proposal as the dock draws it.
@@ -120,6 +127,13 @@ pub enum RoutineProposalIntent {
     Reject { row: RowRef, reason: Option<String> },
     ToggleInput(RowRef),
     OpenCredentials(RowRef),
+}
+
+// Why: the message a chat made to set up a task opens with, sent as the
+// person's own, in the language the app speaks.
+#[must_use]
+pub fn setup_prompt(locale: Locale) -> &'static str {
+    ProposalWords::SetupPrompt.text(locale)
 }
 
 impl RoutineProposalIntent {

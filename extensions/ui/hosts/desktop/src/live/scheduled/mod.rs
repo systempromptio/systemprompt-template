@@ -9,13 +9,16 @@
 //! they answer handed back (`events`). An edit made offline waits in the
 //! store's outbox for the next sync pass.
 
+pub mod cloud_chat;
 mod convert;
 mod credentials;
 pub mod desks;
+mod desks_cloud;
 mod desks_draw;
 mod draw;
 mod effect;
 mod events;
+mod form_options;
 mod forms;
 mod intents;
 pub mod plans;
@@ -129,6 +132,7 @@ pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
         ScheduledPage::Runs => {
             table_key(app, ev, &runs_panel_bindings_in(locale), desks::runs_panel)
         },
+        ScheduledPage::Run if cloud_chat::is_open(app) => cloud_chat::page_key(app, ev),
         ScheduledPage::Run => table_key(app, ev, &run_view_bindings_in(locale), desks::run_view),
         ScheduledPage::Plans => {
             table_key(app, ev, &plan_dock_bindings_in(locale), desks::plan_dock)

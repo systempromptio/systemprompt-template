@@ -21,7 +21,7 @@ fn some<T: Clone>(value: Option<&Option<T>>) -> Option<T> {
     value.and_then(Option::as_ref).cloned()
 }
 
-fn whole(number: &JsNumber) -> Option<u32> {
+pub(super) fn whole(number: &JsNumber) -> Option<u32> {
     match number {
         JsNumber::Finite(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
         JsNumber::NonFinite(_) => None,

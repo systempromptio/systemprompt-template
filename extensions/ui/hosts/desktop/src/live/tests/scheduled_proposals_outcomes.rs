@@ -40,6 +40,8 @@ async fn accepted(raw: serde_json::Value) -> Option<ProposalOutcome> {
         tokio::task::yield_now().await;
     }
     cards.seed(&desk);
+    // Why: Cloud is reachable here, so a Cloud proposal can be decided.
+    cards.cloud_ready();
     let accept = RoutineProposalIntent::Accept(RowRef(id));
     let outcome = cards.on_intent(&desk, accept, (fresh(), 0));
     assert!(answer.await.ok().flatten().is_some_and(|said| !said.error));

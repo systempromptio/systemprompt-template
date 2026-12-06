@@ -68,6 +68,7 @@ const fn more(key: ScheduledSay) -> &'static str {
         ScheduledSay::CanModel => "Choosing a model",
         ScheduledSay::CanIo => "Inputs and outputs",
         ScheduledSay::CanStartPaused => "Creating a task that starts paused",
+        ScheduledSay::CanChat => "Creating a task in a chat",
         ScheduledSay::InstanceSignIn => {
             "The instance no longer accepts this sign-in. Sign in again."
         },

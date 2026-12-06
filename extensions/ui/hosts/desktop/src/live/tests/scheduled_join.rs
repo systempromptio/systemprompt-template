@@ -153,6 +153,8 @@ fn a_routine_made_in_the_form_is_kept_and_shows_its_next_run() {
     form.prompt = TextEdit::new("Write the digest");
     form.trigger = RoutineTrigger::Cron;
     form.cron = TextEdit::new("30 8 * * 1");
+    // Why: a local task runs in a folder the person chose.
+    form.options.folder = Some("/work".to_owned());
     dispatch(&mut app, RoutineFormIntent::Save);
     let (ticket, edit) = edit_of(&scheduled_effects(&mut app));
     let LocalEdit::Create {

@@ -42,6 +42,8 @@ const fn field_word(field: ProposalField) -> W {
         ProposalField::Retry => W::FieldRetry,
         ProposalField::Background => W::FieldBackground,
         ProposalField::Origin => W::FieldOrigin,
+        ProposalField::Event => W::FieldEvent,
+        ProposalField::Command => W::FieldCommand,
     }
 }
 
@@ -55,16 +57,26 @@ const fn warning_word(warning: ProposalWarning) -> W {
 
 fn value_words(value: &ProposalValue, l: Locale) -> String {
     match value {
-        ProposalValue::Text(text) => text.clone(),
+        ProposalValue::Text(text) | ProposalValue::Withheld(text) => text.clone(),
         ProposalValue::Switch(true) => W::On.text(l).to_owned(),
         ProposalValue::Switch(false) => W::Off.text(l).to_owned(),
         ProposalValue::Unset => W::None.text(l).to_owned(),
+        ProposalValue::Retry { attempts, minutes } => W::RetryValue.say(
+            l,
+            &[
+                ("attempts", &attempts.to_string()),
+                ("minutes", &minutes.to_string()),
+            ],
+        ),
     }
 }
 
 pub(super) fn change_words(change: &ProposalChange, l: Locale) -> String {
     let field = field_word(change.field).text(l);
     let after = value_words(&change.value, l);
+    if matches!(change.value, ProposalValue::Withheld(_)) {
+        return W::WithheldLine.say(l, &[("field", field), ("value", &after)]);
+    }
     change.before.as_ref().map_or_else(
         || W::FieldLine.say(l, &[("field", field), ("value", &after)]),
         |before| {

@@ -56,7 +56,7 @@ use super::start_error::StartError;
 
 // Why: only the extensions this window wires end to end (N13); a headless
 // command links the same set, so a run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 8] = [
+pub(crate) const WIRED: [SpExtensionRegistration; 9] = [
     SpExtensionRegistration::core::<GovernanceExtension>(GovernanceExtension::ID),
     SpExtensionRegistration::core::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::core::<BrainExtension>(BRAIN_EXTENSION),
@@ -65,6 +65,9 @@ pub(crate) const WIRED: [SpExtensionRegistration; 8] = [
     SpExtensionRegistration::core::<RoutinesExtension>(RoutinesExtension::ID),
     SpExtensionRegistration::core::<RemoteDeskExtension>(RemoteDeskExtension::ID),
     SpExtensionRegistration::of::<MembersExtension>(MembersExtension::ID),
+    SpExtensionRegistration::of::<systemprompt_plans_runner::PlansExtension>(
+        systemprompt_plans_runner::PlansExtension::ID,
+    ),
 ];
 
 const SHUTDOWN_WAIT: Duration = Duration::from_secs(5);
@@ -209,6 +212,7 @@ impl Services {
         let work: WorkBindings = shared(&resolved, "work")?;
         let routines: RoutinesHandle = shared(&resolved, "routines")?;
         let remote: RemoteDeskHandle = shared(&resolved, "remote control")?;
+        super::scheduled::plans::install_handle(shared(&resolved, "plans")?);
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let transport = HttpTransport::new().map_err(StartError::Transport)?;
         let mut client_info = ClientInfo::new(HOST, identity.version());

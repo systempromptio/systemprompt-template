@@ -71,6 +71,15 @@ systemprompt_ui_components::catalogue_keys! {
         CmdReject,
         CmdToggleInput,
         CmdCredentials,
+        CreateWithChat,
+        CmdCreateWithChat,
+        SetupPrompt,
+        FieldEvent,
+        FieldCommand,
+        WithheldLine,
+        CloudWaiting,
+        CloudUnavailable,
+        RetryValue,
     }
 }
 

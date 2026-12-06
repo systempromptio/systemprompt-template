@@ -18,6 +18,7 @@ pub enum ScheduledCapability {
     Model,
     Io,
     StartPaused,
+    Chat,
 }
 
 impl ScheduledCapability {
@@ -35,6 +36,7 @@ impl ScheduledCapability {
             Self::Model => ScheduledSay::CanModel,
             Self::Io => ScheduledSay::CanIo,
             Self::StartPaused => ScheduledSay::CanStartPaused,
+            Self::Chat => ScheduledSay::CanChat,
         }
     }
 }

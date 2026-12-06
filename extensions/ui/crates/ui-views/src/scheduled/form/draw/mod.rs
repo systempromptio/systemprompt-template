@@ -3,8 +3,13 @@
 //! with Save and Cancel; the discard confirm in the overlay layer.
 
 mod attach;
+mod backend;
 mod footer;
+mod later;
+mod options;
+mod problems;
 mod rest;
+mod rows;
 mod what;
 mod when;
 mod zone;
@@ -20,8 +25,7 @@ use systemprompt_ui_components::{glyphs, typography};
 
 use super::intent::{RoutineFormHost, RoutineFormIntent as I, dispatch};
 use super::model::{FormLoad, FormMode, RoutineForm};
-use super::schedule::CronFault;
-use super::validate::{FormProblem, Found, shown};
+use super::validate::{Found, shown};
 use super::words::{RoutineFormWords as W, one};
 use crate::governance::touch_height;
 use crate::scheduled::model::PageChrome;
@@ -33,46 +37,10 @@ pub const ROUTINE_PAGE_KEY: &str = "routine-page";
 // read once per draw.
 pub(super) type At<'a> = (SizeClass, &'a Found);
 
+pub(super) use problems::problem_text;
+
 pub(super) fn say(locale: Locale, word: W) -> &'static str {
     word.text(locale)
-}
-
-const fn cron_word(fault: CronFault) -> W {
-    match fault {
-        CronFault::Count => W::ErrCronCount,
-        CronFault::Minute => W::ErrCronMinute,
-        CronFault::Hour => W::ErrCronHour,
-        CronFault::Day => W::ErrCronDay,
-        CronFault::Month => W::ErrCronMonth,
-        CronFault::Weekday => W::ErrCronWeekday,
-        CronFault::Never => W::ErrCronNever,
-    }
-}
-
-// Why: a problem in the person's language.
-pub(super) fn problem_text(locale: Locale, problem: &FormProblem) -> String {
-    let word = match problem {
-        FormProblem::RowsRepeated(rows) => {
-            return one(W::ErrRows, locale, ("rows", &rows.join(", ")));
-        },
-        FormProblem::CredentialsStale(names) => {
-            return one(W::ErrCredentials, locale, ("names", &names.join(", ")));
-        },
-        FormProblem::NameRequired => W::ErrName,
-        FormProblem::PromptRequired => W::ErrPrompt,
-        FormProblem::AgentRequired => W::ErrAgent,
-        FormProblem::Time => W::ErrTime,
-        FormProblem::Days => W::ErrDays,
-        FormProblem::Day => W::ErrDay,
-        FormProblem::CronEmpty => W::ErrCronEmpty,
-        FormProblem::Cron(fault) => cron_word(*fault),
-        FormProblem::Interval => W::ErrInterval,
-        FormProblem::Zone => W::ErrZone,
-        FormProblem::OncePast => W::ErrOncePast,
-        FormProblem::CloudUnavailable => W::ErrCloud,
-        FormProblem::RowNameMissing => W::ErrRowName,
-    };
-    word.text(locale).to_owned()
 }
 
 pub(super) fn button<S: 'static>(
@@ -213,6 +181,7 @@ pub fn routine_form<S: RoutineFormHost>(
         .child(rest::place::<S>(t, form, (size, &found)))
         .child(rest::rows::<S>(t, form, (size, &found)))
         .child(attach::credentials::<S>(t, form, (size, &found)))
+        .child(options::options::<S>(t, form, (size, &found)))
         .child(attach::active::<S>(t, form, size));
     let footer = footer::footer::<S>(t, form, size, &found);
     framed::<S>(t, form, size, (title, fields, Some(footer)))

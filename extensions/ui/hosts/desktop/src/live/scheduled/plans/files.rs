@@ -4,16 +4,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use systemprompt_device_members::routines::config::RoutinesConfig;
 use systemprompt_device_members::routines::plans::{
-    DecisionHow, PhaseStatus, PlanChangeError, PlanFront, split_front,
+    DecisionHow, DecisionStatus, PhaseStatus, PlanChangeError, PlanFront, split_front,
 };
 use systemprompt_device_members::routines::{
     DecisionAnswer, DecisionFile, PlanFileError, answer_decision, read_decisions, read_plan_front,
     set_phase_status, write_plan_front,
 };
 
+use super::runner::{PlanRunner, installed};
 use super::{PlanChange, PlansEffect, PlansEvent};
 
 // Why: the person's own changes are recorded as theirs, as `DynWork` does.
@@ -28,6 +29,10 @@ pub enum PlansFault {
     Change(#[from] PlanChangeError),
     #[error("the plans folder could not be read")]
     Io(#[from] std::io::Error),
+    #[error("the decision was already answered")]
+    Stale,
+    #[error("this app has no plan runner")]
+    NoRunner,
 }
 
 /// One plan as read from its folder.
@@ -46,6 +51,20 @@ pub struct PhaseRead {
     pub id: String,
     pub title: String,
     pub status: PhaseStatus,
+    pub executor: Option<String>,
+    pub round: Option<u32>,
+    pub rounds: Option<u32>,
+    pub minutes: Option<u64>,
+    pub files: Vec<FileRead>,
+    pub result: Option<String>,
+}
+
+/// One file a phase changed, as its front keeps it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileRead {
+    pub path: String,
+    pub add: Option<u64>,
+    pub del: Option<u64>,
 }
 
 // Why: a phase front's flat keys are all the panel draws; a phase written
@@ -77,11 +96,61 @@ fn phase_of(dir: &Path) -> Option<PhaseRead> {
     let status = flat(front, "status")
         .and_then(|s| serde_json::from_value(serde_json::Value::String(s)).ok())
         .unwrap_or_default();
+    let result = text_of(&dir.join("result.md"));
+    let number = |key: &str| flat(front, key).and_then(|n| n.parse().ok());
     Some(PhaseRead {
         title: flat(front, "title").unwrap_or_else(|| id.clone()),
         id,
         status,
+        executor: flat(front, "executor"),
+        round: number("round"),
+        rounds: number("rounds"),
+        minutes: minutes_of(flat(front, "started"), flat(front, "ended")),
+        files: files_of(front),
+        result: (!result.trim().is_empty()).then_some(result),
     })
+}
+
+fn minutes_of(started: Option<String>, ended: Option<String>) -> Option<u64> {
+    let at = |text: Option<String>| DateTime::parse_from_rfc3339(&text?).ok();
+    let seconds = (at(ended)? - at(started)?).num_seconds();
+    u64::try_from(seconds).ok().map(|s| (s + 30) / 60)
+}
+
+// Why: the runner keeps a phase's changed files as a block list under
+// `files:` (`- path:`, then `add:` and `del:`); the panel reads that
+// shape line by line, as it reads the front's flat keys.
+fn files_of(front: &str) -> Vec<FileRead> {
+    let mut out: Vec<FileRead> = Vec::new();
+    let mut inside = false;
+    for line in front.lines() {
+        if !line.starts_with([' ', '-']) {
+            inside = line.trim_end() == "files:";
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        let item = line.trim_start();
+        let (fresh, item) = item
+            .strip_prefix("- ")
+            .map_or((false, item), |rest| (true, rest.trim_start()));
+        let Some((key, value)) = item.split_once(':') else {
+            continue;
+        };
+        let value = value.trim().trim_matches(['"', '\'']);
+        match (fresh, key.trim(), out.last_mut()) {
+            (true, "path", _) => out.push(FileRead {
+                path: value.to_owned(),
+                add: None,
+                del: None,
+            }),
+            (false, "add", Some(file)) => file.add = value.parse().ok(),
+            (false, "del", Some(file)) => file.del = value.parse().ok(),
+            _ => {},
+        }
+    }
+    out
 }
 
 fn folders(dir: &Path) -> Vec<PathBuf> {
@@ -98,7 +167,7 @@ fn folders(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-pub(super) fn read_plan(dir: &Path) -> Result<PlanRead, PlansFault> {
+pub fn read_plan(dir: &Path) -> Result<PlanRead, PlansFault> {
     let (front, _) = read_plan_front(dir)?;
     let goal = text_of(&dir.join("goal.md"));
     let phases = folders(&dir.join("phases"))
@@ -143,6 +212,12 @@ fn change(dir: &Path, change: &PlanChange) -> Result<PlanRead, PlansFault> {
             answer,
             picked,
         } => {
+            let pending = read_decisions(dir)
+                .iter()
+                .any(|d| &d.file == file && d.front.status == DecisionStatus::Pending);
+            if !pending {
+                return Err(PlansFault::Stale);
+            }
             let at = Utc::now().to_rfc3339();
             let how = if *picked {
                 DecisionHow::Option
@@ -163,11 +238,43 @@ fn change(dir: &Path, change: &PlanChange) -> Result<PlanRead, PlansFault> {
     read_plan(dir)
 }
 
+// Why: a file of the plan folder by its relative path; a path that
+// climbs out of the folder is not read.
+fn read_file(dir: &Path, name: &str) -> Option<String> {
+    let inside = Path::new(name)
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    inside
+        .then(|| fs::read_to_string(dir.join(name)).ok())
+        .flatten()
+}
+
+fn ran(
+    runner: Option<&dyn PlanRunner>,
+    work: impl FnOnce(&dyn PlanRunner) -> Result<(), String>,
+) -> PlansEvent {
+    PlansEvent::Ran(runner.map_or_else(|| Err(PlansFault::NoRunner.to_string()), work))
+}
+
 pub fn carry(effect: PlansEffect) -> PlansEvent {
+    let runner = installed();
+    carry_with(effect, runner.as_deref())
+}
+
+pub fn carry_with(effect: PlansEffect, runner: Option<&dyn PlanRunner>) -> PlansEvent {
     match effect {
         PlansEffect::List(work) => PlansEvent::Listed(Ok(list_plans(&work))),
         PlansEffect::Change { dir, change: what } => {
             PlansEvent::Changed(change(&dir, &what).map(Box::new).map_err(Arc::new))
+        },
+        PlansEffect::Run { dir, mode } => ran(runner, |r| r.run(&dir, &mode)),
+        PlansEffect::Retry { dir, phase, model } => {
+            ran(runner, |r| r.retry(&dir, &phase, model.as_deref()))
+        },
+        PlansEffect::Revise { dir, text } => ran(runner, |r| r.revise(&dir, &text)),
+        PlansEffect::Read { dir, name } => PlansEvent::Read {
+            text: read_file(&dir, &name),
+            name,
         },
     }
 }

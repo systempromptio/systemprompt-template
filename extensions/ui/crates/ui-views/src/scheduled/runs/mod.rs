@@ -12,12 +12,14 @@
 mod bindings;
 mod frame;
 mod look;
+mod news;
 mod panel;
 mod viewer;
 mod viewer_parts;
 mod words;
 
 pub use bindings::{run_view_bindings_in, runs_panel_bindings_in};
+pub use news::{RunEntry, RunNews, RunNotify, entry_run, run_news};
 pub use panel::{RUNS_PANEL_KEY, runs_panel};
 pub use viewer::{RUN_VIEW_KEY, RunViewHost, run_viewer};
 

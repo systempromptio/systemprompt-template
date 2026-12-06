@@ -1,0 +1,37 @@
+[package]
+name = "systemprompt-plans-runner"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Why: the conversation plans runner. No Rune: it drives a plan's phases through core's RunExecutor and
+# the desktop host links it beside the routines member.
+[dependencies]
+systemprompt-harness = { workspace = true, features = ["composition"] }
+systemprompt-device-members = { workspace = true }
+systemprompt-engine = { workspace = true }
+systemprompt-routines = { workspace = true }
+systemprompt-identifiers = { workspace = true }
+systemprompt-traits = { workspace = true }
+async-trait = "0.1"
+chrono = { workspace = true }
+dirs = { workspace = true }
+# Why: the test summaries a passing check's log is counted from.
+regex = "1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Why: the plan files' frontmatter, the same YAML core reads.
+serde_yaml = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["process", "fs", "macros"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time"] }
+
+[lints]
+workspace = true

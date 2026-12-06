@@ -5,12 +5,13 @@ use systemprompt_device_members::routines::plans::{
     DecisionFront, DecisionStatus, PhaseStatus, PlanFacts, PlanLevel, PlanState, plan_state,
 };
 use systemprompt_ui_views::plans::{
-    PlanCheck, PlanDecision, PlanDecisionStatus, PlanDetail, PlanDockQuestion, PlanExecutor,
-    PlanLevel as Level, PlanOption, PlanStanding, PlanStep, PlanStepStatus, PlanSummary,
+    PlanChangedFile, PlanCheck, PlanDecision, PlanDecisionStatus, PlanDetail, PlanDockQuestion,
+    PlanExecutor, PlanLevel as Level, PlanOption, PlanPhaseChanges, PlanStanding, PlanStep,
+    PlanStepStatus, PlanSummary, PlanWait,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
-use super::files::PlanRead;
+use super::files::{PhaseRead, PlanRead};
 
 const fn standing_of(state: PlanState) -> PlanStanding {
     match state {
@@ -84,24 +85,96 @@ pub fn summary_of(read: &PlanRead) -> PlanSummary {
     }
 }
 
+fn number_of(phase: &PhaseRead) -> String {
+    phase.id.split('-').next().unwrap_or_default().to_owned()
+}
+
+fn executor_of(phase: &PhaseRead) -> PlanExecutor {
+    match phase.executor.as_deref() {
+        Some("person") => PlanExecutor::Person { name: None },
+        Some("here") | None => PlanExecutor::Here,
+        Some(model) => PlanExecutor::Agent {
+            model: model.to_owned(),
+        },
+    }
+}
+
+// Why: a decision names the phase it holds by its folder or its number.
+fn holds(file: &DecisionFile, phase: &PhaseRead) -> bool {
+    file.front
+        .blocks
+        .as_deref()
+        .is_some_and(|b| b == phase.id || b == number_of(phase))
+}
+
+// Why: why a phase waits, from what the files say: a pending decision that
+// holds it, one answered that no run took up again, or another plan of the
+// conversation running while it is next.
+fn wait_of(read: &PlanRead, phase: &PhaseRead, other_running: bool) -> Option<PlanWait> {
+    let held = |status: DecisionStatus| {
+        read.decisions
+            .iter()
+            .find(|file| file.front.status == status && holds(file, phase))
+            .map(|file| file.front.question.clone())
+    };
+    match phase.status {
+        PhaseStatus::Waiting => held(DecisionStatus::Pending)
+            .map(|question| PlanWait::Decision { question })
+            .or_else(|| {
+                held(DecisionStatus::Answered).map(|question| PlanWait::Answered { question })
+            }),
+        PhaseStatus::Pending if other_running => Some(PlanWait::OtherPlan),
+        _ => None,
+    }
+}
+
+fn step_of(read: &PlanRead, phase: &PhaseRead, other_running: bool) -> PlanStep {
+    PlanStep {
+        id: RowRef(phase.id.clone()),
+        number: number_of(phase),
+        title: phase.title.clone(),
+        status: status_of(phase.status),
+        executor: executor_of(phase),
+        check: PlanCheck::Unchecked,
+        round: phase.round,
+        rounds: phase.rounds,
+        wait: wait_of(read, phase, other_running),
+        why: None,
+        minutes: phase.minutes,
+        files: u32::try_from(phase.files.len()).unwrap_or(u32::MAX),
+        needs_ok: false,
+    }
+}
+
+fn changes_of(phase: &PhaseRead) -> PlanPhaseChanges {
+    PlanPhaseChanges {
+        id: RowRef(phase.id.clone()),
+        number: number_of(phase),
+        title: phase.title.clone(),
+        files: phase
+            .files
+            .iter()
+            .map(|file| PlanChangedFile {
+                path: file.path.replace('\\', "/"),
+                added: file.add,
+                removed: file.del,
+            })
+            .collect(),
+        result: phase.result.clone(),
+    }
+}
+
 #[must_use]
 pub fn detail_of(read: &PlanRead) -> PlanDetail {
+    detail_among(read, false)
+}
+
+#[must_use]
+pub fn detail_among(read: &PlanRead, other_running: bool) -> PlanDetail {
     let steps = read
         .phases
         .iter()
-        .map(|phase| PlanStep {
-            id: RowRef(phase.id.clone()),
-            number: phase.id.split('-').next().unwrap_or_default().to_owned(),
-            title: phase.title.clone(),
-            status: status_of(phase.status),
-            executor: PlanExecutor::Here,
-            check: PlanCheck::Unchecked,
-            round: None,
-            why: None,
-            minutes: None,
-            files: 0,
-            needs_ok: false,
-        })
+        .map(|phase| step_of(read, phase, other_running))
         .collect();
     PlanDetail {
         summary: summary_of(read),
@@ -115,6 +188,7 @@ pub fn detail_of(read: &PlanRead) -> PlanDetail {
         steps,
         decisions: read.decisions.iter().map(decision_of).collect(),
         activity: Vec::new(),
+        changes: read.phases.iter().map(changes_of).collect(),
     }
 }
 

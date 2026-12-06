@@ -2,6 +2,10 @@
 
 use super::ProposalWords;
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 #[must_use]
 pub(super) const fn text(key: ProposalWords) -> &'static str {
     match key {
@@ -78,5 +82,24 @@ pub(super) const fn text(key: ProposalWords) -> &'static str {
         ProposalWords::CmdReject => "Refuser la proposition",
         ProposalWords::CmdToggleInput => "Afficher ou masquer l'entrée complète",
         ProposalWords::CmdCredentials => "Ouvrir les identifiants",
+        ProposalWords::CreateWithChat => "Créer avec un chat",
+        ProposalWords::CmdCreateWithChat => "Créer une tâche planifiée dans un chat",
+        ProposalWords::SetupPrompt => {
+            "Aide-moi à configurer une tâche planifiée. Demande-moi ce qu'elle doit faire, à quelle fréquence et à quel moment elle doit s'exécuter, puis crée-la."
+        },
+        ProposalWords::FieldEvent => "Suit",
+        ProposalWords::FieldCommand => "Commande",
+        ProposalWords::WithheldLine => {
+            "{{field}} : {{value}}. Cet ordinateur ne l'exécute pas encore."
+        },
+        ProposalWords::CloudWaiting => {
+            "En attente de l'accès à Cloud. Vous pourrez répondre à cette carte dès que Cloud sera prêt."
+        },
+        ProposalWords::CloudUnavailable => {
+            "Cloud n'est pas disponible pour ce compte : la tâche n'y a pas été créée. L'agent a été prévenu."
+        },
+        ProposalWords::RetryValue => {
+            "{{attempts}} nouvelles tentatives, à {{minutes}} minutes d'intervalle"
+        },
     }
 }

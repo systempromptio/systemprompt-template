@@ -8,19 +8,25 @@
 //! way. A phase's state is read from its `phase.md` front, and its
 //! decisions from `decisions/`; an answer from the dock or a phase marked
 //! done or cancelled is written to its file. Running a phase and revising a
-//! plan need a plan runner core does not have, so they are drawn as not
-//! offered.
+//! plan go to the plan runner ([`PlanRunner`]) the plans runner installs;
+//! without one the presses stay drawn and are answered Withheld. A change
+//! the runner makes to a plan's files is read again and redraws the panel.
 
 mod desk;
+mod desk_run;
 mod files;
 mod map;
+mod runner;
+mod runner_handle;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 pub use desk::PlansDesk;
-pub use files::{PhaseRead, PlanRead, PlansFault, carry, list_plans};
-pub use map::{detail_of, summary_of};
+pub use files::{PhaseRead, PlanRead, PlansFault, carry, carry_with, list_plans, read_plan};
+pub use map::{detail_among, detail_of, summary_of};
+pub use runner::{PlanRunMode, PlanRunner, PlanWake, install, installed};
+pub use runner_handle::{HandleRunner, install_handle};
 
 /// A change a person makes to a plan's files: its front, a decision's
 /// answer, or a phase they mark done or cancel.
@@ -45,7 +51,27 @@ pub enum PlanChange {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlansEffect {
     List(PathBuf),
-    Change { dir: PathBuf, change: PlanChange },
+    Change {
+        dir: PathBuf,
+        change: PlanChange,
+    },
+    Run {
+        dir: PathBuf,
+        mode: PlanRunMode,
+    },
+    Retry {
+        dir: PathBuf,
+        phase: String,
+        model: Option<String>,
+    },
+    Revise {
+        dir: PathBuf,
+        text: String,
+    },
+    Read {
+        dir: PathBuf,
+        name: String,
+    },
 }
 
 /// What the plan files answered.
@@ -53,4 +79,7 @@ pub enum PlansEffect {
 pub enum PlansEvent {
     Listed(Result<Vec<PlanRead>, Arc<PlansFault>>),
     Changed(Result<Box<PlanRead>, Arc<PlansFault>>),
+    Ran(Result<(), String>),
+    Moved(Box<PlanRead>),
+    Read { name: String, text: Option<String> },
 }

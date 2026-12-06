@@ -31,10 +31,6 @@ pub(crate) fn title_bar<S: 'static>(
     chrome: PageChrome,
     send: Dispatch<S>,
 ) -> Option<El> {
-    let new = ButtonProps::new("scheduled-new", word_at(l, size, W::NewTask))
-        .kind(ButtonKind::Primary)
-        .view(t, move |s: &mut S| send(s, ScheduledIntent::NewTask))
-        .min_h(touch_height(t, size));
     let bar = row()
         .key("scheduled-title-bar")
         .w_full()
@@ -50,7 +46,7 @@ pub(crate) fn title_bar<S: 'static>(
                     .grow(1.0)
                     .shrink(),
             )
-            .child(new),
+            .children(super::chat::buttons(t, (size, l), send)),
         ),
     }
 }

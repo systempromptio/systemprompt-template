@@ -19,6 +19,9 @@ use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::scheduled::proposals::{
     ProposalStage, RoutineProposal, RoutineProposalIntent,
 };
+
+
+use super::proposals_chat::{CLOUD_UNAVAILABLE, enrich, lookup_answer};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::proposals_definition::definition_of;
@@ -65,7 +68,8 @@ impl ProposalCards {
                 if self.requests.contains_key(&request.id) {
                     return;
                 }
-                if let Some(card) = card_of(&request, self.locale) {
+                if let Some(mut card) = card_of(&request, self.locale) {
+                    enrich(&mut card, &request);
                     self.cards.push(card);
                     self.requests.insert(request.id.clone(), *request);
                 }
@@ -78,12 +82,59 @@ impl ProposalCards {
         }
     }
 
+    // Why: a lookup the agent asks (the events a task can follow) has no
+    // card: it is answered at once, before the tool gives up waiting.
+    pub fn answer_lookup(desk: &ProposalDesk, event: &DeskEvent) -> bool {
+        let DeskEvent::Request(request) = event else {
+            return false;
+        };
+        lookup_answer(request.kind).is_some_and(|text| {
+            desk.accept(request.id.clone(), text);
+            true
+        })
+    }
+
+    #[must_use]
+    pub fn cloud_waiting(&self) -> bool {
+        self.cards
+            .iter()
+            .any(|card| card.stage == ProposalStage::CloudWaiting)
+    }
+
+    // Why: Cloud answered: every card that waited on it can be decided.
+    pub fn cloud_ready(&mut self) {
+        for card in &mut self.cards {
+            if card.stage == ProposalStage::CloudWaiting {
+                card.stage = ProposalStage::Asking;
+            }
+        }
+    }
+
+    // Why: Cloud stayed out of reach: each waiting card gives up, saying why,
+    // and the agent hears the reason instead of a silence.
+    pub fn cloud_gone(&mut self, desk: &ProposalDesk) {
+        let gone: Vec<RowRef> = self
+            .cards
+            .iter()
+            .filter(|card| card.stage == ProposalStage::CloudWaiting)
+            .map(|card| card.id.clone())
+            .collect();
+        for row in gone {
+            if let Some(request) = self.take(&row) {
+                desk.reject(request.id, CLOUD_UNAVAILABLE);
+            }
+            self.stage(&row, ProposalStage::CloudUnavailable);
+        }
+    }
+
     #[must_use]
     pub fn waiting(&self) -> Option<&RoutineProposal> {
         self.cards.iter().find(|card| {
             !matches!(
                 card.stage,
-                ProposalStage::Accepted | ProposalStage::Rejected { .. }
+                ProposalStage::Accepted
+                    | ProposalStage::Rejected { .. }
+                    | ProposalStage::CloudUnavailable
             )
         })
     }
@@ -165,7 +216,11 @@ impl ProposalCards {
         row: &RowRef,
         (fresh, now): (RoutineId, i64),
     ) -> Option<ProposalOutcome> {
-        let editing = self.card(row).map(|c| c.stage == ProposalStage::Editing)?;
+        let stage = self.card(row).map(|c| c.stage.clone())?;
+        if stage == ProposalStage::CloudWaiting {
+            return None;
+        }
+        let editing = stage == ProposalStage::Editing;
         let request = self.take(row)?;
         let edited = |field: &TextEdit| {
             Some(field.text.trim().to_owned()).filter(|t| editing && !t.is_empty())

@@ -10,8 +10,12 @@ use systemprompt_routines::store::{DeviceOwner, LocalEdit};
 use systemprompt_ui_sections::scheduled::{
     ScheduledAsked, ScheduledProblem, Ticket, dispatch, enter,
 };
+use systemprompt_ui_views::components::theme::rune::TextEdit;
+use systemprompt_ui_views::composer::ComposerIntent;
+use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::scheduled::ScheduledIntent;
 use systemprompt_ui_views::scheduled::model::RoutinePlace;
+use systemprompt_ui_views::scheduled::proposals::setup_prompt;
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::{Effect, LiveApp, Page};
@@ -95,7 +99,20 @@ pub(super) fn run_now(app: &mut LiveApp, at: &RowRef) {
     }));
 }
 
+// Why: Create with chat opens a new chat and sends the setup prompt as the
+// person's own message; the agent's proposal comes back as a card. With no
+// folder chosen the send asks for one first and the prompt waits in the
+// composer, as any first message does.
+pub(crate) fn chat_setup(app: &mut LiveApp) {
+    super::super::intents::frame(app, FrameIntent::NewSession);
+    app.composer.draft = TextEdit::new(setup_prompt(app.locale));
+    super::super::intents::composer(app, ComposerIntent::Send);
+}
+
 pub fn intent(app: &mut LiveApp, intent: ScheduledIntent) {
     super::super::intents::pressed("scheduled", &intent);
+    if intent == ScheduledIntent::CreateWithChat {
+        return chat_setup(app);
+    }
     dispatch(app, intent);
 }

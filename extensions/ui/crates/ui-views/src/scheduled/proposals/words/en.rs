@@ -6,6 +6,10 @@ use super::ProposalWords;
     clippy::match_same_arms,
     reason = "two keys can read the same in this language and still differ in another"
 )]
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per key of the catalogue, read top to bottom"
+)]
 #[must_use]
 pub(super) const fn text(key: ProposalWords) -> &'static str {
     match key {
@@ -80,5 +84,22 @@ pub(super) const fn text(key: ProposalWords) -> &'static str {
         ProposalWords::CmdReject => "Reject the proposal",
         ProposalWords::CmdToggleInput => "Show or hide the full input",
         ProposalWords::CmdCredentials => "Open the credentials",
+        ProposalWords::CreateWithChat => "Create with chat",
+        ProposalWords::CmdCreateWithChat => "Create a scheduled task in a chat",
+        ProposalWords::SetupPrompt => {
+            "Help me set up a scheduled task. Ask me what it should do, how often it should run, and when, then create it."
+        },
+        ProposalWords::FieldEvent => "Follows",
+        ProposalWords::FieldCommand => "Command",
+        ProposalWords::WithheldLine => {
+            "{{field}}: {{value}}. Not carried out on this computer yet."
+        },
+        ProposalWords::CloudWaiting => {
+            "Waiting for Cloud access. This card can be answered once Cloud is ready."
+        },
+        ProposalWords::CloudUnavailable => {
+            "Cloud is not available to this account, so the task was not created there. The agent has been told."
+        },
+        ProposalWords::RetryValue => "{{attempts}} more tries, {{minutes}} minutes apart",
     }
 }

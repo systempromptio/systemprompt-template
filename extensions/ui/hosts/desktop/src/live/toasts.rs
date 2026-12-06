@@ -65,6 +65,7 @@ pub enum ToastSubject {
     Settings(SettingsSection),
     DriveIssues,
     Update(UpdateAction),
+    ScheduledRun(RowRef),
 }
 
 /// What an update toast's action does: restart into the ready update,
@@ -276,6 +277,10 @@ pub fn open(app: &mut LiveApp, id: u64) {
             work::open_destination(app, DestinationView::Drive);
         },
         Some(ToastSubject::Update(action)) => super::intents::frame(app, action.intent()),
+        Some(ToastSubject::ScheduledRun(run)) => {
+            super::scheduled::open(app);
+            super::scheduled::desks::open_run(app, &run);
+        },
         None => {},
     }
 }
