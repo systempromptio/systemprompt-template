@@ -8,7 +8,8 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El, Env, Key, KeyEvent, Runtime};
 use systemprompt_ui_sections::artifact::{
-    ArtifactIntent, ArtifactState, Body, EditOp, EditTarget, Item, Look, SortDir, Sorting, Value,
+    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactState, EditOp, EditTarget, Item, SortDir,
+    Sorting, Value,
 };
 use systemprompt_ui_tour::probe::{has, has_state, keyed_node, tokens};
 
@@ -36,7 +37,7 @@ const fn edits(rec: &mut Rec) -> &mut ArtifactEdits {
     &mut rec.edits
 }
 
-pub(super) fn rec(size: SizeClass, body: Body) -> Rec {
+pub(super) fn rec(size: SizeClass, body: ArtifactBody) -> Rec {
     let mut state = ArtifactState::default();
     state.hold(id(), "Revenue".to_owned(), 2, body);
     Rec {
@@ -47,7 +48,7 @@ pub(super) fn rec(size: SizeClass, body: Body) -> Rec {
     }
 }
 
-pub(super) fn look(rec: &mut Rec, f: impl FnOnce(&mut Look)) {
+pub(super) fn look(rec: &mut Rec, f: impl FnOnce(&mut ArtifactLook)) {
     if let Some(art) = rec.state.items.get_mut(&id()) {
         f(&mut art.look);
     }
@@ -89,24 +90,24 @@ pub(super) fn disabled(rt: &Runtime<Rec>, key: &str) -> bool {
     keyed_node(&tree, key).is_some_and(|n| has_state(n, "disabled"))
 }
 
-pub(super) fn checklist() -> Body {
+pub(super) fn checklist() -> ArtifactBody {
     let item = |title: &str, done| Item {
         title: title.to_owned(),
         detail: None,
         done: Some(done),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![item("Draft", false), item("Review", true)],
     }
 }
 
-fn markdown() -> Body {
-    Body::Text {
+fn markdown() -> ArtifactBody {
+    ArtifactBody::Text {
         markdown: "## Plan\n\nShip it.".to_owned(),
     }
 }
 
-fn expanded(size: SizeClass, body: Body) -> Rec {
+fn expanded(size: SizeClass, body: ArtifactBody) -> Rec {
     let mut r = rec(size, body);
     look(&mut r, |l| l.expanded = true);
     r
@@ -255,7 +256,7 @@ fn text_edit_seeds_the_area_and_save_sends_the_markdown() {
 
 #[test]
 fn edit_is_drawn_disabled_for_a_kind_that_cannot_be_edited() {
-    let chart = Body::Chart {
+    let chart = ArtifactBody::Chart {
         plot: systemprompt_ui_sections::artifact::Plot::Bar,
         x_label: None,
         y_label: None,

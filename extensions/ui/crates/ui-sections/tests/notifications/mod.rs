@@ -7,8 +7,9 @@ mod intents;
 use systemprompt_ui_components::locale::Elapsed;
 use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, NoticeMark, Subject};
 use systemprompt_ui_sections::notifications::{
-    Asked, Feed, FeedStanding, NoticesProblem, NotificationIntent, NotificationsAnswer,
-    NotificationsPort, NotificationsRequest, NotificationsState, answer, dispatch,
+    Feed, FeedStanding, NoticesProblem, NotificationIntent, NotificationsAnswer,
+    NotificationsAsked, NotificationsPort, NotificationsRequest, NotificationsState, answer,
+    dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -28,8 +29,8 @@ impl NotificationsPort for Fake {
 
     fn request(&mut self, request: NotificationsRequest) {
         let asked = match &request {
-            NotificationsRequest::Mark(scope) => Some(Asked::Mark(scope.clone())),
-            NotificationsRequest::Push(ask) => Some(Asked::Push(*ask)),
+            NotificationsRequest::Mark(scope) => Some(NotificationsAsked::Mark(scope.clone())),
+            NotificationsRequest::Push(ask) => Some(NotificationsAsked::Push(*ask)),
             _ => None,
         };
         self.asked.push(request);

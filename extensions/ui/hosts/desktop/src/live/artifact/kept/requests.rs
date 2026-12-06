@@ -7,8 +7,8 @@ use std::path::Path;
 use systemprompt_artifact_wire::ActionRun;
 use systemprompt_models::documents::live_pages::Capabilities;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, ArtifactSay, Asked, Body,
-    LiveRefusal, answer,
+    ArtifactAnswer, ArtifactAsked, ArtifactBody, ArtifactIntent, ArtifactProblem, ArtifactRequest,
+    ArtifactSay, LiveRefusal, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::components::locale::Catalogue;
@@ -89,14 +89,14 @@ fn keep(
     app: &mut LiveApp,
     id: RowRef,
     (title, version): (String, u32),
-    body: &Body,
+    body: &ArtifactBody,
     write_version: Option<u32>,
 ) {
     let Some(session) = session_id(app) else {
         answer(
             &mut Port(app),
             ArtifactAnswer::Refused {
-                asked: Asked::Keep(id),
+                asked: ArtifactAsked::Keep(id),
                 problem: ArtifactProblem::Withheld,
             },
         );
@@ -152,7 +152,7 @@ pub(crate) fn request(app: &mut LiveApp, request: ArtifactRequest) {
             _ => answer(
                 &mut Port(app),
                 ArtifactAnswer::Refused {
-                    asked: Asked::ReadKept,
+                    asked: ArtifactAsked::ReadKept,
                     problem: ArtifactProblem::Withheld,
                 },
             ),

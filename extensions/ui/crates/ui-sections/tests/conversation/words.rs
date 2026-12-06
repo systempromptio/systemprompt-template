@@ -2,7 +2,9 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::locale::parity::assert_parity;
-use systemprompt_ui_sections::conversation::{Capability, ConversationProblem, ConversationSay};
+use systemprompt_ui_sections::conversation::{
+    ConversationCapability, ConversationProblem, ConversationSay,
+};
 
 #[test]
 fn every_language_answers_every_key_with_the_same_placeholders() {
@@ -12,7 +14,7 @@ fn every_language_answers_every_key_with_the_same_placeholders() {
 #[test]
 fn a_withheld_capability_is_named_in_every_language() {
     let problem = ConversationProblem::Withheld {
-        capability: Capability::Revert,
+        capability: ConversationCapability::Revert,
     };
     assert_eq!(
         problem.text(Locale::En),

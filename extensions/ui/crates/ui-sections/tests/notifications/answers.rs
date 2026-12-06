@@ -5,8 +5,9 @@ use systemprompt_ui_components::locale::parity::assert_parity;
 use systemprompt_ui_components::locale::{Elapsed, Locale};
 use systemprompt_ui_sections::notifications::model::{FeedLoad, NoticeMark, NotificationOpening};
 use systemprompt_ui_sections::notifications::{
-    Asked, Capability, FeedStanding, MarkScope, NoticesProblem, NoticesSay,
-    NotificationIntent as I, NotificationsAnswer as A, PushAsk, PushStanding, Retry, Stay,
+    FeedStanding, MarkScope, NoticesProblem, NoticesSay, NotificationIntent as I,
+    NotificationsAnswer as A, NotificationsAsked, NotificationsCapability, PushAsk, PushStanding,
+    Retry, Stay,
 };
 
 use super::{Fake, at, feed, said};
@@ -21,7 +22,7 @@ fn the_load_follows_the_read() {
     let mut fake = Fake::default();
     assert_eq!(fake.state.load(), FeedLoad::Loading);
     fake.hear(A::Refused {
-        asked: Asked::Read,
+        asked: NotificationsAsked::Read,
         problem: NoticesProblem::Unreachable,
     });
     assert_eq!(
@@ -63,9 +64,9 @@ fn a_host_with_no_feed_is_a_stated_refusal() {
     let mut fake = Fake::default();
     fake.state.locale = Locale::Nl;
     fake.hear(A::Refused {
-        asked: Asked::Read,
+        asked: NotificationsAsked::Read,
         problem: NoticesProblem::Withheld {
-            capability: Capability::Feed,
+            capability: NotificationsCapability::Feed,
         },
     });
     let FeedLoad::Refused { reason } = fake.state.load() else {
@@ -100,7 +101,7 @@ fn a_kept_mark_settles_and_clears_the_last_refusal() {
 fn older_notices_refused_are_retried_and_cleared_once_read() {
     let mut fake = Fake::read(&[("a", false)]);
     fake.hear(A::Refused {
-        asked: Asked::Older,
+        asked: NotificationsAsked::Older,
         problem: NoticesProblem::Unreachable,
     });
     assert_eq!(fake.state.retry, Some(Retry::Older));
@@ -162,7 +163,7 @@ fn the_push_line_is_what_the_device_last_said() {
     fake.hear(A::Push(Some(PushStanding::Ask)));
     assert_eq!(fake.state.push, Some(PushStanding::Ask));
     fake.hear(A::Refused {
-        asked: Asked::Push(PushAsk::Register),
+        asked: NotificationsAsked::Push(PushAsk::Register),
         problem: said("The token was not taken."),
     });
     assert_eq!(
@@ -180,9 +181,9 @@ fn the_push_line_is_what_the_device_last_said() {
 fn a_refused_open_or_access_is_stated_over_the_feed() {
     let mut fake = Fake::read(&[("a", false)]);
     fake.hear(A::Refused {
-        asked: Asked::Access,
+        asked: NotificationsAsked::Access,
         problem: NoticesProblem::Withheld {
-            capability: Capability::Access,
+            capability: NotificationsCapability::Access,
         },
     });
     assert_eq!(
@@ -190,7 +191,7 @@ fn a_refused_open_or_access_is_stated_over_the_feed() {
         Some("Asking for access is not available on this device yet.")
     );
     fake.hear(A::Refused {
-        asked: Asked::Open(at("a")),
+        asked: NotificationsAsked::Open(at("a")),
         problem: NoticesProblem::Gone,
     });
     assert_eq!(fake.state.failed, Some(NoticesProblem::Gone));

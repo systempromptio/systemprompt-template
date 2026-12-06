@@ -6,13 +6,13 @@ use super::words::GovernanceSay;
 
 /// Something a host may not be able to serve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum GovernanceCapability {
     Decisions,
     Rules,
     Access,
 }
 
-impl Capability {
+impl GovernanceCapability {
     #[must_use]
     pub const fn words(self) -> GovernanceSay {
         match self {
@@ -27,7 +27,7 @@ impl Capability {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum GovernanceProblem {
     #[error("this host does not serve {capability:?}")]
-    Withheld { capability: Capability },
+    Withheld { capability: GovernanceCapability },
     #[error("the session's sign-in was refused")]
     SignIn,
     #[error("the instance does not share governance with this account")]

@@ -14,7 +14,7 @@ use systemprompt_ui_sections::conversation::model::{
 };
 use systemprompt_ui_sections::conversation::sessions::SessionsHeard;
 use systemprompt_ui_sections::conversation::{
-    self, Asked, ConversationAnswer, ConversationProblem,
+    self, ConversationAnswer, ConversationAsked, ConversationProblem,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -173,7 +173,7 @@ fn settled(s: &PhoneState, snapshot: &ChatHistorySnapshot) -> Option<Conversatio
     Some(
         refusal.map_or(ConversationAnswer::Changed(ticket), |fault| {
             ConversationAnswer::Refused {
-                asked: Asked::Change(ticket),
+                asked: ConversationAsked::Change(ticket),
                 problem: ConversationProblem::Said(fault_words(s.locale, fault)),
             }
         }),
@@ -203,7 +203,7 @@ pub(crate) fn hear(s: &mut PhoneState) {
     let archived = history.is_some_and(|h| h.archived);
     let answer = match read {
         ListPhase::Error { cause, .. } if rows.is_empty() => ConversationAnswer::Refused {
-            asked: Asked::Sessions,
+            asked: ConversationAsked::Sessions,
             problem: ConversationProblem::Said(cause),
         },
         ListPhase::Loading if rows.is_empty() => return,

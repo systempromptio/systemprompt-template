@@ -6,8 +6,8 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 use systemprompt_ui_sections::conversation::model::{Day, SessionKind};
 use systemprompt_ui_sections::conversation::transcript::Transcript;
 use systemprompt_ui_sections::conversation::{
-    Capability, ConversationIntent as I, ConversationProblem, ConversationRequest as R, Feel,
-    PassingWord, Serves, SessionChange, enter,
+    ConversationCapability, ConversationIntent as I, ConversationProblem, ConversationRequest as R,
+    Feel, PassingWord, Serves, SessionChange, enter,
 };
 
 use super::{Fake, at, chat, ticket_of};
@@ -175,7 +175,10 @@ fn the_archived_view_is_read_again_and_restores_from_it() {
 #[test]
 fn a_host_that_withholds_a_change_is_asked_nothing_and_named() {
     let mut fake = three();
-    fake.state.serves = Serves::all_but(&[Capability::Rename, Capability::Delete]);
+    fake.state.serves = Serves::all_but(&[
+        ConversationCapability::Rename,
+        ConversationCapability::Delete,
+    ]);
     assert_eq!(fake.press(I::StartRename(at("a"))), []);
     assert!(fake.state.renaming.is_none());
     let Some(PassingWord::Refused(problem)) = fake.state.take_notice() else {
@@ -188,8 +191,11 @@ fn a_host_that_withholds_a_change_is_asked_nothing_and_named() {
     assert_eq!(fake.press(I::AskDelete(at("a"))), []);
     assert_eq!(fake.state.deleting, None);
     assert_ne!(fake.press(I::Archive(at("a"))).len(), 0);
-    fake.state.serves =
-        Serves::all_but(&[Capability::Rename, Capability::Archive, Capability::Delete]);
+    fake.state.serves = Serves::all_but(&[
+        ConversationCapability::Rename,
+        ConversationCapability::Archive,
+        ConversationCapability::Delete,
+    ]);
     fake.press(I::OpenMenu(at("b")));
     assert_eq!(
         fake.state.menu, None,

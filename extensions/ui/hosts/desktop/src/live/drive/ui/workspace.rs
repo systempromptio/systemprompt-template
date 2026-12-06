@@ -5,7 +5,7 @@
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_sections::drive::model::{Access, DocKind};
-use systemprompt_ui_sections::drive::{Body, Reader};
+use systemprompt_ui_sections::drive::{DriveBody, Reader};
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
     BarMenus, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, WorkspaceDocument,
@@ -108,12 +108,14 @@ fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
         return DocBody::Image(None);
     }
     match reader(app, id).map(|r| &r.body) {
-        None | Some(Body::Loading) => DocBody::Loading,
-        Some(Body::Markdown(text) | Body::Text(text)) if text.trim().is_empty() => DocBody::Unknown,
-        Some(Body::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
-        Some(Body::Text(text)) => DocBody::Text(paragraphs(text)),
-        Some(Body::Page(_) | Body::Unreadable | Body::Desk(_)) => DocBody::Unknown,
-        Some(Body::Failed(problem)) => DocBody::Failed {
+        None | Some(DriveBody::Loading) => DocBody::Loading,
+        Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => {
+            DocBody::Unknown
+        },
+        Some(DriveBody::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
+        Some(DriveBody::Text(text)) => DocBody::Text(paragraphs(text)),
+        Some(DriveBody::Page(_) | DriveBody::Unreadable | DriveBody::Desk(_)) => DocBody::Unknown,
+        Some(DriveBody::Failed(problem)) => DocBody::Failed {
             cause: problem.text(app.locale),
         },
     }

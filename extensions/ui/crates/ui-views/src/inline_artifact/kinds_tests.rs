@@ -7,7 +7,7 @@ use systemprompt_ui_components::image_view::ImageState;
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::stat_tiles::DeltaTone;
 use systemprompt_ui_sections::artifact::{
-    Block, BlockSpan, Body, Picture, PictureSource, Polarity, Tile, Value,
+    ArtifactBody, Block, BlockSpan, Picture, PictureSource, Polarity, Tile, Value,
 };
 use systemprompt_ui_tour::probe::has;
 
@@ -26,8 +26,8 @@ fn tile(label: &str, value: f64, delta: Option<f64>) -> Tile {
     }
 }
 
-fn tiles() -> Body {
-    Body::Metrics {
+fn tiles() -> ArtifactBody {
+    ArtifactBody::Metrics {
         tiles: vec![
             tile("Revenue", 1_284.0, Some(12.4)),
             tile("Churn", 3.0, Some(-0.5)),
@@ -46,7 +46,7 @@ fn picture(source: PictureSource) -> Picture {
     }
 }
 
-fn expanded(size: SizeClass, body: Body) -> Rec {
+fn expanded(size: SizeClass, body: ArtifactBody) -> Rec {
     let mut r = rec(size, body);
     look(&mut r, |l| l.expanded = true);
     r
@@ -96,13 +96,13 @@ fn a_dashboard_places_its_blocks_and_says_a_nested_one() {
         Block {
             title: None,
             span: BlockSpan::One,
-            body: Body::Dashboard { blocks: Vec::new() },
+            body: ArtifactBody::Dashboard { blocks: Vec::new() },
         },
     ];
     for size in SIZES {
         let rt = run(expanded(
             size,
-            Body::Dashboard {
+            ArtifactBody::Dashboard {
                 blocks: blocks.clone(),
             },
         ));
@@ -122,7 +122,7 @@ fn an_image_is_named_by_its_alt_and_withheld_unless_inline() {
         base64: "iVBORw0KGgo=".to_owned(),
     });
     for size in SIZES {
-        let rt = run(expanded(size, Body::Image(inline.clone())));
+        let rt = run(expanded(size, ArtifactBody::Image(inline.clone())));
         let key = part_key("art_1", "image");
         assert!(has(&rt, &key), "{size:?}");
         assert!(has(&rt, &format!("{key}-alt")), "{size:?}");

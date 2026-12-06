@@ -6,7 +6,7 @@
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_models::documents::client::{DriveFolder, DriveListing};
 use systemprompt_ui_sections::drive::model::{Crumb, Entry, Listing};
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer as Answer, answer};
+use systemprompt_ui_sections::drive::{DriveAnswer as Answer, DriveAsked, answer};
 
 use super::entries::{document, folder};
 use super::{problem, refuse, row, session};
@@ -60,7 +60,11 @@ pub(super) fn listed(
         },
         Err(fault) => {
             session(app).reading = None;
-            let asked = if extends { Asked::More } else { Asked::Read };
+            let asked = if extends {
+                DriveAsked::More
+            } else {
+                DriveAsked::Read
+            };
             refuse(app, asked, problem(*fault));
         },
     }
@@ -103,7 +107,7 @@ pub(super) fn subfolders(
                 let parent = parent.map(row);
                 answer(app, Answer::Folders { parent, folders });
             },
-            (None, Err(fault)) => refuse(app, Asked::Folders, problem(*fault)),
+            (None, Err(fault)) => refuse(app, DriveAsked::Folders, problem(*fault)),
             (None, Ok(_)) => {},
         }
     }

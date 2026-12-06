@@ -6,8 +6,8 @@ use systemprompt_ui_phone::state::governance::GovernanceCall;
 use systemprompt_ui_phone::view::PAGE_TITLE_KEY;
 use systemprompt_ui_phone::{Destination, Intent, Screen};
 use systemprompt_ui_sections::governance::{
-    Asked, Capability, DecisionFilter, GovernanceAnswer, GovernanceIntent, GovernanceProblem,
-    answer,
+    DecisionFilter, GovernanceAnswer, GovernanceAsked, GovernanceCapability, GovernanceIntent,
+    GovernanceProblem, answer,
 };
 
 use crate::scenes::governance::{governance, governance_loading, heard};
@@ -108,9 +108,9 @@ fn older_decisions_are_asked_for_once() {
 fn a_withheld_read_says_why_and_a_failed_one_offers_a_retry() {
     let mut state = governance_loading();
     let problem = GovernanceProblem::Withheld {
-        capability: Capability::Decisions,
+        capability: GovernanceCapability::Decisions,
     };
-    let asked = Asked::Read;
+    let asked = GovernanceAsked::Read;
     answer(&mut state, GovernanceAnswer::Refused { asked, problem });
     let rt = run(state, COMPACT, false);
     let refused = find(&rt, "governance-refused");
@@ -180,7 +180,7 @@ mod heard {
     };
     use systemprompt_ui_phone::bind::governance::answers;
     use systemprompt_ui_sections::governance::{
-        Asked, GovernanceAnswer, GovernanceProblem, Outcome,
+        GovernanceAnswer, GovernanceAsked, GovernanceProblem, Outcome,
     };
 
     fn snapshot(phase: FeaturePhase) -> GovernanceSnapshot {
@@ -225,7 +225,7 @@ mod heard {
             [
                 GovernanceAnswer::Read(_),
                 GovernanceAnswer::Refused {
-                    asked: Asked::Read,
+                    asked: GovernanceAsked::Read,
                     problem: GovernanceProblem::Policy
                 }
             ]

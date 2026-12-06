@@ -18,7 +18,7 @@ use systemprompt_ui_components::{focus, glyphs, grouped, motion};
 use systemprompt_ui_sections::conversation::model::{Attachment, AttachmentStanding};
 use systemprompt_ui_sections::conversation::transcript::Turn;
 use systemprompt_ui_sections::conversation::{
-    Capability, ConversationIntent as I, ConversationPort, ConversationState,
+    ConversationCapability, ConversationIntent as I, ConversationPort, ConversationState,
 };
 
 use super::Dispatch;
@@ -121,7 +121,7 @@ pub fn composer<P: ConversationPort + 'static>(
     if let Some(agent) = agent.filter(|a| !a.name.is_empty()) {
         props = props.agent(agent.label());
     }
-    if state.can(Capability::Mentions) {
+    if state.can(ConversationCapability::Mentions) {
         let words = W::Mention.text(locale);
         props = props.control(control(
             t,
@@ -130,7 +130,7 @@ pub fn composer<P: ConversationPort + 'static>(
             I::OpenMentions,
         ));
     }
-    if state.can(Capability::Attachments) {
+    if state.can(ConversationCapability::Attachments) {
         let words = W::Attach.text(locale);
         props = props.control(control(
             t,

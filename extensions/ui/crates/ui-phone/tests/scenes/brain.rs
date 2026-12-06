@@ -3,7 +3,7 @@
 
 use systemprompt_ui_phone::{PhoneState, Screen};
 use systemprompt_ui_sections::brain::{
-    Asked, BrainAnswer, BrainIntent, BrainProblem, BrainTab, FactAct, FactChange, FactRead,
+    BrainAnswer, BrainAsked, BrainIntent, BrainProblem, BrainTab, FactAct, FactChange, FactRead,
     FactRow, FactStatus, FactsRead, FieldLine, Origin, ProposalKind, ProposalRow, ProposalState,
     TimelineLine, answer,
 };
@@ -167,7 +167,7 @@ fn refused(problem: BrainProblem) -> PhoneState {
     answer(
         &mut state,
         BrainAnswer::Refused {
-            asked: Asked::Read,
+            asked: BrainAsked::Read,
             problem,
         },
     );
@@ -187,7 +187,7 @@ pub(crate) fn brain_stale() -> PhoneState {
     answer(
         &mut state,
         BrainAnswer::Refused {
-            asked: Asked::Read,
+            asked: BrainAsked::Read,
             problem: BrainProblem::Unreachable,
         },
     );

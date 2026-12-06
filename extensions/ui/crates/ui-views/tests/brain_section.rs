@@ -5,8 +5,8 @@
 
 use chrono::{DateTime, TimeZone, Utc};
 use systemprompt_ui_sections::brain::{
-    Asked, BrainAnswer, BrainIntent, BrainPort, BrainProblem, BrainRequest, BrainState, BrainTab,
-    FactAct, FactRead, FactRow, FactStatus, FactsRead, FieldLine, Origin, ProposalKind,
+    BrainAnswer, BrainAsked, BrainIntent, BrainPort, BrainProblem, BrainRequest, BrainState,
+    BrainTab, FactAct, FactRead, FactRow, FactStatus, FactsRead, FieldLine, Origin, ProposalKind,
     ProposalRow, ProposalState, answer, dispatch,
 };
 use systemprompt_ui_views::brain::compact::{BrainCards, Section, brain_cards, fact_cards};
@@ -180,7 +180,7 @@ fn a_brain_that_is_off_is_its_reason_with_nothing_to_press() {
     answer(
         &mut host,
         BrainAnswer::Refused {
-            asked: Asked::Read,
+            asked: BrainAsked::Read,
             problem: BrainProblem::Disabled,
         },
     );
@@ -195,7 +195,7 @@ fn a_failed_read_offers_to_try_again() {
     answer(
         &mut host,
         BrainAnswer::Refused {
-            asked: Asked::Read,
+            asked: BrainAsked::Read,
             problem: BrainProblem::Unreachable,
         },
     );

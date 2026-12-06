@@ -2,7 +2,7 @@
 //! carry out a request. What it heard back comes in as an answer.
 
 use super::model::{AgentChoice, Attachment, Mention};
-use super::problem::{Capability, ConversationProblem};
+use super::problem::{ConversationCapability, ConversationProblem};
 use super::sessions::SessionsHeard;
 use super::state::{ConversationState, Ticket};
 use super::transcript::Transcript;
@@ -19,11 +19,11 @@ pub enum SessionChange {
 
 impl SessionChange {
     #[must_use]
-    pub const fn capability(&self) -> Capability {
+    pub const fn capability(&self) -> ConversationCapability {
         match self {
-            Self::Rename(_) => Capability::Rename,
-            Self::Archive | Self::Restore => Capability::Archive,
-            Self::Delete => Capability::Delete,
+            Self::Rename(_) => ConversationCapability::Rename,
+            Self::Archive | Self::Restore => ConversationCapability::Archive,
+            Self::Delete => ConversationCapability::Delete,
         }
     }
 }
@@ -38,11 +38,11 @@ pub enum MessageAct {
 
 impl MessageAct {
     #[must_use]
-    pub const fn capability(self) -> Capability {
+    pub const fn capability(self) -> ConversationCapability {
         match self {
-            Self::Retry => Capability::Retry,
-            Self::EditResend => Capability::EditResend,
-            Self::Revert => Capability::Revert,
+            Self::Retry => ConversationCapability::Retry,
+            Self::EditResend => ConversationCapability::EditResend,
+            Self::Revert => ConversationCapability::Revert,
         }
     }
 }
@@ -94,7 +94,7 @@ pub enum ConversationRequest {
     reason = "a refusal is rare and short-lived; boxing a ticket would cost more than it saves"
 )]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Asked {
+pub enum ConversationAsked {
     Sessions,
     Change(Ticket),
     Open,
@@ -117,7 +117,7 @@ pub enum ConversationAnswer {
     Mentions(Vec<Mention>),
     Attachments(Vec<Attachment>),
     Refused {
-        asked: Asked,
+        asked: ConversationAsked,
         problem: ConversationProblem,
     },
 }

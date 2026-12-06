@@ -12,7 +12,7 @@ use systemprompt_ui_phone::components::theme::rune::{Runtime, TextEdit};
 use systemprompt_ui_phone::state::drive::PickedFile;
 use systemprompt_ui_phone::{Destination, PhoneState};
 use systemprompt_ui_sections::drive::model::DriveScope;
-use systemprompt_ui_sections::drive::{Body, DriveIntent};
+use systemprompt_ui_sections::drive::{DriveBody, DriveIntent};
 use systemprompt_ui_sections::row::RowRef;
 
 use std::sync::Arc;
@@ -271,7 +271,7 @@ async fn the_upload_is_read_and_commented_on(rt: &mut Runtime<PhoneState>) {
     rt.update(move |s, _| s.drive_intent(DriveIntent::Open(uploaded)));
     until(rt, "the body read", |s| {
         s.drive.reader.as_ref().is_some_and(
-            |reader| matches!(&reader.body, Body::Markdown(text) if text.contains("Hello from the phone.")),
+            |reader| matches!(&reader.body, DriveBody::Markdown(text) if text.contains("Hello from the phone.")),
         )
     })
     .await;

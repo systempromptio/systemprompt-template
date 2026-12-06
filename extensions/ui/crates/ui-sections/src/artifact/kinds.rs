@@ -1,7 +1,7 @@
 //! The kinds a kept artifact adds to the session's five: a row of metric
 //! tiles, a dashboard of blocks one level deep, and an image.
 
-use super::body::{Body, Value};
+use super::body::{ArtifactBody, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Polarity {
@@ -30,14 +30,14 @@ pub enum BlockSpan {
 pub struct Block {
     pub title: Option<String>,
     pub span: BlockSpan,
-    pub body: Body,
+    pub body: ArtifactBody,
 }
 
 impl Block {
     // Why: a dashboard inside a dashboard is never drawn.
     #[must_use]
     pub const fn nested(&self) -> bool {
-        matches!(self.body, Body::Dashboard { .. })
+        matches!(self.body, ArtifactBody::Dashboard { .. })
     }
 }
 

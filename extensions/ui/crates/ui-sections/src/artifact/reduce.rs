@@ -1,9 +1,9 @@
 //! How the Artifacts section moves: an intent or an answer in, the state
 //! moved and at most one request out. No clock, no I/O.
 
-use super::body::Body;
+use super::body::ArtifactBody;
 use super::intent::ArtifactIntent;
-use super::port::{ArtifactAnswer, ArtifactPort, ArtifactRequest, Asked};
+use super::port::{ArtifactAnswer, ArtifactAsked, ArtifactPort, ArtifactRequest};
 use super::shown::{next_sort, shown_rows, table_text};
 use super::state::{Load, Submit};
 use super::{reduce_edit, reduce_kept};
@@ -137,7 +137,7 @@ fn step<P: ArtifactPort>(port: &mut P, intent: ArtifactIntent) -> Option<Artifac
     }
 }
 
-fn set_field(look: &mut super::state::Look, key: String, value: super::body::Value) {
+fn set_field(look: &mut super::state::ArtifactLook, key: String, value: super::body::Value) {
     match look.draft.iter_mut().find(|(held, _)| *held == key) {
         Some(slot) => slot.1 = value,
         None => look.draft.push((key, value)),
@@ -148,7 +148,7 @@ fn set_field(look: &mut super::state::Look, key: String, value: super::body::Val
 }
 
 fn copy(art: &super::state::Artifact, id: RowRef) -> Option<ArtifactRequest> {
-    let Some(Body::Table { columns, rows }) = &art.body else {
+    let Some(ArtifactBody::Table { columns, rows }) = &art.body else {
         return None;
     };
     let text = table_text(columns, &shown_rows(columns, rows, &art.look));
@@ -163,7 +163,7 @@ fn submit(
     if art.look.submit == Submit::Sending {
         return None;
     }
-    let Some(Body::Form { fields, .. }) = &art.body else {
+    let Some(ArtifactBody::Form { fields, .. }) = &art.body else {
         return None;
     };
     let draft = &art.look.draft;
@@ -241,7 +241,8 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
             }
         },
         ArtifactAnswer::Refused {
-            asked: asked @ (Asked::ReadKept | Asked::Keep(_) | Asked::Live(_)),
+            asked:
+                asked @ (ArtifactAsked::ReadKept | ArtifactAsked::Keep(_) | ArtifactAsked::Live(_)),
             problem,
         } => {
             if let Some(request) = reduce_kept::refused(state, asked, problem) {
@@ -249,7 +250,7 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
             }
         },
         ArtifactAnswer::Refused {
-            asked: asked @ (Asked::Write(_) | Asked::Tell(_)),
+            asked: asked @ (ArtifactAsked::Write(_) | ArtifactAsked::Tell(_)),
             problem,
         } => {
             if let Some(request) = reduce_edit::refused(state, asked, problem) {
@@ -262,23 +263,23 @@ pub fn answer<P: ArtifactPort>(port: &mut P, answer: ArtifactAnswer) {
 
 fn refused(
     state: &mut super::state::ArtifactState,
-    asked: Asked,
+    asked: ArtifactAsked,
     problem: super::problem::ArtifactProblem,
 ) {
     match asked {
-        Asked::Submit(id) => {
+        ArtifactAsked::Submit(id) => {
             if let Some(art) = state.items.get_mut(&id) {
                 art.look.submit = Submit::Failed;
             }
         },
-        Asked::Read => state.load = Load::Failed(problem),
-        Asked::Open
-        | Asked::Copy
-        | Asked::Write(_)
-        | Asked::Tell(_)
-        | Asked::ReadKept
-        | Asked::Keep(_)
-        | Asked::Live(_) => {},
+        ArtifactAsked::Read => state.load = Load::Failed(problem),
+        ArtifactAsked::Open
+        | ArtifactAsked::Copy
+        | ArtifactAsked::Write(_)
+        | ArtifactAsked::Tell(_)
+        | ArtifactAsked::ReadKept
+        | ArtifactAsked::Keep(_)
+        | ArtifactAsked::Live(_) => {},
     }
     state.problem = Some(problem);
 }

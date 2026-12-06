@@ -7,7 +7,7 @@ use systemprompt_ui_sections::conversation::model::{Day, Line, ToolCall, ToolSta
 use systemprompt_ui_sections::conversation::sessions::SessionsHeard;
 use systemprompt_ui_sections::conversation::transcript::{TranscriptLoad, Turn};
 use systemprompt_ui_sections::conversation::{
-    Asked, ConversationAnswer as A, ConversationIntent as I, ConversationProblem,
+    ConversationAnswer as A, ConversationAsked, ConversationIntent as I, ConversationProblem,
     ConversationRequest as R, Feel, PassingWord,
 };
 
@@ -113,7 +113,7 @@ fn a_send_the_host_took_clears_the_draft_and_a_refused_one_keeps_it() {
     fake.press(I::Send);
     fake.state.take_feels();
     fake.hear(A::Refused {
-        asked: Asked::Send,
+        asked: ConversationAsked::Send,
         problem: ConversationProblem::Unreachable,
     });
     let shown = fake.state.open.as_ref().expect("open");
@@ -134,7 +134,7 @@ fn a_refused_stop_keeps_streaming_and_says_why() {
     fake.state.open.as_mut().expect("open").turn = Turn::Streaming;
     fake.press(I::Stop);
     fake.hear(A::Refused {
-        asked: Asked::Stop,
+        asked: ConversationAsked::Stop,
         problem: ConversationProblem::Said("The session has ended.".to_owned()),
     });
     assert_eq!(
@@ -151,7 +151,7 @@ fn a_refused_stop_keeps_streaming_and_says_why() {
 fn a_refused_read_is_kept_for_the_list_and_for_the_page() {
     let mut fake = open();
     fake.hear(A::Refused {
-        asked: Asked::Sessions,
+        asked: ConversationAsked::Sessions,
         problem: ConversationProblem::Unreachable,
     });
     assert_eq!(
@@ -159,7 +159,7 @@ fn a_refused_read_is_kept_for_the_list_and_for_the_page() {
         Some(ConversationProblem::Unreachable)
     );
     fake.hear(A::Refused {
-        asked: Asked::Open,
+        asked: ConversationAsked::Open,
         problem: ConversationProblem::Gone,
     });
     assert_eq!(

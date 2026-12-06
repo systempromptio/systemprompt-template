@@ -33,7 +33,7 @@ mod wire;
 use std::collections::HashMap;
 
 use systemprompt_artifact_wire::KeptArtifact;
-use systemprompt_ui_sections::artifact::{Body, Stamp};
+use systemprompt_ui_sections::artifact::{ArtifactBody, Stamp};
 use systemprompt_ui_sections::row::RowRef;
 
 pub(crate) use dock::dock;
@@ -54,7 +54,7 @@ pub(crate) const DOCK_CALL: &str = "artifact:";
 
 #[derive(Debug, Clone)]
 pub(crate) struct Fresh {
-    pub body: Body,
+    pub body: ArtifactBody,
     pub stamp: Stamp,
 }
 

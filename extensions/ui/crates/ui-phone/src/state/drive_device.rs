@@ -7,7 +7,7 @@
 //! when something of the phone's stands over the slot, so the host hides
 //! the pane instead of drawing over a sheet or the drawer.
 
-use systemprompt_ui_sections::drive::{Asked, DriveAnswer, DriveProblem};
+use systemprompt_ui_sections::drive::{DriveAnswer, DriveAsked, DriveProblem};
 pub use systemprompt_ui_views::drive::section::DRIVE_PAGE_FRAME_KEY as PAGE_FRAME_KEY;
 
 use super::PhoneState;
@@ -56,7 +56,7 @@ impl PhoneState {
             return;
         }
         self.heard_drive(DriveAnswer::Refused {
-            asked: Asked::Upload(None),
+            asked: DriveAsked::Upload(None),
             problem: problem(refusal),
         });
     }

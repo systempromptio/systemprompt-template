@@ -2,7 +2,7 @@
 //! named are asked for once and given to the section's rows, and a change
 //! the window itself refuses is told as the section's notice.
 
-use systemprompt_ui_sections::drive::{DriveNotice, DriveProblem, NoticeTitle};
+use systemprompt_ui_sections::drive::{DriveNotice, DriveNoticeTitle, DriveProblem};
 use systemprompt_ui_sections::scheduled::InstanceFault;
 
 use super::super::super::{Effect, LiveApp};
@@ -10,7 +10,7 @@ use super::super::actions::DriveRequest;
 
 // Why: a write this person's access does not allow is never sent; the
 // notice says so rather than the press doing nothing.
-pub(super) const fn refuse(app: &mut LiveApp, title: NoticeTitle) {
+pub(super) const fn refuse(app: &mut LiveApp, title: DriveNoticeTitle) {
     app.drive.section.notice = Some(DriveNotice {
         title,
         problem: DriveProblem::Instance(InstanceFault::Forbidden),

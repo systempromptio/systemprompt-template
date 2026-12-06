@@ -20,9 +20,12 @@ pub mod words;
 
 pub use intent::NotificationIntent;
 pub use port::{
-    Asked, MarkScope, NotificationsAnswer, NotificationsPort, NotificationsRequest, PushAsk,
+    MarkScope, NotificationsAnswer, NotificationsAsked, NotificationsPort, NotificationsRequest,
+    PushAsk,
 };
-pub use problem::{Capability, NoticesProblem};
+pub use problem::{NoticesProblem, NotificationsCapability};
 pub use reduce::{answer, dispatch, enter};
-pub use state::{Feed, FeedStanding, NotificationsState, Opened, PushStanding, Retry, Stay};
+pub use state::{
+    Feed, FeedStanding, NotificationsOpened, NotificationsState, PushStanding, Retry, Stay,
+};
 pub use words::NoticesSay;

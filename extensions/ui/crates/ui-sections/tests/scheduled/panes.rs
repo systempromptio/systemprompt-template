@@ -10,8 +10,8 @@ use systemprompt_ui_sections::scheduled::form::{
     CloudFarm, FormChoices, FormLoad, RoutineForm, RoutineFormIntent, dispatch as form_dispatch,
 };
 use systemprompt_ui_sections::scheduled::{
-    Asked, Capability, NoticeTitle, ScheduledAnswer as A, ScheduledIntent as I, ScheduledPage,
-    ScheduledProblem, ScheduledRequest as R,
+    ScheduledAnswer as A, ScheduledAsked, ScheduledCapability, ScheduledIntent as I,
+    ScheduledNoticeTitle, ScheduledPage, ScheduledProblem, ScheduledRequest as R,
 };
 
 use super::{Fake, at, ticket_of};
@@ -111,10 +111,10 @@ fn a_refused_save_keeps_the_form_with_the_reason() {
         return assert!(asked.first().and_then(ticket_of).is_some());
     };
     let problem = ScheduledProblem::Withheld {
-        capability: Capability::Edit,
+        capability: ScheduledCapability::Edit,
     };
     let heard = fake.hear(A::Refused {
-        asked: Asked::Edit(ticket),
+        asked: ScheduledAsked::Edit(ticket),
         problem,
     });
     assert_eq!(heard, vec![R::Read]);
@@ -197,7 +197,7 @@ fn credentials_that_cannot_be_read_say_why() {
     let mut fake = Fake::read(&["a"]);
     let refuse = |fake: &mut Fake, problem| {
         fake.hear(A::Refused {
-            asked: Asked::Credentials,
+            asked: ScheduledAsked::Credentials,
             problem,
         });
         fake.state.credentials.load.clone()
@@ -211,7 +211,7 @@ fn credentials_that_cannot_be_read_say_why() {
         CredentialsLoad::Failed { .. }
     ));
     let withheld = ScheduledProblem::Withheld {
-        capability: Capability::Credentials,
+        capability: ScheduledCapability::Credentials,
     };
     assert!(matches!(
         refuse(&mut fake, withheld),
@@ -238,7 +238,7 @@ fn a_credential_saved_is_listed_again_and_a_refusal_stays_on_the_form() {
     );
     assert_eq!(fake.state.credentials.secret.text, "");
     fake.hear(A::Refused {
-        asked: Asked::SaveCredential,
+        asked: ScheduledAsked::SaveCredential,
         problem: ScheduledProblem::Taken,
     });
     assert!(fake.state.credentials.fault.is_some());
@@ -258,13 +258,13 @@ fn a_revoke_is_confirmed_then_asked_and_listed_again_either_way() {
     assert_eq!(asked, vec![R::Revoke(at("API_KEY"))]);
     assert_eq!(fake.hear(A::Revoked), vec![R::Credentials]);
     let heard = fake.hear(A::Refused {
-        asked: Asked::Revoke,
+        asked: ScheduledAsked::Revoke,
         problem: ScheduledProblem::Cloud,
     });
     assert_eq!(heard, vec![R::Credentials]);
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::CredentialNotChanged)
+        Some(ScheduledNoticeTitle::CredentialNotChanged)
     );
 }
 
@@ -277,7 +277,7 @@ fn a_grant_names_the_credential_and_the_routine() {
     assert!(matches!(&asked[..], [R::Grant { credential, routine, .. }]
         if *credential == at("API_KEY") && *routine == at("a")));
     fake.hear(A::Refused {
-        asked: Asked::Grant,
+        asked: ScheduledAsked::Grant,
         problem: ScheduledProblem::GrantKind,
     });
     assert_eq!(
@@ -294,7 +294,7 @@ fn a_grant_names_the_credential_and_the_routine() {
 fn a_host_that_refuses_inside_the_request_leaves_nothing_in_flight() {
     let mut fake = composing(Some("a"));
     let problem = ScheduledProblem::Withheld {
-        capability: Capability::Edit,
+        capability: ScheduledCapability::Edit,
     };
     fake.refuses = Some(problem);
     let asked = press_form(&mut fake, RoutineFormIntent::Save);

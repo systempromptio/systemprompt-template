@@ -2,8 +2,8 @@
 
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::governance::{
-    Capability, DecisionFilter, GovernanceIntent as I, GovernanceProblem, GovernanceRequest as R,
-    enter,
+    DecisionFilter, GovernanceCapability, GovernanceIntent as I, GovernanceProblem,
+    GovernanceRequest as R, enter,
 };
 
 use super::{Fake, at, three};
@@ -86,14 +86,17 @@ fn older_decisions_are_asked_for_once_and_only_while_some_remain() {
 fn a_host_without_rules_or_access_says_so_and_the_next_press_clears_it() {
     let withheld = |capability| GovernanceProblem::Withheld { capability };
     let mut fake = Fake::read(three(), false);
-    fake.refuses = Some(withheld(Capability::Rules));
+    fake.refuses = Some(withheld(GovernanceCapability::Rules));
     assert_eq!(fake.press(I::OpenRules), [R::Rules(None)]);
-    assert_eq!(fake.state.notice, Some(withheld(Capability::Rules)));
+    assert_eq!(
+        fake.state.notice,
+        Some(withheld(GovernanceCapability::Rules))
+    );
     assert_eq!(
         fake.press(I::OpenRule(at("0.1"))),
         [R::Rules(Some(at("0.1")))]
     );
-    fake.refuses = Some(withheld(Capability::Access));
+    fake.refuses = Some(withheld(GovernanceCapability::Access));
     assert_eq!(fake.press(I::AskAccess(at("b"))), [R::AskAccess(at("b"))]);
     let said = fake.state.notice.clone().map(|p| p.text(Locale::En));
     assert_eq!(

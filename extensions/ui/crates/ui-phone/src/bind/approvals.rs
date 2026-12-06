@@ -10,7 +10,7 @@ use systemprompt_ui_sections::approvals::model::{
     Decision, RecentApproval, RecentOutcome, WaitingApproval, Widening,
 };
 use systemprompt_ui_sections::approvals::{
-    ApprovalsAnswer, ApprovalsProblem, Asked, Queue, QueueStanding, answer,
+    ApprovalsAnswer, ApprovalsAsked, ApprovalsProblem, Queue, QueueStanding, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -145,7 +145,7 @@ pub(crate) fn changed(s: &mut PhoneState, snapshot: ApprovalsSnapshot) {
         let sent = s.approvals.deciding.iter().find(|d| d.call == call);
         match sent.map(|d| d.ticket) {
             Some(ticket) => {
-                let asked = Asked::Decide(ticket);
+                let asked = ApprovalsAsked::Decide(ticket);
                 answer(s, ApprovalsAnswer::Refused { asked, problem });
             },
             None => s.approvals.fault = Some((call, problem)),

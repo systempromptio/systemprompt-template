@@ -8,7 +8,7 @@ use systemprompt_identifiers::{DocumentFolderId, DocumentId, UserId};
 use systemprompt_models::documents::client::{
     DriveDetail, DriveDocument, DriveFolder, DrivePerson,
 };
-use systemprompt_ui_sections::drive::model::{Access, DocKind, Entry, EntryKind, Opened};
+use systemprompt_ui_sections::drive::model::{Access, DocKind, DriveOpened, Entry, EntryKind};
 use systemprompt_ui_sections::drive::sharing::Person;
 
 use super::row;
@@ -97,9 +97,9 @@ pub(super) fn folder(app: &LiveApp, f: &DriveFolder) -> Entry {
     }
 }
 
-pub(super) fn opened(detail: &DriveDetail) -> Opened {
+pub(super) fn opened(detail: &DriveDetail) -> DriveOpened {
     let d = &detail.document;
-    Opened {
+    DriveOpened {
         id: row(&d.id),
         name: d.name.clone(),
         kind: DocKind::of(&d.format, &d.mime_type),

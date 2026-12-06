@@ -21,9 +21,10 @@ pub mod state;
 pub mod words;
 
 pub use intent::ScheduledIntent;
-pub use port::{Asked, ScheduledAnswer, ScheduledPort, ScheduledRequest};
+pub use port::{ScheduledAnswer, ScheduledAsked, ScheduledPort, ScheduledRequest};
 pub use problem::{
-    Capability, InstanceFault, NoticeTitle, ScheduleFault, ScheduledNotice, ScheduledProblem,
+    InstanceFault, ScheduleFault, ScheduledCapability, ScheduledNotice, ScheduledNoticeTitle,
+    ScheduledProblem,
 };
 pub use reduce::{answer, dispatch, enter, enter_at_list};
 pub use state::{RoutineFacts, ScheduledPage, ScheduledPending, ScheduledState, Ticket};

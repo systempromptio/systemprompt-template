@@ -5,15 +5,15 @@
 //! with the capability withheld.
 
 use systemprompt_ui_sections::governance::{
-    Asked, Capability, GovernanceAnswer, GovernancePort, GovernanceProblem, GovernanceRequest,
-    GovernanceState, answer,
+    GovernanceAnswer, GovernanceAsked, GovernanceCapability, GovernancePort, GovernanceProblem,
+    GovernanceRequest, GovernanceState, answer,
 };
 use systemprompt_ui_views::settings::SettingsSection;
 
 use super::super::LiveApp;
 use super::governance_intents::{open_decision, read_now};
 
-fn withhold(app: &mut LiveApp, asked: Asked, capability: Capability) {
+fn withhold(app: &mut LiveApp, asked: GovernanceAsked, capability: GovernanceCapability) {
     let problem = GovernanceProblem::Withheld { capability };
     answer(app, GovernanceAnswer::Refused { asked, problem });
 }
@@ -28,7 +28,11 @@ impl GovernancePort for LiveApp {
             GovernanceRequest::Read => read_now(self),
             // Why: a read lists every decision the window shows, so none
             // is older.
-            GovernanceRequest::Older => withhold(self, Asked::Older, Capability::Decisions),
+            GovernanceRequest::Older => withhold(
+                self,
+                GovernanceAsked::Older,
+                GovernanceCapability::Decisions,
+            ),
             GovernanceRequest::Open(at) => open_decision(self, &at),
             // Why: the working pane closes its own subject.
             GovernanceRequest::Close => {},
@@ -38,7 +42,9 @@ impl GovernancePort for LiveApp {
                 self.open_settings(Some(SettingsSection::Permissions));
             },
             // Why: the instance offers no access request route (N13).
-            GovernanceRequest::AskAccess(_) => withhold(self, Asked::Access, Capability::Access),
+            GovernanceRequest::AskAccess(_) => {
+                withhold(self, GovernanceAsked::Access, GovernanceCapability::Access)
+            },
         }
     }
 }

@@ -8,7 +8,7 @@ use super::words::NoticesSay;
 
 /// Something a host may not be able to serve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum NotificationsCapability {
     Feed,
     Older,
     Access,
@@ -16,7 +16,7 @@ pub enum Capability {
     PushSettings,
 }
 
-impl Capability {
+impl NotificationsCapability {
     #[must_use]
     pub const fn words(self) -> NoticesSay {
         match self {
@@ -33,7 +33,7 @@ impl Capability {
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum NoticesProblem {
     #[error("this host does not serve {capability:?}")]
-    Withheld { capability: Capability },
+    Withheld { capability: NotificationsCapability },
     #[error("the instance has no notifications feed")]
     NotServed,
     #[error("notifications are not enabled for this device")]

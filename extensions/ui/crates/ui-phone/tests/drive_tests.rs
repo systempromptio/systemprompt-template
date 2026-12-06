@@ -11,7 +11,8 @@ use systemprompt_ui_phone::state::drive::PickedFile;
 use systemprompt_ui_phone::{Destination, Intent, MemoryPlatform, PhoneState, Screen};
 use systemprompt_ui_sections::drive::model::{DocKind, DriveScope};
 use systemprompt_ui_sections::drive::{
-    Body, Capability, DriveAnswer, DriveIntent, DrivePage, DriveProblem, DriveRequest, DriveSheet,
+    DriveAnswer, DriveBody, DriveCapability, DriveIntent, DrivePage, DriveProblem, DriveRequest,
+    DriveSheet,
 };
 use systemprompt_ui_views::drive::section::{DRIVE_NOTICE_KEY, DRIVE_PAGE_FRAME_KEY, entry_key};
 
@@ -119,7 +120,7 @@ fn a_document_is_pushed_over_the_list_and_back_leaves_it() {
         &mut rt.state,
         DriveAnswer::Body {
             id: at(NOTES),
-            body: Body::Markdown("# Notes\n\nHello".to_owned()),
+            body: DriveBody::Markdown("# Notes\n\nHello".to_owned()),
         },
     );
     rt.invalidate();
@@ -173,7 +174,7 @@ fn an_upload_on_a_device_with_no_picker_is_refused_with_what_is_missing() {
     assert_eq!(
         notice.problem,
         DriveProblem::Withheld {
-            capability: Capability::Upload
+            capability: DriveCapability::Upload
         }
     );
     let rt = run(state, COMPACT, false);
@@ -276,8 +277,8 @@ fn a_sheet_that_has_no_page_viewer_is_refused_by_name() {
     let reader = state.drive.reader.as_ref().expect("the document is open");
     assert_eq!(
         reader.body,
-        Body::Failed(DriveProblem::Withheld {
-            capability: Capability::PageView
+        DriveBody::Failed(DriveProblem::Withheld {
+            capability: DriveCapability::PageView
         })
     );
 }

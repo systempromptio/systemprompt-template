@@ -8,7 +8,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use chrono::{DateTime, Utc};
 use systemprompt_routines::store::LocalEdit;
 use systemprompt_ui_sections::scheduled::{
-    Asked, NoticeTitle, ScheduledAnswer, ScheduledNotice, ScheduledProblem, Ticket, answer,
+    ScheduledAnswer, ScheduledAsked, ScheduledNotice, ScheduledNoticeTitle, ScheduledProblem,
+    Ticket, answer,
 };
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::locale::Catalogue;
@@ -51,7 +52,7 @@ pub(crate) fn follow(app: &mut LiveApp, now: DateTime<Utc>) {
     }
 }
 
-pub(super) fn toast(app: &mut LiveApp, title: NoticeTitle, problem: ScheduledProblem) {
+pub(super) fn toast(app: &mut LiveApp, title: ScheduledNoticeTitle, problem: ScheduledProblem) {
     let locale = app.locale;
     let spec =
         ToastSpec::new(Tone::Warning, title.words().text(locale)).description(problem.text(locale));
@@ -164,10 +165,14 @@ pub(super) fn save(
         .map(|s| s.definition.clone());
     let definition = definition_of(draft, base.as_ref());
     if let Some(fault) = schedule_fault(&definition) {
-        return refuse(app, Asked::Edit(ticket), ScheduledProblem::Schedule(fault));
+        return refuse(
+            app,
+            ScheduledAsked::Edit(ticket),
+            ScheduledProblem::Schedule(fault),
+        );
     }
     let Some(id) = editing.map_or_else(fresh_id, id_of) else {
-        return refuse(app, Asked::Edit(ticket), ScheduledProblem::Store);
+        return refuse(app, ScheduledAsked::Edit(ticket), ScheduledProblem::Store);
     };
     app.scheduled_source.saving = Some((ticket, RowRef(id.to_string())));
     let edit = if editing.is_some() {

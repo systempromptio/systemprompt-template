@@ -3,8 +3,8 @@
 //! state as the story needs it looked at.
 
 use systemprompt_ui_sections::artifact::{
-    ArtifactProblem, ArtifactState, Body, BodyKind, Column, Field, FieldControl, Item, Load, Look,
-    Plot, Point, Series, SortDir, Sorting, Submit, Value,
+    ArtifactBody, ArtifactLook, ArtifactProblem, ArtifactState, BodyKind, Column, Field,
+    FieldControl, Item, Load, Plot, Point, Series, SortDir, Sorting, Submit, Value,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -40,7 +40,7 @@ fn column(key: &str, label: &str, numeric: bool) -> Column {
     }
 }
 
-fn table() -> Body {
+fn table() -> ArtifactBody {
     let rows = MARKETS
         .iter()
         .map(|(market, region, revenue, growth)| {
@@ -52,7 +52,7 @@ fn table() -> Body {
             ]
         })
         .collect();
-    Body::Table {
+    ArtifactBody::Table {
         columns: vec![
             column("market", "Market", false),
             column("region", "Region", false),
@@ -70,7 +70,7 @@ fn quarter(label: &str, value: f64) -> Point {
     }
 }
 
-fn chart() -> Body {
+fn chart() -> ArtifactBody {
     let series = |name: &str, values: [f64; 4]| Series {
         name: name.to_owned(),
         points: ["Q1", "Q2", "Q3", "Q4"]
@@ -79,7 +79,7 @@ fn chart() -> Body {
             .map(|(q, v)| quarter(q, v))
             .collect(),
     };
-    Body::Chart {
+    ArtifactBody::Chart {
         plot: Plot::Bar,
         x_label: Some("Quarter".to_owned()),
         y_label: Some("Revenue (USD thousands)".to_owned()),
@@ -90,13 +90,13 @@ fn chart() -> Body {
     }
 }
 
-fn list() -> Body {
+fn list() -> ArtifactBody {
     let item = |title: &str, detail: &str, done: bool| Item {
         title: title.to_owned(),
         detail: Some(detail.to_owned()),
         done: Some(done),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![
             item("Confirm notice dates", "Legal has the signed copies", true),
             item("Collect usage figures", "From the billing export", true),
@@ -120,13 +120,13 @@ fn field(key: &str, label: &str, control: FieldControl, required: bool) -> Field
     }
 }
 
-fn form() -> Body {
+fn form() -> ArtifactBody {
     let plans = vec![
         "Team".to_owned(),
         "Business".to_owned(),
         "Enterprise".to_owned(),
     ];
-    Body::Form {
+    ArtifactBody::Form {
         fields: vec![
             field("team", "Team name", FieldControl::Text, true),
             field("seats", "Seats", FieldControl::Number, true),
@@ -157,7 +157,7 @@ pub(super) fn id(key: &str) -> RowRef {
     RowRef(key.to_owned())
 }
 
-fn held(items: &[(&str, &str, u32, Body)]) -> ArtifactState {
+fn held(items: &[(&str, &str, u32, ArtifactBody)]) -> ArtifactState {
     let mut state = ArtifactState {
         load: Load::Ready,
         ..ArtifactState::default()
@@ -172,8 +172,8 @@ fn one(
     key: &str,
     title: &str,
     version: u32,
-    body: Body,
-    look: impl FnOnce(&mut Look),
+    body: ArtifactBody,
+    look: impl FnOnce(&mut ArtifactLook),
 ) -> ArtifactState {
     let mut state = held(&[(key, title, version, body)]);
     if let Some(art) = state.items.get_mut(&id(key)) {
@@ -191,7 +191,7 @@ pub(super) fn everything() -> ArtifactState {
             TEXT,
             "Renewal summary",
             1,
-            Body::Text {
+            ArtifactBody::Text {
                 markdown: SUMMARY.to_owned(),
             },
         ),
@@ -229,13 +229,13 @@ pub(super) fn list_state() -> ArtifactState {
 }
 
 pub(super) fn text_state() -> ArtifactState {
-    let body = Body::Text {
+    let body = ArtifactBody::Text {
         markdown: SUMMARY.to_owned(),
     };
     one(TEXT, "Renewal summary", 1, body, |_| {})
 }
 
-fn drafted(look: &mut Look) {
+fn drafted(look: &mut ArtifactLook) {
     look.expanded = true;
     look.draft = vec![
         ("team".to_owned(), Value::Text("Platform".to_owned())),

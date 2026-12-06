@@ -9,8 +9,8 @@
 
 use systemprompt_ui_sections::approvals::model::{Lasting, WaitingApproval};
 use systemprompt_ui_sections::approvals::{
-    ApprovalsAnswer, ApprovalsPort, ApprovalsProblem, ApprovalsRequest, ApprovalsState, Asked,
-    Capability, Queue, QueueStanding, Ticket, Verdict, answer,
+    ApprovalsAnswer, ApprovalsAsked, ApprovalsCapability, ApprovalsPort, ApprovalsProblem,
+    ApprovalsRequest, ApprovalsState, Queue, QueueStanding, Ticket, Verdict, answer,
 };
 use systemprompt_ui_views::components::locale::Elapsed;
 use systemprompt_ui_views::docks::{DockIntent, DockRequest};
@@ -54,7 +54,7 @@ fn waiting(held: &PendingApproval) -> WaitingApproval {
     }
 }
 
-fn refuse(app: &mut LiveApp, asked: Asked, problem: ApprovalsProblem) {
+fn refuse(app: &mut LiveApp, asked: ApprovalsAsked, problem: ApprovalsProblem) {
     answer(app, ApprovalsAnswer::Refused { asked, problem });
 }
 
@@ -64,7 +64,7 @@ fn in_flight(app: &LiveApp, call: &str) -> bool {
 
 fn decide(app: &mut LiveApp, ticket: Ticket, call: RowRef, answer: (Verdict, Option<String>)) {
     let (verdict, feedback) = answer;
-    let asked = Asked::Decide(ticket);
+    let asked = ApprovalsAsked::Decide(ticket);
     if in_flight(app, &call.0) {
         return refuse(app, asked, ApprovalsProblem::Lapsed);
     }
@@ -79,7 +79,7 @@ fn decide(app: &mut LiveApp, ticket: Ticket, call: RowRef, answer: (Verdict, Opt
         ),
         Verdict::Lasting => {
             if !app.dock.apply(&DockIntent::Widen(call.clone())) {
-                let capability = Capability::Lasting;
+                let capability = ApprovalsCapability::Lasting;
                 return refuse(app, asked, ApprovalsProblem::Withheld { capability });
             }
             super::intents::dock(app, DockIntent::ConfirmWiden(call.clone()));
@@ -142,7 +142,11 @@ impl LiveApp {
         if accepted {
             answer(self, ApprovalsAnswer::Decided(ticket));
         } else {
-            refuse(self, Asked::Decide(ticket), ApprovalsProblem::Lapsed);
+            refuse(
+                self,
+                ApprovalsAsked::Decide(ticket),
+                ApprovalsProblem::Lapsed,
+            );
         }
     }
 }

@@ -18,7 +18,7 @@ pub enum BodyKind {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Body {
+pub enum ArtifactBody {
     Text {
         markdown: String,
     },
@@ -48,7 +48,7 @@ pub enum Body {
     Image(Picture),
 }
 
-impl Body {
+impl ArtifactBody {
     #[must_use]
     pub const fn kind(&self) -> BodyKind {
         match self {

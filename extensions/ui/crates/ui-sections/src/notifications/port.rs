@@ -45,7 +45,7 @@ pub enum NotificationsRequest {
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Asked {
+pub enum NotificationsAsked {
     Read,
     Older,
     Mark(MarkScope),
@@ -68,7 +68,7 @@ pub enum NotificationsAnswer {
     // Why: `None` where the host has no push at all.
     Push(Option<PushStanding>),
     Refused {
-        asked: Asked,
+        asked: NotificationsAsked,
         problem: NoticesProblem,
     },
 }

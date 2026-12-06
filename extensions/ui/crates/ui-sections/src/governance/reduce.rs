@@ -5,7 +5,7 @@
 use systemprompt_ui_components::locale::Locale;
 
 use super::intent::GovernanceIntent;
-use super::port::{Asked, GovernanceAnswer, GovernancePort, GovernanceRequest};
+use super::port::{GovernanceAnswer, GovernanceAsked, GovernancePort, GovernanceRequest};
 use super::problem::GovernanceProblem;
 use super::state::GovernanceState;
 use crate::row::RowRef;
@@ -85,14 +85,14 @@ pub fn dispatch<P: GovernancePort>(port: &mut P, intent: GovernanceIntent) {
 
 // Why: a failed read keeps what was read, with why the newer one failed; a
 // refused press is said and changes nothing.
-fn refused(s: &mut GovernanceState, asked: Asked, problem: GovernanceProblem) {
+fn refused(s: &mut GovernanceState, asked: GovernanceAsked, problem: GovernanceProblem) {
     match asked {
-        Asked::Read => s.failed = Some(problem),
-        Asked::Older => {
+        GovernanceAsked::Read => s.failed = Some(problem),
+        GovernanceAsked::Older => {
             s.reading_older = false;
             s.notice = Some(problem);
         },
-        Asked::Rules | Asked::Access => s.notice = Some(problem),
+        GovernanceAsked::Rules | GovernanceAsked::Access => s.notice = Some(problem),
     }
 }
 

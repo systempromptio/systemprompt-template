@@ -31,9 +31,10 @@ pub mod words;
 
 pub use intent::ConversationIntent;
 pub use port::{
-    Asked, ConversationAnswer, ConversationPort, ConversationRequest, MessageAct, SessionChange,
+    ConversationAnswer, ConversationAsked, ConversationPort, ConversationRequest, MessageAct,
+    SessionChange,
 };
-pub use problem::{Capability, ConversationProblem, Serves};
+pub use problem::{ConversationCapability, ConversationProblem, Serves};
 pub use reduce::{answer, dispatch, enter};
 pub use state::{ComposerSheet, ConversationState, Feel, Follow, PassingWord, Ticket};
 pub use words::ConversationSay;

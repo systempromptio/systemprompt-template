@@ -4,13 +4,13 @@
 //! latest body, so older versions are held here, a few at a time; a version
 //! a transcript names but this run never saw is listed as not held.
 
-use super::body::{Body, BodyKind};
+use super::body::{ArtifactBody, BodyKind};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shelved {
     pub version: u32,
     pub title: String,
-    pub body: Body,
+    pub body: ArtifactBody,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -31,7 +31,7 @@ impl Shelf {
     pub const CAP: usize = 12;
 
     // Why: one entry per version, oldest first; past the cap the oldest go.
-    pub fn keep(&mut self, version: u32, title: String, body: Body) {
+    pub fn keep(&mut self, version: u32, title: String, body: ArtifactBody) {
         let shelved = Shelved {
             version,
             title,

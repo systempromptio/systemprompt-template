@@ -22,7 +22,7 @@ use systemprompt_ui_sections::scheduled::model::{
     CronSchedule, LastRun, RoutinePlace, RoutineRow, RoutineRunState, RoutineState, Until,
 };
 use systemprompt_ui_sections::scheduled::{
-    Asked, InstanceFault, RoutineFacts, ScheduledAnswer, ScheduledProblem,
+    InstanceFault, RoutineFacts, ScheduledAnswer, ScheduledAsked, ScheduledProblem,
 };
 
 use crate::live::scheduled::{Awaited, Purpose, ZONE, job_id, row_ref};
@@ -170,7 +170,7 @@ pub fn reading(
         FeaturePhase::Loading => None,
         FeaturePhase::Error { .. } if offline(snapshot) => None,
         FeaturePhase::Error { fault } => Some(ScheduledAnswer::Refused {
-            asked: Asked::Read,
+            asked: ScheduledAsked::Read,
             problem: ScheduledProblem::Instance(instance_fault(fault)),
         }),
         FeaturePhase::Empty
@@ -214,12 +214,12 @@ fn refused(awaited: &Awaited, fault: InstanceFault) -> ScheduledAnswer {
         | Awaited::Open {
             purpose: Purpose::Duplicate { ticket, .. },
             ..
-        } => Asked::Edit(*ticket),
+        } => ScheduledAsked::Edit(*ticket),
         Awaited::Open {
             purpose: Purpose::Edit,
             ..
-        } => Asked::Compose,
-        Awaited::Run(id) => Asked::Run(row_ref(id)),
+        } => ScheduledAsked::Compose,
+        Awaited::Run(id) => ScheduledAsked::Run(row_ref(id)),
     };
     ScheduledAnswer::Refused {
         asked,

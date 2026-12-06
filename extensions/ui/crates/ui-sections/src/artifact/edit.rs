@@ -1,7 +1,7 @@
 //! A person's edit of a session artifact in place: what can be edited, the
 //! edit itself, and what it did, as a note the agent is later told.
 
-use super::body::{Body, BodyKind, Column, Item, Value};
+use super::body::{ArtifactBody, BodyKind, Column, Item, Value};
 use super::versions::Shelf;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -106,7 +106,11 @@ pub const fn editable_now(art: &super::state::Artifact) -> bool {
     editable(art.kind) && !art.look.kept.bound()
 }
 
-pub fn apply(body: &Body, op: &EditOp, shelf: &Shelf) -> Result<(Body, EditNote), EditFault> {
+pub fn apply(
+    body: &ArtifactBody,
+    op: &EditOp,
+    shelf: &Shelf,
+) -> Result<(ArtifactBody, EditNote), EditFault> {
     if let EditOp::Restore { version } = op {
         let shelved = shelf.get(*version).ok_or(EditFault::NotHeld(*version))?;
         if shelved.body == *body {
@@ -117,9 +121,9 @@ pub fn apply(body: &Body, op: &EditOp, shelf: &Shelf) -> Result<(Body, EditNote)
     }
     let mut next = body.clone();
     let note = match &mut next {
-        Body::List { items } => edit_list(items, op)?,
-        Body::Table { columns, rows } => edit_table(columns, rows, op)?,
-        Body::Text { markdown } => match op {
+        ArtifactBody::List { items } => edit_list(items, op)?,
+        ArtifactBody::Table { columns, rows } => edit_table(columns, rows, op)?,
+        ArtifactBody::Text { markdown } => match op {
             EditOp::SetMarkdown { markdown: text } if text == markdown => {
                 return Err(EditFault::Unchanged);
             },

@@ -6,14 +6,14 @@ use super::words::ApprovalsSay;
 
 /// Something a host may not be able to serve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Capability {
+pub enum ApprovalsCapability {
     Queue,
     Detail,
     Lasting,
     Reason,
 }
 
-impl Capability {
+impl ApprovalsCapability {
     #[must_use]
     pub const fn words(self) -> ApprovalsSay {
         match self {
@@ -29,7 +29,7 @@ impl Capability {
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ApprovalsProblem {
     #[error("this host does not serve {capability:?}")]
-    Withheld { capability: Capability },
+    Withheld { capability: ApprovalsCapability },
     #[error("the request was already answered or has lapsed")]
     Lapsed,
     #[error("the instance cannot be reached")]

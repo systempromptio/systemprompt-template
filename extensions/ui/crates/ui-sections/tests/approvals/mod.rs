@@ -9,8 +9,8 @@ use systemprompt_ui_sections::approvals::model::{
     Decision, RecentApproval, RecentOutcome, WaitingApproval, Widening,
 };
 use systemprompt_ui_sections::approvals::{
-    ApprovalsAnswer, ApprovalsIntent, ApprovalsPort, ApprovalsProblem, ApprovalsRequest,
-    ApprovalsState, Asked, Queue, QueueStanding, Ticket, answer, dispatch,
+    ApprovalsAnswer, ApprovalsAsked, ApprovalsIntent, ApprovalsPort, ApprovalsProblem,
+    ApprovalsRequest, ApprovalsState, Queue, QueueStanding, Ticket, answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -34,7 +34,7 @@ impl ApprovalsPort for Fake {
             answer(
                 self,
                 ApprovalsAnswer::Refused {
-                    asked: Asked::Decide(ticket),
+                    asked: ApprovalsAsked::Decide(ticket),
                     problem,
                 },
             );

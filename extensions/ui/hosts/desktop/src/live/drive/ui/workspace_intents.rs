@@ -4,7 +4,7 @@
 //! the pages of a PDF and the share panel are the window's own.
 
 use systemprompt_ui_sections::drive::model::{Access, CommentFilter as Filter};
-use systemprompt_ui_sections::drive::{DriveIntent as I, DrivePage, NoticeTitle, dispatch};
+use systemprompt_ui_sections::drive::{DriveIntent as I, DriveNoticeTitle, DrivePage, dispatch};
 use systemprompt_ui_views::components::anchored_popover::Anchor;
 use systemprompt_ui_views::components::drawer_tabs::DrawerTab;
 use systemprompt_ui_views::components::mention_field::MentionState;
@@ -108,7 +108,7 @@ fn restore(app: &mut LiveApp, row: RowRef) {
         .and_then(|r| r.opened.as_ref())
         .is_some_and(|o| o.access >= Access::Edit);
     if !allowed {
-        refuse(app, NoticeTitle::Restored);
+        refuse(app, DriveNoticeTitle::Restored);
         return;
     }
     dispatch(app, I::AskRestoreRevision(row));

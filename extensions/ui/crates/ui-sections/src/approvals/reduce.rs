@@ -6,7 +6,7 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::intent::ApprovalsIntent;
-use super::port::{ApprovalsAnswer, ApprovalsPort, ApprovalsRequest, Asked, Verdict};
+use super::port::{ApprovalsAnswer, ApprovalsAsked, ApprovalsPort, ApprovalsRequest, Verdict};
 use super::problem::ApprovalsProblem;
 use super::state::{ApprovalFeel, ApprovalsState, Deciding, Queue, Ticket};
 use crate::row::RowRef;
@@ -163,9 +163,9 @@ pub fn answer<P: ApprovalsPort>(port: &mut P, answer: ApprovalsAnswer) {
         ApprovalsAnswer::Refused { asked, problem } => {
             let s = port.approvals();
             match asked {
-                Asked::Read => s.read_failed = Some(problem),
-                Asked::Detail(call) => s.fault = Some((call, problem)),
-                Asked::Decide(ticket) => decide_refused(s, ticket, problem),
+                ApprovalsAsked::Read => s.read_failed = Some(problem),
+                ApprovalsAsked::Detail(call) => s.fault = Some((call, problem)),
+                ApprovalsAsked::Decide(ticket) => decide_refused(s, ticket, problem),
             }
         },
     }

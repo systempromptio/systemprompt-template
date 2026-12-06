@@ -2,7 +2,7 @@
 //! theirs to name), and what a press of Trash does with a folder in it.
 
 use systemprompt_ui_screens::build::drive::DriveFailure;
-use systemprompt_ui_sections::drive::NoticeTitle;
+use systemprompt_ui_sections::drive::DriveNoticeTitle;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::drive::browser::{BrowserIntent, BrowserNotice, Owner};
 
@@ -23,7 +23,7 @@ fn newcomer() -> LiveApp {
 }
 
 fn not_changed(app: &LiveApp) -> bool {
-    let title = NoticeTitle::Changed.words().text(Locale::En);
+    let title = DriveNoticeTitle::Changed.words().text(Locale::En);
     matches!(
         browser_page(app, 1.0).notice,
         Some(BrowserNotice::Told { title: ref said, .. }) if said == title

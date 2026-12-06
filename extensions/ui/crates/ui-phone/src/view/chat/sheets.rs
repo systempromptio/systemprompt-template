@@ -16,7 +16,7 @@ use systemprompt_ui_components::theme::rune::{icon, row, text};
 use systemprompt_ui_components::theme::rune_kit::glyphs as kit_glyphs;
 use systemprompt_ui_sections::conversation::model::SessionRow;
 use systemprompt_ui_sections::conversation::{
-    Capability, ComposerSheet, ConversationIntent as I, ConversationState,
+    ComposerSheet, ConversationCapability, ConversationIntent as I, ConversationState,
 };
 use systemprompt_ui_views::conversation::ConversationWords as W;
 
@@ -38,12 +38,12 @@ fn session_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, found: &Ses
     let id = &found.id;
     let title = found.heading().title;
     let mut sheet = Sheet::new("session-menu", title, press(I::CloseMenu));
-    if st.can(Capability::Rename) {
+    if st.can(ConversationCapability::Rename) {
         let rename = press(I::StartRename(id.clone()));
         let row = ActionRow::new("session-rename", W::Rename.text(l)).glyph(&glyphs::PENCIL);
         sheet = sheet.command(c, row.on_press(rename));
     }
-    if st.can(Capability::Archive) {
+    if st.can(ConversationCapability::Archive) {
         let (words, intent) = if st.sessions.archived {
             (W::Restore, I::Restore(id.clone()))
         } else {
@@ -52,7 +52,7 @@ fn session_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, found: &Ses
         let row = ActionRow::new("session-archive", words.text(l)).glyph(&glyphs::ARCHIVE);
         sheet = sheet.command(c, row.on_press(press(intent)));
     }
-    if st.can(Capability::Delete) {
+    if st.can(ConversationCapability::Delete) {
         let delete = press(I::AskDelete(id.clone()));
         let row = ActionRow::new("session-delete", W::Delete.text(l))
             .glyph(&glyphs::TRASH)
@@ -150,28 +150,28 @@ fn message_menu(c: &Ctx<'_>, s: &PhoneState, st: &ConversationState, line: usize
     );
     let offered = [
         (
-            Capability::Copy,
+            ConversationCapability::Copy,
             "message-copy",
             W::Copy,
             &kit_glyphs::COPY,
             I::Copy(line),
         ),
         (
-            Capability::Retry,
+            ConversationCapability::Retry,
             "message-retry",
             W::Retry,
             &glyphs::REFRESH,
             I::Retry(line),
         ),
         (
-            Capability::EditResend,
+            ConversationCapability::EditResend,
             "message-edit",
             W::EditResend,
             &glyphs::PENCIL,
             I::EditResend(line),
         ),
         (
-            Capability::Revert,
+            ConversationCapability::Revert,
             "message-revert",
             W::Revert,
             &glyphs::UNDO,

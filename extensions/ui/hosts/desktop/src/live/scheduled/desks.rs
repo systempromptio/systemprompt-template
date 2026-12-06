@@ -11,7 +11,7 @@
 use chrono::Utc;
 use systemprompt_routines::model::RunId;
 use systemprompt_routines::proposals::DeskEvent;
-use systemprompt_ui_sections::scheduled::NoticeTitle;
+use systemprompt_ui_sections::scheduled::ScheduledNoticeTitle;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::plans::{PlanDockIntent, PlansPanelIntent};
 use systemprompt_ui_views::scheduled::proposals::RoutineProposalIntent;
@@ -222,7 +222,11 @@ pub fn proposal(app: &mut LiveApp, intent: RoutineProposalIntent) {
         Some(ProposalOutcome::Run(id)) => intents::run_now(app, &RowRef(id.to_string())),
         Some(ProposalOutcome::Settings(settings)) => {
             if let Err(error) = link.services.routines.set_task_settings(settings) {
-                forms::toast(app, NoticeTitle::NotChanged, handle_problem(&error));
+                forms::toast(
+                    app,
+                    ScheduledNoticeTitle::NotChanged,
+                    handle_problem(&error),
+                );
             }
         },
         Some(ProposalOutcome::Credentials) => {

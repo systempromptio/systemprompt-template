@@ -90,7 +90,7 @@ fn sort_status(
     t: &Tokens,
     (locale, size): (Locale, SizeClass),
     base: &str,
-    look: &systemprompt_ui_sections::artifact::Look,
+    look: &systemprompt_ui_sections::artifact::ArtifactLook,
     columns: &[Column],
 ) -> Option<El> {
     let sorting = look.sort.as_ref()?;
@@ -138,7 +138,7 @@ fn no_match<S: 'static>(
 
 fn view_columns(
     columns: &[Column],
-    look: &systemprompt_ui_sections::artifact::Look,
+    look: &systemprompt_ui_sections::artifact::ArtifactLook,
 ) -> Vec<ViewColumn> {
     columns
         .iter()

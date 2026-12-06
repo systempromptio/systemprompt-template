@@ -4,7 +4,7 @@
 use systemprompt_ui_sections::drive::model::Access;
 use systemprompt_ui_sections::drive::sharing::{Person, ShareState, Sharing};
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer, DriveIntent, DriveProblem, DriveRequest, DriveSheet,
+    DriveAnswer, DriveAsked, DriveIntent, DriveProblem, DriveRequest, DriveSheet,
 };
 
 use super::{Fake, at};
@@ -106,7 +106,7 @@ fn a_refused_change_is_said_in_the_sheet() {
     let mut fake = sharing();
     fake.press(DriveIntent::Revoke(at("g1")));
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Share,
+        asked: DriveAsked::Share,
         problem: DriveProblem::Unreachable,
     });
     let share = share(&mut fake);

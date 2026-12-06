@@ -17,7 +17,7 @@ use systemprompt_ui_sections::conversation::model::{
 };
 use systemprompt_ui_sections::conversation::naming::Heading;
 use systemprompt_ui_sections::conversation::{
-    Capability, ConversationIntent as I, ConversationPort, ConversationState,
+    ConversationCapability, ConversationIntent as I, ConversationPort, ConversationState,
 };
 
 use super::Dispatch;
@@ -223,7 +223,7 @@ pub fn session_list<P: ConversationPort + 'static>(
         let words = W::ShowMore.text(locale);
         out.push(foot_row(t, MORE_KEY, words, send, I::MoreSessions));
     }
-    if state.can(Capability::Archive) {
+    if state.can(ConversationCapability::Archive) {
         let (words, to) = if list.archived {
             (W::BackToChats, false)
         } else {

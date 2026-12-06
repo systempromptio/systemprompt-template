@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use systemprompt_identifiers::DocumentFolderId;
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer as Answer, DriveIntent, Ticket, answer, dispatch,
+    DriveAnswer as Answer, DriveAsked, DriveIntent, Ticket, answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::components::theme::rune::{El, Tx};
@@ -96,7 +96,7 @@ pub(crate) fn drop_zone(zone: El) -> El {
 
 pub(super) fn dropped(app: &mut LiveApp, parent: Option<&RowRef>) {
     let Some(upload) = session(app).dropped.take() else {
-        return refuse(app, Asked::Upload(None), gone());
+        return refuse(app, DriveAsked::Upload(None), gone());
     };
     let folder = parent.map_or_else(
         || DocumentFolderId::try_new(upload.folder.id.clone()).ok(),
@@ -115,7 +115,7 @@ pub(super) fn cancel(app: &mut LiveApp, ticket: Ticket) {
     let stopped =
         upload_ticket(app, ticket).is_some_and(|upload| app.drive.actions.uploads.cancel(upload));
     if !stopped {
-        refuse(app, Asked::UploadCancel(ticket), gone());
+        refuse(app, DriveAsked::UploadCancel(ticket), gone());
     }
 }
 
@@ -126,7 +126,7 @@ pub(super) fn retry(app: &mut LiveApp, ticket: Ticket) {
         Some(items.remove(at))
     });
     let Some(old) = held else {
-        return refuse(app, Asked::Upload(Some(ticket)), gone());
+        return refuse(app, DriveAsked::Upload(Some(ticket)), gone());
     };
     let jobs = app
         .drive
@@ -150,7 +150,7 @@ pub(super) fn retry(app: &mut LiveApp, ticket: Ticket) {
 
 pub(super) fn download(app: &mut LiveApp, at: &RowRef) {
     let Some(document) = document_id(at) else {
-        return refuse(app, Asked::Download, gone());
+        return refuse(app, DriveAsked::Download, gone());
     };
     let name = app
         .drive

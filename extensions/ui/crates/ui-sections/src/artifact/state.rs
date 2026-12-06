@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use super::body::{Body, BodyKind, Value};
+use super::body::{ArtifactBody, BodyKind, Value};
 use super::edit::{EditNote, EditTarget};
 use super::kept::{Kept, hash_kept};
 use super::problem::ArtifactProblem;
@@ -35,7 +35,7 @@ pub enum Submit {
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
-pub struct Look {
+pub struct ArtifactLook {
     pub expanded: bool,
     pub sort: Option<Sorting>,
     pub filter: String,
@@ -54,8 +54,8 @@ pub struct Look {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Writing {
     pub base_version: u32,
-    pub before: Body,
-    pub sent: Body,
+    pub before: ArtifactBody,
+    pub sent: ArtifactBody,
     pub notes: Vec<EditNote>,
     pub landed: Vec<EditNote>,
     pub landed_version: Option<u32>,
@@ -79,8 +79,8 @@ pub struct Artifact {
     pub title: String,
     pub kind: BodyKind,
     pub version: u32,
-    pub body: Option<Body>,
-    pub look: Look,
+    pub body: Option<ArtifactBody>,
+    pub look: ArtifactLook,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -119,11 +119,11 @@ impl ArtifactState {
     }
 
     // Why: a new version whose form fields differ drops the draft.
-    pub fn hold(&mut self, id: RowRef, title: String, version: u32, body: Body) {
+    pub fn hold(&mut self, id: RowRef, title: String, version: u32, body: ArtifactBody) {
         let kind = body.kind();
         let Some(held) = self.items.get_mut(&id) else {
             self.order.push(id.clone());
-            let mut look = Look::default();
+            let mut look = ArtifactLook::default();
             look.shelf.keep(version, title.clone(), body.clone());
             self.items.insert(
                 id.clone(),
@@ -167,7 +167,7 @@ impl ArtifactState {
             return;
         }
         self.order.push(id.clone());
-        let look = Look::default();
+        let look = ArtifactLook::default();
         self.items.insert(
             id.clone(),
             Artifact {
@@ -212,14 +212,16 @@ impl ArtifactState {
     }
 }
 
-fn form_keys(body: Option<&Body>) -> Option<Vec<&str>> {
+fn form_keys(body: Option<&ArtifactBody>) -> Option<Vec<&str>> {
     match body {
-        Some(Body::Form { fields, .. }) => Some(fields.iter().map(|f| f.key.as_str()).collect()),
+        Some(ArtifactBody::Form { fields, .. }) => {
+            Some(fields.iter().map(|f| f.key.as_str()).collect())
+        },
         _ => None,
     }
 }
 
-fn hash_look(look: &Look, hasher: &mut DefaultHasher) {
+fn hash_look(look: &ArtifactLook, hasher: &mut DefaultHasher) {
     look.expanded.hash(hasher);
     look.sort.hash(hasher);
     look.filter.hash(hasher);

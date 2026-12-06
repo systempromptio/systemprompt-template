@@ -1,14 +1,16 @@
 // A person's edit in place: what each edit does to a body.
 
-use systemprompt_ui_sections::artifact::{Body, EditFault, EditNote, EditOp, Shelf, Value, apply};
+use systemprompt_ui_sections::artifact::{
+    ArtifactBody, EditFault, EditNote, EditOp, Shelf, Value, apply,
+};
 
 use super::{list, table, text};
 
-fn ok(body: &Body, op: &EditOp) -> (Body, EditNote) {
+fn ok(body: &ArtifactBody, op: &EditOp) -> (ArtifactBody, EditNote) {
     apply(body, op, &Shelf::default()).expect("the edit applies")
 }
 
-fn fault(body: &Body, op: &EditOp) -> EditFault {
+fn fault(body: &ArtifactBody, op: &EditOp) -> EditFault {
     apply(body, op, &Shelf::default()).expect_err("the edit is refused")
 }
 
@@ -50,7 +52,7 @@ fn list_edits_tick_rename_add_and_remove() {
             title: "Tell".into(),
         },
     );
-    let Body::List { items } = &body else {
+    let ArtifactBody::List { items } = &body else {
         panic!("a list")
     };
     assert_eq!(items.last().and_then(|item| item.done), Some(false));
@@ -60,7 +62,7 @@ fn list_edits_tick_rename_add_and_remove() {
             title: "Tell".into(),
         },
     );
-    let Body::List { items } = &body else {
+    let ArtifactBody::List { items } = &body else {
         panic!("a list")
     };
     assert_eq!(items.last().and_then(|item| item.done), None);
@@ -71,7 +73,7 @@ fn list_edits_tick_rename_add_and_remove() {
             title: "Ship".into()
         }
     );
-    assert!(matches!(body, Body::List { items } if items.len() == 2));
+    assert!(matches!(body, ArtifactBody::List { items } if items.len() == 2));
 }
 
 #[test]
@@ -110,9 +112,9 @@ fn table_edits_set_cells_add_and_remove_rows() {
             value: "9.5".into()
         }
     );
-    assert!(matches!(&body, Body::Table { rows, .. } if rows[1][1] == Value::Number(9.5)));
+    assert!(matches!(&body, ArtifactBody::Table { rows, .. } if rows[1][1] == Value::Number(9.5)));
     let (body, _) = ok(&table(), &cell(0, "revenue", ""));
-    assert!(matches!(&body, Body::Table { rows, .. } if rows[0][1] == Value::Empty));
+    assert!(matches!(&body, ArtifactBody::Table { rows, .. } if rows[0][1] == Value::Empty));
     assert_eq!(
         fault(&table(), &cell(0, "revenue", "lots")),
         EditFault::NotANumber("lots".into())
@@ -131,7 +133,9 @@ fn table_edits_set_cells_add_and_remove_rows() {
     );
     let (body, note) = ok(&table(), &EditOp::AddRow);
     assert_eq!(note, EditNote::RowAdded);
-    assert!(matches!(&body, Body::Table { rows, .. } if rows.len() == 5 && rows[4].len() == 2));
+    assert!(
+        matches!(&body, ArtifactBody::Table { rows, .. } if rows.len() == 5 && rows[4].len() == 2)
+    );
     let (_, note) = ok(&table(), &EditOp::RemoveRow { row: 2 });
     assert_eq!(note, EditNote::RowRemoved { row: "APAC".into() });
     assert_eq!(

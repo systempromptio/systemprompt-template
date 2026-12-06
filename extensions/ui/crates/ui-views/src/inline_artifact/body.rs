@@ -10,7 +10,9 @@ use systemprompt_ui_components::table::{DataTable, TableColumn};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
-use systemprompt_ui_sections::artifact::{Artifact, ArtifactIntent, ArtifactSay, Body, EditTarget};
+use systemprompt_ui_sections::artifact::{
+    Artifact, ArtifactBody, ArtifactIntent, ArtifactSay, EditTarget,
+};
 
 use super::host::{ArtifactEdits, InlineHost};
 use super::keys::part_key;
@@ -40,7 +42,7 @@ pub(super) fn body<S: 'static>(
     t: &Tokens,
     at: At,
     (art, base, edits): (&Artifact, &str, &ArtifactEdits),
-    body: &Body,
+    body: &ArtifactBody,
     host: InlineHost<S>,
 ) -> El {
     if let Some(version) = art.look.preview
@@ -49,10 +51,10 @@ pub(super) fn body<S: 'static>(
         return preview(t, at, (art, base), (version, &shelved.body), host);
     }
     match body {
-        Body::Table { columns, rows } => {
+        ArtifactBody::Table { columns, rows } => {
             table::table(t, at, (art, base, edits), (columns, rows), host)
         },
-        Body::Form {
+        ArtifactBody::Form {
             fields,
             submit_label,
         } => form::form(
@@ -62,8 +64,8 @@ pub(super) fn body<S: 'static>(
             (fields, submit_label.as_deref()),
             host,
         ),
-        Body::List { items } => edit_list::list(t, at, (art, base, edits), items, host),
-        Body::Text { markdown } if art.look.edit.open == Some(EditTarget::Markdown) => {
+        ArtifactBody::List { items } => edit_list::list(t, at, (art, base, edits), items, host),
+        ArtifactBody::Text { markdown } if art.look.edit.open == Some(EditTarget::Markdown) => {
             edit_text::area(t, at, (art, base, edits), markdown, host)
         },
         other => read_only::<S>(t, at, (base, &art.title), other),
@@ -77,11 +79,11 @@ pub(super) fn read_only<S: 'static>(
     t: &Tokens,
     (locale, size): At,
     (stem, title): (&str, &str),
-    body: &Body,
+    body: &ArtifactBody,
 ) -> El {
     let key = part_key(stem, "body");
     match body {
-        Body::Table { columns, rows } => DataTable::new(key, title.to_owned())
+        ArtifactBody::Table { columns, rows } => DataTable::new(key, title.to_owned())
             .columns(
                 columns
                     .iter()
@@ -95,9 +97,11 @@ pub(super) fn read_only<S: 'static>(
             )
             .empty(ArtifactSay::Empty.text(locale))
             .build(t),
-        Body::Metrics { tiles } => metrics::metrics(t, (locale, size), stem, tiles),
-        Body::Image(picture) => image::image(t, (locale, size), stem, picture),
-        Body::Dashboard { blocks } => dashboard::dashboard::<S>(t, (locale, size), stem, blocks),
+        ArtifactBody::Metrics { tiles } => metrics::metrics(t, (locale, size), stem, tiles),
+        ArtifactBody::Image(picture) => image::image(t, (locale, size), stem, picture),
+        ArtifactBody::Dashboard { blocks } => {
+            dashboard::dashboard::<S>(t, (locale, size), stem, blocks)
+        },
         other => convert::body::<S>(t, locale, (key, title), other),
     }
 }
@@ -106,7 +110,7 @@ fn preview<S: 'static>(
     t: &Tokens,
     (locale, size): At,
     (art, base): (&Artifact, &str),
-    (version, shelved): (u32, &Body),
+    (version, shelved): (u32, &ArtifactBody),
     host: InlineHost<S>,
 ) -> El {
     let s = &t.layout.space;

@@ -6,7 +6,7 @@
 
 use systemprompt_models::documents::client::{DriveComment, DriveRevision};
 use systemprompt_ui_screens::build::drive::PreviewText;
-use systemprompt_ui_sections::drive::NoticeTitle;
+use systemprompt_ui_sections::drive::DriveNoticeTitle;
 use systemprompt_ui_tour::capture;
 use systemprompt_ui_tour::cell::BRAND_SCHEME;
 use systemprompt_ui_views::components::theme::rune::Runtime;
@@ -122,7 +122,7 @@ fn a_reply_and_a_settle_go_through_the_section_and_a_refusal_puts_them_back() {
     assert_eq!(app.drive.ui.workspace.reply.edit.text, "Yes");
     assert_eq!(
         app.drive.section.notice.map(|n| n.title),
-        Some(NoticeTitle::Commented)
+        Some(DriveNoticeTitle::Commented)
     );
     workspace_intent(&mut app, WorkspaceIntent::Resolve(row));
     let ticket = effects(&mut app).into_iter().find_map(|e| match e {

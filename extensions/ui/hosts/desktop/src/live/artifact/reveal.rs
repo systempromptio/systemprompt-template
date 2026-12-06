@@ -1,7 +1,7 @@
 //! Reveal: bring an artifact's row into view in the transcript. The section
 //! has already expanded the block, so the host only scrolls to its row.
 
-use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactProblem, Asked, answer};
+use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactAsked, ArtifactProblem, answer};
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::transcript::artifact_row_key;
 
@@ -16,7 +16,7 @@ pub(crate) fn reveal(app: &mut LiveApp, id: &RowRef) {
     answer(
         &mut Port(app),
         ArtifactAnswer::Refused {
-            asked: Asked::Open,
+            asked: ArtifactAsked::Open,
             problem: ArtifactProblem::Withheld,
         },
     );

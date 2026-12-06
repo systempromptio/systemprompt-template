@@ -10,7 +10,7 @@ use systemprompt_ui_components::text_field::{AreaDraft, TextAreaProps};
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_sections::artifact::{
-    Artifact, ArtifactIntent, ArtifactSay, Body, EditOp, EditTarget, editable_now,
+    Artifact, ArtifactBody, ArtifactIntent, ArtifactSay, EditOp, EditTarget, editable_now,
 };
 
 use super::body::button;
@@ -83,15 +83,15 @@ pub(super) fn area<S: 'static>(
 fn first(art: &Artifact, size: SizeClass) -> Option<(EditTarget, Vec<(String, String)>)> {
     let body = art.body.as_ref()?;
     match body {
-        Body::Text { markdown } => Some((
+        ArtifactBody::Text { markdown } => Some((
             EditTarget::Markdown,
             vec![(look_key(&art.id, "markdown"), markdown.clone())],
         )),
-        Body::List { items } => items.first().map(|item| {
+        ArtifactBody::List { items } => items.first().map(|item| {
             let seed = (look_key(&art.id, "item-0"), item.title.clone());
             (EditTarget::Item { index: 0 }, vec![seed])
         }),
-        Body::Table { columns, rows } => {
+        ArtifactBody::Table { columns, rows } => {
             let cells = rows.first()?;
             if size == SizeClass::Compact {
                 let seeds = columns

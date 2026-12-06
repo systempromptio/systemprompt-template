@@ -2,9 +2,9 @@
 // Refresh and actions, under the recording port.
 
 use systemprompt_ui_sections::artifact::{
-    ActionKind, ArtifactAnswer, ArtifactIntent, ArtifactProblem, ArtifactRequest, Asked, Consent,
-    Declared, Freshness, KeepPhase, KeptItem, KeptRef, LiveAction, LiveSource, Stamp, answer,
-    dispatch, enter,
+    ActionKind, ArtifactAnswer, ArtifactAsked, ArtifactIntent, ArtifactProblem, ArtifactRequest,
+    Consent, Declared, Freshness, KeepPhase, KeptItem, KeptRef, LiveAction, LiveSource, Stamp,
+    answer, dispatch, enter,
 };
 
 use super::{Fake, holding, id, list, table, text};
@@ -110,7 +110,7 @@ fn keep_then_kept_and_refused_then_retry() {
     answer(
         &mut fake,
         ArtifactAnswer::Refused {
-            asked: Asked::Keep(id("a")),
+            asked: ArtifactAsked::Keep(id("a")),
             problem: ArtifactProblem::Unwritable,
         },
     );

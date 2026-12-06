@@ -2,11 +2,11 @@
 //! carry out a request. What it heard back comes in as an answer.
 
 use super::model::{
-    Access, Comment, Crumb, DocKind, DriveScope, Entry, Listing, Opened, Revision, Target,
+    Access, Comment, Crumb, DocKind, DriveOpened, DriveScope, Entry, Listing, Revision, Target,
 };
 use super::problem::DriveProblem;
 use super::sharing::{Person, Sharing};
-use super::state::{Body, DriveState, Ticket};
+use super::state::{DriveBody, DriveState, Ticket};
 use crate::row::RowRef;
 
 /// What the section asks its host to carry out.
@@ -132,7 +132,7 @@ pub enum DriveRequest {
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Asked {
+pub enum DriveAsked {
     Read,
     More,
     Folders,
@@ -184,10 +184,10 @@ pub enum DriveAnswer {
         ticket: Ticket,
         entry: Option<Box<Entry>>,
     },
-    Opened(Box<Opened>),
+    Opened(Box<DriveOpened>),
     Body {
         id: RowRef,
-        body: Body,
+        body: DriveBody,
     },
     Comments {
         id: RowRef,
@@ -220,7 +220,7 @@ pub enum DriveAnswer {
     Shared,
     LinkMade(String),
     Refused {
-        asked: Asked,
+        asked: DriveAsked,
         problem: DriveProblem,
     },
 }

@@ -4,7 +4,7 @@
 
 use systemprompt_ui_sections::drive::model::DocKind;
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer, DriveIntent, DriveProblem, DriveRequest, DriveSheet, NoticeTitle,
+    DriveAnswer, DriveAsked, DriveIntent, DriveNoticeTitle, DriveProblem, DriveRequest, DriveSheet,
     UploadStage,
 };
 
@@ -56,7 +56,7 @@ fn a_cancel_shows_at_once_and_a_retry_sends_it_again() {
     assert_eq!(asked, [DriveRequest::RetryUpload(ticket)]);
     assert_eq!(fake.state.uploads[0].stage, UploadStage::Sending);
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::UploadCancel(ticket),
+        asked: DriveAsked::UploadCancel(ticket),
         problem: DriveProblem::Unreachable,
     });
     assert_eq!(fake.state.uploads[0].stage, UploadStage::Sending);
@@ -132,11 +132,11 @@ fn a_link_is_copied_and_a_download_refused_is_said() {
     let asked = fake.press(DriveIntent::Download(at("notes")));
     assert_eq!(asked, [DriveRequest::Download(at("notes"))]);
     fake.hear(DriveAnswer::Refused {
-        asked: Asked::Download,
+        asked: DriveAsked::Download,
         problem: DriveProblem::Unreachable,
     });
     assert_eq!(
         fake.state.notice.map(|n| n.title),
-        Some(NoticeTitle::Downloaded)
+        Some(DriveNoticeTitle::Downloaded)
     );
 }

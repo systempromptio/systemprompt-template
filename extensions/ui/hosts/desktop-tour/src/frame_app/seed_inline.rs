@@ -7,8 +7,9 @@
 use systemprompt_identifiers::ArtifactId;
 use systemprompt_models::session::{ArtifactKind, PartBody};
 use systemprompt_ui_sections::artifact::{
-    ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, Body, Column, Field,
-    FieldControl, Item, Load, Look, Plot, Point, Series, SortDir, Sorting, Value, dispatch,
+    ArtifactBody, ArtifactIntent, ArtifactLook, ArtifactPort, ArtifactRequest, ArtifactState,
+    Column, Field, FieldControl, Item, Load, Plot, Point, Series, SortDir, Sorting, Value,
+    dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -43,7 +44,7 @@ struct Made {
     title: &'static str,
     kind: ArtifactKind,
     version: u32,
-    body: Body,
+    body: ArtifactBody,
 }
 
 fn column(key: &str, label: &str, numeric: bool) -> Column {
@@ -77,7 +78,7 @@ fn table() -> Made {
         title: "Revenue by market",
         kind: ArtifactKind::Table,
         version: 2,
-        body: Body::Table { columns, rows },
+        body: ArtifactBody::Table { columns, rows },
     }
 }
 
@@ -99,7 +100,7 @@ fn chart() -> Made {
         title: "Contract value by supplier",
         kind: ArtifactKind::Chart,
         version: 1,
-        body: Body::Chart {
+        body: ArtifactBody::Chart {
             plot: Plot::Bar,
             x_label: Some("Supplier".to_owned()),
             y_label: Some("Annual value (k)".to_owned()),
@@ -128,7 +129,7 @@ fn form() -> Made {
         title: "Seat request",
         kind: ArtifactKind::Form,
         version: 1,
-        body: Body::Form {
+        body: ArtifactBody::Form {
             fields: vec![
                 field("team", "Team name", FieldControl::Text, true),
                 field("seats", "Seats", FieldControl::Number, true),
@@ -156,7 +157,7 @@ fn list() -> Made {
         title: "Renewal checklist",
         kind: ArtifactKind::List,
         version: 3,
-        body: Body::List {
+        body: ArtifactBody::List {
             items: vec![
                 item("Confirm notice dates", true),
                 item("Agree the negotiating position", false),
@@ -203,7 +204,7 @@ fn session(made: &[Made]) -> FrameApp {
     app
 }
 
-fn look(app: &mut FrameApp, id: &str, set: impl FnOnce(&mut Look)) {
+fn look(app: &mut FrameApp, id: &str, set: impl FnOnce(&mut ArtifactLook)) {
     if let Some(art) = app
         .talk
         .transcript

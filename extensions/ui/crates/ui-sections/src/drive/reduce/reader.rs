@@ -4,7 +4,7 @@
 use super::super::intent::DriveIntent;
 use super::super::model::{DocKind, Entry, EntryKind, Reading};
 use super::super::port::{DrivePort, DriveRequest};
-use super::super::state::{Body, DrivePage, DriveSheet, Reader};
+use super::super::state::{DriveBody, DrivePage, DriveSheet, Reader};
 use crate::row::RowRef;
 
 // Why: a kind with nothing to read is said at once; the host is asked for
@@ -15,10 +15,10 @@ fn read_body<P: DrivePort>(port: &mut P, revision: Option<RowRef>) {
     };
     reader.viewing.clone_from(&revision);
     if reader.kind.reading() == Reading::Unreadable {
-        reader.body = Body::Unreadable;
+        reader.body = DriveBody::Unreadable;
         return;
     }
-    reader.body = Body::Loading;
+    reader.body = DriveBody::Loading;
     let request = DriveRequest::Body {
         id: reader.id.clone(),
         kind: reader.kind,

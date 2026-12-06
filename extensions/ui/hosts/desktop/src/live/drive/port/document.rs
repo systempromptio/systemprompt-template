@@ -10,7 +10,8 @@ use systemprompt_models::documents::client::{DriveAnchor, DriveComment, DriveRev
 use systemprompt_ui_screens::build::drive::AnchorChoice;
 use systemprompt_ui_sections::drive::model::{Comment, DocKind, EntryKind, Revision};
 use systemprompt_ui_sections::drive::{
-    Asked, Body, Capability, DriveAnswer as Answer, DriveProblem as Problem, answer, open_document,
+    DriveAnswer as Answer, DriveAsked, DriveBody, DriveCapability, DriveProblem as Problem, answer,
+    open_document,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -70,7 +71,7 @@ fn preview(app: &mut LiveApp, id: DocumentId) {
 
 pub(super) fn opened(app: &mut LiveApp, at: &RowRef) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Open, gone());
+        return refuse(app, DriveAsked::Open, gone());
     };
     push(app, DriveRequest::Open(id.clone()));
     push(app, DriveRequest::Comments(id.clone()));
@@ -87,22 +88,22 @@ pub(super) fn opened(app: &mut LiveApp, at: &RowRef) {
 
 pub(super) fn body(app: &mut LiveApp, at: RowRef, kind: DocKind, revision: Option<&RowRef>) {
     let Some(id) = document_id(&at) else {
-        return refuse(app, Asked::Body, gone());
+        return refuse(app, DriveAsked::Body, gone());
     };
     if is_desk(kind) || is_live(app, &id) {
-        let body = Body::Desk(kind);
+        let body = DriveBody::Desk(kind);
         return answer(app, Answer::Body { id: at, body });
     }
     if revision.is_some() {
-        let capability = Capability::Revisions;
-        return refuse(app, Asked::Body, Problem::Withheld { capability });
+        let capability = DriveCapability::Revisions;
+        return refuse(app, DriveAsked::Body, Problem::Withheld { capability });
     }
     preview(app, id);
 }
 
 pub(super) fn revisions(app: &mut LiveApp, at: &RowRef) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Revisions, gone());
+        return refuse(app, DriveAsked::Revisions, gone());
     };
     let held = app
         .drive
@@ -153,20 +154,20 @@ pub(crate) fn previewed(app: &mut LiveApp, id: &DocumentId, read: &PreviewRead) 
         .as_ref()
         .is_ok_and(|d| d.document.format == "html" || d.document.mime_type == "text/html");
     let next = if html || is_desk(kind) {
-        Some(Body::Desk(kind))
-    } else if body == Body::Unreadable {
+        Some(DriveBody::Desk(kind))
+    } else if body == DriveBody::Unreadable {
         None
     } else {
         Some(match &read.text {
             Ok(text) => {
                 session(app).anchors.clone_from(&text.anchors);
                 if kind == DocKind::Markdown {
-                    Body::Markdown(text.markdown.clone())
+                    DriveBody::Markdown(text.markdown.clone())
                 } else {
-                    Body::Text(text.markdown.clone())
+                    DriveBody::Text(text.markdown.clone())
                 }
             },
-            Err(fault) => Body::Failed(problem(*fault)),
+            Err(fault) => DriveBody::Failed(problem(*fault)),
         })
     };
     if let Some(body) = next {
@@ -183,7 +184,7 @@ pub(crate) fn previewed(app: &mut LiveApp, id: &DocumentId, read: &PreviewRead) 
             let revisions = list.iter().map(|r| revision(app, r)).collect();
             answer(app, Answer::Revisions { id: at, revisions });
         },
-        Err(fault) => refuse(app, Asked::Revisions, problem(*fault)),
+        Err(fault) => refuse(app, DriveAsked::Revisions, problem(*fault)),
     }
 }
 
@@ -213,7 +214,7 @@ pub(crate) fn anchors(app: &LiveApp) -> &[AnchorChoice] {
 
 pub(super) fn send_comment(app: &mut LiveApp, at: &RowRef, body: String, anchor: Option<String>) {
     let Some(id) = document_id(at) else {
-        return refuse(app, Asked::Comment, gone());
+        return refuse(app, DriveAsked::Comment, gone());
     };
     wait(app, Waited::Comment(id.clone()), None);
     let anchor = anchor.map(|node| DriveAnchor { node, find: None });
@@ -233,7 +234,7 @@ pub(super) fn send_reply(app: &mut LiveApp, at: &RowRef, parent: &RowRef, body: 
     // Why: discard-ok: a malformed parent id refuses as gone.
     let parent = DocumentCommentId::try_new(parent.0.clone()).ok();
     let Some((id, parent)) = id.zip(parent) else {
-        return refuse(app, Asked::Reply, gone());
+        return refuse(app, DriveAsked::Reply, gone());
     };
     wait(app, Waited::Reply(id.clone()), None);
     push(

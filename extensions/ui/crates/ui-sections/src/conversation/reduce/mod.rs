@@ -12,7 +12,7 @@ pub use answers::answer;
 
 use super::intent::ConversationIntent as I;
 use super::port::{ConversationPort, ConversationRequest};
-use super::problem::{Capability, ConversationProblem};
+use super::problem::{ConversationCapability, ConversationProblem};
 use super::state::{ConversationState, Feel, PassingWord};
 
 // Why: the list came on screen: it speaks the app's language and is read
@@ -33,7 +33,7 @@ fn refuse(s: &mut ConversationState, problem: ConversationProblem) {
 
 // Why: a capability the host declared it does not serve asks nothing of it;
 // the page says which, should a press ever reach here.
-fn serves(s: &mut ConversationState, capability: Capability) -> bool {
+fn serves(s: &mut ConversationState, capability: ConversationCapability) -> bool {
     let served = s.can(capability);
     if !served {
         refuse(s, ConversationProblem::Withheld { capability });

@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use chrono::Utc;
 use systemprompt_mobile::{Governance, MobileError};
-use systemprompt_ui_sections::governance::{Asked, GovernanceAnswer};
+use systemprompt_ui_sections::governance::{GovernanceAnswer, GovernanceAsked};
 
 use super::{Inner, Update};
 use crate::bind::governance::{answers, error_problem};
@@ -51,8 +51,8 @@ pub(super) async fn run(inner: &Arc<Inner>, call: GovernanceCall) {
         return;
     };
     let asked = match call {
-        GovernanceCall::Read => Asked::Read,
-        GovernanceCall::Older => Asked::Older,
+        GovernanceCall::Read => GovernanceAsked::Read,
+        GovernanceCall::Older => GovernanceAsked::Older,
     };
     let problem = error_problem(&error);
     let answer = GovernanceAnswer::Refused { asked, problem };

@@ -3,7 +3,7 @@
 
 use systemprompt_models::session::{self as stored, ArtifactKind};
 use systemprompt_ui_sections::artifact::{
-    Body, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
+    ArtifactBody, BodyKind, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
 };
 
 fn value(cell: &stored::Cell) -> Value {
@@ -80,12 +80,12 @@ fn series(series: &stored::Series) -> Series {
 }
 
 #[must_use]
-pub(crate) fn body(body: &stored::ArtifactBody) -> Body {
+pub(crate) fn body(body: &stored::ArtifactBody) -> ArtifactBody {
     match body {
-        stored::ArtifactBody::Text { markdown } => Body::Text {
+        stored::ArtifactBody::Text { markdown } => ArtifactBody::Text {
             markdown: markdown.clone(),
         },
-        stored::ArtifactBody::Table { columns, rows } => Body::Table {
+        stored::ArtifactBody::Table { columns, rows } => ArtifactBody::Table {
             columns: columns
                 .iter()
                 .map(|c| Column {
@@ -99,7 +99,7 @@ pub(crate) fn body(body: &stored::ArtifactBody) -> Body {
                 .map(|row| row.iter().map(value).collect())
                 .collect(),
         },
-        stored::ArtifactBody::List { items } => Body::List {
+        stored::ArtifactBody::List { items } => ArtifactBody::List {
             items: items
                 .iter()
                 .map(|i| Item {
@@ -114,7 +114,7 @@ pub(crate) fn body(body: &stored::ArtifactBody) -> Body {
             x_label,
             y_label,
             series: all,
-        } => Body::Chart {
+        } => ArtifactBody::Chart {
             plot: plot(*kind),
             x_label: x_label.clone(),
             y_label: y_label.clone(),
@@ -123,7 +123,7 @@ pub(crate) fn body(body: &stored::ArtifactBody) -> Body {
         stored::ArtifactBody::Form {
             fields,
             submit_label,
-        } => Body::Form {
+        } => ArtifactBody::Form {
             fields: fields.iter().map(field).collect(),
             submit_label: submit_label.clone(),
         },

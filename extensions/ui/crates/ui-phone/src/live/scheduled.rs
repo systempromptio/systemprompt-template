@@ -19,7 +19,7 @@ use systemprompt_mobile::{
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::form::{RoutineDraft, RoutineWhen};
 use systemprompt_ui_sections::scheduled::{
-    Asked, Capability, ScheduledProblem, ScheduledRequest, Ticket,
+    ScheduledAsked, ScheduledCapability, ScheduledProblem, ScheduledRequest, Ticket,
 };
 
 use super::Inner;
@@ -98,7 +98,7 @@ pub enum Route {
     // Why: the phone holds no credentials; the pane lists none.
     NoCredentials,
     Call(ScheduleCall, Awaited),
-    Refused(Asked, ScheduledProblem),
+    Refused(ScheduledAsked, ScheduledProblem),
 }
 
 #[must_use]
@@ -111,27 +111,27 @@ pub fn row_ref(id: &ScheduledJobId) -> RowRef {
     RowRef(id.to_string())
 }
 
-const fn withheld(asked: Asked, capability: Capability) -> Route {
+const fn withheld(asked: ScheduledAsked, capability: ScheduledCapability) -> Route {
     Route::Refused(asked, ScheduledProblem::Withheld { capability })
 }
 
 // Why: what a draft asks that the instance cannot carry, the first of them
 // named: a schedule is a name, an agent, a prompt and a cron in UTC, and a
 // new one starts active.
-fn uncarried(draft: &RoutineDraft, creating: bool) -> Option<Capability> {
+fn uncarried(draft: &RoutineDraft, creating: bool) -> Option<ScheduledCapability> {
     let zoned = matches!(&draft.when, RoutineWhen::Cron { zone, .. } if zone != ZONE);
     if !matches!(draft.when, RoutineWhen::Cron { .. }) {
-        Some(Capability::Unscheduled)
+        Some(ScheduledCapability::Unscheduled)
     } else if zoned {
-        Some(Capability::TimeZone)
+        Some(ScheduledCapability::TimeZone)
     } else if draft.model.is_some() {
-        Some(Capability::Model)
+        Some(ScheduledCapability::Model)
     } else if !(draft.inputs.is_empty() && draft.outputs.is_empty()) {
-        Some(Capability::Io)
+        Some(ScheduledCapability::Io)
     } else if !draft.credentials.is_empty() {
-        Some(Capability::Credentials)
+        Some(ScheduledCapability::Credentials)
     } else if creating && !draft.enabled {
-        Some(Capability::StartPaused)
+        Some(ScheduledCapability::StartPaused)
     } else {
         None
     }
@@ -139,11 +139,11 @@ fn uncarried(draft: &RoutineDraft, creating: bool) -> Option<Capability> {
 
 fn save(ticket: Ticket, editing: Option<&RowRef>, draft: RoutineDraft) -> Route {
     if let Some(capability) = uncarried(&draft, editing.is_none()) {
-        return withheld(Asked::Edit(ticket), capability);
+        return withheld(ScheduledAsked::Edit(ticket), capability);
     }
     let enabled = draft.enabled;
     let (RoutineWhen::Cron { cron, .. }, Some(agent)) = (draft.when, draft.agent) else {
-        return Route::Refused(Asked::Edit(ticket), ScheduledProblem::Invalid);
+        return Route::Refused(ScheduledAsked::Edit(ticket), ScheduledProblem::Invalid);
     };
     let body = ScheduleBody {
         name: draft.name,
@@ -207,21 +207,26 @@ pub fn route(request: ScheduledRequest) -> Route {
             open(&id, Purpose::Duplicate { ticket, name })
         },
         ScheduledRequest::MoveHere { ticket, .. } => {
-            withheld(Asked::Edit(ticket), Capability::MoveHere)
+            withheld(ScheduledAsked::Edit(ticket), ScheduledCapability::MoveHere)
         },
         ScheduledRequest::RunNow(at) => {
             let id = job_id(&at);
             Route::Call(ScheduleCall::RunNow(id.clone()), Awaited::Run(id))
         },
         ScheduledRequest::ShowRuns(_) | ScheduledRequest::OpenRun(_) => {
-            withheld(Asked::Runs, Capability::Runs)
+            withheld(ScheduledAsked::Runs, ScheduledCapability::Runs)
         },
         ScheduledRequest::Credentials => Route::NoCredentials,
-        ScheduledRequest::SaveCredential { .. } => {
-            withheld(Asked::SaveCredential, Capability::Credentials)
+        ScheduledRequest::SaveCredential { .. } => withheld(
+            ScheduledAsked::SaveCredential,
+            ScheduledCapability::Credentials,
+        ),
+        ScheduledRequest::Revoke(_) => {
+            withheld(ScheduledAsked::Revoke, ScheduledCapability::Credentials)
         },
-        ScheduledRequest::Revoke(_) => withheld(Asked::Revoke, Capability::Credentials),
-        ScheduledRequest::Grant { .. } => withheld(Asked::Grant, Capability::Credentials),
+        ScheduledRequest::Grant { .. } => {
+            withheld(ScheduledAsked::Grant, ScheduledCapability::Credentials)
+        },
     }
 }
 

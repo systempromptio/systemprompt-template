@@ -11,7 +11,7 @@ use chrono::{DateTime, Utc};
 use systemprompt_mobile::{BrainState as ClientBrain, MobileError};
 use systemprompt_screens::brain::BrainFailure;
 use systemprompt_ui_sections::brain::{
-    Asked, BrainAnswer, BrainProblem, Capability, FactRead, FactsRead,
+    BrainAnswer, BrainAsked, BrainCapability, BrainProblem, FactRead, FactsRead,
 };
 
 pub use ask::{action, decision, entered, fact_id, fields, filter, proposal_id};
@@ -44,13 +44,13 @@ pub const fn error_problem(error: &MobileError) -> BrainProblem {
         MobileError::LimitRefused { .. } => BrainProblem::Limit,
         MobileError::Network => BrainProblem::Unreachable,
         MobileError::FeatureNotAdmitted { .. } => BrainProblem::Withheld {
-            capability: Capability::Facts,
+            capability: BrainCapability::Facts,
         },
         _ => BrainProblem::Unexpected,
     }
 }
 
-const fn refused(asked: Asked, failure: BrainFailure) -> BrainAnswer {
+const fn refused(asked: BrainAsked, failure: BrainFailure) -> BrainAnswer {
     BrainAnswer::Refused {
         asked,
         problem: failure_problem(failure),
@@ -59,7 +59,7 @@ const fn refused(asked: Asked, failure: BrainFailure) -> BrainAnswer {
 
 fn facts(next: &ClientBrain, now: DateTime<Utc>) -> Option<BrainAnswer> {
     if let Some(failure) = next.listing.facts.failure() {
-        return Some(refused(Asked::Read, failure));
+        return Some(refused(BrainAsked::Read, failure));
     }
     let rows = next.listing.facts.ready()?.iter().map(fact_row).collect();
     Some(BrainAnswer::Facts(Box::new(FactsRead {
@@ -72,7 +72,7 @@ fn facts(next: &ClientBrain, now: DateTime<Utc>) -> Option<BrainAnswer> {
 fn proposals(next: &ClientBrain) -> Option<BrainAnswer> {
     let held = &next.proposals.proposals;
     if let Some(failure) = held.failure() {
-        return Some(refused(Asked::Proposals, failure));
+        return Some(refused(BrainAsked::Proposals, failure));
     }
     let rows = held.ready()?.iter().map(proposal_row).collect();
     Some(BrainAnswer::Proposals(rows))
@@ -81,7 +81,7 @@ fn proposals(next: &ClientBrain) -> Option<BrainAnswer> {
 fn fact(next: &ClientBrain) -> Option<BrainAnswer> {
     let detail = next.detail.as_ref()?;
     if let Some(failure) = detail.fact.failure() {
-        return Some(refused(Asked::Fact, failure));
+        return Some(refused(BrainAsked::Fact, failure));
     }
     let row = fact_row(detail.fact.ready()?);
     let timeline = detail.timeline.ready().into_iter().flatten();
@@ -108,7 +108,11 @@ pub fn answers(
         out.extend(facts(next, now));
     }
     if changed(|a, b| a.listing.more_failed == b.listing.more_failed) {
-        out.extend(next.listing.more_failed.map(|f| refused(Asked::More, f)));
+        out.extend(
+            next.listing
+                .more_failed
+                .map(|f| refused(BrainAsked::More, f)),
+        );
     }
     if changed(|a, b| a.proposals.proposals == b.proposals.proposals) {
         out.extend(proposals(next));

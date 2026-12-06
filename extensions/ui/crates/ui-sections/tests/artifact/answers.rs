@@ -1,8 +1,8 @@
 // What the host heard back moves the section.
 
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, Asked, BodyKind, Load, Submit, Value, answer,
-    dispatch,
+    ArtifactAnswer, ArtifactAsked, ArtifactIntent, ArtifactProblem, BodyKind, Load, Submit, Value,
+    answer, dispatch,
 };
 
 use super::{Fake, form, holding, id, table};
@@ -107,16 +107,22 @@ fn refusals_mark_what_they_answer() {
     let refused = |asked, problem| ArtifactAnswer::Refused { asked, problem };
     answer(
         &mut fake,
-        refused(Asked::Submit(id("f")), ArtifactProblem::Stale),
+        refused(ArtifactAsked::Submit(id("f")), ArtifactProblem::Stale),
     );
     assert_eq!(
         fake.state.get(&id("f")).map(|a| a.look.submit),
         Some(Submit::Failed)
     );
     assert_eq!(fake.state.problem, Some(ArtifactProblem::Stale));
-    answer(&mut fake, refused(Asked::Open, ArtifactProblem::Withheld));
+    answer(
+        &mut fake,
+        refused(ArtifactAsked::Open, ArtifactProblem::Withheld),
+    );
     assert_eq!(fake.state.problem, Some(ArtifactProblem::Withheld));
-    answer(&mut fake, refused(Asked::Read, ArtifactProblem::Unreadable));
+    answer(
+        &mut fake,
+        refused(ArtifactAsked::Read, ArtifactProblem::Unreadable),
+    );
     assert_eq!(fake.state.load, Load::Failed(ArtifactProblem::Unreadable));
 }
 

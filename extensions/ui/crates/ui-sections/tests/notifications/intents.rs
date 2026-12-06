@@ -3,8 +3,8 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_sections::notifications::model::{NoticeMark, PushBanner};
 use systemprompt_ui_sections::notifications::{
-    Capability, MarkScope, NoticesProblem, NotificationIntent as I, NotificationsRequest as R,
-    Opened, PushAsk, PushStanding, Retry, Stay, enter,
+    MarkScope, NoticesProblem, NotificationIntent as I, NotificationsCapability,
+    NotificationsOpened, NotificationsRequest as R, PushAsk, PushStanding, Retry, Stay, enter,
 };
 
 use super::{Fake, at, said};
@@ -12,7 +12,7 @@ use super::{Fake, at, said};
 #[test]
 fn entering_reads_the_feed_and_starts_one_watch() {
     let mut fake = Fake::read(&[("a", true)]);
-    fake.state.opening = Some(Opened {
+    fake.state.opening = Some(NotificationsOpened {
         row: at("a"),
         stay: Stay::Plain,
     });
@@ -104,7 +104,7 @@ fn the_opened_notice_retries_its_refused_mark_and_closes() {
     let mut fake = Fake::read(&[("a", true)]);
     fake.refuses = Some(said("No."));
     fake.press(I::Open(at("a")));
-    fake.state.opening = Some(Opened {
+    fake.state.opening = Some(NotificationsOpened {
         row: at("a"),
         stay: Stay::Elsewhere,
     });
@@ -138,7 +138,7 @@ fn each_push_press_asks_the_device_and_register_is_drawn_in_flight() {
 fn a_host_without_push_refuses_and_the_line_states_the_reason() {
     let mut fake = Fake {
         refuses: Some(NoticesProblem::Withheld {
-            capability: Capability::Push,
+            capability: NotificationsCapability::Push,
         }),
         ..Fake::default()
     };

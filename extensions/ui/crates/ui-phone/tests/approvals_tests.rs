@@ -10,7 +10,7 @@ use systemprompt_ui_sections::approvals::model::{
     Decision, RecentApproval, RecentOutcome, Widening,
 };
 use systemprompt_ui_sections::approvals::{
-    ApprovalsAnswer, ApprovalsProblem, Asked, QueueStanding, Verdict, answer,
+    ApprovalsAnswer, ApprovalsAsked, ApprovalsProblem, QueueStanding, Verdict, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -257,7 +257,7 @@ fn a_refused_decision_returns_the_card_to_pending_with_the_reason() {
         answer(
             s,
             ApprovalsAnswer::Refused {
-                asked: Asked::Decide(ticket),
+                asked: ApprovalsAsked::Decide(ticket),
                 problem: ApprovalsProblem::Said(
                     "A policy of the instance refused this.".to_owned(),
                 ),

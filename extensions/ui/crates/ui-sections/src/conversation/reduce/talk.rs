@@ -5,7 +5,7 @@ use systemprompt_ui_components::theme::rune::TextEdit;
 
 use super::super::intent::ConversationIntent as I;
 use super::super::port::{ConversationPort, ConversationRequest as R, MessageAct};
-use super::super::problem::{Capability, ConversationProblem};
+use super::super::problem::{ConversationCapability, ConversationProblem};
 use super::super::state::{ComposerSheet, ConversationState, Feel, Follow, PassingWord};
 use super::super::transcript::{Transcript, Turn};
 use super::{refuse, serves};
@@ -51,7 +51,7 @@ fn send<P: ConversationPort>(port: &mut P) {
 fn stop<P: ConversationPort>(port: &mut P) {
     let s = port.conversation();
     let streaming = s.open.as_ref().is_some_and(|o| o.turn == Turn::Streaming);
-    if !streaming || !serves(s, Capability::Stop) {
+    if !streaming || !serves(s, ConversationCapability::Stop) {
         return;
     }
     if let Some(open) = s.open.as_mut() {
@@ -102,7 +102,7 @@ pub(super) fn turn<P: ConversationPort>(port: &mut P, intent: I) {
             }
         },
         I::OpenArtifact(id) => {
-            if serves(port.conversation(), Capability::Artifacts) {
+            if serves(port.conversation(), ConversationCapability::Artifacts) {
                 port.request(R::OpenArtifact(id));
             }
         },
@@ -142,7 +142,7 @@ pub(super) fn compose<P: ConversationPort>(port: &mut P, intent: I) {
             s.sheet = None;
         },
         I::OpenMentions => {
-            if serves(s, Capability::Mentions) {
+            if serves(s, ConversationCapability::Mentions) {
                 close_menus(s);
                 s.sheet = Some(ComposerSheet::Mentions);
                 s.mention_query = TextEdit::default();
@@ -155,7 +155,7 @@ pub(super) fn compose<P: ConversationPort>(port: &mut P, intent: I) {
         I::PickMention(id) => pick_mention(s, &id),
         I::CloseSheet => s.sheet = None,
         I::Attach => {
-            if serves(s, Capability::Attachments) {
+            if serves(s, ConversationCapability::Attachments) {
                 port.request(R::Attach);
             }
         },
@@ -187,7 +187,7 @@ pub(super) fn message<P: ConversationPort>(port: &mut P, intent: &I) {
         I::Copy(line) => {
             close_menus(s);
             let text = s.line_text(line).map(str::to_owned);
-            if let Some(text) = text.filter(|_| serves(s, Capability::Copy)) {
+            if let Some(text) = text.filter(|_| serves(s, ConversationCapability::Copy)) {
                 s.notice = Some(PassingWord::Copied);
                 port.request(R::Copy { text });
             }

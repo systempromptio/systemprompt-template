@@ -22,8 +22,8 @@ use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_sections::scheduled::form::{RoutineFormIntent, dispatch as form_dispatch};
 use systemprompt_ui_sections::scheduled::model::RoutineState;
 use systemprompt_ui_sections::scheduled::{
-    Asked, ScheduledAnswer, ScheduledIntent, ScheduledPage, ScheduledPort, ScheduledProblem,
-    ScheduledRequest, ScheduledState, answer, dispatch, enter_at_list,
+    ScheduledAnswer, ScheduledAsked, ScheduledIntent, ScheduledPage, ScheduledPort,
+    ScheduledProblem, ScheduledRequest, ScheduledState, answer, dispatch, enter_at_list,
 };
 
 use super::{Intent, PhoneState};
@@ -35,7 +35,7 @@ use crate::view::scheduled_words::ScheduledPhoneWords as W;
 
 pub use source::ScheduledSource;
 
-fn refuse(s: &mut PhoneState, asked: Asked, problem: ScheduledProblem) {
+fn refuse(s: &mut PhoneState, asked: ScheduledAsked, problem: ScheduledProblem) {
     answer(s, ScheduledAnswer::Refused { asked, problem });
 }
 
@@ -63,7 +63,7 @@ fn detail(s: &mut PhoneState, at: &RowRef) {
         .and_then(|snapshot| read::facts(snapshot, at));
     match facts {
         Some(facts) => answer(s, ScheduledAnswer::Detail(Box::new(facts))),
-        None => refuse(s, Asked::Detail, ScheduledProblem::Gone),
+        None => refuse(s, ScheduledAsked::Detail, ScheduledProblem::Gone),
     }
 }
 

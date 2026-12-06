@@ -6,8 +6,8 @@ use chrono::{DateTime, Utc};
 use systemprompt_mobile::{FeatureFault, FeaturePhase, GovernanceSnapshot, MobileError};
 use systemprompt_models::bridge::governance_decisions::{DecisionVerdict, GovernanceDecisionView};
 use systemprompt_ui_sections::governance::{
-    Asked, Capability, DecisionRow, GovernanceAnswer, GovernanceProblem, GovernanceRead, Outcome,
-    RuleSource,
+    DecisionRow, GovernanceAnswer, GovernanceAsked, GovernanceCapability, GovernanceProblem,
+    GovernanceRead, Outcome, RuleSource,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -80,7 +80,7 @@ pub const fn error_problem(error: &MobileError) -> GovernanceProblem {
         MobileError::Refused { status } => GovernanceProblem::Unreadable(Some(*status)),
         MobileError::Faulted { fault } => fault_problem(fault),
         MobileError::FeatureNotAdmitted { .. } => GovernanceProblem::Withheld {
-            capability: Capability::Decisions,
+            capability: GovernanceCapability::Decisions,
         },
         _ => GovernanceProblem::Unreadable(None),
     }
@@ -92,7 +92,7 @@ pub const fn error_problem(error: &MobileError) -> GovernanceProblem {
 pub fn answers(snapshot: &GovernanceSnapshot, now: DateTime<Utc>) -> Vec<GovernanceAnswer> {
     let heard = || GovernanceAnswer::Read(Box::new(read(snapshot, now)));
     let refused = |fault: &FeatureFault| GovernanceAnswer::Refused {
-        asked: Asked::Read,
+        asked: GovernanceAsked::Read,
         problem: fault_problem(fault),
     };
     match &snapshot.phase {

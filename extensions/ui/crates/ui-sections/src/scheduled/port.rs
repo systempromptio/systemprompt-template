@@ -61,7 +61,7 @@ pub enum ScheduledRequest {
 
 /// The request a refusal answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Asked {
+pub enum ScheduledAsked {
     Read,
     Sync,
     Detail,
@@ -101,7 +101,7 @@ pub enum ScheduledAnswer {
     CredentialSaved,
     Revoked,
     Refused {
-        asked: Asked,
+        asked: ScheduledAsked,
         problem: ScheduledProblem,
     },
 }

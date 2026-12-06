@@ -3,7 +3,7 @@
 //! away, and a refusal is said where the person asked.
 
 use super::close;
-use crate::brain::port::{Asked, BrainAnswer, BrainPort, Done};
+use crate::brain::port::{BrainAnswer, BrainAsked, BrainPort, Done};
 use crate::brain::problem::BrainProblem;
 use crate::brain::state::{BrainNotice, BrainState, Over, Write};
 
@@ -47,28 +47,28 @@ fn done<P: BrainPort>(port: &mut P, done: Done) {
 
 // Why: a failed read keeps what was read, with why the newer one failed; a
 // refused change is said and what it was sent from stays, to be sent again.
-fn refused(s: &mut BrainState, asked: Asked, problem: BrainProblem) {
+fn refused(s: &mut BrainState, asked: BrainAsked, problem: BrainProblem) {
     let say = Some(BrainNotice::Refused(problem));
     match asked {
-        Asked::Read => s.failed = Some(problem),
-        Asked::More => {
+        BrainAsked::Read => s.failed = Some(problem),
+        BrainAsked::More => {
             s.reading_more = false;
             s.notice = say;
         },
-        Asked::Proposals => s.proposals_failed = Some(problem),
-        Asked::Fact => {
+        BrainAsked::Proposals => s.proposals_failed = Some(problem),
+        BrainAsked::Fact => {
             if let Some(open) = s.opened.as_mut() {
                 open.failed = Some(problem);
             }
         },
-        Asked::Act(_) => {
+        BrainAsked::Act(_) => {
             s.acting = None;
             s.notice = say;
         },
-        Asked::Enter | Asked::Edit | Asked::Erase => {
+        BrainAsked::Enter | BrainAsked::Edit | BrainAsked::Erase => {
             let sent = match asked {
-                Asked::Enter => Write::Enter,
-                Asked::Edit => Write::Edit,
+                BrainAsked::Enter => Write::Enter,
+                BrainAsked::Edit => Write::Edit,
                 _ => Write::Erase,
             };
             if s.saving == Some(sent) {
@@ -76,7 +76,7 @@ fn refused(s: &mut BrainState, asked: Asked, problem: BrainProblem) {
             }
             s.notice = say;
         },
-        Asked::Decide => {
+        BrainAsked::Decide => {
             s.deciding = None;
             s.notice = say;
         },

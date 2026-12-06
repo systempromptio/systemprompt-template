@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use systemprompt_identifiers::{DocumentFolderId, DocumentId};
 use systemprompt_ui_sections::drive::model::Entry;
 use systemprompt_ui_sections::drive::{
-    Asked, DriveAnswer as Answer, DrivePort, DriveProblem as Problem, DriveRequest as Request,
+    DriveAnswer as Answer, DriveAsked, DrivePort, DriveProblem as Problem, DriveRequest as Request,
     DriveState as Section, Ticket, answer,
 };
 use systemprompt_ui_sections::row::RowRef;
@@ -123,7 +123,7 @@ fn waited(app: &mut LiveApp, on: &Waited) -> Option<Wait> {
     Some(waits.remove(at))
 }
 
-fn refuse(app: &mut LiveApp, asked: Asked, problem: Problem) {
+fn refuse(app: &mut LiveApp, asked: DriveAsked, problem: Problem) {
     answer(app, Answer::Refused { asked, problem });
 }
 
