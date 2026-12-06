@@ -80,8 +80,7 @@ impl UsersRepository {
     pub async fn count_platform_admins(&self) -> Result<i64, RepoError> {
         let admins = self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| u.roles.iter().any(|r| r == ROLE_PLATFORM_ADMIN))

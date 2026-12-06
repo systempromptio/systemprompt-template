@@ -27,8 +27,7 @@ impl UsersRepository {
     pub async fn get_active_user_ids(&self) -> Result<HashSet<String>, RepoError> {
         Ok(self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| u.status == UserStatus::Active)
@@ -39,8 +38,7 @@ impl UsersRepository {
     pub async fn list_addable_users(&self) -> Result<Vec<AddableUser>, RepoError> {
         let mut users: Vec<_> = self
             .core
-            .users
-            .list_all()
+            .roster()
             .await?
             .into_iter()
             .filter(|u| !u.has_role(UserRole::Anonymous))
