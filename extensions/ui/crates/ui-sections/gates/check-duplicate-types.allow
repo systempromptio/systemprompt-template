@@ -1,0 +1,5 @@
+# A routine draft's connector holds the name, URL, transport and headers the
+# farm's MCP server record holds (device-members' FarmMcpServer); the section
+# may not name device-members (check-section-closure), so the host maps one to
+# the other and the shapes match by construction.
+src/scheduled/form/options.rs

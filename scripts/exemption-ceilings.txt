@@ -8,8 +8,9 @@ extensions/messaging/gates/check-dead-pub.allow 1
 extensions/mobile/core/gates/lint-core-globals.allow 4
 extensions/ui/crates/artifact-wire/gates/check-dead-pub.allow 1
 extensions/ui/crates/artifact-wire/gates/lint-raw-ids.allow 1
-extensions/ui/crates/device-members/gates/check-duplicate-types.allow 1
+extensions/ui/crates/device-members/gates/check-duplicate-types.allow 2
 extensions/ui/crates/ui-components/gates/check-duplicate-types.allow 1
+extensions/ui/crates/ui-sections/gates/check-duplicate-types.allow 1
 extensions/ui/crates/ui-gallery/gates/check-library-bans.allow 2
 extensions/ui/crates/ui-gallery/gates/lint-core-globals.allow 2
 extensions/ui/crates/ui-phone/gates/check-dead-pub.allow 1

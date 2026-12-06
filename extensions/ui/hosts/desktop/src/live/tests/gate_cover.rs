@@ -36,10 +36,15 @@ const fn idle() -> SignInStage {
     }
 }
 
+// Why: this tree's sign-in opens on its welcome step, before the address.
+const fn first() -> SignInStage {
+    SignInStage::Welcome
+}
+
 #[test]
 fn the_first_frame_is_the_address_step_not_a_waiting_cover() {
     let app = app(AccountsSnapshot::default());
-    assert_eq!(stage(&app), Some(idle()));
+    assert_eq!(stage(&app), Some(first()));
 }
 
 #[test]
@@ -64,7 +69,7 @@ fn the_gate_holds_through_sign_in_and_returns_on_sign_out() {
     assert!(matches!(stage(&app), Some(SignInStage::Success { .. })));
     let mut app = super::app(two("acme"));
     app.on(Event::Accounts(AccountsSnapshot::default()));
-    assert_eq!(stage(&app), Some(idle()));
+    assert_eq!(stage(&app), Some(first()));
 }
 
 #[test]
@@ -74,7 +79,7 @@ fn typing_alone_checks_nothing() {
     app.address = TextEdit::new("acme.exa");
     app.address = TextEdit::new("acme.example");
     assert!(app.take_effects().is_empty());
-    assert_eq!(stage(&app), Some(idle()));
+    assert_eq!(stage(&app), Some(first()));
 }
 
 #[test]

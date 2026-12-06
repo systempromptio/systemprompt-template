@@ -59,13 +59,9 @@ pub struct PhaseRead {
     pub result: Option<String>,
 }
 
-/// One file a phase changed, as its front keeps it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FileRead {
-    pub path: String,
-    pub add: Option<u64>,
-    pub del: Option<u64>,
-}
+// Why: one file a phase changed, as its front keeps it: the plans contract's
+// own record.
+pub use systemprompt_device_members::routines::plans::FileChange as FileRead;
 
 // Why: a phase front's flat keys are all the panel draws; a phase written
 // by hand that the plan cannot read still lists, as pending.

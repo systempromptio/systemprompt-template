@@ -2,3 +2,7 @@
 # source every instance client holds; the desktop's MembersClient holds the
 # same three for the business routes, so the shapes match by construction.
 src/routines/chats/client.rs
+# The farm's MCP server record holds the name, URL, transport and headers a
+# routine draft's connector holds (ui-sections' DraftConnector), which the
+# section keeps apart from this crate by its closure rule.
+src/routines/farm/wire.rs

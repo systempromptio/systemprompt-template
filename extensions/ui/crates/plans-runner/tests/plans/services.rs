@@ -19,7 +19,8 @@ fn the_desktop_wires_the_plans_extension() {
         wired.contains("SpExtensionRegistration::of::<systemprompt_plans_runner::PlansExtension>(")
     );
     assert!(wired.contains("systemprompt_plans_runner::PlansExtension::ID"));
-    let count = wired.matches("SpExtensionRegistration::of::").count();
+    let count = wired.matches("SpExtensionRegistration::of::").count()
+        + wired.matches("SpExtensionRegistration::core::").count();
     assert!(DESKTOP_SERVICES.contains(&format!("[SpExtensionRegistration; {count}]")));
 }
 
