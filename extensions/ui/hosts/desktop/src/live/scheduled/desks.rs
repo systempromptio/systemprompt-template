@@ -8,6 +8,8 @@
 //! kept, the credentials pane opened); the plans panel and its dock read the
 //! plan files under the open project.
 
+use std::sync::Arc;
+
 use chrono::Utc;
 use systemprompt_routines::model::RunId;
 use systemprompt_routines::proposals::DeskEvent;
@@ -22,7 +24,7 @@ use super::super::runner::{ServiceLink, link};
 use super::super::services::Services;
 use super::super::{Effect, Event, LiveApp};
 use super::effect::{ScheduledEffect, handle_problem};
-use super::plans::{PlansDesk, PlansEffect, PlansEvent, carry};
+use super::plans::{PlansDesk, PlansEffect, PlansEvent, carry_with};
 use super::runs::proposals::{ProposalCards, ProposalOutcome};
 use super::runs::{POLL_IDLE, RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
 use super::{ScheduledPage, forms, intents};
@@ -158,8 +160,10 @@ pub fn run(link: &'static ServiceLink, effect: DesksEffect) {
             },
         },
         DesksEffect::Plans(effect) => {
+            let runner = Arc::clone(&link.services.plans);
             link.runtime.spawn(async move {
-                let event = tokio::task::spawn_blocking(move || carry(effect)).await;
+                let carried = move || carry_with(effect, Some(runner.as_ref()));
+                let event = tokio::task::spawn_blocking(carried).await;
                 if let Ok(event) = event {
                     link.post(Event::Desks(DesksEvent::Plans(event)));
                 }
@@ -226,6 +230,7 @@ pub fn open_run(app: &mut LiveApp, at: &RowRef) {
 pub fn show_plans(app: &mut LiveApp) {
     app.scheduled.page = ScheduledPage::Plans;
     if let Some(work) = app.project.clone() {
+        app.desks.plans.panel.runner |= link().is_some();
         let out = app.desks.plans.show(work);
         push_plans(app, out);
     }

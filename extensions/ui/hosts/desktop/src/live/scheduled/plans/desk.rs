@@ -17,7 +17,6 @@ use systemprompt_ui_views::plans::{PlanAnswerState, PlanFileView};
 use super::desk_run::acts;
 use super::files::{PlanRead, PlansFault};
 use super::map::{asked_of, detail_among, key_of, summary_of};
-use super::runner::installed;
 use super::{PlanChange, PlansEffect, PlansEvent};
 
 /// The plans panel and dock with the plans read from the working folder.
@@ -47,7 +46,6 @@ impl PlansDesk {
     pub fn show(&mut self, work: PathBuf) -> Vec<PlansEffect> {
         self.work = Some(work.clone());
         self.panel.load = PageLoad::Loading;
-        self.panel.runner |= installed().is_some();
         vec![PlansEffect::List(work)]
     }
 

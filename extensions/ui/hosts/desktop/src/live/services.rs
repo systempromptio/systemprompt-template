@@ -54,6 +54,7 @@ use super::paths::LivePaths;
 use super::person::PersonDrive;
 use super::product::{self, HOST};
 use super::publishing_run::DevicePublishing;
+use super::scheduled::plans::PlanRunner;
 use super::start_error::StartError;
 
 // Why: core's members in `core_members` order, then only the extensions this
@@ -106,6 +107,7 @@ pub struct Services {
     pub work: WorkBindings,
     // Why: remote control from paired phones, the Remote control page's.
     pub remote: RemoteDeskHandle,
+    pub plans: Arc<dyn PlanRunner>,
     pub drive_settings: ExtensionSettings,
     pub layout: Layout,
     pub governance: Arc<Governance>,
@@ -214,7 +216,7 @@ impl Services {
         let work: WorkBindings = shared(&resolved, "work")?;
         let routines: RoutinesHandle = shared(&resolved, "routines")?;
         let remote: RemoteDeskHandle = shared(&resolved, "remote control")?;
-        super::scheduled::plans::install_handle(shared(&resolved, "plans")?);
+        let plans = super::scheduled::plans::plan_runner(shared(&resolved, "plans")?);
         let drive_settings = context.settings_for(&DriveExtension::ID);
         let transport = HttpTransport::new().map_err(StartError::Transport)?;
         let mut client_info = ClientInfo::new(HOST, identity.version());
@@ -280,6 +282,7 @@ impl Services {
             routines,
             work,
             remote,
+            plans,
             drive_settings,
             layout,
             governance,
