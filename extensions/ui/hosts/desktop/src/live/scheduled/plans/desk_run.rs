@@ -53,7 +53,7 @@ impl PlansDesk {
             return Vec::new();
         };
         self.panel.busy = true;
-        self.panel.fault = None;
+        self.panel.fault.clone_from(&self.runner_fault);
         self.panel.withheld = false;
         vec![make(dir)]
     }
@@ -137,6 +137,11 @@ impl PlansDesk {
             Ok(()) => {},
             Err(fault) => self.panel.fault = Some(fault.shown()),
         }
+    }
+
+    pub(super) fn faulted(&mut self, code: String) {
+        self.panel.fault = Some(code.clone());
+        self.runner_fault = Some(code);
     }
 
     pub(super) fn moved(&mut self, read: PlanRead) {

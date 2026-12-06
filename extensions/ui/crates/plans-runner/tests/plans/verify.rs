@@ -6,8 +6,9 @@ use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::runner::RunsError;
 use systemprompt_plans_runner::store::{PlanLocks, read_plan, write_phase};
 use systemprompt_plans_runner::verify::{
-    Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, JudgeError, check_of,
-    checks_of, judge, kills, problem, project_of, run, same, verdict_of,
+    Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, GroupMark, Judge, JudgeError,
+    StaleGroup, check_of, checks_of, judge, kills, problem, project_of, run, same, stop_recorded,
+    verdict_of,
 };
 
 use super::support::{PLANS, command, phase, plan};
@@ -15,8 +16,8 @@ use super::support::{PLANS, command, phase, plan};
 struct Watch(Mutex<Vec<(bool, u32)>>);
 
 impl CheckWatch for Watch {
-    fn started(&self, group: u32) -> Result<(), RunsError> {
-        self.0.lock().unwrap().push((true, group));
+    fn started(&self, recorded: GroupMark) -> Result<(), RunsError> {
+        self.0.lock().unwrap().push((true, recorded.group));
         Ok(())
     }
     fn ended(&self, group: u32) -> Result<(), RunsError> {
@@ -245,4 +246,16 @@ fn a_person_check_is_its_own_kind() {
         check_of(&read_plan(&dir).unwrap().phases[0]).kind,
         CheckKind::Person
     );
+}
+
+#[test]
+fn a_recorded_group_without_a_marker_is_never_signalled() {
+    let recorded = GroupMark {
+        group: 1,
+        mark: None,
+    };
+    assert!(matches!(
+        stop_recorded(&recorded),
+        Err(StaleGroup::Unmarked { group: 1 })
+    ));
 }

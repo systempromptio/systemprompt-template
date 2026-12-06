@@ -105,11 +105,14 @@ impl Drive {
     }
 
     pub(crate) fn stop_checks(&self) {
-        for group in self.runs.snapshot().checks {
-            crate::verify::kill_group(group);
+        for recorded in self.runs.snapshot().groups {
+            if let Err(fault) = crate::verify::stop_recorded(&recorded) {
+                tracing::warn!(%fault, "a recorded check group was not signalled");
+            }
         }
         if let Err(error) = self.runs.clear_checks() {
-            tracing::error!(%error, "the stopped checks could not be cleared from the runs file");
+            let reason = Reason::code(code::STORE).with("kind", error.kind());
+            self.handle.report_fault(self.runs.state(), reason);
         }
     }
 

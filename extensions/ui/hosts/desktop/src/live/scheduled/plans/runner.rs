@@ -27,8 +27,15 @@ pub enum PlanRunMode {
     From(String),
 }
 
-/// A change to one plan's folder, named by the folder.
-pub type PlanWake = Box<dyn Fn(PathBuf) + Send + Sync>;
+/// What the runner tells the panel: a plan folder it changed, or a fault of
+/// its own, by the code the panel says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlanNews {
+    Moved(PathBuf),
+    Faulted(String),
+}
+
+pub type PlanWake = Box<dyn Fn(PlanNews) + Send + Sync>;
 
 /// What the panel asks of the plan runner. Each call blocks until the runner
 /// has taken the work on (not until the work ends); its error is the
@@ -66,6 +73,15 @@ fn moved(dir: &Path) {
     }
 }
 
+fn faulted(code: String) {
+    if let Some(link) = link() {
+        link.post(Event::Desks(DesksEvent::Plans(PlansEvent::Faulted(code))));
+    }
+}
+
 pub fn follow(runner: &dyn PlanRunner) -> OwnedTask<()> {
-    runner.changes(Box::new(|dir| moved(&dir)))
+    runner.changes(Box::new(|news| match news {
+        PlanNews::Moved(dir) => moved(&dir),
+        PlanNews::Faulted(code) => faulted(code),
+    }))
 }

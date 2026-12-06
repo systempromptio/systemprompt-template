@@ -5,12 +5,14 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use systemprompt_plans_runner::{PlanRunMode as Place, PlanRunScope, PlansError, PlansHandle};
+use systemprompt_plans_runner::{
+    ChangeKind, PlanRunMode as Place, PlanRunScope, PlansError, PlansHandle,
+};
 use systemprompt_traits::OwnedTask;
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
-use super::runner::{PlanRunMode, PlanRunner, PlanWake, follow};
+use super::runner::{PlanNews, PlanRunMode, PlanRunner, PlanWake, follow};
 
 // Why: called inside the runtime when the services start, which carry the
 // runner it returns and with it the task that follows the handle's changes.
@@ -77,11 +79,18 @@ impl PlanRunner for HandleRunner {
 
     fn changes(&self, wake: PlanWake) -> OwnedTask<()> {
         let mut heard = self.plans.changes();
+        let standing = self.plans.fault();
         let _entered = self.runtime.enter();
         OwnedTask::spawn("plans changes", async move {
+            if let Some(reason) = standing {
+                wake(PlanNews::Faulted(reason.code));
+            }
             loop {
                 match heard.recv().await {
-                    Ok(change) => wake(change.dir),
+                    Ok(change) => match change.kind {
+                        ChangeKind::Faulted(reason) => wake(PlanNews::Faulted(reason.code)),
+                        _ => wake(PlanNews::Moved(change.dir)),
+                    },
                     Err(RecvError::Lagged(_)) => {},
                     Err(RecvError::Closed) => break,
                 }

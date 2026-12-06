@@ -11,14 +11,14 @@ use std::time::Duration;
 
 use tokio::process::Command;
 
-use super::{CheckOutcome, TAIL_LINES};
+use super::{CheckOutcome, GroupMark, MarkError, TAIL_LINES, spawn_mark};
 use crate::reason::{Reason, code};
 use crate::runner::RunsError;
 
-// Why: the runner records each check's process group in runs.json, so a
-// restart kills a check the last run left behind.
+// Why: the runner records each check's process group in runs.json with its
+// spawn marker, so a restart stops a check the last run left behind.
 pub trait CheckWatch: Send + Sync {
-    fn started(&self, group: u32) -> Result<(), RunsError>;
+    fn started(&self, recorded: GroupMark) -> Result<(), RunsError>;
     fn ended(&self, group: u32) -> Result<(), RunsError>;
 }
 
@@ -44,6 +44,18 @@ pub fn kill_group(group: u32) {
     if let Err(error) = status {
         tracing::debug!(%error, group, "the check's process group could not be stopped");
     }
+}
+
+fn marked(group: u32) -> GroupMark {
+    let mark = match spawn_mark(group) {
+        Ok(mark) => Some(mark),
+        Err(MarkError::Unsupported) => None,
+        Err(fault) => {
+            tracing::warn!(%fault, group, "the check's group is recorded unmarked; no restart signals it");
+            None
+        },
+    };
+    GroupMark { group, mark }
 }
 
 fn command_for(text: &str) -> Command {
@@ -143,7 +155,7 @@ async fn run_logged(
     let mut child = command.spawn()?;
     let group = child.id();
     if let Some(group) = group
-        && let Err(error) = watch.started(group)
+        && let Err(error) = watch.started(marked(group))
     {
         kill_group(group);
         return Err(std::io::Error::other(error));

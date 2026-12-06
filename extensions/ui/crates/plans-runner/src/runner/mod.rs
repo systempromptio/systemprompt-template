@@ -90,7 +90,7 @@ impl BackgroundService for PlansRunner {
                 },
             }
         }
-        drive.work.abort_all();
         drive.stop_checks();
+        drive.work.abort_all();
     }
 }

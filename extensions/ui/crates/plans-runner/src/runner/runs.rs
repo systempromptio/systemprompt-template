@@ -1,8 +1,8 @@
 //! `runs.json` in the extension's state: the plans with a run in progress
-//! and the process group of every check that is running, so a restart
-//! resumes the runs and kills a check the last run left behind.
+//! and the process group of every check that is running with its spawn
+//! marker, so a restart resumes the runs and stops a check the last run left
+//! behind only while the marker shows it is still that check.
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::handle::{PlanRunMode, PlanRunScope};
 use crate::store::{PlanError, write_atomic};
-use crate::verify::CheckWatch;
+use crate::verify::{CheckWatch, GroupMark};
 
 pub const RUNS_FILE: &str = "runs.json";
 
@@ -30,7 +30,7 @@ pub struct RunsFile {
     #[serde(default)]
     pub plans: Vec<RunEntry>,
     #[serde(default)]
-    pub checks: BTreeSet<u32>,
+    pub groups: Vec<GroupMark>,
 }
 
 pub fn load(state: &Path) -> RunsFile {
@@ -108,23 +108,24 @@ impl RunsStore {
         self.snapshot().plans.into_iter().find(|own| own.dir == dir)
     }
 
-    pub fn clear_checks(&self) -> Result<BTreeSet<u32>, RunsError> {
-        let mut left = BTreeSet::new();
-        self.change(|file| left = std::mem::take(&mut file.checks))?;
-        Ok(left)
+    pub fn state(&self) -> &Path {
+        &self.state
+    }
+
+    pub fn clear_checks(&self) -> Result<(), RunsError> {
+        self.change(|file| file.groups.clear())
     }
 }
 
 impl CheckWatch for RunsStore {
-    fn started(&self, group: u32) -> Result<(), RunsError> {
+    fn started(&self, recorded: GroupMark) -> Result<(), RunsError> {
         self.change(|file| {
-            file.checks.insert(group);
+            file.groups.retain(|own| own.group != recorded.group);
+            file.groups.push(recorded);
         })
     }
 
     fn ended(&self, group: u32) -> Result<(), RunsError> {
-        self.change(|file| {
-            file.checks.remove(&group);
-        })
+        self.change(|file| file.groups.retain(|own| own.group != group))
     }
 }

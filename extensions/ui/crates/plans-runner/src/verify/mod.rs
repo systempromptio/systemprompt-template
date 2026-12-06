@@ -7,6 +7,7 @@
 //! time limit): a changed command needs approval again.
 
 mod approvals;
+mod group;
 mod judge;
 mod shell;
 
@@ -16,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use systemprompt_device_members::routines::plans::VerifyKind;
 
 pub use approvals::{load_approval, save_approval};
+pub use group::{GroupMark, MarkError, SpawnMark, StaleGroup, spawn_mark, stop_recorded};
 pub use judge::{JUDGE, Judge, JudgeError, Judged, Verdict, judge, verdict_of};
 pub use shell::{CheckWatch, kill_group, kills, shell};
 

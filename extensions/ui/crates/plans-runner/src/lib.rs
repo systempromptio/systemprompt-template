@@ -9,6 +9,7 @@
 //! values, and [`message`] holds the catalogue of those codes with the English
 //! kept as their reserve text; saying them in a language belongs to the views.
 
+mod change;
 pub mod decisions;
 pub mod error;
 pub mod files;
