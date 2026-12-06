@@ -109,5 +109,6 @@ fn item_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         palette(BrowserIntent::ToggleSyncIssues, w(W::CmdToggleSyncIssues)),
         palette(BrowserIntent::Resolve, w(W::CmdResolve)),
         palette(BrowserIntent::UndoTrash, w(W::CmdUndoTrash)),
+        palette(BrowserIntent::RetryLeave, w(W::CmdRetryLeave)),
     ]
 }

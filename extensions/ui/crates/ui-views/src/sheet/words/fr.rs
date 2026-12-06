@@ -60,6 +60,8 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdShorter => "Réduire la ligne",
         SheetWords::CmdAddSheet => "Ajouter une nouvelle feuille",
         SheetWords::CmdRenameSheet => "Renommer la feuille",
+        SheetWords::CmdSaveSheetName => "Enregistrer le nom de la feuille",
+        SheetWords::CmdKeepSheetName => "Garder l'ancien nom de la feuille",
         SheetWords::CmdDeleteSheet => "Supprimer la feuille",
         SheetWords::CmdNextSheet => "Aller à la feuille suivante",
         SheetWords::CmdPreviousSheet => "Aller à la feuille précédente",

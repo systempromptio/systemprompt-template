@@ -170,6 +170,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} moved to the trash, {{skipped}} could not be moved"
         },
         BrowserWords::CmdUndoTrash => "Undo moving to the trash",
+        BrowserWords::CmdRetryLeave => "Try saving the last changes again",
         BrowserWords::ColName => "Name",
         BrowserWords::ColOwner => "Owner",
         BrowserWords::ColEditing => "Editing now",

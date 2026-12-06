@@ -176,6 +176,7 @@ pub(super) const fn text(key: BrowserWords) -> &'static str {
             "{{count}} mis à la corbeille, {{skipped}} n'ont pas pu l'être"
         },
         BrowserWords::CmdUndoTrash => "Annuler le passage à la corbeille",
+        BrowserWords::CmdRetryLeave => "Réessayer d'enregistrer les dernières modifications",
         BrowserWords::ColName => "Nom",
         BrowserWords::ColOwner => "Propriétaire",
         BrowserWords::ColEditing => "En cours d'édition",

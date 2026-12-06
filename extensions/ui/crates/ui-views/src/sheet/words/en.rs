@@ -60,6 +60,8 @@ pub(super) const fn text(key: SheetWords) -> &'static str {
         SheetWords::CmdShorter => "Make the row shorter",
         SheetWords::CmdAddSheet => "Add a sheet",
         SheetWords::CmdRenameSheet => "Rename the sheet",
+        SheetWords::CmdSaveSheetName => "Save the sheet name",
+        SheetWords::CmdKeepSheetName => "Keep the old sheet name",
         SheetWords::CmdDeleteSheet => "Delete the sheet",
         SheetWords::CmdNextSheet => "Go to the next sheet",
         SheetWords::CmdPreviousSheet => "Go to the previous sheet",

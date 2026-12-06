@@ -163,6 +163,7 @@ systemprompt_ui_components::catalogue_keys! {
         NoticeTrashFolder,
         NoticeTrashedSkipped,
         CmdUndoTrash,
+        CmdRetryLeave,
         ColName,
         ColOwner,
         ColEditing,

@@ -51,6 +51,14 @@ pub fn sheet_bindings(locale: Locale) -> Vec<Binding<SheetIntent>> {
         palette(SheetIntent::Shorter, W::CmdShorter.text(l)),
         palette(SheetIntent::AddSheet, W::CmdAddSheet.text(l)),
         palette(SheetIntent::RenameSheet, W::CmdRenameSheet.text(l)),
+        palette(
+            SheetIntent::EndRename { keep: true },
+            W::CmdSaveSheetName.text(l),
+        ),
+        palette(
+            SheetIntent::EndRename { keep: false },
+            W::CmdKeepSheetName.text(l),
+        ),
         palette(SheetIntent::DeleteSheet, W::CmdDeleteSheet.text(l)),
         chord(SheetIntent::NextSheet, "Ctrl+PageDown"),
         palette(SheetIntent::NextSheet, W::CmdNextSheet.text(l)),

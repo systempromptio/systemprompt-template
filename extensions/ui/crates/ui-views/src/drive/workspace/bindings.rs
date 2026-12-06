@@ -36,6 +36,11 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::Back, W::CmdBack.text(locale)),
         chord(WorkspaceIntent::ToggleOutline, "Mod+Alt+I"),
         palette(WorkspaceIntent::ToggleOutline, W::CmdOutline.text(locale)),
+        palette(WorkspaceIntent::OpenOutline, W::CmdOpenOutline.text(locale)),
+        palette(
+            WorkspaceIntent::CloseOutline,
+            W::CmdCloseOutline.text(locale),
+        ),
         chord(WorkspaceIntent::ToggleMarks, "Mod+Alt+M"),
         palette(WorkspaceIntent::ToggleMarks, W::CmdMarks.text(locale)),
         chord(WorkspaceIntent::ToggleDrawer, "Mod+Alt+D"),
@@ -81,6 +86,11 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::CommentOn, W::CmdNewComment.text(locale)),
         palette(WorkspaceIntent::SendComment, W::CmdSendComment.text(locale)),
         palette(WorkspaceIntent::OpenThread, W::CmdOpenThread.text(locale)),
+        palette(
+            WorkspaceIntent::SelectThread,
+            W::CmdSelectThread.text(locale),
+        ),
+        palette(WorkspaceIntent::ClosePopup, W::CmdClosePopup.text(locale)),
         chord(WorkspaceIntent::ReplyTo, "Mod+Alt+R"),
         palette(WorkspaceIntent::ReplyTo, W::CmdReplyTo.text(locale)),
         chord(WorkspaceIntent::SendReply, "Mod+Enter"),
