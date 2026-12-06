@@ -126,7 +126,7 @@ fn the_palette_lists_the_same_entries_in_every_language() {
             .collect()
     };
     let english = ids(Locale::En);
-    assert!(!english.is_empty());
+    assert_ne!(english.len(), 0);
     for locale in Locale::ALL {
         assert_eq!(ids(locale), english, "{locale:?}");
         for entry in palette_entries_in(FrameOffers::ALL, locale) {

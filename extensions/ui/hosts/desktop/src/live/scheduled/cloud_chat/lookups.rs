@@ -34,7 +34,7 @@ pub struct CloudConversation {
 // Why: a route the instance does not mount answers its own 404, 405 or 501
 // with no chat fault, or a page that is not JSON; neither is a chat refusal.
 #[must_use]
-pub fn route_missing(error: &ChatsError) -> bool {
+pub const fn route_missing(error: &ChatsError) -> bool {
     match error {
         ChatsError::Refused { status, key } => key.is_empty() && matches!(status, 404 | 405 | 501),
         ChatsError::Protocol { .. } => true,

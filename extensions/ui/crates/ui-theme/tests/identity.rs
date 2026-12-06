@@ -86,7 +86,7 @@ fn the_product_draws_its_own_faces_not_readex_pro() {
         "{}",
         theme.brand_family()
     );
-    assert!(!theme.fonts().is_empty());
+    assert_ne!(theme.fonts().len(), 0);
 }
 
 #[test]

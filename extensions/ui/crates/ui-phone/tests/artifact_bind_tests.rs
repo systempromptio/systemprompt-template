@@ -12,7 +12,7 @@ use systemprompt_ui_phone::components::locale::{Catalogue, Locale};
 use systemprompt_ui_phone::live::Update;
 use systemprompt_ui_phone::live::artifact::ArtifactCall;
 use systemprompt_ui_phone::state::artifact::ArtifactPhoneSay;
-use systemprompt_ui_sections::artifact::Body;
+use systemprompt_ui_sections::artifact::ArtifactBody;
 use systemprompt_ui_sections::conversation::model::Line;
 
 use crate::artifact_scene::{EN, calls, in_chat};
@@ -106,7 +106,7 @@ fn a_body_the_snapshot_carries_draws_inline_instead_of_the_reference() {
     let state = heard_with(vec![carried, reference("a2", "text", "Draft plan", 1)]);
     let held = state.artifacts.section.get(&RowRef("a1".to_owned()));
     assert!(
-        matches!(held.and_then(|a| a.body.as_ref()), Some(Body::Table { rows, .. }) if rows.len() == 1),
+        matches!(held.and_then(|a| a.body.as_ref()), Some(ArtifactBody::Table { rows, .. }) if rows.len() == 1),
         "{held:?}"
     );
     let bare = state.artifacts.section.get(&RowRef("a2".to_owned()));

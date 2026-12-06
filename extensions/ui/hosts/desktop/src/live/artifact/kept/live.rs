@@ -1,7 +1,7 @@
 //! One live step of a kept artifact through the person's broker: read the
 //! manifest and permissions, declare, decide a connector, refresh (a call
 //! with no approval first, which core serves only as an operator's pinned
-//! read; on approval_required the pressed refresh approves and calls in one
+//! read; on `approval_required` the pressed refresh approves and calls in one
 //! step), refresh on its own (the no-approval call only, never an approval),
 //! or run an action's tool. A result is projected at the binding and never
 //! written back. Every step names the chat's owned context;
@@ -22,8 +22,6 @@ use super::broker::Refusal;
 use super::keep::owned_context;
 use super::refusal;
 use super::seam::{KeptSeam, On};
-
-const CONTEXT_NAME: &str = "Kept artifacts";
 
 #[derive(Debug, Clone)]
 pub(crate) enum LiveStep {
@@ -49,6 +47,7 @@ pub(crate) struct LiveJob {
     pub row: RowRef,
     pub document: String,
     pub context: Option<String>,
+    pub context_name: String,
     pub step: LiveStep,
 }
 
@@ -73,7 +72,7 @@ pub(crate) enum LiveOutcome {
 
 // Why: answers the outcome and the context made for a chat that had none.
 pub(crate) async fn run_owned(seam: &dyn KeptSeam, job: &LiveJob) -> (LiveOutcome, Option<String>) {
-    match owned_context(seam, job.context.clone(), CONTEXT_NAME).await {
+    match owned_context(seam, job.context.clone(), &job.context_name).await {
         Ok(context) => {
             let made = job.context.is_none().then(|| context.clone());
             let owned = LiveJob {

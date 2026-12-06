@@ -79,6 +79,7 @@ fn a_chat_without_a_context_is_given_one_before_its_first_call() {
         row: RowRef("art-1".to_owned()),
         document: "doc-1".to_owned(),
         context: None,
+        context_name: "kept".to_owned(),
         step: LiveStep::Refresh(binding()),
     };
     let (outcome, made) = block_on(run_owned(&fake, &job));

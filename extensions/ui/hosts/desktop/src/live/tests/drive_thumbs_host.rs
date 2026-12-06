@@ -94,7 +94,7 @@ fn an_image_fills_its_card_and_is_not_asked_for_again() {
     assert!(app.drive.ui.thumbs.image(&at).is_some());
     assert_eq!(browser_page(&app, 1.0).items[0].thumb, Thumb::Ready);
     settle(&mut app);
-    assert!(asks(&mut app).is_empty());
+    assert_eq!(asks(&mut app), Vec::new());
 }
 
 #[test]

@@ -1,4 +1,4 @@
-//! The real window under the compact breakpoint (DynWork's narrow.css): the
+//! The real window under the compact breakpoint (`DynWork`'s narrow.css): the
 //! working pane rises as a bottom sheet the theme's share of the height tall
 //! on the window's bottom edge and the sidebar opens as a layer over the
 //! chat; at a desktop width the pane stays a column beside the chat and no
@@ -41,7 +41,7 @@ fn a_narrow_window_draws_the_pane_as_a_bottom_sheet() {
     let frame = find(&rt, "frame").rect;
     let sheet = find(&rt, DETAILS_SHEET).rect;
     assert!(
-        (sheet[3] - frame[3] * t.layout.sheet_share).abs() < 1.0,
+        frame[3].mul_add(-t.layout.sheet_share, sheet[3]).abs() < 1.0,
         "the theme's share: {sheet:?} in {frame:?}"
     );
     assert!(

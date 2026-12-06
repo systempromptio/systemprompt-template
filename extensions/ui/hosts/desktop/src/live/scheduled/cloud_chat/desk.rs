@@ -60,7 +60,7 @@ pub struct CloudChatDesk {
     drops: u32,
 }
 
-fn unavailable(error: &ChatsError) -> P {
+const fn unavailable(error: &ChatsError) -> P {
     match error {
         error if route_missing(error) => P::Unavailable(U::Withheld),
         ChatsError::NotFound => P::Gone,

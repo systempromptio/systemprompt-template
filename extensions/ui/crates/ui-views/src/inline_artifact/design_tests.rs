@@ -8,7 +8,7 @@ use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_sections::artifact::{ArtifactBody, ArtifactListItem, EditTarget};
 use systemprompt_ui_tour::probe::{assert_touch, find};
 
-use super::fixture_tests::{App, SIZES, app, block_view, id, run, table};
+use super::fixture_tests::{InlineFixture, SIZES, app, block_view, id, run, table};
 use super::keys::block_key;
 
 fn list() -> ArtifactBody {

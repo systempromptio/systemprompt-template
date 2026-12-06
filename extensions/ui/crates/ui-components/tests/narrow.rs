@@ -1,4 +1,4 @@
-//! The narrow window's measures (DynWork's narrow.css): under the compact
+//! The narrow window's measures (`DynWork`'s narrow.css): under the compact
 //! breakpoint a side region covers the window's width, the details rise as
 //! a bottom sheet whose share of the height is the theme's
 //! `layout.sheet-share` and whose top corners are the surface corner, and
@@ -15,7 +15,11 @@ fn the_sheet_takes_the_theme_s_share_of_the_height() {
         let share = t.layout.sheet_share;
         assert!(share > 0.5 && share < 1.0, "{}: {share}", brand.id());
         let height = SizeClass::sheet_height(t, 800.0);
-        assert!((height - 800.0 * share).abs() < 0.01, "{}", brand.id());
+        assert!(
+            800.0f32.mul_add(-share, height).abs() < 0.01,
+            "{}",
+            brand.id()
+        );
         assert!(height < 800.0, "a strip of the chat stays in view");
     }
 }
@@ -23,10 +27,10 @@ fn the_sheet_takes_the_theme_s_share_of_the_height() {
 #[test]
 fn the_sheet_rounds_only_its_top_corners() {
     let theme = UiTheme::embedded(Embedded::Systemprompt);
-    let t = theme.tokens(false);
-    let [a, b, c, d] = SizeClass::sheet_corners(t);
-    assert_eq!([a, b], [t.layout.surface_radius; 2]);
-    assert_eq!([c, d], [t.layout.radius_none; 2]);
+    let tokens = theme.tokens(false);
+    let corners = SizeClass::sheet_corners(tokens);
+    assert_eq!(corners[..2], [tokens.layout.surface_radius; 2]);
+    assert_eq!(corners[2..], [tokens.layout.radius_none; 2]);
 }
 
 #[test]

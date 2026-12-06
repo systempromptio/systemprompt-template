@@ -46,8 +46,8 @@ mod tests {
     #[test]
     fn the_agent_sentences_are_written_in_every_language() {
         for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-            assert!(!ScheduledHostWords::CloudUnavailable.text(locale).is_empty());
-            assert!(!ScheduledHostWords::NoEvents.text(locale).is_empty());
+            assert_ne!(ScheduledHostWords::CloudUnavailable.text(locale), "");
+            assert_ne!(ScheduledHostWords::NoEvents.text(locale), "");
         }
     }
 }

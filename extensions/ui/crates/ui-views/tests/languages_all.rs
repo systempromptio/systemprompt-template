@@ -31,8 +31,10 @@ impl Words {
         self.by_language
             .iter()
             .find(|(l, _)| *l == language)
-            .map(|(_, table)| table)
-            .unwrap_or_else(|| panic!("{} has no {language} table", self.dir.display()))
+            .map_or_else(
+                || panic!("{} has no {language} table", self.dir.display()),
+                |(_, table)| table,
+            )
     }
 }
 
@@ -86,12 +88,13 @@ fn arms(text: &str) -> Table {
     let mut table = Table::new();
     for (at, _) in text.match_indices("=>") {
         let before = text.get(..at).unwrap_or_default().trim_end();
-        let reversed: Vec<char> = before
-            .chars()
+        let start = before
+            .char_indices()
             .rev()
-            .take_while(|c| c.is_alphanumeric() || *c == '_')
-            .collect();
-        let key: String = reversed.into_iter().rev().collect();
+            .take_while(|(_, c)| c.is_alphanumeric() || *c == '_')
+            .last()
+            .map_or(before.len(), |(at, _)| at);
+        let key = before.get(start..).unwrap_or_default().to_owned();
         let after = text.get(at + 2..).unwrap_or_default().trim_start();
         let Some(body) = after.strip_prefix('"') else {
             continue;

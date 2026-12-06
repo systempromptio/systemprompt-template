@@ -54,7 +54,7 @@ fn the_word_instance_finds_the_accounts_page_where_the_instance_is_managed() {
 #[test]
 fn a_search_that_names_no_page_finds_none() {
     let app = signed_in();
-    assert!(hits(&app, "zzzz no such page").is_empty());
+    assert_eq!(hits(&app, "zzzz no such page"), Vec::<String>::new());
 }
 
 #[test]

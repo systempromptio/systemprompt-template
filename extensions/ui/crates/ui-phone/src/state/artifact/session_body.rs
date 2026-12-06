@@ -1,10 +1,12 @@
-//! A session artifact's body as the chat snapshot carries it (core's
-//! `ArtifactBody` as JSON text), decoded and turned into the section's body so
-//! the phone draws it inline. Text that does not decode keeps the reference.
+//! A session artifact's body as the chat snapshot carries it.
+//!
+//! Core's `ArtifactBody` arrives as JSON text, decoded and turned into the
+//! section's body so the phone draws it inline. Text that does not decode keeps
+//! the reference.
 
 use systemprompt_models::session as stored;
 use systemprompt_ui_sections::artifact::{
-    Body, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
+    ArtifactBody, Column, Field, FieldControl, Item, Plot, Point, Series, Value,
 };
 
 fn value(cell: &stored::Cell) -> Value {
@@ -61,12 +63,12 @@ fn series(series: &stored::Series) -> Series {
 }
 
 #[must_use]
-fn body(body: &stored::ArtifactBody) -> Body {
+fn body(body: &stored::ArtifactBody) -> ArtifactBody {
     match body {
-        stored::ArtifactBody::Text { markdown } => Body::Text {
+        stored::ArtifactBody::Text { markdown } => ArtifactBody::Text {
             markdown: markdown.clone(),
         },
-        stored::ArtifactBody::Table { columns, rows } => Body::Table {
+        stored::ArtifactBody::Table { columns, rows } => ArtifactBody::Table {
             columns: columns
                 .iter()
                 .map(|c| Column {
@@ -80,7 +82,7 @@ fn body(body: &stored::ArtifactBody) -> Body {
                 .map(|row| row.iter().map(value).collect())
                 .collect(),
         },
-        stored::ArtifactBody::List { items } => Body::List {
+        stored::ArtifactBody::List { items } => ArtifactBody::List {
             items: items
                 .iter()
                 .map(|i| Item {
@@ -95,7 +97,7 @@ fn body(body: &stored::ArtifactBody) -> Body {
             x_label,
             y_label,
             series: all,
-        } => Body::Chart {
+        } => ArtifactBody::Chart {
             plot: plot(*kind),
             x_label: x_label.clone(),
             y_label: y_label.clone(),
@@ -104,7 +106,7 @@ fn body(body: &stored::ArtifactBody) -> Body {
         stored::ArtifactBody::Form {
             fields,
             submit_label,
-        } => Body::Form {
+        } => ArtifactBody::Form {
             fields: fields.iter().map(field).collect(),
             submit_label: submit_label.clone(),
         },
@@ -112,7 +114,7 @@ fn body(body: &stored::ArtifactBody) -> Body {
 }
 
 #[must_use]
-pub fn decoded(json: &str) -> Option<Body> {
+pub fn decoded(json: &str) -> Option<ArtifactBody> {
     serde_json::from_str::<stored::ArtifactBody>(json)
         .ok()
         .map(|held| body(&held))

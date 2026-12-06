@@ -129,7 +129,7 @@ fn forgetting_a_document_lets_what_could_not_be_drawn_of_it_draw_again() {
     let row = cards(&["a"], &[]);
     assert_eq!(asks.next(now, &row, none).len(), 1);
     asks.missed(&key("a"), now);
-    assert!(asks.next(now, &row, none).is_empty());
+    assert_eq!(asks.next(now, &row, none), Vec::new());
     asks.forget("a");
     assert_eq!(asks.next(now, &row, none), vec![key("a")]);
 }

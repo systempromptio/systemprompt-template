@@ -128,13 +128,19 @@ pub(super) fn chat_context(app: &LiveApp) -> Option<String> {
     app.kept.book.chat(&session).and_then(|c| c.context.clone())
 }
 
+pub(super) fn context_name(app: &LiveApp) -> String {
+    ArtifactSay::KeptContext.text(app.locale).to_owned()
+}
+
 fn live(app: &mut LiveApp, row: RowRef, document: String, step: LiveStep) {
     let context = chat_context(app);
+    let context_name = context_name(app);
     app.push(Effect::Kept(super::KeptFx(KeptEffect::Live(Box::new(
         LiveJob {
             row,
             document,
             context,
+            context_name,
             step,
         },
     )))));

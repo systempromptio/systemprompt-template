@@ -1,7 +1,7 @@
 //! Reads with no approval: a pressed Refresh calls first and approves only
-//! when core answers approval_required; a refresh on its own never approves
+//! when core answers `approval_required`; a refresh on its own never approves
 //! and leaves the row stale; a listing opens a stale, allowed document bound
-//! with refresh on_open once on its own, and one that is fresh, manual,
+//! with refresh `on_open` once on its own, and one that is fresh, manual,
 //! unconsented or unbound not at all.
 
 use serde_json::json;
@@ -50,13 +50,14 @@ fn step(fake: &Fake, step: LiveStep) -> LiveOutcome {
         row: RowRef("art-1".to_owned()),
         document: DOC.to_owned(),
         context: Some("ctx".to_owned()),
+        context_name: "kept".to_owned(),
         step,
     };
     block_on(run(fake, &job))
 }
 
-fn approval_required() -> Option<Refusal> {
-    Some(Refusal::Code(LivePageCode::ApprovalRequired))
+fn approval_required() -> Refusal {
+    Refusal::Code(LivePageCode::ApprovalRequired)
 }
 
 #[test]
@@ -71,7 +72,7 @@ fn a_pressed_refresh_of_a_pinned_read_spends_no_approval() {
 #[test]
 fn a_pressed_refresh_core_will_not_serve_as_a_read_approves_and_calls() {
     let fake = Fake {
-        call_refusal: approval_required(),
+        call_refusal: Some(approval_required()),
         ..Fake::default()
     };
     let outcome = step(&fake, LiveStep::Refresh(binding()));
@@ -105,7 +106,7 @@ fn a_refresh_on_its_own_reads_without_an_approval() {
 #[test]
 fn a_refresh_on_its_own_that_needs_an_approval_stops_without_one() {
     let fake = Fake {
-        call_refusal: approval_required(),
+        call_refusal: Some(approval_required()),
         ..Fake::default()
     };
     let outcome = step(&fake, LiveStep::AutoRefresh(binding()));

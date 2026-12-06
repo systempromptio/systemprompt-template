@@ -61,6 +61,7 @@ systemprompt_ui_components::catalogue_keys! {
         ShowingVersion,
         NotHeld,
         Current,
+        KeptContext,
         KindMetrics,
         KindDashboard,
         KindImage,

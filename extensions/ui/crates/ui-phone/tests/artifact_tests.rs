@@ -9,8 +9,8 @@ use systemprompt_ui_phone::live::artifact::{ArtifactCall, to_wire};
 use systemprompt_ui_phone::state::artifact::{ArtifactPhoneSay, ArtifactRefLine};
 use systemprompt_ui_phone::{Effect, HapticKind, Screen};
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, ArtifactProblem, Body, EditOp, EditTarget, Field, FieldControl,
-    KeepPhase, Submit, Value, shown_rows,
+    ArtifactAnswer, ArtifactBody, ArtifactIntent, ArtifactProblem, EditOp, EditTarget, Field,
+    FieldControl, KeepPhase, Submit, Value, shown_rows,
 };
 use systemprompt_ui_sections::conversation::Capability;
 use systemprompt_ui_views::inline_artifact::{block_key, part_key};
@@ -104,7 +104,7 @@ fn sort_and_filter_run_in_the_section_without_asking_the_host() {
     });
     let held = art(&state, "t1");
     assert!(held.look.sort.is_some());
-    let Some(Body::Table { columns, rows }) = &held.body else {
+    let Some(ArtifactBody::Table { columns, rows }) = &held.body else {
         panic!("a table");
     };
     assert_eq!(shown_rows(columns, rows, &held.look).len(), 1);
@@ -139,7 +139,7 @@ fn copy_goes_to_the_clipboard_with_a_light_tap() {
 #[test]
 fn a_form_submit_is_a_chat_line_and_its_answer_marks_it_sent() {
     let mut state = in_chat();
-    let form = Body::Form {
+    let form = ArtifactBody::Form {
         fields: vec![Field {
             key: "name".to_owned(),
             label: "Name".to_owned(),

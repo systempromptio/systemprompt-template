@@ -1,6 +1,7 @@
-//! A kept artifact refreshing on its own, the phone's way: when the
-//! conversation's listing opens a bound document whose binding asks for
-//! `refresh: on_open` and whose data is older than its freshness (`manual`
+//! A kept artifact refreshing on its own, the phone's way.
+//!
+//! When the conversation's listing opens a bound document whose binding asks
+//! for `refresh: on_open` and whose data is older than its freshness (`manual`
 //! never refreshes on its own), and the viewer allowed its connector on a
 //! declared manifest, one call goes out with no approval. Nothing here asks for
 //! or spends an approval; a read core does not serve leaves the row stale with

@@ -140,8 +140,8 @@ pub enum ArtifactAnswer {
         actions: Vec<LiveAction>,
     },
     Declared(RowRef),
-    // Why: what the dock row showed differs from the action; nothing
-    // ran and the row asks again.
+    // Why: the action differs from what the dock row showed; nothing ran
+    // and the row asks again.
     ActionChanged(RowRef),
     Consented {
         id: RowRef,

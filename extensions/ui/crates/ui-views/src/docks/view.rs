@@ -168,10 +168,10 @@ fn framed<S: 'static>(
         .busy(parts.busy)
         .arrival(state.is_arrival(head.id()));
     if !parts.uncapped {
-        let rows = if size.is_compact() {
-            CAP_ROWS_COMPACT
-        } else {
-            CAP_ROWS
+        let rows = match (size.is_compact(), of > 1) {
+            (true, true) => CAP_ROWS_COMPACT - 1.0,
+            (true, false) => CAP_ROWS_COMPACT,
+            (false, _) => CAP_ROWS,
         };
         frame = frame.cap(t.layout.row_tall * rows);
     }

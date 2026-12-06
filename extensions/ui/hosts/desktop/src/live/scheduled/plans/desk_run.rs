@@ -114,12 +114,13 @@ impl PlansDesk {
             I::RetryStep(phase) => self.retry(phase.0),
             // Why: an approval is recorded as the signed-in person's; with
             // no one signed in the press is answered Withheld.
-            I::ApproveStep(_) => match self.person.clone() {
-                Some(by) => self.with_dir(|dir| PlansEffect::Approve { dir, by }),
-                None => {
+            I::ApproveStep(_) => {
+                if let Some(by) = self.person.clone() {
+                    self.with_dir(|dir| PlansEffect::Approve { dir, by })
+                } else {
                     self.panel.withheld = true;
                     Vec::new()
-                },
+                }
             },
             _ => Vec::new(),
         }

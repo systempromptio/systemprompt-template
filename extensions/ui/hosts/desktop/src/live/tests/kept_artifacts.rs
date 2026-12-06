@@ -361,6 +361,7 @@ fn refresh_core_will_not_serve_as_a_read_approves_and_calls_in_one_step_and_neve
         row: RowRef("art-1".to_owned()),
         document: "doc-1".to_owned(),
         context: Some("ctx-1".to_owned()),
+        context_name: "kept".to_owned(),
         step: LiveStep::Refresh(binding()),
     };
     let outcome = block_on(run(&fake, &job));

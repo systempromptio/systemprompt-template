@@ -14,8 +14,8 @@ use systemprompt_ui_phone::model::Admitted;
 use systemprompt_ui_phone::state::artifact::ArtifactRefLine;
 use systemprompt_ui_phone::{Intent, MemoryPlatform, PhoneState, Screen};
 use systemprompt_ui_sections::artifact::{
-    ActionKind, Artifact, ArtifactAnswer, ArtifactIntent, Body, Column, Declared, Item, KeptItem,
-    KeptRef, LiveAction, LiveSource, Value,
+    ActionKind, Artifact, ArtifactAnswer, ArtifactBody, ArtifactIntent, Column, Declared, Item,
+    KeptItem, KeptRef, LiveAction, LiveSource, Value,
 };
 use systemprompt_ui_sections::conversation::model::{ArtifactCard, Line};
 use systemprompt_ui_sections::row::RowRef;
@@ -30,31 +30,31 @@ pub(crate) fn id(text: &str) -> RowRef {
     RowRef(text.to_owned())
 }
 
-pub(crate) fn table() -> Body {
+pub(crate) fn table() -> ArtifactBody {
     let column = |key: &str, numeric| Column {
         key: key.to_owned(),
         label: key.to_uppercase(),
         numeric,
     };
     let row = |name: &str, n: f64| vec![Value::Text(name.to_owned()), Value::Number(n)];
-    Body::Table {
+    ArtifactBody::Table {
         columns: vec![column("region", false), column("revenue", true)],
         rows: vec![row("North", 120.0), row("South", 80.0), row("East", 200.0)],
     }
 }
 
-pub(crate) fn list() -> Body {
+pub(crate) fn list() -> ArtifactBody {
     let item = |title: &str| Item {
         title: title.to_owned(),
         detail: None,
         done: Some(false),
     };
-    Body::List {
+    ArtifactBody::List {
         items: vec![item("Read the brief"), item("Send the plan")],
     }
 }
 
-pub(crate) fn kept(name: &str, title: &str, body: Body) -> KeptItem {
+pub(crate) fn kept(name: &str, title: &str, body: ArtifactBody) -> KeptItem {
     KeptItem {
         id: id(name),
         title: title.to_owned(),
@@ -78,7 +78,7 @@ pub(crate) fn live(name: &str) -> KeptItem {
     let mut item = kept(
         name,
         "Weekly summary",
-        Body::Text {
+        ArtifactBody::Text {
             markdown: "Nothing read yet.".to_owned(),
         },
     );

@@ -5,7 +5,7 @@
 use systemprompt_ui_phone::components::theme::rune::{Key, KeyEvent};
 use systemprompt_ui_phone::live::artifact::ArtifactCall;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactIntent, Body, Consent, Freshness, Stamp,
+    ArtifactAnswer, ArtifactBody, ArtifactIntent, Consent, Freshness, Stamp,
 };
 use systemprompt_ui_views::docks::{artifact_action_allow_key, artifact_action_deny_key};
 use systemprompt_ui_views::inline_artifact::{ARTIFACTS_COUNT_KEY, ARTIFACTS_LIST_KEY};
@@ -128,7 +128,7 @@ fn consent_and_a_refresh_fold_into_the_section() {
         &mut state,
         ArtifactAnswer::Refreshed {
             id: id("w1"),
-            body: Body::Text {
+            body: ArtifactBody::Text {
                 markdown: "Revenue is up.".to_owned(),
             },
             stamp: Stamp {
@@ -141,7 +141,9 @@ fn consent_and_a_refresh_fold_into_the_section() {
     let held = art(&state, "w1");
     assert_eq!(held.look.kept.live.fresh, Freshness::Fresh);
     assert!(held.look.kept.live.stamp.is_some());
-    assert!(matches!(held.body, Some(Body::Text { ref markdown }) if markdown == "Revenue is up."));
+    assert!(
+        matches!(held.body, Some(ArtifactBody::Text { ref markdown }) if markdown == "Revenue is up.")
+    );
 }
 
 #[test]

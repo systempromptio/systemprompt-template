@@ -20,7 +20,6 @@ use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
-use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{
     NotificationIntent, Subject, notice_toast_in, toasts_in,
@@ -36,6 +35,10 @@ use words::HostWords;
 // through this module so the toasts, the palette and the commands share it.
 #[path = "words/mod.rs"]
 pub mod words;
+
+#[path = "toast_update.rs"]
+mod update;
+pub use update::UpdateAction;
 
 pub const SEND_FAILED: HostWords = HostWords::SendFailed;
 pub const COMPACT_FAILED: HostWords = HostWords::CompactFailed;
@@ -66,33 +69,6 @@ pub enum ToastSubject {
     DriveIssues,
     Update(UpdateAction),
     ScheduledRun(RowRef),
-}
-
-/// What an update toast's action does: restart into the ready update,
-/// download the one found, or check again.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum UpdateAction {
-    Restart,
-    Download,
-    Retry,
-}
-
-impl UpdateAction {
-    const fn intent(self) -> FrameIntent {
-        match self {
-            Self::Restart => FrameIntent::UpdateRestart,
-            Self::Download => FrameIntent::UpdateDownload,
-            Self::Retry => FrameIntent::CheckForUpdates,
-        }
-    }
-
-    const fn word(self) -> HostWords {
-        match self {
-            Self::Restart => HostWords::Restart,
-            Self::Download => HostWords::Download,
-            Self::Retry => HostWords::TryAgain,
-        }
-    }
 }
 
 /// The queue the region draws, and each toast's subject by its id.

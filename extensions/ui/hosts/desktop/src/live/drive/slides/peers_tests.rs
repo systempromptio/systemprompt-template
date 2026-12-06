@@ -80,16 +80,9 @@ fn a_relayed_deck_cursor_reaches_the_slide_view_on_the_shape_holding_it() {
         head: String::new(),
     };
     desk_heard(&mut app, said("me", at.clone()));
-    assert!(
-        app.drive
-            .ui
-            .desks
-            .deck
-            .as_ref()
-            .unwrap()
-            .deck()
-            .peers
-            .is_empty()
+    assert_eq!(
+        app.drive.ui.desks.deck.as_ref().unwrap().deck().peers.len(),
+        0
     );
     desk_heard(&mut app, said("ana", at));
     let peers = &app.drive.ui.desks.deck.as_ref().unwrap().deck().peers;
@@ -123,7 +116,7 @@ fn a_selected_shape_posts_this_person_s_caret_on_its_first_paragraph() {
         .collect();
     assert_eq!(posted.len(), 1);
     assert_eq!(posted[0].block, para);
-    assert!(!posted[0].head.is_empty());
+    assert_ne!(posted[0].head, "");
 }
 
 #[test]

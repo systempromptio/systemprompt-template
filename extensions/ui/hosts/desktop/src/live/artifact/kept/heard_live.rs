@@ -50,6 +50,7 @@ pub(super) fn live(app: &mut LiveApp, row: RowRef, document: &str, outcome: Live
                 row,
                 document: document.to_owned(),
                 context: super::requests::chat_context(app),
+                context_name: super::requests::context_name(app),
                 step: LiveStep::Read,
             };
             app.push(Effect::Kept(super::KeptFx(KeptEffect::Live(Box::new(job)))));

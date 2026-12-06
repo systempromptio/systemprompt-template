@@ -186,7 +186,7 @@ fn forget_stays_drawn_but_inert_where_nothing_is_decided() {
     );
     assert!(has(&rt, &forget_key(0)));
     click(&mut rt, &forget_key(0));
-    rt.update(|h, _| assert!(h.intents.is_empty()));
+    rt.update(|h, _| assert_eq!(h.intents.len(), 0));
 }
 
 #[test]

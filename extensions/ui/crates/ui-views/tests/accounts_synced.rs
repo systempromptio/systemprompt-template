@@ -28,10 +28,11 @@ fn past_a_day_it_reads_the_clock_and_a_future_stamp_is_just_now() {
 #[test]
 fn the_clock_is_only_asked_for_past_a_day() {
     let asked = std::cell::Cell::new(false);
-    let _ = Synced::since(120, || {
+    let synced = Synced::since(120, || {
         asked.set(true);
         String::new()
     });
+    assert_eq!(synced, Synced::Minutes(2));
     assert!(!asked.get());
 }
 

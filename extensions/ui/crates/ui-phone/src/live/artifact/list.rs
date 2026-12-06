@@ -14,7 +14,7 @@ use systemprompt_mobile::{
     ContentFormat, DocumentScope, Documents, FeatureFault, FeaturePhase, MobileError,
 };
 use systemprompt_mobile_app::artifacts::LiveBroker;
-use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactProblem, Asked};
+use systemprompt_ui_sections::artifact::{ArtifactAnswer, ArtifactAsked, ArtifactProblem};
 use systemprompt_ui_sections::row::RowRef;
 
 use super::super::Inner;
@@ -140,7 +140,7 @@ pub(super) async fn listed(inner: &Arc<Inner>, context: ContextId) {
             answer(
                 inner,
                 ArtifactAnswer::Refused {
-                    asked: Asked::ReadKept,
+                    asked: ArtifactAsked::ReadKept,
                     problem: ArtifactProblem::Unreadable,
                 },
             );

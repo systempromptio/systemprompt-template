@@ -1,9 +1,10 @@
-//! The sidebar foot's status as the window reads it: the one pill chosen
-//! from the active account (a lapse, an instance out of reach, a session
-//! ending soon) and the updater (staged, installing, downloading), the
-//! build's release track, and the status simulator dev and canary builds
-//! step through from the palette. A quiet window draws no pill: the account
-//! row names the instance and the header carries the sync.
+//! The sidebar foot's status as the window reads it.
+//!
+//! The one pill chosen from the active account (a lapse, an instance out of
+//! reach, a session ending soon) and the updater (staged, installing,
+//! downloading), the build's release track, and the status simulator dev and
+//! canary builds step through from the palette. A quiet window draws no pill:
+//! the account row names the instance and the header carries the sync.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

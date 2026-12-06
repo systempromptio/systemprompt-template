@@ -6,10 +6,10 @@ use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::{Cx, El};
 use systemprompt_ui_tour::probe::{find, tokens};
 
-use super::fixture_tests::{App, app, host, id, run, table};
+use super::fixture_tests::{InlineFixture, app, host, id, run, table};
 use super::keys::part_key;
 
-fn view_in(locale: Locale) -> fn(&App, &mut Cx<App>) -> El {
+fn view_in(locale: Locale) -> fn(&InlineFixture, &mut Cx<InlineFixture>) -> El {
     match locale {
         Locale::En => |a, c| view(a, c, Locale::En),
         Locale::Es => |a, c| view(a, c, Locale::Es),
@@ -18,7 +18,7 @@ fn view_in(locale: Locale) -> fn(&App, &mut Cx<App>) -> El {
     }
 }
 
-fn view(app: &App, _: &mut Cx<App>, locale: Locale) -> El {
+fn view(app: &InlineFixture, _: &mut Cx<InlineFixture>, locale: Locale) -> El {
     let t = tokens(Embedded::Systemprompt, false);
     let art = app.state.get(&id()).expect("held");
     super::inline_artifact(t, (locale, app.size), art, (&app.edits, None), host())

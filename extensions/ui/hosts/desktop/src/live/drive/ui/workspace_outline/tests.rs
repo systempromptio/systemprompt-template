@@ -68,6 +68,6 @@ fn two_headings_of_one_text_are_each_reachable_by_their_own_id() {
 
 #[test]
 fn a_document_that_is_not_text_has_no_index() {
-    assert!(headings(&DocBody::Unknown).is_empty());
-    assert!(headings(&DocBody::Loading).is_empty());
+    assert_eq!(headings(&DocBody::Unknown), Vec::new());
+    assert_eq!(headings(&DocBody::Loading), Vec::new());
 }

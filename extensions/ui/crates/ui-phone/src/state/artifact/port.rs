@@ -9,8 +9,8 @@ use systemprompt_ui_components::feedback::Tone;
 use systemprompt_ui_components::locale::Catalogue;
 use systemprompt_ui_components::toast::ToastSpec;
 use systemprompt_ui_sections::artifact::{
-    ArtifactAnswer, ArtifactProblem, ArtifactRequest, Asked, Body, KeepPhase, LiveRefusal, Value,
-    answer, tell_text,
+    ArtifactAnswer, ArtifactAsked, ArtifactBody, ArtifactProblem, ArtifactRequest, KeepPhase,
+    LiveRefusal, Value, answer, tell_text,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -20,7 +20,7 @@ use crate::live::artifact::{ArtifactCall, to_wire};
 use crate::platform::HapticKind;
 use crate::route::Screen;
 
-fn refuse(s: &mut PhoneState, asked: Asked, problem: ArtifactProblem) {
+fn refuse(s: &mut PhoneState, asked: ArtifactAsked, problem: ArtifactProblem) {
     s.platform.haptic(HapticKind::Refused);
     answer(s, ArtifactAnswer::Refused { asked, problem });
 }
@@ -96,9 +96,9 @@ fn write(
     s: &mut PhoneState,
     id: RowRef,
     (base_version, title): (u32, Option<String>),
-    body: &Body,
+    body: &ArtifactBody,
 ) {
-    let asked = Asked::Write(id.clone());
+    let asked = ArtifactAsked::Write(id.clone());
     let kept = s
         .artifacts
         .section
@@ -146,7 +146,7 @@ pub(super) fn request(s: &mut PhoneState, request: ArtifactRequest) {
         ArtifactRequest::Read(conversation) => read(s, conversation),
         ArtifactRequest::ReadKept(conversation) => match ContextId::try_new(conversation.0) {
             Ok(context) => call(s, ArtifactCall::List(context)),
-            Err(_) => refuse(s, Asked::ReadKept, ArtifactProblem::Withheld),
+            Err(_) => refuse(s, ArtifactAsked::ReadKept, ArtifactProblem::Withheld),
         },
         ArtifactRequest::OpenInPane(id) | ArtifactRequest::Reveal(id) => {
             s.routes.push(Screen::Artifact(id.0));
@@ -183,14 +183,14 @@ pub(super) fn request(s: &mut PhoneState, request: ArtifactRequest) {
             answer(s, ArtifactAnswer::Told(id));
         },
         ArtifactRequest::Keep { id, .. } => {
-            refuse(s, Asked::Keep(id), ArtifactProblem::Withheld);
+            refuse(s, ArtifactAsked::Keep(id), ArtifactProblem::Withheld);
             say_once(s, Say::KeepHere);
         },
         ArtifactRequest::Pin { id, pinned } => {
             if let Some(art) = s.artifacts.section.items.get_mut(&id) {
                 art.look.kept.pinned = !pinned;
             }
-            refuse(s, Asked::Keep(id), ArtifactProblem::Withheld);
+            refuse(s, ArtifactAsked::Keep(id), ArtifactProblem::Withheld);
             say_once(s, Say::PinHere);
         },
         ArtifactRequest::OpenInDrive { document, .. } => {

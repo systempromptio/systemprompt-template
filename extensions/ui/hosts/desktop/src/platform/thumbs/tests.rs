@@ -59,7 +59,7 @@ fn an_image_answer_is_kept_and_its_card_is_not_asked_for_again() {
     assert_eq!(thumbs.next_asks(now, &row), vec![key("a")]);
     thumbs.heard(key("a"), Some(&image()), now);
     assert!(thumbs.image(&key("a")).is_some());
-    assert!(thumbs.next_asks(now + RETRY_AFTER, &row).is_empty());
+    assert_eq!(thumbs.next_asks(now + RETRY_AFTER, &row), Vec::new());
     assert_eq!(thumbs.flying(), 0);
 }
 

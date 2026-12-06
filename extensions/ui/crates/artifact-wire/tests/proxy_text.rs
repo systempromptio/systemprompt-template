@@ -46,10 +46,10 @@ fn an_empty_collection_leaves_its_columns_unverified() {
         }],
     };
     let empty = project(&json!({"deals": []}), &projection);
-    assert!(empty.missing.is_empty());
+    assert_eq!(empty.missing, Vec::new());
     assert_eq!(empty.unverified, vec!["deals[].titel".to_owned()]);
     let held = project(&json!({"deals": [{"title": "A"}]}), &projection);
-    assert!(held.unverified.is_empty());
+    assert_eq!(held.unverified, Vec::<String>::new());
     assert_eq!(held.missing[0].path, "deals[].titel");
     assert_eq!(held.missing[0].nearest, vec!["title".to_owned()]);
 }

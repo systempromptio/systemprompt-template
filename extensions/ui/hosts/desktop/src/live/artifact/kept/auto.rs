@@ -62,6 +62,7 @@ pub(crate) fn refresh(app: &mut LiveApp, row: RowRef, document: String, binding:
         row,
         document,
         context: super::requests::chat_context(app),
+        context_name: super::requests::context_name(app),
         step: LiveStep::AutoRefresh(binding),
     };
     app.push(Effect::Kept(KeptFx(KeptEffect::Live(Box::new(job)))));

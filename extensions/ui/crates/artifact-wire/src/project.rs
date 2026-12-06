@@ -10,7 +10,7 @@
 use serde_json::Value;
 
 use crate::binding::{Binding, ColumnPick, Projection, TilePick};
-use crate::body::{Body, Cell, Column, ListItem, Point, Series, Tile};
+use crate::body::{Body, Cell, ChartKind, Column, ListItem, Point, Series, Tile};
 use crate::path::{Path, Walk};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,34 +139,12 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
             title,
             detail,
             done,
-        } => report.array(items, result).map(|found| {
-            report.unchecked(
-                items,
-                found,
-                std::iter::once(title)
-                    .chain(detail.iter())
-                    .chain(done.iter()),
-            );
-            Body::List {
-                items: found
-                    .iter()
-                    .map(|item| ListItem {
-                        title: report
-                            .read(title, inner(items, title), item)
-                            .map(text)
-                            .unwrap_or_default(),
-                        detail: detail
-                            .as_ref()
-                            .and_then(|p| report.read(p, inner(items, p), item))
-                            .map(text),
-                        done: done
-                            .as_ref()
-                            .and_then(|p| report.read(p, inner(items, p), item))
-                            .and_then(Value::as_bool),
-                    })
-                    .collect(),
-            }
-        }),
+        } => list(
+            &mut report,
+            result,
+            items,
+            [Some(title), detail.as_ref(), done.as_ref()],
+        ),
         Projection::Metrics { tiles } => Some(Body::Metrics {
             tiles: tiles
                 .iter()
@@ -179,38 +157,78 @@ pub fn project(result: &Value, projection: &Projection) -> Projected {
             label,
             value,
             series,
-        } => report.array(points, result).map(|found| {
-            report.unchecked(points, found, [label, value].into_iter());
-            Body::Chart {
-                kind: *kind,
-                x_label: None,
-                y_label: None,
-                series: vec![Series {
-                    name: series.clone(),
-                    points: found
-                        .iter()
-                        .filter_map(|point| {
-                            let label =
-                                report.read(label, inner(points, label), point).map(text)?;
-                            let shown = inner(points, value);
-                            let found = report.read(value, shown.clone(), point)?;
-                            if let Cell::Number(value) = numeric(cell(found)) {
-                                Some(Point { label, value })
-                            } else {
-                                report.lose(shown, &Value::Null);
-                                None
-                            }
-                        })
-                        .collect(),
-                }],
-            }
-        }),
+        } => chart(&mut report, result, *kind, [points, label, value], series),
     };
     Projected {
         body,
         missing: report.missing,
         unverified: report.unverified,
     }
+}
+
+fn list(
+    report: &mut Report,
+    result: &Value,
+    items: &Path,
+    [title, detail, done]: [Option<&Path>; 3],
+) -> Option<Body> {
+    let found = report.array(items, result)?;
+    report.unchecked(items, found, title.into_iter().chain(detail).chain(done));
+    Some(Body::List {
+        items: found
+            .iter()
+            .map(|item| ListItem {
+                title: pick(report, items, title, item)
+                    .map(text)
+                    .unwrap_or_default(),
+                detail: pick(report, items, detail, item).map(text),
+                done: pick(report, items, done, item).and_then(Value::as_bool),
+            })
+            .collect(),
+    })
+}
+
+fn pick<'a>(
+    report: &mut Report,
+    items: &Path,
+    path: Option<&Path>,
+    item: &'a Value,
+) -> Option<&'a Value> {
+    path.and_then(|p| report.read(p, inner(items, p), item))
+}
+
+fn chart(
+    report: &mut Report,
+    result: &Value,
+    kind: ChartKind,
+    [points, label, value]: [&Path; 3],
+    series: &str,
+) -> Option<Body> {
+    let found = report.array(points, result)?;
+    report.unchecked(points, found, [label, value].into_iter());
+    let points = found
+        .iter()
+        .filter_map(|point| {
+            let label = report.read(label, inner(points, label), point).map(text)?;
+            let shown = inner(points, value);
+            let found = report.read(value, shown.clone(), point)?;
+            if let Cell::Number(value) = numeric(cell(found)) {
+                Some(Point { label, value })
+            } else {
+                report.lose(shown, &Value::Null);
+                None
+            }
+        })
+        .collect();
+    Some(Body::Chart {
+        kind,
+        x_label: None,
+        y_label: None,
+        series: vec![Series {
+            name: series.to_owned(),
+            points,
+        }],
+    })
 }
 
 // JSON: an MCP tool result, whose shape is the tool's own; it is read by path.

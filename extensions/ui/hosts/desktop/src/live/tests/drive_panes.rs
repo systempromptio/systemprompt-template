@@ -39,21 +39,21 @@ fn the_index_follows_a_drag_and_is_written_once_when_it_settles() {
     assert_eq!(written.len(), 1);
     assert_eq!(written[0].outline_width, Some(280));
     settle(&mut app);
-    assert!(saved(&mut app).is_empty(), "the same layout is written once");
+    assert!(
+        saved(&mut app).is_empty(),
+        "the same layout is written once"
+    );
 }
 
 #[test]
 fn hiding_the_index_the_drawer_or_the_marks_is_kept() {
     let mut app = app();
-    for intent in [
-        WorkspaceIntent::ToggleOutline,
-        WorkspaceIntent::ToggleMarks,
-    ] {
+    for intent in [WorkspaceIntent::ToggleOutline, WorkspaceIntent::ToggleMarks] {
         workspace_intent(&mut app, intent);
         settle(&mut app);
     }
     let written = saved(&mut app);
-    assert!(!written.is_empty());
+    assert_ne!(written, Vec::new());
     let last = written[written.len() - 1];
     assert!(!last.outline && !last.marks && last.drawer);
 }
@@ -88,5 +88,8 @@ fn a_window_file_from_before_the_panes_were_kept_opens_at_the_defaults() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(older.drive_panes, SavedPanes::default());
     let written = serde_json::to_string(&older).unwrap_or_else(|e| panic!("{e}"));
-    assert!(!written.contains("drive_panes"), "a default layout writes no key");
+    assert!(
+        !written.contains("drive_panes"),
+        "a default layout writes no key"
+    );
 }

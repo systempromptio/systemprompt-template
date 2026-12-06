@@ -29,7 +29,7 @@ fn statuses(dir: &std::path::Path) -> Vec<PhaseStatus> {
         .unwrap()
         .phases
         .iter()
-        .map(|phase| phase.status())
+        .map(systemprompt_plans_runner::store::Phase::status)
         .collect()
 }
 

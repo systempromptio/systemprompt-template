@@ -15,7 +15,8 @@ use std::collections::{HashMap, HashSet};
 use systemprompt_artifact_wire::KeptArtifact;
 use systemprompt_identifiers::ContextId;
 use systemprompt_ui_sections::artifact::{
-    ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, Body, BodyKind, dispatch,
+    ArtifactBody, ArtifactIntent, ArtifactPort, ArtifactRequest, ArtifactState, BodyKind,
+    dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 use systemprompt_ui_views::docks::PendingArtifactAction;
@@ -148,7 +149,7 @@ pub fn hear_refs(s: &mut PhoneState, refs: Vec<ArtifactRefLine>, at: usize) {
 
 // Why: a session artifact whose body the snapshot carried draws inline; one
 // without keeps its reference card and that card's reason.
-pub fn hold_bodies(s: &mut PhoneState, bodies: Vec<(RowRef, String, u32, Body)>) {
+pub fn hold_bodies(s: &mut PhoneState, bodies: Vec<(RowRef, String, u32, ArtifactBody)>) {
     for (id, title, version, body) in bodies {
         s.artifacts.section.hold(id, title, version, body);
     }

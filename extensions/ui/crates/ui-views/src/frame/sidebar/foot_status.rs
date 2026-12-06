@@ -124,10 +124,10 @@ pub(super) fn foot_status<S: 'static>(
     }
     line = line.child(el().key("foot-status-gap").grow(1.0).a11y_hidden());
     if let Some(pill) = &status.pill {
-        let drawn = match status.press.filter(|_| pressable(pill)) {
-            Some(press) => pill_button(t, pill, (fit.pill, size), press),
-            None => pill_view(t, pill, fit.pill, size),
-        };
+        let drawn = status.press.filter(|_| pressable(pill)).map_or_else(
+            || pill_view(t, pill, fit.pill, size),
+            |press| pill_button(t, pill, (fit.pill, size), press),
+        );
         line = line.child(drawn);
     }
     Some(line)

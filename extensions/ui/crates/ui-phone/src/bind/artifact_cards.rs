@@ -3,7 +3,7 @@
 //! with the conversation's context, and the transcript cards drawn for them.
 
 use systemprompt_mobile::ConversationSnapshot;
-use systemprompt_ui_sections::artifact::Body;
+use systemprompt_ui_sections::artifact::ArtifactBody;
 use systemprompt_ui_sections::conversation::lines::Heard;
 use systemprompt_ui_sections::conversation::model::ArtifactCard;
 use systemprompt_ui_sections::row::RowRef;
@@ -68,7 +68,7 @@ pub(super) fn heard(s: &mut PhoneState, snapshot: &ConversationSnapshot, at: usi
 
 // Why: a body the snapshot carries (capped by core) draws inline; absent or
 // undecodable, the reference card stays.
-fn artifact_bodies(snapshot: &ConversationSnapshot) -> Vec<(RowRef, String, u32, Body)> {
+fn artifact_bodies(snapshot: &ConversationSnapshot) -> Vec<(RowRef, String, u32, ArtifactBody)> {
     snapshot
         .artifacts
         .iter()

@@ -16,27 +16,27 @@ use super::{ArtifactEdits, InlineHost, Lens, Route};
 
 pub(super) const SIZES: [SizeClass; 3] = [SizeClass::Compact, SizeClass::Regular, SizeClass::Wide];
 
-pub(super) struct App {
+pub(super) struct InlineFixture {
     pub state: ArtifactState,
     pub edits: ArtifactEdits,
     pub size: SizeClass,
     pub problem: Option<ArtifactProblem>,
 }
 
-const fn edits(app: &mut App) -> &mut ArtifactEdits {
+const fn edits(app: &mut InlineFixture) -> &mut ArtifactEdits {
     &mut app.edits
 }
 
-fn send(_: &mut App, _: ArtifactIntent) {}
+fn send(_: &mut InlineFixture, _: ArtifactIntent) {}
 
-pub(super) const fn host() -> InlineHost<App> {
+pub(super) const fn host() -> InlineHost<InlineFixture> {
     InlineHost {
         send: Route::Direct(send),
         edits: Lens::Direct(edits),
     }
 }
 
-pub(super) const fn route() -> Route<App> {
+pub(super) const fn route() -> Route<InlineFixture> {
     Route::Direct(send)
 }
 
@@ -72,7 +72,7 @@ pub(super) fn app(size: SizeClass, body: Option<ArtifactBody>) -> App {
             2,
         ),
     }
-    App {
+    InlineFixture {
         state,
         edits: ArtifactEdits::new(),
         size,
@@ -80,7 +80,7 @@ pub(super) fn app(size: SizeClass, body: Option<ArtifactBody>) -> App {
     }
 }
 
-pub(super) fn sorted(app: &mut App) {
+pub(super) fn sorted(app: &mut InlineFixture) {
     if let Some(art) = app.state.items.get_mut(&id()) {
         art.look.expanded = true;
         art.look.sort = Some(Sorting {
@@ -90,13 +90,16 @@ pub(super) fn sorted(app: &mut App) {
     }
 }
 
-pub(super) fn run(app: App, view: fn(&App, &mut Cx<App>) -> El) -> Runtime<App> {
+pub(super) fn run(
+    app: InlineFixture,
+    view: fn(&InlineFixture, &mut Cx<InlineFixture>) -> El,
+) -> Runtime<InlineFixture> {
     let mut rt = Runtime::new(app, view, (720.0, 900.0), Env::new(false, 2.0));
     rt.frame(0.0);
     rt
 }
 
-pub(super) fn block_view(app: &App, _: &mut Cx<App>) -> El {
+pub(super) fn block_view(app: &InlineFixture, _: &mut Cx<InlineFixture>) -> El {
     let t = tokens(Embedded::Systemprompt, false);
     let art = app.state.get(&id()).expect("held");
     super::inline_artifact(
@@ -108,7 +111,7 @@ pub(super) fn block_view(app: &App, _: &mut Cx<App>) -> El {
     )
 }
 
-pub(super) fn count_view(app: &App, _: &mut Cx<App>) -> El {
+pub(super) fn count_view(app: &InlineFixture, _: &mut Cx<InlineFixture>) -> El {
     let t = tokens(Embedded::Systemprompt, false);
     let mut layer = Vec::new();
     let count = super::artifacts_count(t, Locale::En, &app.state, app.size, (route(), &mut layer));
@@ -118,6 +121,6 @@ pub(super) fn count_view(app: &App, _: &mut Cx<App>) -> El {
     )
 }
 
-pub(super) fn present(rt: &Runtime<App>, key: &str) -> bool {
+pub(super) fn present(rt: &Runtime<InlineFixture>, key: &str) -> bool {
     has(rt, key)
 }

@@ -63,6 +63,7 @@ const fn more(key: ArtifactSay) -> &'static str {
         ArtifactSay::ShowingVersion => "Mostrando la versión {{n}}",
         ArtifactSay::NotHeld => "No guardada en este dispositivo",
         ArtifactSay::Current => "Actual",
+        ArtifactSay::KeptContext => "Artefactos guardados",
         ArtifactSay::KindMetrics => "Métricas",
         ArtifactSay::KindDashboard => "Panel",
         ArtifactSay::KindImage => "Imagen",

@@ -106,7 +106,7 @@ fn bytes_the_drive_gave_open_the_save_dialog_once() {
 #[test]
 fn every_language_says_where_a_save_failed() {
     for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
-        assert!(!DriveProblem::NotSaved.text(locale).is_empty());
+        assert_ne!(DriveProblem::NotSaved.text(locale), "");
     }
     assert_ne!(
         DriveProblem::NotSaved.text(Locale::En),
