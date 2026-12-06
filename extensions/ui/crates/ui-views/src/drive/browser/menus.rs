@@ -182,11 +182,15 @@ pub(super) fn sort_menu<S: 'static>(
 ) -> El {
     let l = page.locale;
     let label = W::SortBy.say(l, &[("order", sort_word(page.sort).text(l))]);
-    let trigger = IconButtonProps::new("browser-sort", &glyphs::SORT, label.clone())
-        .kind(IconButtonKind::Ghost)
-        .pressed(page.open.sort)
-        .view(t, move |s: &mut S| send(s, BrowserIntent::ToggleSortMenu));
-    let trigger = super::items::touch(t, trigger, size);
+    let trigger = super::super::states::button(
+        t,
+        &ButtonProps::new("browser-sort", label.clone())
+            .kind(ButtonKind::Secondary)
+            .glyph(&glyphs::SORT),
+        size,
+        move |s: &mut S| send(s, BrowserIntent::ToggleSortMenu),
+    )
+    .expanded(page.open.sort);
     let mut menu = Menu::new("browser-sort-menu", label, trigger)
         .open(page.open.sort)
         .row_height(

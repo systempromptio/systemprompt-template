@@ -5,7 +5,7 @@
 use systemprompt_ui_views::components::theme::rune::KeyEvent;
 use systemprompt_ui_views::drive::browser::browser_bindings;
 use systemprompt_ui_views::drive::drive_bindings;
-use systemprompt_ui_views::drive::live_page::{LiveIntent, live_bindings};
+use systemprompt_ui_views::drive::live_page::{LiveIntent, LiveReport, live_bindings};
 use systemprompt_ui_views::drive::share::share_bindings;
 use systemprompt_ui_views::drive::workspace::{doc_mode_bindings, workspace_bindings};
 use systemprompt_ui_views::editor::collab::collab_bindings;
@@ -25,6 +25,10 @@ use super::{browser_intents, desks, share, tabs, workspace_intents};
 
 pub(crate) fn live(app: &mut LiveApp, intent: LiveIntent) {
     super::live_frame::intent(app, intent);
+}
+
+pub(crate) const fn live_report(app: &mut LiveApp, report: LiveReport) {
+    super::live_frame::report(app, report);
 }
 
 fn document_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {

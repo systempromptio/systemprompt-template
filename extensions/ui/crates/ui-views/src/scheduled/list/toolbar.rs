@@ -40,11 +40,10 @@ pub(crate) fn title_bar<S: 'static>(
         PageChrome::Host => None,
         PageChrome::InPage => Some(
             bar.child(
-                typography::page_title(t, size, word(l, W::Title))
-                    .key("scheduled-title")
-                    .role("heading")
+                super::shell_title::title::<S>(t, (size, l))
                     .grow(1.0)
-                    .shrink(),
+                    .shrink()
+                    .min_w(t.layout.space.none),
             )
             .children(super::chat::buttons(t, (size, l), send)),
         ),

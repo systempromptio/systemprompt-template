@@ -82,6 +82,25 @@ fn retry_opening<P: NotificationsPort>(port: &mut P) {
     mark_one(port, &row);
 }
 
+fn toggle<T: PartialEq>(picked: &mut Vec<T>, item: T) {
+    if let Some(at) = picked.iter().position(|p| *p == item) {
+        picked.remove(at);
+    } else {
+        picked.push(item);
+    }
+}
+
+// Why: no endpoint marks a list of ids at once here, so a group's mark is
+// one mark per unread notice in it.
+fn mark_group<P: NotificationsPort>(port: &mut P, key: &str) {
+    let Some(group) = port.notifications().group_of(key) else {
+        return;
+    };
+    for row in group.unread_ids() {
+        mark_one(port, &row);
+    }
+}
+
 fn push<P: NotificationsPort>(port: &mut P, ask: PushAsk) {
     if ask == PushAsk::Register {
         port.notifications().push = Some(PushStanding::Registering);
@@ -117,6 +136,16 @@ pub fn dispatch<P: NotificationsPort>(port: &mut P, intent: NotificationIntent) 
         NotificationIntent::OpenPushSettings => push(port, PushAsk::Settings),
         NotificationIntent::RegisterPush => push(port, PushAsk::Register),
         NotificationIntent::RevokePush => push(port, PushAsk::Revoke),
+        NotificationIntent::Filter(filter) => port.notifications().filter = filter,
+        NotificationIntent::ToggleSource(source) => {
+            toggle(&mut port.notifications().picked, source)
+        },
+        NotificationIntent::ToggleGroup(key) => toggle(&mut port.notifications().expanded, key),
+        NotificationIntent::MarkGroupRead(key) => mark_group(port, &key),
+        NotificationIntent::ToggleHideRead => {
+            let s = port.notifications();
+            s.hide_read = Some(!s.hides_read());
+        },
     }
 }
 

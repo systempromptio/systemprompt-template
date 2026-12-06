@@ -4,7 +4,8 @@
 //! route), the project the sessions belong to and those opened lately, the
 //! model last chosen, the open sessions, the colour scheme chosen in Settings,
 //! the two sides of the conversation (open, and how wide), the layout
-//! (`layout`), the look (`look`) and the update's choices (`update`).
+//! (`layout`), the look (`look`), the update's choices (`update`) and the
+//! destinations pinned to the sidebar (`sidebar`).
 //!
 //! A file that is missing or unreadable opens as a first launch.
 
@@ -15,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use systemprompt_ui_screens::window_restore::{
     MIN_HEIGHT, MIN_WIDTH, Rect, SidebarRestore, WindowRestore,
 };
+use systemprompt_ui_sections::settings::DEFAULT_PINNED;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::settings::{LANGUAGE_KEY, SaveState, ThemeChoice};
 
@@ -62,6 +64,20 @@ pub struct Prefs {
     // each is, the comment marks), kept per window.
     #[serde(default, skip_serializing_if = "SavedPanes::is_default")]
     pub drive_panes: SavedPanes,
+    // Why: the destinations pinned to the sidebar's foot, in order; a file
+    // from before the choice opens on the default pins.
+    #[serde(default)]
+    pub sidebar: SavedSidebar,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct SavedSidebar(pub Vec<String>);
+
+impl Default for SavedSidebar {
+    fn default() -> Self {
+        Self(DEFAULT_PINNED.iter().map(|id| (*id).to_owned()).collect())
+    }
 }
 
 /// The colour scheme as the window file writes it; the views' choice type
@@ -179,6 +195,7 @@ impl LiveApp {
             update: self.update.saved.clone(),
             language: Some(self.locale.tag().to_owned()),
             drive_panes: self.drive.ui.workspace.saved(),
+            sidebar: SavedSidebar(self.settings.sidebar.ids().to_vec()),
         }
     }
 

@@ -6,6 +6,8 @@
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::rune::{Color, TextEdit};
 
+use systemprompt_ui_sections::settings::Shift;
+
 use crate::frame::{LayoutPrefs, TimelineWidth};
 
 pub const DEFAULT_COLOUR_THEME: &str = "systemprompt";
@@ -133,6 +135,8 @@ pub enum Pref {
     ChatSize(ChatSize),
     Zoom(u16),
     ReduceMotion(MotionPref),
+    SidebarPin(String, bool),
+    SidebarMove(String, Shift),
 }
 
 impl Pref {
@@ -151,8 +155,19 @@ impl Pref {
             Self::ChatSize(_) => "chat-size",
             Self::Zoom(_) => "zoom",
             Self::ReduceMotion(_) => "reduce-motion",
+            Self::SidebarPin(..) => "sidebar-pin",
+            Self::SidebarMove(..) => "sidebar-move",
         }
     }
+}
+
+// Why: one destination as the Sidebar group lists it: pinned rows in the
+// sidebar's order first, then the rest.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SidebarPinRow {
+    pub id: String,
+    pub label: String,
+    pub pinned: bool,
 }
 
 /// The current value of every preference. An empty font is the theme's.
@@ -167,6 +182,7 @@ pub struct Prefs {
     pub chat_size: ChatSize,
     pub zoom: u16,
     pub reduce_motion: MotionPref,
+    pub sidebar: Vec<SidebarPinRow>,
 }
 
 impl Default for Prefs {
@@ -181,6 +197,7 @@ impl Default for Prefs {
             chat_size: ChatSize::Normal,
             zoom: DEFAULT_ZOOM,
             reduce_motion: MotionPref::default(),
+            sidebar: Vec::new(),
         }
     }
 }
@@ -200,6 +217,12 @@ impl Prefs {
             Pref::ChatSize(v) => self.chat_size = v,
             Pref::Zoom(v) => self.zoom = v,
             Pref::ReduceMotion(v) => self.reduce_motion = v,
+            Pref::SidebarPin(id, on) => {
+                if let Some(row) = self.sidebar.iter_mut().find(|r| r.id == id) {
+                    row.pinned = on;
+                }
+            },
+            Pref::SidebarMove(..) => {},
         }
     }
 }

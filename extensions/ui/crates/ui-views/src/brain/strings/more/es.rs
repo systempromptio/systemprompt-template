@@ -109,6 +109,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdRadial => "Grafo del Brain: disposición radial",
         MoreWords::CmdGraphFind => "Grafo del Brain: buscar un tema",
         MoreWords::CmdGraphFit => "Grafo del Brain: ajustar a la vista",
+        MoreWords::CmdGraphPickClose => "Grafo del Brain: cerrar el selector",
         MoreWords::CmdCloseSubject => "Grafo del Brain: cerrar el tema",
         MoreWords::CmdAskResolve => "Brain: resolver esta disputa",
         MoreWords::CmdUphold => "Brain: aceptar la disputa y retirar el hecho",
@@ -130,5 +131,49 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::SessionLine => "Sesión {{session}}",
         MoreWords::OpenKindFacts => "Abrir los hechos de un tipo",
         MoreWords::KindRates => "Citado {{cited}}, corregido {{corrected}}",
+        MoreWords::TabTaxonomy => "Taxonomía",
+        MoreWords::CmdTabTaxonomy => "Brain: mostrar la taxonomía",
+        MoreWords::TaxonomyIntro => {
+            "Cómo se organiza el Brain: los tipos de hecho que guarda, los temas a los que pertenecen y cómo se enlazan los tipos."
+        },
+        MoreWords::TaxonomyKinds => "Tipos",
+        MoreWords::ColWhat => "Qué guarda",
+        MoreWords::NeverWord => "Nunca",
+        MoreWords::TaxonomyTopics => "Temas",
+        MoreWords::TopicsEmpty => "No hay temas declarados.",
+        MoreWords::TaxonomyLinks => "Cómo se enlazan los tipos",
+        MoreWords::LinksEmpty => "Aún ningún hecho enlaza un tipo con otro.",
+        MoreWords::KindLink => "{{from}} → {{to}}",
+        MoreWords::LinkVia => "Mediante {{field}}",
+        MoreWords::TaxonomyGaps => {
+            "Los sinónimos, los pesos de importancia y las audiencias de los temas aún no se muestran aquí."
+        },
+        MoreWords::KindPick => "Tipo",
+        MoreWords::TopicPick => "Tema",
+        MoreWords::AllKinds => "Todos los tipos",
+        MoreWords::AllTopics => "Todos los temas",
+        MoreWords::PickedKind => "Tipo: {{name}}",
+        MoreWords::PickedTopic => "Tema: {{name}}",
+        MoreWords::ActiveFilters => "Solo se muestra",
+        MoreWords::Summary => "Resumen",
+        MoreWords::SubjectWord => "Asunto",
+        MoreWords::History => "Historial",
+        MoreWords::EnteredBy => "Introducido por {{name}}",
+        MoreWords::EnteredByTeam => "Introducido por un miembro del equipo",
+        MoreWords::ByTeammate => "Un miembro del equipo",
+        MoreWords::ByBrain => "El Brain",
+        MoreWords::MoreActions => "Más acciones",
+        MoreWords::FieldDays => "{{count}} días",
+        MoreWords::GoneFact => {
+            "Un hecho que ya se ha eliminado o que queda fuera de lo que puede leer"
+        },
+        MoreWords::GoneTitle => "Este hecho no está disponible",
+        MoreWords::GoneCause => {
+            "Puede que se haya borrado o sustituido, o que pertenezca a un proyecto o grupo que su cuenta no lee. Ser administrador no amplía lo que le muestra el Brain."
+        },
+        MoreWords::RecallGroupOne => "{{count}} recuperación en esta sesión",
+        MoreWords::RecallGroupOther => "{{count}} recuperaciones en esta sesión",
+        MoreWords::KindsByFacts => "Tipos por hechos vigentes",
+        MoreWords::NeverRecalledHead => "Nunca recuperado",
     }
 }

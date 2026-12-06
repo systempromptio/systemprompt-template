@@ -12,13 +12,24 @@
 //! for the pane to take. The page runtime is not served by the instance, so
 //! its requests are withheld ([`runtime`]).
 
+mod approve;
+#[cfg(test)]
+mod approve_tests;
 mod flow;
 mod grants;
 mod http;
+mod marks;
+#[cfg(test)]
+mod marks_place_tests;
+#[cfg(test)]
+mod marks_tests;
+#[cfg(test)]
+mod once_tests;
 mod page;
 mod pane;
 #[cfg(test)]
 mod pane_tests;
+mod publish;
 mod router;
 mod run;
 mod runtime;
@@ -27,12 +38,15 @@ mod seam;
 mod tests;
 mod timing;
 
-use systemprompt_identifiers::DocumentId;
+use systemprompt_identifiers::{DocumentId, DocumentRevisionId, McpServerId, McpToolName};
 use systemprompt_models::documents::live_pages::{
     CallRequest, ConsentDecision, LivePagePermissions,
 };
 
-pub(crate) use flow::{intent, on_event, opened};
+use crate::platform::webview::report::Mark;
+
+pub(crate) use flow::{intent, on_event, opened, report};
+pub(crate) use marks::go_to;
 pub(crate) use page::page;
 pub(crate) use pane::serve;
 pub(crate) use router::FrameCall;
@@ -87,6 +101,22 @@ pub struct LiveDesk {
     pub flight: Vec<timing::InFlight>,
     pub now: f64,
     pub withheld: bool,
+    // Why: the page has loaded in the pane, and the marking script last run
+    // on it; the threads it marked and where the page says their marks sit.
+    pub loaded: bool,
+    pub marked_with: Option<String>,
+    pub marked: Vec<String>,
+    pub marks: Vec<Mark>,
+    // Why: a heading of the index to go to once the page has loaded.
+    pub jump: Option<String>,
+    // Why: the pane loads the page again (Refresh data, a publish).
+    pub reload: bool,
+    // Why: each call sent, by the frame's id, so a write the instance holds
+    // for approval can be approved and sent again; the calls waiting on the
+    // viewer's approval, first shown first; the tools seen to write.
+    pub sent: Vec<(u64, CallRequest)>,
+    pub confirm: Vec<u64>,
+    pub writes: Vec<(McpServerId, McpToolName)>,
 }
 
 /// What a live page asks of the instance.
@@ -107,6 +137,17 @@ pub enum LiveCall {
         scope: String,
     },
     Source(DocumentId),
+    Approve {
+        document: DocumentId,
+        frame: u64,
+        request: Box<CallRequest>,
+    },
+    Publish {
+        document: DocumentId,
+        id: u64,
+        html: String,
+        base: DocumentRevisionId,
+    },
 }
 
 /// What the instance answered a live page.
@@ -127,6 +168,16 @@ pub enum LiveHeard {
     },
     Source {
         document: DocumentId,
+        result: Result<String, LiveProblem>,
+    },
+    Approved {
+        document: DocumentId,
+        frame: u64,
+        result: Result<String, LiveProblem>,
+    },
+    Published {
+        document: DocumentId,
+        id: u64,
         result: Result<String, LiveProblem>,
     },
 }

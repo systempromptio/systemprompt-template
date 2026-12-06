@@ -7,6 +7,7 @@
 
 use systemprompt_ui_components::locale::{Elapsed, Locale};
 
+use super::group::{self, InboxEntry, InboxFilter, NoticeSource, Provenance};
 use crate::row::RowRef;
 
 /// The day a notification is listed under.
@@ -38,6 +39,7 @@ pub struct Notice {
     pub ago: Elapsed,
     pub unread: bool,
     pub subject: Subject,
+    pub from: Provenance,
 }
 
 /// Where a mark of one notice stands: none in flight, one in flight (the
@@ -119,6 +121,10 @@ pub struct InboxModel {
     pub push: Option<PushBanner>,
     pub opening: Option<NotificationOpening>,
     pub locale: Locale,
+    pub filter: InboxFilter,
+    pub picked: Vec<NoticeSource>,
+    pub expanded: Vec<String>,
+    pub hide_read: bool,
 }
 
 impl InboxModel {
@@ -128,5 +134,25 @@ impl InboxModel {
             .iter()
             .find(|(row, _)| row == id)
             .map_or(NoticeMark::Settled, |(_, mark)| *mark)
+    }
+
+    #[must_use]
+    pub fn entries(&self) -> Vec<InboxEntry> {
+        group::group(&group::visible(
+            &self.notices,
+            self.filter,
+            &self.picked,
+            self.hide_read,
+        ))
+    }
+
+    #[must_use]
+    pub fn sources(&self) -> Vec<NoticeSource> {
+        group::sources_present(&self.notices)
+    }
+
+    #[must_use]
+    pub fn expanded(&self, key: &str) -> bool {
+        self.expanded.iter().any(|k| k == key)
     }
 }

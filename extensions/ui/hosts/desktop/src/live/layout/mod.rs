@@ -148,6 +148,10 @@ impl LiveApp {
         reason = "Settings' PrefSet fn pointer hands the preference over by value"
     )]
     pub fn set_pref(&mut self, pref: Pref) {
+        if let Pref::SidebarPin(..) | Pref::SidebarMove(..) = pref {
+            self.set_sidebar_pins(&pref);
+            return;
+        }
         let key = pref.key();
         let mut next = self.settings.layout;
         let mut look = self.settings.look;
@@ -161,6 +165,7 @@ impl LiveApp {
             Pref::FollowUp(v) => look.follow_up = v,
             Pref::Zoom(v) => look.zoom = v,
             Pref::ReduceMotion(v) => look.reduce_motion = v,
+            Pref::SidebarPin(..) | Pref::SidebarMove(..) => return,
             Pref::ColourTheme(_) | Pref::UiFont(_) | Pref::CodeFont(_) | Pref::FontSize(_) => {
                 let cause = UNAPPLIED.to_owned();
                 self.settings.saves.set(key, SaveState::Refused { cause });

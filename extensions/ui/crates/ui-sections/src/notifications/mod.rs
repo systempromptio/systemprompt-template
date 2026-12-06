@@ -10,6 +10,7 @@
 //! [`answer`] takes in. A request a host cannot serve is answered `Refused`
 //! with [`NoticesProblem::Withheld`], and the page says so.
 
+pub mod group;
 pub mod intent;
 pub mod model;
 pub mod port;
@@ -18,6 +19,10 @@ pub mod reduce;
 pub mod state;
 pub mod words;
 
+pub use group::{
+    Actor, ArrivalSummary, InboxEntry, InboxFilter, NoticeGroup, NoticeKind, NoticeSource,
+    Provenance, group, sources_present, summarise_arrivals, visible,
+};
 pub use intent::NotificationIntent;
 pub use port::{
     MarkScope, NotificationsAnswer, NotificationsAsked, NotificationsPort, NotificationsRequest,

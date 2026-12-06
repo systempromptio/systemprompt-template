@@ -62,6 +62,11 @@ pub(super) fn read_tab(app: &mut LiveApp) {
     match app.brain.tab {
         BrainTab::Activity => read_recalls(app, None),
         BrainTab::Graph => read_graph(app),
+        BrainTab::Taxonomy => {
+            if app.brain.reads.graph.ready().is_none() {
+                read_graph(app);
+            }
+        },
         BrainTab::Overview | BrainTab::Facts | BrainTab::Review => {},
     }
 }

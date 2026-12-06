@@ -7,6 +7,7 @@ use systemprompt_ui_components::multiselect::Pick;
 use super::BrainIntent;
 use super::model::{BrainLayout, BrainTab, RecallAudience, Resolution};
 use super::strings::{BrainWords as W, MoreWords as M};
+use crate::drive::knowledge::strings::knowledge_command;
 use crate::transcript::{Binding, IntoMake, Make, chord, palette};
 
 impl IntoMake<Self> for BrainIntent {
@@ -36,6 +37,10 @@ fn tabs(locale: Locale) -> Vec<Binding<BrainIntent>> {
         palette(
             BrainIntent::Tab(BrainTab::Graph),
             W::CmdTabGraph.text(locale),
+        ),
+        palette(
+            BrainIntent::Tab(BrainTab::Taxonomy),
+            M::CmdTabTaxonomy.text(locale),
         ),
         palette(
             BrainIntent::Tab(BrainTab::Activity),
@@ -96,6 +101,10 @@ fn graph(locale: Locale) -> Vec<Binding<BrainIntent>> {
         ),
         palette(BrainIntent::GraphFind, M::CmdGraphFind.text(locale)),
         palette(BrainIntent::GraphFit, M::CmdGraphFit.text(locale)),
+        palette(
+            BrainIntent::GraphPick(None),
+            M::CmdGraphPickClose.text(locale),
+        ),
         palette(BrainIntent::CloseSubject, M::CmdCloseSubject.text(locale)),
     ]
 }
@@ -157,6 +166,7 @@ pub fn brain_bindings_in(locale: Locale) -> Vec<Binding<BrainIntent>> {
         chord(BrainIntent::RetryLoad, "Mod+R"),
         palette(BrainIntent::RetryLoad, W::CmdReload.text(locale)),
         palette(BrainIntent::OpenInstance, W::CmdOpenInstance.text(locale)),
+        palette(BrainIntent::OpenKnowledge, knowledge_command(locale)),
     ];
     table.extend(tabs(locale));
     table.extend(facts(locale));

@@ -285,3 +285,18 @@ fn forgetting_a_connector_revokes_it_and_the_page_asks_again() {
     assert_eq!(shown.servers[0].grant, LiveGrant::AskFirst);
     assert!(matches!(shown.prompt, Some(LivePrompt::Consent { .. })));
 }
+
+#[test]
+fn the_palette_entry_forgets_the_first_connector_through_the_host() {
+    let mut rig = Rig::new(BTreeMap::from([(
+        "mcp:crm".to_owned(),
+        ConsentState::Granted,
+    )]));
+    let table = systemprompt_ui_views::drive::live_page::live_bindings(rig.app.locale);
+    let forget = LiveIntent::Revoke(0);
+    assert!(table.iter().any(|b| b.intent(None) == Some(forget)));
+    super::super::keys::live(&mut rig.app, forget);
+    rig.pump();
+    let revoked = rig.seam.revoked.lock().map(|v| v.to_vec());
+    assert_eq!(revoked.ok(), Some(vec!["mcp:crm".to_owned()]));
+}

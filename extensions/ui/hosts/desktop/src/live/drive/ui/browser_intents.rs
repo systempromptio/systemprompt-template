@@ -70,7 +70,6 @@ fn carried(app: &LiveApp, intent: B) -> Vec<I> {
         })],
         B::ToggleSortMenu => vec![toggle(matches!(sheet, DriveSheet::Sort), I::AskSort)],
         B::SortBy(order) => vec![I::SortBy(key_of(order))],
-        B::ToggleFilters => vec![I::ToggleFilters],
         B::Refilter => refilter(app),
         B::ToggleNewMenu => vec![toggle(matches!(sheet, DriveSheet::Create), I::AskCreate)],
         B::Upload => vec![I::Upload],

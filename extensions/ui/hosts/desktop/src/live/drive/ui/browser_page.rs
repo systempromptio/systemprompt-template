@@ -147,7 +147,6 @@ pub(crate) fn page(app: &LiveApp, width: f32) -> BrowserPage {
     page.descending = s.order.descending;
     page.filters = app.drive.ui.browser.filters.clone();
     page.open = BrowserOpen {
-        filters: s.filters_open,
         sort: matches!(s.sheet, DriveSheet::Sort),
         new: matches!(s.sheet, DriveSheet::Create),
     };

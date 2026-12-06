@@ -64,6 +64,9 @@ pub(super) fn go_to(app: &mut LiveApp, row: &RowRef) {
     let outline = workspace::document(app, &id, &name).outline;
     let at = outline.iter().position(|h| &h.id == row);
     app.drive.ui.workspace.reading = at;
+    if at.is_some_and(|i| super::live_frame::go_to(app, &outline, i)) {
+        return;
+    }
     if let Some(block) = at.and_then(|i| outline.get(i)).map(|h| h.paragraph) {
         workspace_live::go_to(app, &id, block);
     }

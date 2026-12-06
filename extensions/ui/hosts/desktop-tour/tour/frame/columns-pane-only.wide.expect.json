@@ -22,14 +22,14 @@
       "label": "Title bar"
     },
     {
-      "key": "toggle-sidebar",
-      "role": "button",
-      "label": "Show sidebar"
-    },
-    {
       "key": "app-menu",
       "role": "button",
       "label": "Menu"
+    },
+    {
+      "key": "toggle-sidebar",
+      "role": "button",
+      "label": "Show sidebar"
     },
     {
       "key": "project-switcher",
@@ -291,8 +291,8 @@
     }
   ],
   "focus": [
-    "toggle-sidebar",
     "app-menu",
+    "toggle-sidebar",
     "project-switcher",
     "changes",
     "layer-pane.drive",

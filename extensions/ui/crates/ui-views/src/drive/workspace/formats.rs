@@ -43,6 +43,11 @@ pub(super) fn read_only<S: 'static>(
                 .size_class(size)
                 .build(t),
         ),
+        DocBody::Missing { cause } => slot.child(
+            InlineNotice::new("workspace-missing", cause.clone())
+                .size_class(size)
+                .build(t),
+        ),
         _ => slot,
     }
 }

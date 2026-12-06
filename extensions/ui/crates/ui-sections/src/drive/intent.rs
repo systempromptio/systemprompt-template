@@ -19,7 +19,6 @@ pub enum DriveIntent {
     SortBy(SortKey),
     SortDir(bool),
     SetLayout(Layout),
-    ToggleFilters,
     SetKinds(Vec<DocKind>),
     SetOwners(Vec<String>),
     ClearFilters,

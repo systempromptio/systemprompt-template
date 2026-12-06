@@ -60,6 +60,7 @@ pub(crate) fn reason(locale: Locale, reason: DisputeReason) -> &'static str {
 #[must_use]
 pub(crate) fn tab(locale: Locale, tab: BrainTab) -> &'static str {
     let key = match tab {
+        BrainTab::Taxonomy => return super::MoreWords::TabTaxonomy.text(locale),
         BrainTab::Overview => W::TabOverview,
         BrainTab::Facts => W::Facts,
         BrainTab::Graph => W::Graph,
@@ -96,11 +97,6 @@ pub(crate) fn terms(locale: Locale) -> [&'static str; 6] {
         W::TermTotal,
     ]
     .map(|key| key.text(locale))
-}
-
-#[must_use]
-pub(crate) fn recall_line(locale: Locale, client: &str, time: &str) -> String {
-    W::RecallLine.say(locale, &[("client", client), ("time", time)])
 }
 
 #[must_use]

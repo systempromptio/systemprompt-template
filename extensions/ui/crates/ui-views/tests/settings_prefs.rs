@@ -9,7 +9,7 @@ use systemprompt_ui_views::frame::{LayoutPrefs, SizeClass, TimelineWidth};
 use systemprompt_ui_views::settings::{
     CHAT_SIZES, ChatSize, ColourThemeId, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM, FONT_STEPS, FollowUp,
     MotionPref, Pref, Prefs, PrefsAccess, SettingsExtras, SettingsHost, SettingsModel,
-    SettingsOffers, SettingsSection, ZOOM_STEPS, settings_with,
+    SettingsOffers, SettingsSection, Shift, ZOOM_STEPS, settings_with,
 };
 
 use crate::settings_host::{self, SettingsApp};
@@ -29,6 +29,8 @@ fn every() -> Vec<Pref> {
         Pref::ChatSize(ChatSize::Large),
         Pref::Zoom(125),
         Pref::ReduceMotion(MotionPref::On),
+        Pref::SidebarPin("drive".to_owned(), false),
+        Pref::SidebarMove("drive".to_owned(), Shift::Up),
     ]
 }
 

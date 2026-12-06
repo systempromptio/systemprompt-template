@@ -22,8 +22,8 @@ use systemprompt_ui_screens::frame::TitleBarModel;
 use systemprompt_ui_views::components::theme::Tokens;
 use systemprompt_ui_views::components::theme::rune::{El, col};
 use systemprompt_ui_views::frame::{
-    AccountMenu, Destination, FrameParts, ListExtras, SidebarParts, SizeClass, TitleBarStatus,
-    sidebar_layered_status,
+    AccountMenu, Destination, FrameParts, ListExtras, MoreDestinations, SidebarParts, SizeClass,
+    TitleBarStatus, sidebar_layered_status,
 };
 use systemprompt_ui_views::home::{HomeParts, home_page};
 
@@ -52,6 +52,10 @@ pub struct Shell<'a> {
 
 const fn account_menu(s: &mut LiveApp) -> &mut bool {
     &mut s.account_menu
+}
+
+const fn sidebar_more(s: &mut LiveApp) -> &mut bool {
+    &mut s.sidebar_more
 }
 
 // Why: what the centre column holds: its page, the composer's place
@@ -152,6 +156,12 @@ fn sidebar(
     open: bool,
     layer: &mut Vec<El>,
 ) -> El {
+    let arranged = app.arranged_destinations();
+    let pinned: Vec<Destination> = arranged
+        .pinned
+        .into_iter()
+        .chain(arranged.settings)
+        .collect();
     let extras = ListExtras {
         account_menu: Some(AccountMenu {
             open: app.account_menu,
@@ -163,6 +173,11 @@ fn sidebar(
         app_menu: size
             .is_compact()
             .then(|| menu(app, shell.destinations, shell.status.offers())),
+        more_destinations: Some(MoreDestinations {
+            rows: arranged.more,
+            open: app.sidebar_more,
+            access: sidebar_more,
+        }),
         ..ListExtras::default()
     };
     // Why: the instance pill heads the sidebar over its search field, and
@@ -178,7 +193,7 @@ fn sidebar(
     let foot = super::foot_status::parts(app, t, shell.width);
     let head = shell_extras::sidebar_head::<LiveApp>(t, &app.shell_extras, search, size, layer);
     let extent = SidebarParts {
-        destinations: shell.destinations,
+        destinations: &pinned,
         search: Some(head),
         filter: None,
         status: shell.status,

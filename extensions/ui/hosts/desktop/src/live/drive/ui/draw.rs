@@ -89,6 +89,7 @@ pub(super) const WORKSPACE_HOST: WorkspaceHost<LiveApp> = WorkspaceHost {
     },
     reply,
     send: workspace_intents::workspace,
+    report: workspace_intents::report,
 };
 const SHARE_HOST: ShareHost<LiveApp> = ShareHost {
     invite,
@@ -204,15 +205,12 @@ pub(super) fn head(
 }
 
 fn live(app: &LiveApp, t: &'static Tokens, (id, name): (&DocumentId, &str), size: SizeClass) -> El {
-    let publisher = app
-        .drive
-        .actions
-        .open
-        .as_ref()
+    let open = app.drive.actions.open.as_ref();
+    let publisher = open
         .map(|d| d.document.owner_user_id.to_string())
         .unwrap_or_default();
     let page = super::live_frame::page(app, (id, name), publisher);
-    live_page(t, &page, (size, keys::live))
+    live_page(t, &page, (size, keys::live, keys::live_report))
 }
 
 pub(super) fn parts(app: &LiveApp, size: SizeClass) -> WorkspaceParts<'_> {

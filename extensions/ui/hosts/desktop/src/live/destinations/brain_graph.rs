@@ -146,11 +146,14 @@ fn kit(app: &mut LiveApp, intent: GraphIntent) {
 pub(super) fn intent(app: &mut LiveApp, intent: BrainIntent) {
     match intent {
         BrainIntent::Graph(intent) => kit(app, intent),
+        BrainIntent::GraphPick(picking) => app.brain.panel.picking = picking,
         BrainIntent::GraphKind(kind) => {
+            app.brain.panel.picking = None;
             app.brain.panel.kind = toggled(app.brain.panel.kind.as_ref(), kind.0);
             read_graph(app);
         },
         BrainIntent::GraphTopic(topic) => {
+            app.brain.panel.picking = None;
             app.brain.panel.topic = toggled(app.brain.panel.topic.as_ref(), topic.0);
             read_graph(app);
         },

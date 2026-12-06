@@ -30,3 +30,6 @@ pub use state::{
     Reader, Ticket, TrashAsk, Trashed,
 };
 pub use words::DriveSay;
+
+#[cfg(test)]
+mod model_tests;

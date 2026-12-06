@@ -11,7 +11,9 @@ use systemprompt_ui_views::components::mention_field::MentionState;
 use systemprompt_ui_views::components::theme::current;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::drive::DriveIntent;
-use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, composer_note, outline_fits};
+use systemprompt_ui_views::drive::workspace::{
+    WorkspaceIntent, WorkspaceReport, composer_note, outline_fits,
+};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::super::destinations::drive;
@@ -149,6 +151,13 @@ fn section(app: &mut LiveApp, intent: WorkspaceIntent) {
     }
 }
 
+pub(crate) const fn report(app: &mut LiveApp, report: WorkspaceReport) {
+    match report {
+        WorkspaceReport::ResizeOutline(width) => super::workspace_panes::resize(app, width),
+        WorkspaceReport::SettleOutline => super::workspace_panes::settle(app),
+    }
+}
+
 pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
     tracing::debug!(surface = "drive-workspace", intent = ?std::mem::discriminant(&intent), "a press reaches the host");
     let centred = work::centre::document(app).is_some();
@@ -202,8 +211,6 @@ pub(crate) fn workspace(app: &mut LiveApp, intent: WorkspaceIntent) {
         WorkspaceIntent::ExportPdf => actions::export_open(app, actions::ExportAs::Pdf),
         WorkspaceIntent::ExportMarkdown => actions::export_open(app, actions::ExportAs::Markdown),
         WorkspaceIntent::AskAgent => actions::ask_open(app),
-        WorkspaceIntent::ResizeOutline(width) => super::workspace_panes::resize(app, width),
-        WorkspaceIntent::SettleOutline => super::workspace_panes::settle(app),
         WorkspaceIntent::PreviousPage => page(app, false),
         WorkspaceIntent::NextPage => page(app, true),
         other => section(app, other),

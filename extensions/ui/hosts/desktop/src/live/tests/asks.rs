@@ -199,11 +199,11 @@ fn only_destinations_the_instance_does_not_admit_are_listed_disabled() {
     assert_eq!(
         ids(&app),
         [
-            "brain",
-            "governance",
             "drive",
+            "brain",
             "scheduled",
             "notifications",
+            "governance",
             "settings"
         ]
     );

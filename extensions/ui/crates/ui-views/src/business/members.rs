@@ -14,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col, row};
 use systemprompt_ui_components::typography;
 
-use super::common::{Flow, PageFrame, action, page, section};
+use super::common::{Flow, PageFrame, action, page_with, section};
 use super::members_state::state;
 use super::messages_rail::agent_badge;
 use super::strings::{BizWords as W, say, word};
@@ -220,9 +220,10 @@ pub fn members_page<S: 'static>(
         (send, MembersIntent::Refresh),
         size,
     )];
-    page(
+    page_with(
         t,
         &frame,
+        Some(word(l, W::MembersDescription)),
         trailing,
         std::iter::once(search)
             .chain(group)

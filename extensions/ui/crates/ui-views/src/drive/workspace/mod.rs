@@ -67,10 +67,6 @@ pub enum WorkspaceIntent {
     // as a flyout; Escape, a press outside or a heading chosen puts it away.
     OpenOutline,
     CloseOutline,
-    // Why: the index dragged, or stepped by a key, to this width in points;
-    // the host holds it live, and keeps it once the drag settles.
-    ResizeOutline(u32),
-    SettleOutline,
     ToggleMarks,
     ToggleDrawer,
     // Why: the drawer opened on this tab, or put away when it already shows
@@ -127,6 +123,18 @@ pub enum WorkspaceIntent {
 /// How a workspace view hands an intent to the host's state.
 pub type Send<S> = fn(&mut S, WorkspaceIntent);
 
+/// What the drawing side reports of the workspace's layout: the index
+/// dragged, or stepped by a key, to a width in points, which the host holds
+/// live, and the change settled, which the host keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkspaceReport {
+    ResizeOutline(u32),
+    SettleOutline,
+}
+
+/// How a workspace view hands a layout report to the host's state.
+pub type Report<S> = fn(&mut S, WorkspaceReport);
+
 /// What the read or edit switch asks the host to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocModeIntent {
@@ -155,6 +163,7 @@ pub struct WorkspaceHost<S> {
     pub popup: Access<S>,
     pub reply: fn(&mut S) -> &mut MentionState,
     pub send: Send<S>,
+    pub report: Report<S>,
 }
 
 impl<S> Clone for WorkspaceHost<S> {

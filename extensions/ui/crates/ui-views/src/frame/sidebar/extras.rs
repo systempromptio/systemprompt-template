@@ -20,6 +20,7 @@ use systemprompt_ui_components::typography::TextRole;
 use super::super::account_menu::AccountMenu;
 use super::super::app_menu::AppMenu;
 use super::super::{SizeClass, row_height};
+use super::foot::MoreDestinations;
 use super::open::{OpenMenu, OpenSession};
 use super::{leaf_inset, nav};
 use crate::governance::stale_line;
@@ -39,7 +40,8 @@ pub enum MoreRows {
 /// [`sidebar_layered`](super::sidebar_layered), which has the overlay layer.
 /// `open` is the open sessions in the order the host walks them, `home` draws
 /// Home selected while it is the page, and `app_menu` puts the app menu in the
-/// head, drawn by `sidebar_layered` too.
+/// head, drawn by `sidebar_layered` too. `more_destinations` puts the
+/// destinations not pinned behind one More row in the foot.
 #[derive(Debug)]
 pub struct ListExtras<S> {
     pub pending: BTreeMap<SessionId, u32>,
@@ -51,6 +53,7 @@ pub struct ListExtras<S> {
     pub open_menu: Option<OpenMenu<S>>,
     pub home: bool,
     pub app_menu: Option<AppMenu<S>>,
+    pub more_destinations: Option<MoreDestinations<S>>,
 }
 
 impl<S> Default for ListExtras<S> {
@@ -65,6 +68,7 @@ impl<S> Default for ListExtras<S> {
             open_menu: None,
             home: false,
             app_menu: None,
+            more_destinations: None,
         }
     }
 }

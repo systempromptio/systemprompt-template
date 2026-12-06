@@ -13,7 +13,9 @@ use systemprompt_ui_components::typography;
 
 use super::panel::{permissions, status};
 use super::words::LiveWords as W;
-use super::{LiveFrame, LiveIntent, LivePage, LivePrompt};
+use super::{LiveFrame, LiveIntent, LivePage, LivePrompt, LiveReport};
+
+type Calls<S> = (SizeClass, fn(&mut S, LiveIntent), fn(&mut S, LiveReport));
 
 #[must_use]
 pub fn live_frame_key(pane: u32) -> String {
@@ -29,6 +31,20 @@ fn press<S: 'static>(
         .kind(kind)
         .size(ButtonSize::Small)
         .view(t, move |s: &mut S| send(s, intent))
+}
+
+fn refresh<S: 'static>(t: &Tokens, page: &LivePage, send: fn(&mut S, LiveIntent)) -> Option<El> {
+    matches!(page.frame, LiveFrame::Shown { .. }).then(|| {
+        press(
+            t,
+            (
+                "live-refresh",
+                W::Refresh.text(page.locale),
+                ButtonKind::Ghost,
+            ),
+            (send, LiveIntent::Refresh),
+        )
+    })
 }
 
 fn policy(t: &Tokens, page: &LivePage, size: SizeClass) -> El {
@@ -158,11 +174,7 @@ fn prompt<S: 'static>(
         .child(actions)
 }
 
-fn frame<S: 'static>(
-    t: &Tokens,
-    page: &LivePage,
-    (size, send): (SizeClass, fn(&mut S, LiveIntent)),
-) -> El {
+fn frame<S: 'static>(t: &Tokens, page: &LivePage, (size, send, report): Calls<S>) -> El {
     let l: Locale = page.locale;
     match &page.frame {
         LiveFrame::Pending => EmptyState::new("live-pending", W::Pending.text(l)).build(t),
@@ -175,9 +187,9 @@ fn frame<S: 'static>(
             .grow(1.0)
             .min_h(t.layout.space.none)
             .on_layout(move |s: &mut S, r: [f32; 4]| {
-                send(
+                report(
                     s,
-                    LiveIntent::Place {
+                    LiveReport::Place {
                         x: r[0].round() as i32,
                         y: r[1].round() as i32,
                         width: r[2].round() as i32,
@@ -209,11 +221,7 @@ fn frame<S: 'static>(
 }
 
 #[must_use]
-pub fn live_page<S: 'static>(
-    t: &Tokens,
-    page: &LivePage,
-    (size, send): (SizeClass, fn(&mut S, LiveIntent)),
-) -> El {
+pub fn live_page<S: 'static>(t: &Tokens, page: &LivePage, (size, send, report): Calls<S>) -> El {
     let l = page.locale;
     let mut root = col()
         .key("live-page")
@@ -224,9 +232,12 @@ pub fn live_page<S: 'static>(
         .gap(t.layout.space.sm)
         .child(policy(t, page, size))
         .child(permissions(t, page, (size, send)));
+    if let Some(button) = refresh(t, page, send) {
+        root = root.child(button);
+    }
     if let Some(asked) = &page.prompt {
         root = root.child(prompt(t, page, asked, (size, send)));
     }
-    root.child(frame(t, page, (size, send)))
+    root.child(frame(t, page, (size, send, report)))
         .child(status(t, page, size))
 }

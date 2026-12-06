@@ -10,8 +10,7 @@ use super::fake_chats::FakeChats;
 use chrono::{DateTime, TimeZone, Utc};
 use serde_json::json;
 use systemprompt_device_members::routines::chats::{
-    ChatLogEvent, ChatMessageId, ChatModels, ChatPromptRequest, ChatThreadId, ChatsApi, ChatsError,
-    ThreadPatch,
+    ChatMessageId, ChatModels, ChatPromptRequest, ChatThreadId, ChatsApi, ChatsError, ThreadPatch,
 };
 use systemprompt_device_members::routines::farm::{FakeFarm, FarmClient, FarmLaunch};
 use systemprompt_ui_tour::capture;
@@ -25,8 +24,7 @@ use systemprompt_ui_views::scheduled::runs::RunViewIntent;
 use tokio::runtime::Builder;
 
 use super::super::scheduled::cloud_chat::{
-    self, BUDGET, ChatEffect, ChatEvent, CloudChatDesk, Lookup, TRIES, carry, is_running,
-    route_missing,
+    self, ChatEffect, ChatEvent, CloudChatDesk, TRIES, carry, route_missing,
 };
 use super::super::scheduled::desks::{self, DesksEffect};
 use super::super::scheduled::runs::{RunsEffect, RunsService};
@@ -235,32 +233,6 @@ fn the_run_viewer_open_chat_reaches_the_chat_page_in_the_window() {
 }
 
 #[test]
-fn lookups_answer_within_budget_or_withheld() {
-    block(async {
-        let api = chats().await;
-        let started = std::time::Instant::now();
-        let Lookup::Found(rows) = cloud_chat::list(&api, BUDGET).await else {
-            panic!("the list answers");
-        };
-        assert!(rows.iter().any(|row| row.id.as_str() == THREAD));
-        assert!(matches!(
-            cloud_chat::running(&api, BUDGET, rows).await,
-            Lookup::Found(_)
-        ));
-        let Lookup::Found(messages) =
-            cloud_chat::get(&api, BUDGET, &ChatThreadId::new(THREAD)).await
-        else {
-            panic!("the transcript answers");
-        };
-        assert_eq!(messages.len(), 2);
-        assert!(
-            started.elapsed() < BUDGET,
-            "every lookup is inside its budget"
-        );
-    });
-}
-
-#[test]
 fn a_missing_route_answers_withheld_not_timeout() {
     let missing = ChatsError::Refused {
         status: 404,
@@ -288,39 +260,4 @@ fn a_missing_route_answers_withheld_not_timeout() {
         desk.on_intent(CloudChatIntent::Retry).as_slice(),
         [ChatEffect::Load(_)]
     ));
-}
-
-fn event(seq: i64, kind: &str) -> ChatLogEvent {
-    serde_json::from_value(json!({
-        "id": format!("evt_{seq}"), "created": seq, "type": kind,
-        "data": { "assistantMessageID": "msg_reply" },
-    }))
-    .unwrap_or_else(|e| panic!("{e}"))
-}
-
-#[test]
-fn running_list_marks_running_rows() {
-    let going = [event(1, "session.execution.started")];
-    let ended = [
-        event(1, "session.execution.started"),
-        event(2, "session.execution.succeeded"),
-    ];
-    assert!(is_running(&going));
-    assert!(!is_running(&ended));
-    assert!(!is_running(&[]));
-    block(async {
-        let api = chats().await;
-        let Lookup::Found(rows) = cloud_chat::list(&api, BUDGET).await else {
-            panic!("the list answers");
-        };
-        let Lookup::Found(rows) = cloud_chat::running(&api, BUDGET, rows).await else {
-            panic!("the running lookup answers");
-        };
-        let row = rows.iter().find(|row| row.id.as_str() == THREAD);
-        assert_eq!(
-            row.map(|row| row.running),
-            Some(false),
-            "a finished reply is not running"
-        );
-    });
 }

@@ -92,15 +92,16 @@ pub(super) const SPACE_SELECTS: Script<FrameApp> = at(
         TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, TAB, DOWN, DOWN, ENTER,
     ],
 );
-pub(super) const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
+pub(super) const COLLAPSE_KEY: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, TAB, SPACE]);
 // Why: the title bar's toggle is the sidebar toggle in both states, so focus
 // stays on it and a second Space opens the sidebar again.
-pub(super) const EXPAND_AGAIN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE, SPACE]);
-pub(super) const DRAWER_OPEN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, SPACE]);
+pub(super) const EXPAND_AGAIN: Script<FrameApp> =
+    at(seed::keyboard, DESKTOP, &[TAB, TAB, SPACE, SPACE]);
+pub(super) const DRAWER_OPEN: Script<FrameApp> = at(seed::keyboard, DESKTOP, &[TAB, TAB, SPACE]);
 pub(super) const DRAWER_CLOSED: Script<FrameApp> = at(
     seed::keyboard,
     DESKTOP,
-    &[TAB, SPACE, Step::Press(Press::Escape)],
+    &[TAB, TAB, SPACE, Step::Press(Press::Escape)],
 );
 pub(super) const EDGE_DRAG: Script<FrameApp> = at(
     seed::project,

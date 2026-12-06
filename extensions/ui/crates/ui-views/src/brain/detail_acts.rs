@@ -5,64 +5,15 @@ use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
-use systemprompt_ui_components::skeleton::Skeleton;
-use systemprompt_ui_components::table::figure;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use systemprompt_screens::brain::Load;
-
 use super::cards::small;
 use super::detail_edit::{editor, erasure, governing};
-use super::model::{DisputeReason, FactAction, FactActs, FactRow, WhyBody};
+use super::model::{DisputeReason, FactAction, FactActs, FactRow};
 use super::strings::{BrainWords as W, MoreWords as M};
 use super::{BrainHost, BrainIntent, Dispatch, strings};
-use crate::drive::pair;
-
-const WHY_LINES: usize = 2;
-
-pub(super) fn why(
-    t: &Tokens,
-    why: &Load<WhyBody>,
-    (size, locale): (SizeClass, Locale),
-) -> Option<El> {
-    let s = &t.layout.space;
-    let body = match why {
-        Load::Idle => return None,
-        Load::Loading => Skeleton::new("why-lines", W::WhyLoading.text(locale))
-            .lines(WHY_LINES)
-            .build(t),
-        Load::Failed(failure) => {
-            typography::meta(t, size, strings::failure(locale, *failure)).wrap()
-        },
-        Load::Ready(why) => {
-            let said = why.withheld.map_or_else(
-                || W::WhyRecalled.text(locale).to_owned(),
-                |reason| strings::why_withheld(locale, reason),
-            );
-            let names = strings::terms(locale);
-            col()
-                .key("why-body")
-                .w_full()
-                .gap(s.xxs)
-                .child(typography::body(t, size, said).key("why-said").wrap())
-                .children(names.iter().zip(why.terms.iter()).enumerate().map(
-                    |(i, (name, value))| {
-                        pair(t, format!("why-term-{i}"), (name, &figure(*value)), size)
-                    },
-                ))
-        },
-    };
-    Some(
-        col()
-            .key("fact-why")
-            .w_full()
-            .gap(s.xxs)
-            .child(SectionHeader::new("why-head", W::Why.text(locale)).build(t))
-            .child(body),
-    )
-}
 
 pub(super) fn asking(
     t: &Tokens,
@@ -153,7 +104,7 @@ fn buttons<S: 'static>(
     acting: Option<FactAction>,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
-) -> Vec<El> {
+) -> (Vec<El>, Option<El>) {
     let held = acting.is_some();
     let id = || fact.id.clone();
     let mut out = Vec::new();
@@ -173,7 +124,7 @@ fn buttons<S: 'static>(
         let busy = matches!(acting, Some(FactAction::Pin | FactAction::Unpin));
         out.push(small(
             t,
-            ("act-pin", pin.text(locale), ButtonKind::Ghost),
+            ("act-pin", pin.text(locale), ButtonKind::Secondary),
             (held, busy),
             size,
             (send, BrainIntent::TogglePin(id())),
@@ -184,33 +135,55 @@ fn buttons<S: 'static>(
         let label = if busy { W::Disputing } else { W::Dispute };
         out.push(small(
             t,
-            ("act-dispute", label.text(locale), ButtonKind::Ghost),
+            ("act-dispute", label.text(locale), ButtonKind::Secondary),
             (held, busy),
             size,
             (send, BrainIntent::AskDispute(id())),
         ));
     }
-    if fact.can_remove {
+    let remove = fact.can_remove.then(|| {
         let busy = acting == Some(FactAction::Retract);
         let label = if busy { W::Removing } else { W::Remove };
-        out.push(small(
+        small(
             t,
             ("act-remove", label.text(locale), ButtonKind::Ghost),
             (held, busy),
             size,
             (send, BrainIntent::AskRemove(id())),
-        ));
-    }
-    out
+        )
+    });
+    (out, remove)
 }
 
-fn ordered(mut plain: Vec<El>, mut governing: Vec<El>, (removes, erases): (bool, bool)) -> Vec<El> {
-    let erase = erases.then(|| governing.pop()).flatten();
-    let remove = removes.then(|| plain.pop()).flatten();
-    plain.extend(governing);
-    plain.extend(remove);
-    plain.extend(erase);
-    plain
+fn act_rows<S: 'static>(
+    t: &Tokens,
+    (acts, fact): (&FactActs, &FactRow),
+    (size, locale): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    let (mut main, remove) = buttons(t, fact, acts.acting, (size, locale), send);
+    let (edit, erase) = governing(t, acts, fact, (size, locale), send);
+    main.extend(edit);
+    let more: Vec<El> = remove.into_iter().chain(erase).collect();
+    let line = row()
+        .key("act-row")
+        .gap(t.layout.space.xs)
+        .flex_wrap()
+        .children(main);
+    let mut rows = col()
+        .key("act-rows")
+        .w_full()
+        .gap(t.layout.space.sm)
+        .child(line);
+    if !more.is_empty() {
+        rows = rows.child(asking(
+            t,
+            ("act-more", M::MoreActions.text(locale)),
+            more,
+            size,
+        ));
+    }
+    rows
 }
 
 pub(super) fn acts<S: 'static>(
@@ -258,15 +231,7 @@ pub(super) fn acts<S: 'static>(
         } else if acts.erasing && asking_now {
             erasure(t, fact, (size, locale), send)
         } else {
-            row()
-                .key("act-row")
-                .gap(t.layout.space.xs)
-                .flex_wrap()
-                .children(ordered(
-                    buttons(t, fact, acts.acting, (size, locale), send),
-                    governing(t, acts, fact, (size, locale), send),
-                    (fact.can_remove, acts.can_erase),
-                ))
+            act_rows(t, (acts, fact), (size, locale), send)
         }
     };
     let body = acts

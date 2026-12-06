@@ -6,6 +6,7 @@ use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
 use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::list_row::ListRow;
 use systemprompt_ui_components::locale::Locale;
+use systemprompt_ui_components::page::{Place as PagePlace, ground, gutter, is_tight, rhythm};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, ScrollSpec, col, row};
@@ -16,7 +17,6 @@ use crate::frame::work::Place;
 use crate::governance::{
     Failure, PageLoad, failed_in, muted_line, skeleton_rows_in, touch_height, two_line_height,
 };
-use crate::look::control_height;
 
 const PAGE_MAX_WIDTH: f32 = 1360.0;
 const SKELETON_ROWS: usize = 6;
@@ -36,54 +36,96 @@ pub(super) struct PageFrame<'a> {
     pub flow: Flow,
 }
 
-pub(super) const fn gutter(t: &Tokens, place: Place, size: SizeClass) -> f32 {
-    match place {
-        Place::Centre if !size.is_compact() => t.layout.space.lg,
-        Place::Centre | Place::Pane => t.layout.space.sm,
-    }
+pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: Vec<El>) -> El {
+    page_with(t, frame, None, trailing, body)
 }
 
-// Why: the shared page header: the heading with the page's own steps
-// trailing it, then the body, in the gutter the place gives.
-pub(super) fn page(t: &Tokens, frame: &PageFrame<'_>, trailing: Vec<El>, body: Vec<El>) -> El {
+pub(super) fn page_with(
+    t: &Tokens,
+    frame: &PageFrame<'_>,
+    subtitle: Option<&str>,
+    trailing: Vec<El>,
+    body: Vec<El>,
+) -> El {
     let s = &t.layout.space;
     let size = frame.size;
-    let heading = typography::section_title(t, size, frame.title)
-        .key(format!("{}-title", frame.key))
-        .role("heading")
-        .label(frame.title)
-        .level(1)
-        .truncate()
+    let place = match frame.place {
+        Place::Centre => PagePlace::Centre,
+        Place::Pane => PagePlace::Pane,
+    };
+    let tight = is_tight(place, size);
+    let edge = gutter(t, place, size);
+    let title = if tight {
+        typography::section_title(t, size, frame.title)
+    } else {
+        typography::page_title(t, size, frame.title)
+    };
+    let words = col()
+        .key(format!("{}-heading", frame.key))
+        .grow(1.0)
         .shrink()
-        .min_w(s.none);
-    let header = row()
-        .key(format!("{}-header", frame.key))
-        .w_full()
-        .min_h(control_height(t, size))
-        .gap(s.sm)
-        .center_y()
-        .child(heading)
-        .child(row().grow(1.0))
-        .children(trailing);
+        .min_w(s.none)
+        .gap(s.xxs)
+        .child(
+            title
+                .key(format!("{}-title", frame.key))
+                .role("heading")
+                .label(frame.title)
+                .level(1)
+                .wrap(),
+        )
+        .children(subtitle.map(|line| {
+            typography::meta(t, size, line)
+                .key(format!("{}-description", frame.key))
+                .w_full()
+                .wrap()
+        }));
+    let actions = (!trailing.is_empty()).then(|| {
+        row()
+            .key(format!("{}-actions", frame.key))
+            .role("group")
+            .gap(s.xs)
+            .center_y()
+            .children(trailing)
+    });
+    let header = if tight {
+        col()
+            .key(format!("{}-header", frame.key))
+            .w_full()
+            .gap(s.sm)
+            .items_start()
+            .child(words)
+            .children(actions)
+    } else {
+        row()
+            .key(format!("{}-header", frame.key))
+            .w_full()
+            .gap(s.sm)
+            .items_start()
+            .child(words)
+            .children(actions)
+    };
     let mut column = col()
         .key(format!("{}-column", frame.key))
         .w_full()
         .max_w(PAGE_MAX_WIDTH)
-        .px(gutter(t, frame.place, size))
-        .pt(s.md)
-        .pb(s.lg)
-        .gap(s.md)
+        .px(edge)
+        .pt(edge)
+        .pb(edge)
+        .gap(rhythm(t, place, size))
         .child(header)
         .children(body);
-    let mut region = col()
-        .key(frame.key.to_owned())
-        .role("region")
-        .label(frame.title)
-        .w_full()
-        .min_w(s.none)
-        .h_full()
-        .min_h(s.none)
-        .items_center();
+    let mut region = ground(
+        t,
+        col()
+            .key(frame.key.to_owned())
+            .role(if tight { "region" } else { "main" })
+            .label(frame.title)
+            .w_full()
+            .min_w(s.none)
+            .h_full()
+            .min_h(s.none),
+    );
     match frame.flow {
         Flow::Scroll => {
             region = region.scroll(ScrollSpec::default()).scroll_edge_fade(s.lg);

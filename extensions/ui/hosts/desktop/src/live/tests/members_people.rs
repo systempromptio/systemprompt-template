@@ -212,13 +212,13 @@ fn a_bad_group_name_starts_nothing_and_is_said() {
 }
 
 #[test]
-fn the_sidebar_lists_members_before_messages_and_only_messages_counts() {
+fn the_sidebar_lists_no_members_row_and_only_messages_counts() {
     let mut app = signed_in();
     app.members.messages.unread = 3;
     let listed = entries(&app);
     let ids: Vec<&str> = listed.iter().map(|d| d.id.as_str()).collect();
-    assert_eq!(ids, [MEMBERS_ID, MESSAGES_ID]);
-    assert_eq!(listed[0].count, None);
-    assert_eq!(listed[1].count, Some(3));
-    assert_ne!(listed[0].label, listed[1].label);
+    assert_eq!(ids, [MESSAGES_ID]);
+    assert!(!ids.contains(&MEMBERS_ID));
+    let counts: Vec<_> = listed.iter().map(|d| d.count).collect();
+    assert_eq!(counts, [Some(3)]);
 }

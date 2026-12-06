@@ -7,7 +7,7 @@
 use systemprompt_harness::client::screen::governance::Fix;
 use systemprompt_ui_views::components::palette::open as open_palette;
 use systemprompt_ui_views::frame::FrameIntent;
-use systemprompt_ui_views::frame::work::{WorkIntent, WorkSubject};
+use systemprompt_ui_views::frame::work::{DestinationView, WorkIntent, WorkSubject};
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::signin::SignInStage;
 
@@ -122,6 +122,11 @@ pub fn frame(app: &mut LiveApp, intent: FrameIntent) {
         FrameIntent::OpenDestination(id) if id == super::accounts::ID => super::accounts::open(app),
         FrameIntent::OpenDestination(id) if id == super::scheduled::ID => {
             super::scheduled::open(app);
+        },
+        // Why: Members is no destination of its own; an old link or route to
+        // it opens Messages, where people are reached.
+        FrameIntent::OpenDestination(id) if id == super::members::MEMBERS_ID => {
+            work::open_destination(app, DestinationView::Messages);
         },
         FrameIntent::OpenDestination(id) => {
             if let Some(view) = work::view_of(&id) {

@@ -5,6 +5,7 @@
 //! system. A library, so the tour crate (hosts/desktop-tour) drives the same
 //! live app the window runs.
 
+pub mod clock;
 pub mod headless;
 pub mod live;
 /// Threads the host starts and joins at shutdown.

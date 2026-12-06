@@ -8,12 +8,17 @@
 
 use crate::frame::strings::FrameWords;
 use systemprompt_screens::brain::Availability;
+use systemprompt_ui_components::glyphs;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::menu::{Menu, MenuItem};
+use systemprompt_ui_components::popover::Placement;
 use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, Icon, col, el, icon, row, text};
 use systemprompt_ui_components::typography::TextRole;
 use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
+use systemprompt_ui_sections::settings::SETTINGS_DESTINATION;
 
+use super::super::account_menu::MenuAccess;
 use super::super::{Dispatch, FrameIntent, SizeClass, hit_target, row_height, strings};
 use super::{leaf_inset, nav};
 
@@ -79,14 +84,35 @@ pub fn availability_reason_in(availability: Availability, locale: Locale) -> Opt
     Some(why.to_owned())
 }
 
+/// The destinations the person has not pinned, behind the foot's More row,
+/// whether its menu is open, and the lens to that flag in the host's state.
+#[derive(Debug)]
+pub struct MoreDestinations<S> {
+    pub rows: Vec<Destination>,
+    pub open: bool,
+    pub access: MenuAccess<S>,
+}
+
 pub(super) fn foot<S: 'static>(
     t: &Tokens,
     destinations: &[Destination],
-    (account, line): (Option<El>, Option<El>),
+    (account, line, more): (Option<El>, Option<El>, Option<El>),
     (size, send): (SizeClass, Dispatch<S>),
     locale: Locale,
 ) -> El {
     let s = &t.layout.space;
+    // Why: More sits just above Settings, which always closes the list.
+    let split = destinations
+        .last()
+        .filter(|d| d.id == SETTINGS_DESTINATION)
+        .map_or(destinations.len(), |_| destinations.len() - 1);
+    let (pinned, last) = destinations.split_at(split);
+    let mut rows: Vec<El> = pinned
+        .iter()
+        .map(|d| destination(t, d, size, send, locale))
+        .collect();
+    rows.extend(more);
+    rows.extend(last.iter().map(|d| destination(t, d, size, send, locale)));
     let list = if size.is_compact() {
         row().justify_between()
     } else {
@@ -99,11 +125,7 @@ pub(super) fn foot<S: 'static>(
         .w_full()
         .px(s.xs)
         .focus_group()
-        .children(
-            destinations
-                .iter()
-                .map(|d| destination(t, d, size, send, locale)),
-        );
+        .children(rows);
     // Why: the list and the foot sit on one material; a hairline in the
     // muted border ink, inset to the rows, parts them with the small step
     // either side, so at a short window the last session never sits on the
@@ -122,16 +144,11 @@ pub(super) fn foot<S: 'static>(
     foot.children(line)
 }
 
-pub(crate) fn destination<S: 'static>(
-    t: &Tokens,
-    d: &Destination,
-    size: SizeClass,
-    send: Dispatch<S>,
-    locale: Locale,
-) -> El {
+// Why: a destination's row without its press: the live row, or the muted
+// one that says why it is closed and takes no press.
+fn face(t: &Tokens, d: &Destination, size: SizeClass, locale: Locale) -> (El, bool) {
     let k = &t.kit;
     let s = &t.layout.space;
-    let id = d.id.clone();
     let off = d.unavailable.as_deref();
     let waiting = d.count.filter(|n| *n > 0 && off.is_none());
     let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(locale, &d.label, n));
@@ -172,7 +189,7 @@ pub(crate) fn destination<S: 'static>(
     // Why: an unadmitted destination is present and says why (native bar
     // N11), but takes no press, no selection and no hover.
     if let Some(why) = off {
-        return item.description(why.to_owned()).disabled(true);
+        return (item.description(why.to_owned()).disabled(true), false);
     }
     item = nav::ground(t, item.focus_selected(selected), selected);
     if waiting.is_some() {
@@ -188,6 +205,89 @@ pub(crate) fn destination<S: 'static>(
             nav::trailing_dot(t, "waiting", k.c.icon_accent)
         });
     }
-    nav::live(t, item)
-        .on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone())))
+    (nav::live(t, item), true)
+}
+
+pub(crate) fn destination<S: 'static>(
+    t: &Tokens,
+    d: &Destination,
+    size: SizeClass,
+    send: Dispatch<S>,
+    locale: Locale,
+) -> El {
+    let id = d.id.clone();
+    match face(t, d, size, locale) {
+        (item, true) => item
+            .on_press(move |state: &mut S| send(state, FrameIntent::OpenDestination(id.clone()))),
+        (item, false) => item,
+    }
+}
+
+// Why: the More row stands for every destination not pinned; while one of
+// them is open the row takes its name and icon and reads as selected, so
+// the person still sees where they are.
+pub(super) fn more<S: 'static>(
+    t: &Tokens,
+    more: &MoreDestinations<S>,
+    (size, send): (SizeClass, Dispatch<S>),
+    locale: Locale,
+    layer: &mut Vec<El>,
+) -> Option<El> {
+    if more.rows.is_empty() {
+        return None;
+    }
+    let open_one = more
+        .rows
+        .iter()
+        .find(|d| d.selected && d.unavailable.is_none());
+    let waiting: u64 = more
+        .rows
+        .iter()
+        .filter(|d| d.unavailable.is_none())
+        .filter_map(|d| d.count)
+        .sum();
+    let label = FrameWords::MoreDestinations.text(locale);
+    let shown = Destination {
+        id: "more".to_owned(),
+        label: open_one.map_or_else(|| label.to_owned(), |d| d.label.clone()),
+        icon: open_one.map_or(&glyphs::MORE, |d| d.icon),
+        count: (waiting > 0).then_some(waiting),
+        selected: open_one.is_some(),
+        unavailable: None,
+    };
+    let access = more.access;
+    let (tile, _) = face(t, &shown, size, locale);
+    let trigger = tile.expanded(more.open).on_press(move |state: &mut S| {
+        let open = access(state);
+        *open = !*open;
+    });
+    let menu = more.rows.iter().fold(
+        Menu::new("destinations-more", label, trigger)
+            .open(more.open)
+            .placement(Placement::TopStart)
+            .on_close(move |state: &mut S| *access(state) = false),
+        |menu, d| menu.item(more_item(d, access, send, locale)),
+    );
+    Some(menu.build(t, layer))
+}
+
+fn more_item<S: 'static>(
+    d: &Destination,
+    access: MenuAccess<S>,
+    send: Dispatch<S>,
+    locale: Locale,
+) -> MenuItem {
+    let id = d.id.clone();
+    let waiting = d.count.filter(|n| *n > 0 && d.unavailable.is_none());
+    let name = waiting.map_or_else(|| d.label.clone(), |n| strings::count(locale, &d.label, n));
+    let item = MenuItem::new(format!("more-{}", d.id), name)
+        .icon(d.icon)
+        .checked(d.selected && d.unavailable.is_none());
+    match &d.unavailable {
+        Some(why) => item.description(why.clone()).disabled(true),
+        None => item.on_select(move |state: &mut S| {
+            *access(state) = false;
+            send(state, FrameIntent::OpenDestination(id.clone()));
+        }),
+    }
 }

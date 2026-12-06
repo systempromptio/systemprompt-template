@@ -122,6 +122,7 @@ fn what_is_saved_reads_back_whole_and_leaves_no_temporary_file() {
         scheme: super::super::prefs::SavedScheme::Dark,
         language: Some("nl".to_owned()),
         drive_panes: super::super::drive::ui::SavedPanes::default(),
+        sidebar: super::super::prefs::SavedSidebar(vec!["brain".to_owned(), "drive".to_owned()]),
         work: Some(WorkRestore {
             pane_open: true,
             pane_width: 520.0,
@@ -253,4 +254,18 @@ fn the_window_file_sits_in_state_beside_the_accounts() {
         paths.store_file(),
         Path::new("/data/harness/data/sessions.db")
     );
+}
+
+#[test]
+fn a_window_file_without_pins_opens_on_the_default_pins() {
+    let prefs: Prefs = serde_json::from_str("{}").unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(prefs.sidebar, super::super::prefs::SavedSidebar::default());
+    let app = LiveApp::new(Start {
+        prefs: Prefs {
+            sidebar: super::super::prefs::SavedSidebar(vec!["seo".to_owned()]),
+            ..Prefs::default()
+        },
+        ..Start::default()
+    });
+    assert_eq!(app.prefs().sidebar.0, ["seo"]);
 }

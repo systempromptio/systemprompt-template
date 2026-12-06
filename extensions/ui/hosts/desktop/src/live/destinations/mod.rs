@@ -18,6 +18,7 @@ pub mod brain_filter;
 pub mod brain_form;
 mod brain_graph;
 pub mod brain_intents;
+pub mod brain_knowledge;
 mod brain_model;
 mod brain_palette;
 mod brain_parts;
@@ -184,7 +185,7 @@ pub fn sidebar(model: &DestinationsModel, locale: Locale) -> Vec<Destination> {
 // pane shows it.
 pub fn page_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
     if brain::is_open(app) {
-        table_key(app, ev, &brain_bindings(), brain::intent)
+        brain_knowledge::key(app, ev) || table_key(app, ev, &brain_bindings(), brain::intent)
     } else if drive::is_open(app) {
         super::drive::ui::page_key(app, ev)
     } else if governance::is_open(app) {

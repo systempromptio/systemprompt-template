@@ -26,7 +26,7 @@ use systemprompt_ui_views::notifications::{inbox, inbox_in, opening};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::destinations::notice_rows::inbox_model;
-use super::super::destinations::{brain, governance, notifications};
+use super::super::destinations::{brain, brain_knowledge, governance, notifications};
 use super::super::drive::ui as drive_ui;
 use super::super::members::view as members_view;
 use super::super::{LiveApp, intents as live_intents};
@@ -58,6 +58,9 @@ fn brain_body(
     size: SizeClass,
     (fact, place): (bool, Place),
 ) -> El {
+    if let Some(knowledge) = brain_knowledge::drawn(app, t, size) {
+        return knowledge;
+    }
     let mut model = app.brain.model(brain::admitted(app), Utc::now());
     model.locale = app.locale;
     model.place = place;

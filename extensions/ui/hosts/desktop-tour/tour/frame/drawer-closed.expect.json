@@ -67,7 +67,7 @@
     {
       "key": "model-chip",
       "role": "button",
-      "label": "Model: claude-sonnet, change model"
+      "label": "Model: claude-sonnet-5-5, change model"
     },
     {
       "key": "send",
@@ -85,7 +85,7 @@
     {
       "key": "suggestion-0",
       "role": "button",
-      "label": "Review the open pull request"
+      "label": "Review the open renewals"
     },
     {
       "key": "suggestion-1",
@@ -95,11 +95,10 @@
     {
       "key": "suggestion-2",
       "role": "button",
-      "label": "Fix the failing test"
+      "label": "Summarise this week's contracts"
     }
   ],
   "focus": [
-    "app-menu",
     "project-switcher",
     "open-palette",
     "sync",
@@ -110,6 +109,7 @@
     "suggestion-0",
     "suggestion-1",
     "suggestion-2",
+    "app-menu",
     "toggle-sidebar"
   ],
   "layout": [

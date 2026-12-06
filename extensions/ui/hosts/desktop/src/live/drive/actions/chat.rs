@@ -3,8 +3,8 @@
 //! draft by name and link, as the person would paste it. Nothing is sent;
 //! the person finishes the question.
 
-use systemprompt_harness::client::screen::drive::web_link;
 use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_screens::build::drive::web_link;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::frame::FrameIntent;
 use systemprompt_ui_views::transcript::RowRef;

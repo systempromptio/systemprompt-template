@@ -28,6 +28,8 @@ pub use sessions::{RowLook, session_list, session_row};
 pub use strings::ConversationWords;
 pub use transcript::{TRANSCRIPT_KEY, TranscriptLook, transcript_page};
 
+pub use crate::composer::{MotionFrame, SEND_RING_KEY, SEND_TINT_KEY};
+
 /// How a Conversation view hands an intent to the host's state.
 pub type Dispatch<P> = fn(&mut P, ConversationIntent);
 

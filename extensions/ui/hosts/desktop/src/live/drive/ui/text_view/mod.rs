@@ -4,6 +4,14 @@
 //! its line; JSON that does not parse, and any other text, shows as it is.
 
 use serde::de::IgnoredAny;
+use systemprompt_identifiers::DocumentId;
+use systemprompt_ui_views::components::locale::{Catalogue, Locale};
+use systemprompt_ui_views::drive::workspace::DocBody;
+
+use super::super::super::LiveApp;
+
+mod sniff;
+mod words;
 
 // Why: a document is JSON by its format or its type, whatever its name.
 #[must_use]
@@ -80,5 +88,47 @@ pub(super) fn shown(text: &str, (format, mime): (&str, &str)) -> String {
     }
 }
 
+// Why: the name its extension is sniffed from, from the opened document
+// and from the list before it opens.
+#[must_use]
+pub(super) fn name_of(app: &LiveApp, id: &DocumentId) -> String {
+    let actions = &app.drive.actions;
+    if let Some(d) = actions.open.as_ref().filter(|d| &d.document.id == id) {
+        return d.document.name.clone();
+    }
+    actions
+        .items
+        .iter()
+        .find(|i| &i.id == id)
+        .map(|i| i.name.clone())
+        .unwrap_or_default()
+}
+
+// Why: past the cap the text is not drawn and the person is sent to the
+// download; under it the text is laid out and given a line-number gutter,
+// as one paragraph so blank lines keep their numbers.
+#[must_use]
+pub(super) fn body(
+    text: &str,
+    name: &str,
+    (format, mime): (&str, &str),
+    locale: Locale,
+) -> DocBody {
+    if text.len() > sniff::CAP {
+        return DocBody::Failed {
+            cause: words::TextViewWords::TooLarge.text(locale).to_owned(),
+        };
+    }
+    let format = if sniff::json_by_name(name) && sniff::textual(name, mime, format).is_some() {
+        "json"
+    } else {
+        format
+    };
+    DocBody::Text(vec![sniff::numbered(&shown(text, (format, mime)))])
+}
+
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod sniff_tests;

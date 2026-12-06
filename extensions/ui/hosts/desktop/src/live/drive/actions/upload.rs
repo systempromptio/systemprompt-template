@@ -159,7 +159,7 @@ impl DriveUploads {
 fn fault(error: &DriveError) -> UploadFault {
     match error {
         DriveError::Cancelled => UploadFault::Cancelled,
-        other => UploadFault::Problem(DriveProblem::Failed(DriveFailure::from(other))),
+        other => UploadFault::Problem(crate::live::destinations::drive::drive_problem(other)),
     }
 }
 

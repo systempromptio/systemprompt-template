@@ -159,19 +159,9 @@ pub fn launch_request(scheme: &str, rune: Vec<String>) -> (LaunchRequest, Vec<St
     (request, flags)
 }
 
-// Why: the project a launch opens on: the directory it names, else the one
-// the last window had. The home directory is never one: earlier builds
-// saved it as the project, and the engine then read all of it (NF-37).
-#[must_use]
-pub fn first_project(
-    asked: Option<PathBuf>,
-    saved: Option<PathBuf>,
-    home: &Path,
-) -> Option<PathBuf> {
-    asked
-        .filter(|p| p.is_dir())
-        .or_else(|| saved.filter(|p| p.is_dir() && p.as_path() != home))
-}
+#[path = "launch_folder.rs"]
+mod folder;
+pub use folder::{DEFAULT_FOLDER, default_folder, ensure_folder, first_project, launch_project};
 
 systemprompt_ui_views::components::opaque_debug!(Stopper);
 
@@ -191,11 +181,12 @@ impl Stopper {
 // Why: core's reqwest needs the TLS provider installed first (the platform
 // layer's `before_window` does). Rune's open-URL hook delivers the launch
 // links from the arguments, a later launch and macOS itself, so they are not
-// acted on here.
+// acted on here; a directory among the arguments is not adopted either
+// (`first_project`).
 pub fn open(
     theme: &'static UiTheme,
     rune: Vec<String>,
-    request: &LaunchRequest,
+    _request: &LaunchRequest,
     data_root: Option<PathBuf>,
     inactive: bool,
 ) -> Result<(App<LiveApp>, Stopper), LaunchError> {
@@ -210,14 +201,11 @@ pub fn open(
         let _entered = runtime.enter();
         Services::start(identity, paths)?
     };
-    let prefs = Prefs::load(&services.paths.window_file());
+    let mut prefs = Prefs::load(&services.paths.window_file());
+    let project = launch_project(&mut prefs, &home, dirs::document_dir());
     let start = Start {
         accounts: services.accounts.snapshot(),
-        project: first_project(
-            request.project_directory(identity.scheme()),
-            prefs.project.clone(),
-            &home,
-        ),
+        project,
         default_instance: identity.default_instance().map(str::to_owned),
         prefs: prefs.clone(),
         drafts: Drafts::load(&services.paths.drafts_file()),

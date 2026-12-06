@@ -102,7 +102,7 @@ fn a_global_overview_makes_an_admin_and_flags_kinds_never_recalled() {
 }
 
 #[test]
-fn a_kind_is_named_by_its_description_and_by_its_id_without_one() {
+fn a_kind_is_named_by_its_id_and_described_by_its_declaration() {
     let mut app = open_brain();
     app.on(Event::Brain(BrainEvent::Kinds(Ok(json(
         serde_json::json!([
@@ -114,7 +114,9 @@ fn a_kind_is_named_by_its_description_and_by_its_id_without_one() {
     app.on(overview("global"));
     let model = app.brain.model(true, Utc::now());
     let names: Vec<&str> = model.kind_list.iter().map(|k| k.name.as_str()).collect();
-    assert_eq!(names, ["Partner programme tier", "Decision"]);
+    assert_eq!(names, ["Partner tier", "Decision"]);
+    assert_eq!(model.kind_list[0].description, "A partner programme tier.");
+    assert_eq!(model.kind_list[1].description, "");
     let Load::Ready(view) = &model.overview else {
         panic!("overview read")
     };

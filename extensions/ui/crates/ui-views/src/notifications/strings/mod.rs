@@ -3,6 +3,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Locale, Plural};
 use systemprompt_ui_sections::notifications::model::NoticeDay;
+use systemprompt_ui_sections::notifications::{Actor, ArrivalSummary, NoticeKind, NoticeSource};
 
 mod en;
 mod es;
@@ -81,6 +82,34 @@ systemprompt_ui_components::catalogue_keys! {
         RowSaid,
         Detail,
         Received,
+        FilterLabel,
+        FilterAll,
+        FilterUnread,
+        Sources,
+        SourceDrive,
+        SourceMessages,
+        SourceScheduled,
+        SourceCrm,
+        SourceBrain,
+        SourceSystem,
+        GroupShared,
+        GroupMentioned,
+        GroupPublished,
+        GroupIssueReported,
+        GroupIssueChanged,
+        GroupOther,
+        GroupUnread,
+        MarkGroup,
+        Expand,
+        Collapse,
+        HideRead,
+        Counts,
+        NoMatchTitle,
+        NoMatchNext,
+        AllHiddenTitle,
+        AllHiddenNext,
+        ByAgent,
+        SummaryMany,
     }
 }
 
@@ -163,24 +192,71 @@ pub(crate) fn with_cause(locale: Locale, key: NoticeWords, cause: &str) -> Strin
     key.say(locale, &[("cause", cause)])
 }
 
-#[cfg(test)]
-mod tests {
-    use systemprompt_ui_components::locale::Locale;
-    use systemprompt_ui_components::locale::parity::assert_parity;
-
-    use super::{NoticeWords, unread};
-
-    #[test]
-    fn every_language_answers_every_key_with_the_same_placeholders() {
-        assert_parity::<NoticeWords>();
-    }
-
-    #[test]
-    fn the_unread_count_takes_each_language_plural() {
-        assert_eq!(unread(Locale::En, 3, false), "3 unread");
-        assert_eq!(unread(Locale::En, 9, true), "9+ unread");
-        assert_eq!(unread(Locale::Fr, 1, false), "1 non lue");
-        assert_eq!(unread(Locale::Fr, 2, false), "2 non lues");
-        assert_eq!(unread(Locale::Es, 0, false), "Todo leído");
+#[must_use]
+pub(crate) const fn source(source: NoticeSource) -> NoticeWords {
+    match source {
+        NoticeSource::Drive => NoticeWords::SourceDrive,
+        NoticeSource::Messages => NoticeWords::SourceMessages,
+        NoticeSource::Scheduled => NoticeWords::SourceScheduled,
+        NoticeSource::Crm => NoticeWords::SourceCrm,
+        NoticeSource::Brain => NoticeWords::SourceBrain,
+        NoticeSource::System => NoticeWords::SourceSystem,
     }
 }
+
+#[must_use]
+pub(crate) fn actor_name(locale: Locale, actor: &Actor) -> String {
+    if actor.agent {
+        NoticeWords::ByAgent.say(locale, &[("actor", actor.name.as_str())])
+    } else {
+        actor.name.clone()
+    }
+}
+
+#[must_use]
+pub(crate) fn group_sentence(
+    locale: Locale,
+    actor: &Actor,
+    kind: NoticeKind,
+    count: u64,
+) -> String {
+    let key = match kind {
+        NoticeKind::Shared => NoticeWords::GroupShared,
+        NoticeKind::Mentioned => NoticeWords::GroupMentioned,
+        NoticeKind::Published => NoticeWords::GroupPublished,
+        NoticeKind::IssueReported => NoticeWords::GroupIssueReported,
+        NoticeKind::IssueChanged => NoticeWords::GroupIssueChanged,
+        NoticeKind::Other => NoticeWords::GroupOther,
+    };
+    let (name, count) = (actor_name(locale, actor), count.to_string());
+    key.say(
+        locale,
+        &[("actor", name.as_str()), ("count", count.as_str())],
+    )
+}
+
+#[must_use]
+pub(crate) fn counted(locale: Locale, key: NoticeWords, count: u64) -> String {
+    key.say(locale, &[("count", count.to_string().as_str())])
+}
+
+#[must_use]
+pub(crate) fn counts(locale: Locale, unread: u64, total: usize) -> String {
+    let (unread, total) = (unread.to_string(), total.to_string());
+    NoticeWords::Counts.say(
+        locale,
+        &[("unread", unread.as_str()), ("total", total.as_str())],
+    )
+}
+
+#[must_use]
+pub fn summary_title(locale: Locale, summary: &ArrivalSummary) -> String {
+    match (&summary.actor, summary.kind) {
+        (Some(actor), Some(kind)) => group_sentence(locale, actor, kind, summary.count),
+        _ => counted(locale, NoticeWords::SummaryMany, summary.count),
+    }
+}
+
+#[cfg(test)]
+#[path = "words_tests.rs"]
+mod tests;

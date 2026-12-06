@@ -21,6 +21,9 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotText => "This file is not text this app can show.",
         DriveSay::FileUnread => "The file picked could not be read. Pick it again.",
         DriveSay::NotSaved => "The file could not be written there. Choose another place.",
+        DriveSay::MissingFile => {
+            "This file's contents are missing on the instance. An administrator must restore it."
+        },
         DriveSay::CopyOf => "Copy of {{name}}",
         DriveSay::WithheldHere => "{{what}} is not available on this device yet.",
         DriveSay::CanUpload => "Uploading a file",

@@ -3,6 +3,7 @@
 
 use super::driver::{PaneEvent, PaneHost};
 use super::fake::{DriverCall, RecordingDriver};
+use super::marker::jump;
 use super::observer::{BLOCK_ATTRIBUTE, MarkThread, marker, observer, restorer};
 use super::pane::{Frame, Request, Seen};
 use super::policy::{FARTHEST, Scripts};
@@ -37,16 +38,28 @@ fn the_observer_hands_a_live_page_its_own_messages_and_no_one_elses() {
 
 #[test]
 fn the_marker_numbers_blocks_and_marks_each_thread_quote() {
-    let script = marker(&[MarkThread {
-        id: "t1".to_owned(),
-        block: 2,
-        quote: Some("say \"hi\"</script>".to_owned()),
-    }]);
+    let nodes = ["Pipeline".to_owned(), "Acme renewal".to_owned()];
+    let script = marker(
+        &nodes,
+        &[MarkThread {
+            id: "t1".to_owned(),
+            block: 2,
+            quote: Some("say \"hi\"</script>".to_owned()),
+        }],
+        true,
+    );
     assert!(script.contains(BLOCK_ATTRIBUTE));
     assert!(script.contains(r#""id":"t1","block":2"#));
     assert!(script.contains(r#"say \"hi\""#));
-    let bare = marker(&[]);
+    assert!(script.contains(r#"const nodes = ["Pipeline","Acme renewal"];"#));
+    assert!(!script.contains("__"));
+    let bare = marker(&[], &[], false);
     assert!(bare.contains("const threads = [];"));
+    assert!(bare.contains("const shown = false;"));
+    let to = jump("Q3  pipeline", 1, 4);
+    assert!(to.contains(r#"const wanted = "Q3 pipeline";"#));
+    assert!(to.contains("const nth = 1;") && to.contains("const at = 4;"));
+    assert!(to.contains("scrollIntoView"));
 }
 
 #[test]

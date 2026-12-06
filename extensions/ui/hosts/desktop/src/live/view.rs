@@ -9,23 +9,25 @@ use systemprompt_harness::client::screen::governance::{
 };
 use systemprompt_ui_screens::build::sidebar::{SidebarInput, SidebarModel, sidebar_model};
 use systemprompt_ui_screens::frame::{FrameModel, Route};
+use systemprompt_ui_sections::settings::Arranged;
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::motion::still_root;
 use systemprompt_ui_views::components::text_field::TextFieldProps;
 use systemprompt_ui_views::components::theme::rune::{Cx, El, KeyEvent, TextEdit, col};
 use systemprompt_ui_views::components::theme::{Tokens, UiTheme, current};
 use systemprompt_ui_views::frame::work::ColumnDrag;
-use systemprompt_ui_views::frame::{
-    Destination, FrameEvents, FrameParts, SizeClass, frame, title_bar_height,
-};
+use systemprompt_ui_views::frame::{Destination, FrameEvents, SizeClass, frame, title_bar_height};
 use systemprompt_ui_views::pickers::{PickerKind, PickerList, PickerParts, model_items, picker};
-use systemprompt_ui_views::signin::{Insets, SignInModel, sign_in};
 use systemprompt_ui_views::transcript::{Reading, set_reading};
 
 use super::intents::{self, P_HOST};
 use super::shell::{self, Shell};
 use super::view_chrome::{overlays, title_status};
-use super::{LiveApp, destinations, drive, gate, projects, work};
+use super::{LiveApp, destinations, drive, projects, work};
+
+#[path = "view_finish.rs"]
+mod finish_parts;
+use finish_parts::finish;
 
 // Why: the bar's height, which `main` hands the platform layer so the system
 // draws its caption buttons over that one row and no caption above it (NF-23).
@@ -113,9 +115,9 @@ impl LiveApp {
 
     // Why: the destinations the instance states it does not admit, drawn
     // disabled with their reason (N11, N13), and Settings for a signed-in
-    // person (NF-27).
+    // person (NF-27), in the build's order before the person's pins apply.
     #[must_use]
-    pub fn destinations(&self) -> Vec<Destination> {
+    pub fn listed_destinations(&self) -> Vec<Destination> {
         let mut listed = destinations::sidebar(&self.admissions.model(), self.locale);
         listed.extend(destinations::drive::entry(self));
         listed.extend(destinations::brain::entry(self));
@@ -127,6 +129,29 @@ impl LiveApp {
             listed.push(self.settings_row());
         }
         listed
+    }
+
+    // Why: the sidebar's foot draws the pinned ones and Settings, with the
+    // rest behind its More row.
+    #[must_use]
+    pub fn arranged_destinations(&self) -> Arranged<Destination> {
+        self.settings
+            .sidebar
+            .arrange(self.listed_destinations(), |d| d.id.as_str())
+    }
+
+    // Why: every list of destinations (the menu bar, the palette, Home)
+    // follows the sidebar: the pinned ones in the person's order, then the
+    // rest, then Settings.
+    #[must_use]
+    pub fn destinations(&self) -> Vec<Destination> {
+        let arranged = self.arranged_destinations();
+        arranged
+            .pinned
+            .into_iter()
+            .chain(arranged.more)
+            .chain(arranged.settings)
+            .collect()
     }
 
     // Why: the open picker's list: recent folders for the switcher, else models.
@@ -252,42 +277,4 @@ fn window_key(app: &mut LiveApp, ev: &KeyEvent) -> bool {
         || super::accounts::page_key(app, ev)
         || super::shell_extras::shell_key(app, ev)
         || super::platform_requests::escape(app, ev)
-}
-
-// Why: what every shell shares: the sign-in gate, the drawers, motion, the safe
-// area and the caption; `edges` is the width and the trailing buttons' share.
-fn finish(
-    app: &LiveApp,
-    cx: &Cx<LiveApp>,
-    (t, size): (&'static Tokens, SizeClass),
-    mut parts: FrameParts,
-    edges: [f32; 2],
-) -> FrameParts {
-    let [width, caption_trailing] = edges;
-    let safe = cx.safe_area();
-    let known = gate::known(&app.accounts);
-    if let Some(g) = &app.gate {
-        let signin = SignInModel {
-            locale: app.locale,
-            stage: g.shown(&app.address.text),
-            address: &app.address,
-            default_instance: app.default_instance.as_deref(),
-            known: &known,
-            insets: Insets {
-                keyboard: cx.keyboard_inset(),
-                safe_bottom: safe[2],
-                caption_trailing,
-                reduced_motion: cx.is_reduced_motion(),
-            },
-        };
-        parts.gate = Some(sign_in(t, &signin, address, size, gate::apply));
-    }
-    parts.drawer = app.drawer;
-    parts.reduced_motion = cx.is_reduced_motion();
-    // Why: the frame keeps its contents above the keyboard as well as the
-    // system's safe area.
-    parts.safe_area = [safe[0], safe[1], safe[2] + cx.keyboard_inset(), safe[3]];
-    parts.width = width;
-    parts.caption_trailing = caption_trailing;
-    parts
 }

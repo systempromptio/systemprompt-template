@@ -31,8 +31,30 @@ fn is_live(app: &LiveApp, id: &DocumentId) -> bool {
         .is_some_and(|d| d.document.format == "html" || d.document.mime_type == "text/html")
 }
 
-const fn is_desk(kind: DocKind) -> bool {
-    matches!(kind, DocKind::Sheet | DocKind::Slides)
+// Why: a workbook and a deck open in the window's desks; a CSV or TSV holds
+// no workbook the instance opens a live session on, so it reads as text.
+fn is_desk(app: &LiveApp, id: &DocumentId, kind: DocKind) -> bool {
+    match kind {
+        DocKind::Slides => true,
+        DocKind::Sheet => !super::super::ui::is_delimited(app, id),
+        _ => false,
+    }
+}
+
+// Why: a file of no known kind whose read failed or came back as bytes
+// that are not text is a binary; it is offered for download, never as a
+// failed open.
+fn binary(kind: DocKind, read: &PreviewRead) -> bool {
+    use systemprompt_ui_screens::build::drive::DriveFailure as F;
+
+    use crate::live::destinations::drive::DriveProblem as Heard;
+    if kind != DocKind::Other {
+        return false;
+    }
+    match &read.text {
+        Ok(text) => text.markdown.contains('\0'),
+        Err(fault) => matches!(fault, Heard::Failed(F::Failed | F::Invalid)),
+    }
 }
 
 // Why: a document the window opens (a row, a tab, a link) is the section's
@@ -90,7 +112,7 @@ pub(super) fn body(app: &mut LiveApp, at: RowRef, kind: DocKind, revision: Optio
     let Some(id) = document_id(&at) else {
         return refuse(app, DriveAsked::Body, gone());
     };
-    if is_desk(kind) || is_live(app, &id) {
+    if is_desk(app, &id, kind) || is_live(app, &id) {
         let body = DriveBody::Desk(kind);
         return answer(app, Answer::Body { id: at, body });
     }
@@ -153,15 +175,17 @@ pub(crate) fn previewed(app: &mut LiveApp, id: &DocumentId, read: &PreviewRead) 
         .detail
         .as_ref()
         .is_ok_and(|d| d.document.format == "html" || d.document.mime_type == "text/html");
-    let next = if html || is_desk(kind) {
+    let next = if html || is_desk(app, id, kind) {
         Some(DriveBody::Desk(kind))
     } else if body == DriveBody::Unreadable {
         None
+    } else if binary(kind, read) {
+        Some(DriveBody::Unreadable)
     } else {
         Some(match &read.text {
             Ok(text) => {
                 session(app).anchors.clone_from(&text.anchors);
-                if kind == DocKind::Markdown {
+                if matches!(kind, DocKind::Markdown | DocKind::Word) {
                     DriveBody::Markdown(text.markdown.clone())
                 } else {
                     DriveBody::Text(text.markdown.clone())

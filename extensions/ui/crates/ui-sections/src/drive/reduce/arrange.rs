@@ -21,7 +21,6 @@ fn keep_shown_picks(s: &mut DriveState) {
 
 pub(super) fn filters(s: &mut DriveState, intent: DriveIntent) {
     match intent {
-        DriveIntent::ToggleFilters => s.filters_open = !s.filters_open,
         DriveIntent::SetKinds(kinds) => s.filters.kinds = kinds,
         DriveIntent::SetOwners(owners) => s.filters.owners = owners,
         _ => s.filters = Filters::default(),

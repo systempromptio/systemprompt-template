@@ -2,7 +2,6 @@
 //! the store as its rows, the minute's tick, an edit kept or refused, a sync
 //! pass, a run started and the credentials.
 
-use chrono::Utc;
 use systemprompt_routines::store::StoredRoutines;
 use systemprompt_ui_sections::scheduled::{
     ScheduledAnswer, ScheduledAsked, ScheduledProblem, Ticket, answer,
@@ -14,7 +13,7 @@ use super::effect::ScheduledEvent;
 use super::{credentials, forms, is_open, rows};
 
 fn now_ms() -> i64 {
-    Utc::now().timestamp_millis()
+    crate::clock::now().timestamp_millis()
 }
 
 fn told(

@@ -12,6 +12,7 @@
 mod bindings;
 pub mod browser;
 mod crumbs;
+pub mod knowledge;
 mod lines;
 pub mod live_page;
 mod marks;

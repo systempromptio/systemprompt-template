@@ -4,9 +4,9 @@
 //! kept opens as it always did.
 
 use systemprompt_device::view::AccountStatus;
-use systemprompt_ui_views::drive::workspace::WorkspaceIntent;
+use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, WorkspaceReport};
 
-use super::super::drive::ui::{SavedPanes, workspace_intent};
+use super::super::drive::ui::{SavedPanes, workspace_intent, workspace_report};
 use super::super::{Effect, LiveApp, Prefs, Start};
 use super::account;
 use super::drive_desks::{browsing_as, settle};
@@ -28,12 +28,12 @@ fn app() -> LiveApp {
 #[test]
 fn the_index_follows_a_drag_and_is_written_once_when_it_settles() {
     let mut app = app();
-    workspace_intent(&mut app, WorkspaceIntent::ResizeOutline(260));
+    workspace_report(&mut app, WorkspaceReport::ResizeOutline(260));
     settle(&mut app);
     assert_eq!(app.drive.ui.workspace.panes.outline_width, Some(260));
     assert!(saved(&mut app).is_empty(), "nothing is written mid drag");
-    workspace_intent(&mut app, WorkspaceIntent::ResizeOutline(280));
-    workspace_intent(&mut app, WorkspaceIntent::SettleOutline);
+    workspace_report(&mut app, WorkspaceReport::ResizeOutline(280));
+    workspace_report(&mut app, WorkspaceReport::SettleOutline);
     settle(&mut app);
     let written = saved(&mut app);
     assert_eq!(written.len(), 1);
@@ -92,4 +92,23 @@ fn a_window_file_from_before_the_panes_were_kept_opens_at_the_defaults() {
         !written.contains("drive_panes"),
         "a default layout writes no key"
     );
+}
+
+#[test]
+fn the_palette_opens_and_closes_the_contents_flyout_through_the_host() {
+    use systemprompt_ui_views::components::locale::Locale;
+    use systemprompt_ui_views::drive::workspace::workspace_bindings;
+    let mut app = app();
+    let table = workspace_bindings(Locale::En);
+    let reach = |wanted: &WorkspaceIntent| {
+        table
+            .iter()
+            .filter_map(|b| b.intent(None))
+            .find(|i| i == wanted)
+            .unwrap_or_else(|| panic!("{wanted:?} is not in the palette"))
+    };
+    workspace_intent(&mut app, reach(&WorkspaceIntent::OpenOutline));
+    assert!(app.drive.ui.workspace.panes.over);
+    workspace_intent(&mut app, reach(&WorkspaceIntent::CloseOutline));
+    assert!(!app.drive.ui.workspace.panes.over);
 }

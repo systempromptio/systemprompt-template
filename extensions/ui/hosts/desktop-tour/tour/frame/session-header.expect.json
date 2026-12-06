@@ -22,17 +22,17 @@
       "label": "Title bar"
     },
     {
+      "key": "app-menu",
+      "role": "button",
+      "label": "Menu"
+    },
+    {
       "key": "toggle-sidebar",
       "role": "button",
       "label": "Hide sidebar",
       "states": {
         "expanded": true
       }
-    },
-    {
-      "key": "app-menu",
-      "role": "button",
-      "label": "Menu"
     },
     {
       "key": "project-switcher",
@@ -161,8 +161,8 @@
     }
   ],
   "focus": [
-    "toggle-sidebar",
     "app-menu",
+    "toggle-sidebar",
     "project-switcher",
     "changes",
     "open-palette",

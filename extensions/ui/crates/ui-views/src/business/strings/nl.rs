@@ -15,6 +15,7 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::ActionFailed => "Dat is niet opgeslagen. {{cause}}",
         BizWords::Messages => "Berichten",
         BizWords::Send => "Versturen",
+        BizWords::MembersDescription => "De mensen met toegang en de groepen waartoe ze behoren.",
         BizWords::Conversations => "Gesprekken",
         BizWords::NoMessages => "Nog geen berichten in dit gesprek.",
         BizWords::PickConversation => "Kies een gesprek.",

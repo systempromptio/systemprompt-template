@@ -11,7 +11,7 @@ use systemprompt_ui_components::{layout, pointer};
 
 use super::model::WorkspaceDocument;
 use super::words::WorkspaceWords as W;
-use super::{Send, WorkspaceIntent};
+use super::{Report, WorkspaceReport};
 
 const DIVIDER_KEY: &str = "workspace-outline-divider";
 
@@ -86,15 +86,15 @@ pub fn outline_width(t: &Tokens, kept: Option<u32>) -> f32 {
 
 // Why: the strip between the index and the page: a drag, the arrow keys
 // (Shift for a larger step), a reader's increment and Home (the default)
-// resize it; every change is an intent with the width in whole points, and
+// resize it; every change is a report with the width in whole points, and
 // the drag's end or a key's step settles it so the host keeps it once.
-pub(super) fn divider<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, send: Send<S>) -> El {
+pub(super) fn divider<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, send: Report<S>) -> El {
     let s = &t.layout.space;
     let (least, greatest, default) = outline_range(t);
     let width = outline_width(t, doc.panes.outline_width);
     let (fine, coarse) = (s.xs, s.xl);
     let to =
-        move |px: f32| WorkspaceIntent::ResizeOutline(px.clamp(least, greatest).round() as u32);
+        move |px: f32| WorkspaceReport::ResizeOutline(px.clamp(least, greatest).round() as u32);
     let line = layout::hairline_frame(t, el().w(s.none).h_full()).a11y_hidden();
     el().key(DIVIDER_KEY)
         .role("separator")
@@ -117,7 +117,7 @@ pub(super) fn divider<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, send: Sen
             let at = if d.cancelled() { d.data } else { d.data + d.dx };
             send(st, to(at));
             if d.phase == Phase::Up {
-                send(st, WorkspaceIntent::SettleOutline);
+                send(st, WorkspaceReport::SettleOutline);
             }
         })
         .on_key(move |st: &mut S, ev: &KeyEvent, _| {
@@ -129,11 +129,11 @@ pub(super) fn divider<S: 'static>(t: &Tokens, doc: &WorkspaceDocument, send: Sen
                 _ => return false,
             };
             send(st, to(at));
-            send(st, WorkspaceIntent::SettleOutline);
+            send(st, WorkspaceReport::SettleOutline);
             true
         })
         .on_set_value(move |st: &mut S, value, _| {
             send(st, to(value as f32));
-            send(st, WorkspaceIntent::SettleOutline);
+            send(st, WorkspaceReport::SettleOutline);
         })
 }

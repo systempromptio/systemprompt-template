@@ -41,24 +41,13 @@ const fn field_kind(kind: FieldType) -> FactFieldKind {
     }
 }
 
-const ARTICLES: [&str; 3] = ["A ", "An ", "The "];
-
 #[must_use]
 pub(super) fn kind_name(kind: &KindView) -> String {
-    let Some(said) = kind
-        .description
-        .as_deref()
-        .map(str::trim)
-        .filter(|d| !d.is_empty())
-    else {
-        return title(kind.kind.as_str());
-    };
-    let bare = ARTICLES
-        .iter()
-        .find_map(|a| said.strip_prefix(a))
-        .unwrap_or(said)
-        .trim_end_matches('.');
-    title(bare)
+    title(kind.kind.as_str())
+}
+
+fn described(text: Option<&str>) -> String {
+    text.map(str::trim).unwrap_or_default().to_owned()
 }
 
 #[must_use]
@@ -73,6 +62,7 @@ pub(super) fn kind_info(kind: &KindView) -> KindInfo {
     KindInfo {
         id: kind.kind.as_str().to_owned(),
         name: kind_name(kind),
+        description: described(kind.description.as_deref()),
         subject: kind.subject.clone(),
         fields: kind
             .fields
@@ -93,6 +83,7 @@ pub(super) fn topic_info(topic: &TopicView) -> TopicInfo {
     TopicInfo {
         id: topic.id.as_str().to_owned(),
         name: topic.name.clone(),
+        description: described(topic.description.as_deref()),
     }
 }
 

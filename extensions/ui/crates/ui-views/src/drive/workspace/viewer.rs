@@ -19,7 +19,7 @@ use super::margin::margin_marks;
 use super::model::{DocBody, WorkspaceDocument};
 use super::outline::rail;
 use super::words::WorkspaceWords as W;
-use super::{Send, WorkspaceIntent};
+use super::{Report, Send, WorkspaceIntent};
 use crate::drive::PREVIEW_MEASURE;
 use crate::transcript::RowRef;
 
@@ -33,17 +33,18 @@ pub(super) type Ctx<S> = (SizeClass, Locale, Send<S>);
 
 type Marks<'a, S> = Option<&'a [(usize, MarginMark<S>)]>;
 
-// Why: `beside` says whether the outline rail has room beside the page.
+// Why: `beside` holds the rail's layout report when the outline rail has
+// room beside the page.
 pub(super) fn main<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
-    (size, beside): (SizeClass, bool),
+    (size, beside): (SizeClass, Option<Report<S>>),
     send: Send<S>,
 ) -> El {
     let s = &t.layout.space;
     let mut main = row().key("workspace-main").w_full().grow(1.0).min_h(s.none);
-    if beside {
-        main = main.child(rail(t, doc, size, send));
+    if let Some(report) = beside {
+        main = main.child(rail(t, doc, size, (send, report)));
     }
     let page = col()
         .key(VIEWER_KEY)

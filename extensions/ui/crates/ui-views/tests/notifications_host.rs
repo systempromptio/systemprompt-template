@@ -33,6 +33,7 @@ fn notice(id: &str, title: &str, day: NoticeDay, ago: Elapsed, subject: Subject)
         ago,
         unread: true,
         subject,
+        from: systemprompt_ui_views::notifications::Provenance::default(),
     }
 }
 

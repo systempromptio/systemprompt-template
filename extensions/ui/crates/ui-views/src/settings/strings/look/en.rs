@@ -97,5 +97,13 @@ pub(super) const fn text(key: LookWords) -> &'static str {
         LookWords::ZoomPercent => "{{percent}}%",
         LookWords::Light => "Light",
         LookWords::Dark => "Dark",
+        LookWords::GroupSidebar => "Sidebar",
+        LookWords::SidebarAbout => {
+            "Pinned destinations show in the sidebar in this order; the rest are under More."
+        },
+        LookWords::SidebarMoveUp => "Move up",
+        LookWords::SidebarMoveDown => "Move down",
+        LookWords::SidebarSettingsLocked => "Always shown last",
+        LookWords::SidebarSettings => "Settings",
     }
 }

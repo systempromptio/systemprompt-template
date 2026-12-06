@@ -30,6 +30,20 @@ const FIXED: &[&str] = &[
     "graph-layout",
     "brain-graph-zoom-reset",
     "graph-filters",
+    "graph-kind-pick",
+    "graph-topic-pick",
+    "graph-fit",
+    "graph-picker",
+    "graph-pick-all",
+    "taxonomy-intro",
+    "taxonomy-kinds",
+    "taxonomy-topics",
+    "taxonomy-links",
+    "fact-summary",
+    "fact-history",
+    "fact-gone",
+    "fact-gone-close",
+    "act-more",
     "brain-graph-count",
     "brain-graph-canvas",
     "brain-graph-empty",
@@ -69,7 +83,9 @@ const FIXED: &[&str] = &[
     "edit-cancel",
 ];
 
-const TAB_NAMES: [&str; 5] = ["overview", "facts", "graph", "activity", "review"];
+const TAB_NAMES: [&str; 6] = [
+    "overview", "facts", "graph", "taxonomy", "activity", "review",
+];
 
 fn tabs(keys: &mut Vec<String>) {
     keys.extend(BrainTab::ALL.iter().map(|tab| tab_key(*tab)));
@@ -85,7 +101,8 @@ fn reads(app: &LiveApp, keys: &mut Vec<String>) {
             format!("open-kind-{id}"),
             format!("never-open-{id}"),
             format!("form-kind-{id}"),
-            format!("graph-kind-{id}"),
+            format!("graph-pick-{id}"),
+            format!("taxonomy-kind-{id}"),
         ]);
         keys.extend(kind.fields.iter().flat_map(|f| {
             [
@@ -96,7 +113,8 @@ fn reads(app: &LiveApp, keys: &mut Vec<String>) {
     }
     for topic in reads.topics.ready().into_iter().flatten() {
         keys.push(format!("topic-filter-{}", topic.id.as_str()));
-        keys.push(format!("graph-topic-{}", topic.id.as_str()));
+        keys.push(format!("graph-pick-{}", topic.id.as_str()));
+        keys.push(format!("taxonomy-topic-{}", topic.id.as_str()));
     }
     for recall in reads.recalls.ready().into_iter().flatten() {
         keys.push(format!("recall-{}", recall.id.as_str()));

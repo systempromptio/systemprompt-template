@@ -162,3 +162,62 @@ fn a_reference_a_notice_names_is_handed_to_the_host_as_it_is() {
     );
     assert_eq!(fake.mark("a"), NoticeMark::Settled);
 }
+
+fn by_victor(fake: &mut Fake) {
+    if let Some(feed) = fake.state.feed.as_mut() {
+        for notice in &mut feed.notices {
+            notice.from.actor = Some(systemprompt_ui_sections::notifications::Actor {
+                key: "victor".to_owned(),
+                name: "Victor".to_owned(),
+                agent: false,
+            });
+        }
+    }
+}
+
+#[test]
+fn marking_a_group_read_marks_each_unread_notice_in_it() {
+    let mut fake = Fake::read(&[("a", true), ("b", false), ("c", true)]);
+    by_victor(&mut fake);
+    let key = match fake.state.inbox().entries().first() {
+        Some(systemprompt_ui_sections::notifications::InboxEntry::Group(g)) => g.key.clone(),
+        _ => panic!("one actor's notices are one group"),
+    };
+    let asked = fake.press(I::MarkGroupRead(key.clone()));
+    assert_eq!(
+        asked,
+        [
+            R::Mark(MarkScope::One(at("a"))),
+            R::Mark(MarkScope::One(at("c"))),
+        ]
+    );
+    assert_eq!(fake.mark("a"), NoticeMark::Marking);
+    assert!(fake.press(I::ToggleGroup(key.clone())).is_empty());
+    assert!(fake.state.inbox().expanded(&key));
+    fake.press(I::ToggleGroup(key.clone()));
+    assert!(!fake.state.inbox().expanded(&key));
+}
+
+#[test]
+fn the_filter_and_hide_read_are_held_by_the_section() {
+    use systemprompt_ui_sections::notifications::{InboxFilter, NoticeSource};
+    let mut fake = Fake::read(&[("a", true), ("b", false)]);
+    assert!(!fake.state.hides_read());
+    fake.press(I::Filter(InboxFilter::Unread));
+    assert_eq!(fake.state.inbox().entries().len(), 1);
+    fake.press(I::Filter(InboxFilter::All));
+    fake.press(I::ToggleHideRead);
+    assert!(fake.state.hides_read());
+    assert_eq!(fake.state.inbox().entries().len(), 1);
+    fake.press(I::ToggleSource(NoticeSource::Crm));
+    assert!(fake.state.inbox().entries().is_empty());
+    fake.press(I::ToggleSource(NoticeSource::Crm));
+    assert_eq!(fake.state.inbox().picked, Vec::<NoticeSource>::new());
+}
+
+#[test]
+fn read_rows_hide_by_default_once_everything_is_read() {
+    let fake = Fake::read(&[("a", false), ("b", false)]);
+    assert!(fake.state.hides_read());
+    assert!(fake.state.inbox().entries().is_empty());
+}

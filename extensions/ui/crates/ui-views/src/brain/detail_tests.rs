@@ -35,6 +35,7 @@ fn open(acts: FactActs) -> FactOpen {
         body: Load::Ready(FactBody {
             statement: "Acme pays net 30".to_owned(),
             source: "Entered by a person".to_owned(),
+            entered: None,
             when: When {
                 ago_ms: 60_000,
                 absolute: "1 Jan 2026, 09:00".to_owned(),

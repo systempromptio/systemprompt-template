@@ -60,6 +60,7 @@ pub(super) const fn text(key: FrameWords) -> &'static str {
         FrameWords::CmdOpenDestination => "Naar een bestemming gaan",
         FrameWords::Details => "Details",
         FrameWords::Destinations => "Bestemmingen",
+        FrameWords::MoreDestinations => "Meer",
         FrameWords::NotConnected => "Verschijnt zodra deze app met een instantie is verbonden.",
         FrameWords::NoHarness => {
             "Deze instantie biedt deze app niet aan; een beheerder kan dat inschakelen."

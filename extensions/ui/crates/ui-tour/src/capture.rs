@@ -177,6 +177,14 @@ fn accents() -> Vec<Color> {
         .collect()
 }
 
+// Why: a looping mark's ring scales past the status mark's size mid beat;
+// it is judged by the size it is laid out at, before its loop's scale.
+fn at_rest(e: &ElementInfo) -> [f32; 4] {
+    let [x, y, w, h] = e.rect;
+    let scale = if e.scale > 0.0 { e.scale } else { 1.0 };
+    [x, y, w / scale, h / scale]
+}
+
 // Why: an element is named by its keyed ancestors as a tree node is, so a
 // layout rule can pick out a key Rune repeats.
 fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
@@ -193,7 +201,7 @@ fn geometry(all: &[ElementInfo]) -> Vec<Geometry> {
             scrolls_x: e.scroll_axes[0],
             accent: e.opacity > 0.0
                 && accents.contains(&e.fill)
-                && !is_status_mark(e.rect, e.radius),
+                && !is_status_mark(at_rest(e), e.radius),
         })
         .collect()
 }

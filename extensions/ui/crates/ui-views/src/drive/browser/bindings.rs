@@ -44,8 +44,6 @@ fn view_bindings(locale: Locale) -> Vec<Binding<BrowserIntent>> {
         ),
         palette(BrowserIntent::SortBy(BrowserSort::Name), w(W::CmdSortName)),
         palette(BrowserIntent::SortBy(BrowserSort::Type), w(W::CmdSortType)),
-        chord(BrowserIntent::ToggleFilters, "Mod+Alt+F"),
-        palette(BrowserIntent::ToggleFilters, w(W::CmdFilters)),
         palette(BrowserIntent::Refilter, w(W::CmdFilter)),
         palette(BrowserIntent::ClearFilters, w(W::CmdClearFilters)),
         chord(BrowserIntent::ToggleNewMenu, "Mod+Alt+N"),

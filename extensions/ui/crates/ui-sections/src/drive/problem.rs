@@ -53,6 +53,8 @@ pub enum DriveProblem {
     FileUnread,
     #[error("the file could not be written where the person chose")]
     NotSaved,
+    #[error("the document's file is missing from the instance's storage")]
+    MissingFile,
     #[error("the instance did not carry the request out: {0:?}")]
     Instance(InstanceFault),
 }
@@ -80,6 +82,7 @@ impl DriveProblem {
             Self::NotText => DriveSay::NotText,
             Self::FileUnread => DriveSay::FileUnread,
             Self::NotSaved => DriveSay::NotSaved,
+            Self::MissingFile => DriveSay::MissingFile,
         };
         say.text(locale).to_owned()
     }

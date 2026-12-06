@@ -43,6 +43,7 @@ pub fn kinds() -> Vec<KindInfo> {
     let k = |id: &str, name: &str, subject: &str, fields| KindInfo {
         id: id.to_owned(),
         name: name.to_owned(),
+        description: format!("A {} the team holds about a {subject}", name.to_lowercase()),
         subject: subject.to_owned(),
         fields,
     };
@@ -90,6 +91,7 @@ pub fn topics() -> Vec<TopicInfo> {
     .map(|(id, name)| TopicInfo {
         id: (*id).to_owned(),
         name: (*name).to_owned(),
+        description: String::new(),
     })
     .collect()
 }
@@ -234,6 +236,7 @@ pub fn body() -> FactBody {
     FactBody {
         statement: "Acme renews on the enterprise tier each March, with the price fixed for the first year.".to_owned(),
         source: "The renewal call on 12 November, confirmed by Dana Whitfield".to_owned(),
+        entered: None,
         when: when(2 * 60 * MIN),
         fields: vec![
             ("Kind".to_owned(), "Decision".to_owned()),

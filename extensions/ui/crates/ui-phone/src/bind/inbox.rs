@@ -74,6 +74,7 @@ pub fn feed(locale: Locale, snapshot: &InboxSnapshot, now: DateTime<Utc>) -> Fee
                 ago: elapsed(now, n.last_event_at),
                 unread: n.read_at.is_none(),
                 subject: Subject::Feed,
+                from: systemprompt_ui_sections::notifications::Provenance::default(),
             })
             .collect(),
         unread: u64::try_from(snapshot.unread).unwrap_or(0),

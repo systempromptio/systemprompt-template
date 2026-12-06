@@ -109,6 +109,7 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::CmdRadial => "Brain-graaf: radiaal indelen",
         MoreWords::CmdGraphFind => "Brain-graaf: een onderwerp zoeken",
         MoreWords::CmdGraphFit => "Brain-graaf: passend maken",
+        MoreWords::CmdGraphPickClose => "Brain-graaf: de kiezer sluiten",
         MoreWords::CmdCloseSubject => "Brain-graaf: onderwerp sluiten",
         MoreWords::CmdAskResolve => "Brain: deze betwisting afhandelen",
         MoreWords::CmdUphold => "Brain: betwisting toekennen en feit intrekken",
@@ -132,5 +133,49 @@ pub(super) const fn text(key: MoreWords) -> &'static str {
         MoreWords::SessionLine => "Sessie {{session}}",
         MoreWords::OpenKindFacts => "De feiten van een soort openen",
         MoreWords::KindRates => "Geciteerd {{cited}}, gecorrigeerd {{corrected}}",
+        MoreWords::TabTaxonomy => "Taxonomie",
+        MoreWords::CmdTabTaxonomy => "Brain: toon de taxonomie",
+        MoreWords::TaxonomyIntro => {
+            "Hoe het Brain is ingedeeld: de soorten feiten die het bewaart, de onderwerpen waaronder ze vallen en hoe soorten aan elkaar linken."
+        },
+        MoreWords::TaxonomyKinds => "Soorten",
+        MoreWords::ColWhat => "Wat het bevat",
+        MoreWords::NeverWord => "Nooit",
+        MoreWords::TaxonomyTopics => "Onderwerpen",
+        MoreWords::TopicsEmpty => "Er zijn geen onderwerpen gedeclareerd.",
+        MoreWords::TaxonomyLinks => "Hoe soorten linken",
+        MoreWords::LinksEmpty => "Nog geen feit linkt de ene soort aan de andere.",
+        MoreWords::KindLink => "{{from}} → {{to}}",
+        MoreWords::LinkVia => "Via {{field}}",
+        MoreWords::TaxonomyGaps => {
+            "Synoniemen, belangrijkheidsgewichten en doelgroepen van onderwerpen worden hier nog niet getoond."
+        },
+        MoreWords::KindPick => "Soort",
+        MoreWords::TopicPick => "Onderwerp",
+        MoreWords::AllKinds => "Alle soorten",
+        MoreWords::AllTopics => "Alle onderwerpen",
+        MoreWords::PickedKind => "Soort: {{name}}",
+        MoreWords::PickedTopic => "Onderwerp: {{name}}",
+        MoreWords::ActiveFilters => "Alleen getoond",
+        MoreWords::Summary => "Samenvatting",
+        MoreWords::SubjectWord => "Onderwerp van het feit",
+        MoreWords::History => "Geschiedenis",
+        MoreWords::EnteredBy => "Ingevoerd door {{name}}",
+        MoreWords::EnteredByTeam => "Ingevoerd door een teamlid",
+        MoreWords::ByTeammate => "Een teamlid",
+        MoreWords::ByBrain => "Het Brain",
+        MoreWords::MoreActions => "Meer acties",
+        MoreWords::FieldDays => "{{count}} dagen",
+        MoreWords::GoneFact => {
+            "Een feit dat inmiddels is verwijderd of buiten wat u mag lezen valt"
+        },
+        MoreWords::GoneTitle => "Dit feit is niet beschikbaar",
+        MoreWords::GoneCause => {
+            "Het is mogelijk gewist of vervangen, of het hoort bij een project of groep die uw account niet leest. Beheerder zijn verruimt niet wat het Brain u toont."
+        },
+        MoreWords::RecallGroupOne => "{{count}} oproep in deze sessie",
+        MoreWords::RecallGroupOther => "{{count}} oproepen in deze sessie",
+        MoreWords::KindsByFacts => "Soorten op actuele feiten",
+        MoreWords::NeverRecalledHead => "Nooit opgeroepen",
     }
 }

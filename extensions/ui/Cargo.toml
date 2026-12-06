@@ -261,7 +261,7 @@ qrcode = { version = "0.15", default-features = false }
 # Why: the desktop file preview renders PDF pages through the system Pdfium.
 pdfium-render = "0.9"
 # Why: the desktop app's embedded web panes; behind the host's `webview` feature.
-wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }
 # Why: the spreadsheet engine (the library, not the xlsx wrapper), for a later phase.
 ironcalc_base = "=0.9.1"
 

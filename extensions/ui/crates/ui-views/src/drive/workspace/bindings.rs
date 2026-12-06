@@ -32,7 +32,7 @@ pub fn doc_mode_bindings(locale: Locale) -> Vec<Binding<DocModeIntent>> {
 
 #[must_use]
 pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
-    vec![
+    let mut table = vec![
         palette(WorkspaceIntent::Back, W::CmdBack.text(locale)),
         chord(WorkspaceIntent::ToggleOutline, "Mod+Alt+I"),
         palette(WorkspaceIntent::ToggleOutline, W::CmdOutline.text(locale)),
@@ -90,6 +90,13 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
         palette(WorkspaceIntent::NextPage, W::CmdNext.text(locale)),
         chord(WorkspaceIntent::CommentOn, "C"),
         palette(WorkspaceIntent::CommentOn, W::CmdNewComment.text(locale)),
+    ];
+    table.extend(thread_bindings(locale));
+    table
+}
+
+fn thread_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
+    vec![
         palette(WorkspaceIntent::SendComment, W::CmdSendComment.text(locale)),
         palette(WorkspaceIntent::OpenThread, W::CmdOpenThread.text(locale)),
         palette(
@@ -113,5 +120,15 @@ pub fn workspace_bindings(locale: Locale) -> Vec<Binding<WorkspaceIntent>> {
             WorkspaceIntent::ShowResolvedComments,
             W::CmdShowResolved.text(locale),
         ),
+        palette(WorkspaceIntent::OpenOutline, W::CmdOpenOutline.text(locale)),
+        palette(
+            WorkspaceIntent::CloseOutline,
+            W::CmdCloseOutline.text(locale),
+        ),
+        palette(
+            WorkspaceIntent::SelectThread,
+            W::CmdSelectThread.text(locale),
+        ),
+        palette(WorkspaceIntent::ClosePopup, W::CmdClosePopup.text(locale)),
     ]
 }

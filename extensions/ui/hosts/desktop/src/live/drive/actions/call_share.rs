@@ -10,7 +10,6 @@ use systemprompt_identifiers::{
 use systemprompt_models::documents::client::{
     CommentRequest, DriveAnchor, ShareRequest, ThumbnailSize,
 };
-use systemprompt_ui_screens::build::drive::DriveFailure;
 
 use super::answer::DriveAnswer;
 use super::optimism::OpTicket;
@@ -22,7 +21,7 @@ const PEOPLE_LIMIT: usize = 20;
 pub(super) type Client<'a> = Result<&'a DriveClient, DriveProblem>;
 
 pub(super) fn fail(error: &DriveError) -> DriveProblem {
-    DriveProblem::Failed(DriveFailure::from(error))
+    crate::live::destinations::drive::drive_problem(error)
 }
 
 pub(super) async fn public_links(drive: Client<'_>, id: DocumentId) -> DriveAnswer {

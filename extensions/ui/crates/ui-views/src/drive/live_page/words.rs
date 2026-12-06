@@ -30,6 +30,9 @@ systemprompt_ui_components::catalogue_keys! {
         CmdAllowAlways,
         CmdDeny,
         CmdRetry,
+        CmdForget,
+        Refresh,
+        CmdRefresh,
     }
 }
 
@@ -73,11 +76,16 @@ impl Catalogue for LiveWords {
             (Locale::En, Self::Unavailable) => {
                 "This instance serves no live pages yet; the stored page shows instead."
             },
+            (Locale::En, Self::Refresh) => "Refresh data",
+            (Locale::En, Self::CmdRefresh) => "Refresh the live page's data",
             (Locale::En, Self::Retry) => "Try again",
             (Locale::En, Self::CmdAllowOnce) => "Allow the live page this once",
             (Locale::En, Self::CmdAllowAlways) => "Always allow the live page",
             (Locale::En, Self::CmdDeny) => "Refuse the live page",
             (Locale::En, Self::CmdRetry) => "Load the live page again",
+            (Locale::En, Self::CmdForget) => {
+                "Forget the decision on the live page's first connector"
+            },
             (Locale::Es, Self::Page) => "Página en vivo",
             (Locale::Es, Self::Frame) => "{{name}}, página en vivo",
             (Locale::Es, Self::Publisher) => "Publicada por {{name}}",
@@ -111,11 +119,16 @@ impl Catalogue for LiveWords {
             (Locale::Es, Self::Unavailable) => {
                 "Esta instancia aún no sirve páginas en vivo; se muestra la página guardada."
             },
+            (Locale::Es, Self::Refresh) => "Actualizar datos",
+            (Locale::Es, Self::CmdRefresh) => "Actualizar los datos de la página en vivo",
             (Locale::Es, Self::Retry) => "Reintentar",
             (Locale::Es, Self::CmdAllowOnce) => "Permitir la página en vivo esta vez",
             (Locale::Es, Self::CmdAllowAlways) => "Permitir siempre la página en vivo",
             (Locale::Es, Self::CmdDeny) => "Rechazar la página en vivo",
             (Locale::Es, Self::CmdRetry) => "Cargar de nuevo la página en vivo",
+            (Locale::Es, Self::CmdForget) => {
+                "Olvidar la decisión sobre el primer conector de la página en vivo"
+            },
             (Locale::Fr, Self::Page) => "Page dynamique",
             (Locale::Fr, Self::Frame) => "{{name}}, page dynamique",
             (Locale::Fr, Self::Publisher) => "Publiée par {{name}}",
@@ -149,11 +162,16 @@ impl Catalogue for LiveWords {
             (Locale::Fr, Self::Unavailable) => {
                 "Cette instance ne sert pas encore de pages dynamiques ; la page enregistrée s'affiche."
             },
+            (Locale::Fr, Self::Refresh) => "Actualiser les données",
+            (Locale::Fr, Self::CmdRefresh) => "Actualiser les données de la page dynamique",
             (Locale::Fr, Self::Retry) => "Réessayer",
             (Locale::Fr, Self::CmdAllowOnce) => "Autoriser la page dynamique cette fois",
             (Locale::Fr, Self::CmdAllowAlways) => "Toujours autoriser la page dynamique",
             (Locale::Fr, Self::CmdDeny) => "Refuser la page dynamique",
             (Locale::Fr, Self::CmdRetry) => "Recharger la page dynamique",
+            (Locale::Fr, Self::CmdForget) => {
+                "Oublier la décision sur le premier connecteur de la page dynamique"
+            },
             (Locale::Nl, Self::Page) => "Live pagina",
             (Locale::Nl, Self::Frame) => "{{name}}, live pagina",
             (Locale::Nl, Self::Publisher) => "Gepubliceerd door {{name}}",
@@ -187,11 +205,16 @@ impl Catalogue for LiveWords {
             (Locale::Nl, Self::Unavailable) => {
                 "Deze instantie biedt nog geen live pagina's; de opgeslagen pagina wordt getoond."
             },
+            (Locale::Nl, Self::Refresh) => "Gegevens vernieuwen",
+            (Locale::Nl, Self::CmdRefresh) => "De gegevens van de live pagina vernieuwen",
             (Locale::Nl, Self::Retry) => "Opnieuw proberen",
             (Locale::Nl, Self::CmdAllowOnce) => "De live pagina deze keer toestaan",
             (Locale::Nl, Self::CmdAllowAlways) => "De live pagina altijd toestaan",
             (Locale::Nl, Self::CmdDeny) => "De live pagina weigeren",
             (Locale::Nl, Self::CmdRetry) => "De live pagina opnieuw laden",
+            (Locale::Nl, Self::CmdForget) => {
+                "De beslissing over de eerste connector van de live pagina vergeten"
+            },
         }
     }
 }

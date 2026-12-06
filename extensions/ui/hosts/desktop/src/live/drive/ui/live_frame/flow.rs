@@ -5,7 +5,7 @@ use systemprompt_identifiers::{DocumentId, McpServerId, McpToolName};
 use systemprompt_models::documents::live_pages::{
     CallRequest, ConsentDecision, ConsentState, LivePagePermissions,
 };
-use systemprompt_ui_views::drive::live_page::LiveIntent;
+use systemprompt_ui_views::drive::live_page::{LiveIntent, LiveReport};
 
 use super::super::super::super::{Effect, LiveApp};
 use super::super::super::actions::DriveRequest;
@@ -26,6 +26,16 @@ pub(super) fn ask(app: &mut LiveApp, call: LiveCall) {
 pub(crate) fn opened(app: &mut LiveApp, document: DocumentId) {
     if desk(app).document.as_ref() == Some(&document) {
         return;
+    }
+    let d = desk(app);
+    if let (LiveConsent::Once, Some(old)) = (d.consent, d.document.clone()) {
+        ask(
+            app,
+            LiveCall::Revoke {
+                document: old,
+                scope: "mcp".to_owned(),
+            },
+        );
     }
     let kept = desk(app).kept_scroll.take().filter(|(d, _)| d == &document);
     *desk(app) = LiveDesk {
@@ -116,6 +126,7 @@ fn route(app: &mut LiveApp, call: FrameCall) {
                 approval: None,
                 cache: None,
             };
+            super::approve::sent(d, call.id, &request);
             ask(
                 app,
                 LiveCall::Call {
@@ -149,12 +160,7 @@ pub(crate) fn frame_message(app: &mut LiveApp, payload: &str) {
         },
         Some(FrameMessage::Call(call)) => route(app, call),
         Some(FrameMessage::Size { height }) => desk(app).height = Some(height),
-        Some(FrameMessage::Runtime(asked)) => {
-            desk(app).withheld = true;
-            if let Some(reply) = super::runtime::runtime(asked) {
-                post(app, reply);
-            }
-        },
+        Some(FrameMessage::Runtime(asked)) => super::runtime::serve(app, asked),
         Some(FrameMessage::Unknown { id }) => {
             post(app, router::refuse(id, UNKNOWN, "unknown method"));
         },
@@ -170,20 +176,26 @@ fn decide(app: &mut LiveApp, consent: LiveConsent, decision: Option<ConsentDecis
     flush(app);
 }
 
+pub(crate) const fn report(app: &mut LiveApp, report: LiveReport) {
+    let LiveReport::Place {
+        x,
+        y,
+        width,
+        height,
+    } = report;
+    desk(app).place = Some([x as f32, y as f32, width as f32, height as f32]);
+}
+
 pub(crate) fn intent(app: &mut LiveApp, intent: LiveIntent) {
+    if super::approve::answers(app, intent) {
+        return;
+    }
     match intent {
-        LiveIntent::AllowOnce => decide(app, LiveConsent::Once, None),
+        LiveIntent::Refresh => super::publish::refresh(app),
+        LiveIntent::AllowOnce => decide(app, LiveConsent::Once, Some(ConsentDecision::Granted)),
         LiveIntent::AllowAlways => decide(app, LiveConsent::Always, Some(ConsentDecision::Granted)),
         LiveIntent::Deny => decide(app, LiveConsent::Denied, Some(ConsentDecision::Denied)),
         LiveIntent::Revoke(index) => grants::revoke(app, index),
-        LiveIntent::Place {
-            x,
-            y,
-            width,
-            height,
-        } => {
-            desk(app).place = Some([x as f32, y as f32, width as f32, height as f32]);
-        },
         LiveIntent::Retry => {
             if let Some(id) = app.drive.open.as_ref().map(|o| o.id.clone()) {
                 desk(app).document = None;
@@ -238,7 +250,9 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: LiveHeard) {
             frame,
             result,
         } => {
-            if desk(app).document.as_ref() != Some(&document) || !timing::settled(desk(app), frame)
+            if desk(app).document.as_ref() != Some(&document)
+                || !timing::settled(desk(app), frame)
+                || super::approve::held(app, frame, &result)
             {
                 return;
             }
@@ -248,6 +262,16 @@ pub(crate) fn on_event(app: &mut LiveApp, heard: LiveHeard) {
             };
             post(app, reply);
         },
+        LiveHeard::Approved {
+            document,
+            frame,
+            result,
+        } => super::approve::approved(app, &document, frame, result),
+        LiveHeard::Published {
+            document,
+            id,
+            result,
+        } => super::publish::published(app, &document, id, result),
     }
 }
 

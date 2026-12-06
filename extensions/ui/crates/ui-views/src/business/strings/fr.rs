@@ -15,6 +15,9 @@ pub(super) const fn text(key: BizWords) -> &'static str {
         BizWords::ActionFailed => "Ce n'est pas enregistré. {{cause}}",
         BizWords::Messages => "Messages",
         BizWords::Send => "Envoyer",
+        BizWords::MembersDescription => {
+            "Les personnes ayant accès et les groupes auxquels elles appartiennent."
+        },
         BizWords::Conversations => "Conversations",
         BizWords::NoMessages => "Aucun message dans cette conversation pour l'instant.",
         BizWords::PickConversation => "Choisissez une conversation.",

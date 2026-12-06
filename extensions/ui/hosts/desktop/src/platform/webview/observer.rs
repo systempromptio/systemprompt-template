@@ -12,9 +12,9 @@
 //! [`super::report::parse`]; a page's scripts can reach that channel too, so
 //! nothing reported is trusted past those bounds.
 
-use serde::Serialize;
-
 use super::policy::{FARTHEST, MAX_BLOCKS, MAX_MARKS, MAX_QUOTE};
+
+pub use super::marker::{MarkThread, marker};
 
 pub const BLOCK_ATTRIBUTE: &str = "data-dynwork-block";
 
@@ -25,10 +25,6 @@ pub const CONTROLS: &str = "a, area, button, input, select, textarea, label, sum
      video, audio, [contenteditable=''], [contenteditable='true'], [onclick], [role=button], \
      [role=link], [role=checkbox], [role=switch], [role=tab], [role=menuitem], [role=option], \
      [role=slider]";
-
-// Why: the blocks a comment anchors to, and those of them that hold text.
-const BLOCKS: &str = "h1, h2, h3, h4, h5, h6, p, li, table, tr, td, th";
-const TEXTS: &str = "h1, h2, h3, h4, h5, h6, p, li";
 
 #[must_use]
 pub fn observer() -> String {
@@ -125,70 +121,6 @@ fn picks() -> String {
         mark = MARK_ATTRIBUTE,
         block = BLOCK_ATTRIBUTE,
         controls = serde_json::to_string(CONTROLS).unwrap_or_default(),
-    )
-}
-
-/// One open thread to mark: the numbered block it sits in and its quote.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct MarkThread {
-    pub id: String,
-    pub block: usize,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub quote: Option<String>,
-}
-
-// Why: the blocks are numbered in reading order, a block that only wraps a
-// text block of the same text giving way to it (a table cell its paragraph),
-// so a pick names an opaque number the viewer maps back to its node.
-#[must_use]
-pub fn marker(threads: &[MarkThread]) -> String {
-    let threads = serde_json::to_string(threads).unwrap_or_else(|_| "[]".to_owned());
-    format!(
-        r#"(() => {{
-  const threads = {threads};
-  const own = (el) => [...el.childNodes].filter((c) => !/^(UL|OL)$/.test(c.nodeName));
-  const text = (el) => own(el).map((c) => c.textContent || "").join("");
-  const same = (a, b) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
-  const blocks = [...document.body.querySelectorAll("{blocks}")].filter(
-    (el) => ![...el.querySelectorAll("{texts}")].some((inner) => same(text(inner), text(el))),
-  );
-  blocks.forEach((el, index) => el.setAttribute("{block}", String(index)));
-  const texts = (node) => node.nodeType === 3 ? [node]
-    : /^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|TEXTAREA)$/.test(node.nodeName) ? []
-    : [...node.childNodes].flatMap(texts);
-  const wrap = (node, from, to, id) => {{
-    const middle = from > 0 ? node.splitText(from) : node;
-    if (to - from < middle.data.length) middle.splitText(to - from);
-    const mark = document.createElement("mark");
-    mark.setAttribute("{mark}", id);
-    middle.parentNode.insertBefore(mark, middle);
-    mark.append(middle);
-    return mark;
-  }};
-  threads.forEach((thread) => {{
-    const el = blocks[thread.block];
-    if (!el) return;
-    const nodes = own(el).flatMap(texts).filter((n) => /S/.test(n.data));
-    let marks = [];
-    if (thread.quote === undefined) {{
-      marks = nodes.map((n) => wrap(n, 0, n.data.length, thread.id));
-    }} else {{
-      const node = nodes.find((n) => n.data.includes(thread.quote));
-      if (node) {{
-        const at = node.data.indexOf(thread.quote);
-        marks = [wrap(node, at, at + thread.quote.length, thread.id)];
-      }}
-    }}
-    if (marks[0]) marks[0].id = "dynwork-comment-" + thread.id;
-  }});
-  const style = document.createElement("style");
-  style.textContent = "mark[{mark}]{{cursor:pointer}}";
-  document.head.append(style);
-}})()"#,
-        blocks = BLOCKS,
-        texts = TEXTS,
-        block = BLOCK_ATTRIBUTE,
-        mark = MARK_ATTRIBUTE,
     )
 }
 

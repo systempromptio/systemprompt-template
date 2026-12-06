@@ -10,6 +10,7 @@ mod head;
 mod links;
 mod menu;
 mod rows;
+mod shell_title;
 mod states;
 mod status;
 mod toolbar;
@@ -28,7 +29,7 @@ pub use toolbar::{SCHEDULED_SEARCH_KEY, SCHEDULED_TABS_KEY};
 
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
+use systemprompt_ui_components::theme::rune::{El, TextEdit, col, el, row};
 
 use super::model::{ScheduledList, ScheduledLoad};
 use super::strings::{ScheduledWords as W, word, word_at};
@@ -61,10 +62,23 @@ fn table<S: 'static>(
     if !size.is_compact() {
         body = body.child(head::head(t, model, size, send));
     }
-    let drawn: Vec<El> = shown
-        .into_iter()
-        .map(|r| rows::routine_row(t, r, model, (size, send), layer))
-        .collect();
+    let mut drawn: Vec<El> = Vec::new();
+    for (i, r) in shown.into_iter().enumerate() {
+        if size.is_compact() && i > 0 {
+            drawn.push(
+                row()
+                    .key(format!("scheduled-rule-{i}"))
+                    .w_full()
+                    .a11y_hidden()
+                    .child(
+                        el().h(t.layout.hairline)
+                            .grow(1.0)
+                            .fill(t.phone.row_divider),
+                    ),
+            );
+        }
+        drawn.push(rows::routine_row(t, r, model, (size, send), layer));
+    }
     body.children(drawn)
 }
 

@@ -27,9 +27,7 @@ use super::super::{Effect, Event, LiveApp};
 use super::desks::{DesksEffect, DesksEvent};
 
 pub use desk::{ChatEffect, ChatEvent, CloudChatDesk, PAUSE, TRIES};
-pub use lookups::{
-    BUDGET, CloudConversation, Lookup, get, is_running, list, route_missing, running,
-};
+pub use lookups::{BUDGET, route_missing};
 
 // Why: one call of the chats API; a follow over it reads the log back once
 // and ends, so the desk asks again while the reply is in flight.

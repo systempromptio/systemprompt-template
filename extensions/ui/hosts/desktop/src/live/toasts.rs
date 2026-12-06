@@ -1,5 +1,5 @@
 //! The window's toasts: one for each notice that arrives while the
-//! Notifications destination is not open,
+//! Notifications destination is not open (one summary for a burst),
 //!
 //! and one for each action failure the window would otherwise only log (a send
 //! to a session not on screen, a compact or delete of one, a refused sign-out
@@ -15,6 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use systemprompt_drive::sync::ConflictNotice;
 use systemprompt_engine::store::SessionId;
+use systemprompt_ui_sections::notifications::summarise_arrivals;
 use systemprompt_ui_views::components::feedback::Tone;
 use systemprompt_ui_views::components::locale::{Catalogue, Locale};
 use systemprompt_ui_views::components::theme::Tokens;
@@ -22,7 +23,7 @@ use systemprompt_ui_views::components::theme::rune::El;
 use systemprompt_ui_views::components::toast::{ToastQueue, ToastSpec};
 use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{
-    NotificationIntent, Subject, notice_toast_in, toasts_in,
+    NotificationIntent, Subject, notice_toast_in, summary_toast_in, toasts_in,
 };
 use systemprompt_ui_views::settings::SettingsSection;
 use systemprompt_ui_views::transcript::RowRef;
@@ -69,6 +70,7 @@ pub enum ToastSubject {
     DriveIssues,
     Update(UpdateAction),
     ScheduledRun(RowRef),
+    Inbox,
 }
 
 /// The queue the region draws, and each toast's subject by its id.
@@ -186,6 +188,11 @@ impl LiveApp {
             .cloned()
             .collect();
         let now = now_s();
+        if let Some(summary) = summarise_arrivals(&arrived) {
+            let spec = summary_toast_in(&summary, self.locale);
+            self.toast_at(spec, Some(ToastSubject::Inbox), now);
+            return;
+        }
         for notice in &arrived {
             let subject = ToastSubject::Notice {
                 row: notice.id.clone(),
@@ -253,6 +260,7 @@ pub fn open(app: &mut LiveApp, id: u64) {
             work::open_destination(app, DestinationView::Drive);
         },
         Some(ToastSubject::Update(action)) => super::intents::frame(app, action.intent()),
+        Some(ToastSubject::Inbox) => work::open_destination(app, DestinationView::Inbox),
         Some(ToastSubject::ScheduledRun(run)) => {
             super::scheduled::open(app);
             super::scheduled::desks::open_run(app, &run);

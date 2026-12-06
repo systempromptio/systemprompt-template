@@ -1,13 +1,15 @@
 //! The Brain's rows as the page draws them, reduced from core's records.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Local, Utc};
 use systemprompt_harness::client::screen::brain::Load;
 use systemprompt_models::brain::{
     BrainFact, BrainProposal, FactRevision, FactSource, FactStatus, ProposalKind,
 };
 use systemprompt_ui_views::brain::{
-    FactBody, FactOrigin, FactRow, FactState, MemoryProposal, ProposalEffect, TimelineLine,
-    origin_words,
+    FactBody, FactOrigin, FactRow, FactState, MemoryProposal, ProposalEffect, Recorder,
+    TimelineLine, origin_words,
 };
 use systemprompt_ui_views::drive::When;
 
@@ -122,9 +124,20 @@ pub(super) fn field_text(value: &serde_json::Value) -> String {
         .map_or_else(|| value.to_string(), str::to_owned)
 }
 
+fn recorder(source: &FactSource, people: &BTreeMap<String, String>) -> Option<Recorder> {
+    let FactSource::EnteredBy { user_id } = source else {
+        return None;
+    };
+    Some(
+        people
+            .get(user_id.as_str())
+            .map_or(Recorder::Teammate, |name| Recorder::Named(name.clone())),
+    )
+}
+
 pub(super) fn body(
     fact: &BrainFact,
-    timeline: &Load<Vec<FactRevision>>,
+    (timeline, people): (&Load<Vec<FactRevision>>, &BTreeMap<String, String>),
     now: DateTime<Utc>,
 ) -> FactBody {
     let mut fields = vec![
@@ -140,16 +153,17 @@ pub(super) fn body(
         .map(|r| TimelineLine {
             id: row(r.id.as_str()),
             change: title(r.change.as_str()),
-            by: r
-                .actor
-                .as_ref()
-                .map_or_else(|| SYSTEM.to_owned(), ToString::to_string),
+            by: r.actor.as_ref().map_or_else(
+                || SYSTEM.to_owned(),
+                |actor| people.get(actor.as_str()).cloned().unwrap_or_default(),
+            ),
             when: when(r.recorded_at, now),
         })
         .collect();
     FactBody {
         statement: fact.statement.clone(),
-        source: fact.source.label(),
+        source: origin_words(&origin(&fact.source)),
+        entered: recorder(&fact.source, people),
         when: when(fact.observed_at, now),
         fields,
         timeline,

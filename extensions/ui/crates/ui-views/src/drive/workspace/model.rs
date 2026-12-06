@@ -138,6 +138,11 @@ pub enum DocBody {
     Failed {
         cause: String,
     },
+    // Why: a read that opening again cannot mend (the file is gone from the
+    // instance), said without the advice to retry.
+    Missing {
+        cause: String,
+    },
 }
 
 impl DocBody {
@@ -146,6 +151,13 @@ impl DocBody {
     #[must_use]
     pub const fn takes_comments(&self) -> bool {
         matches!(self, Self::Markdown(_) | Self::Text(_))
+    }
+
+    // Why: over a body that could not be read, the read or edit switch and
+    // a live session's chip promise something the page cannot give.
+    #[must_use]
+    pub const fn unread(&self) -> bool {
+        matches!(self, Self::Failed { .. } | Self::Missing { .. })
     }
 }
 

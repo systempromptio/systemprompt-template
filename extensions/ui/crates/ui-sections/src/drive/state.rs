@@ -199,7 +199,6 @@ pub struct DriveState {
     pub order: Order,
     pub layout: Layout,
     pub filters: Filters,
-    pub filters_open: bool,
     // Why: `Some` while rows are being picked, empty before the first pick.
     pub selected: Option<Vec<RowRef>>,
     pub sheet: DriveSheet,

@@ -4,19 +4,21 @@
 
 use chrono::{DateTime, Local, NaiveDate, Utc};
 use systemprompt_device::view::SyncErrorKind;
-use systemprompt_device_members::notifications::{FeedStatus, Notification, NotificationId};
+use systemprompt_device_members::notifications::{
+    FeedStatus, Notification, NotificationId, NotificationKind,
+};
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{Ago, ago};
-use systemprompt_identifiers::{BrainFactId, DocumentId};
+use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_screens::build::sidebar::{DayBucket, SessionList, bucket};
-use systemprompt_ui_sections::notifications::{Feed, FeedStanding, NoticesProblem};
+use systemprompt_ui_sections::notifications::{
+    Actor, Feed, FeedStanding, NoticeKind, NoticeSource, NoticesProblem, Provenance,
+};
 use systemprompt_ui_views::components::locale::Elapsed;
-use systemprompt_ui_views::frame::work::DestinationView;
 use systemprompt_ui_views::notifications::{InboxModel, Notice, NoticeDay, Subject};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::LiveApp;
-use super::{brain, drive, governance, refusal};
 
 const SESSION_SUBJECTS: [&str; 2] = ["session", "run"];
 const APPROVAL_SUBJECTS: [&str; 2] = ["approval", "call"];
@@ -106,6 +108,7 @@ pub(super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Optio
             ago: elapsed(ago(n.created_at, now)),
             unread: n.read_at.is_none(),
             subject: subject(n, &app.sessions),
+            from: provenance(n),
         })
         .collect();
     Some(Feed {
@@ -115,6 +118,99 @@ pub(super) fn feed(app: &LiveApp, now: DateTime<Utc>, today: NaiveDate) -> Optio
         more: inbox.older_cursor().is_some(),
         standing: standing(inbox.status(), app.notices.fresh, now),
     })
+}
+
+fn kind_of(kind: &str) -> NoticeKind {
+    match kind {
+        NotificationKind::SHARED => NoticeKind::Shared,
+        NotificationKind::MENTIONED => NoticeKind::Mentioned,
+        NotificationKind::STREAM_PUBLISHED => NoticeKind::Published,
+        NotificationKind::ISSUE_REPORTED => NoticeKind::IssueReported,
+        NotificationKind::ISSUE_STATUS_CHANGED => NoticeKind::IssueChanged,
+        _ => NoticeKind::Other,
+    }
+}
+
+// Why: the part of the app a notice comes from, by what it is about first
+// and its kind's family second.
+fn source_of(notification: &Notification) -> NoticeSource {
+    let about = |prefix: &str| {
+        notification
+            .subjects
+            .iter()
+            .any(|s| s.kind.starts_with(prefix))
+    };
+    let kind = notification.kind.as_str();
+    if kind.starts_with("document.") || about(DOCUMENT_SUBJECT) {
+        NoticeSource::Drive
+    } else if about("msg_") || kind.starts_with("stream.") || kind.starts_with("message") {
+        NoticeSource::Messages
+    } else if about("brain") || kind.starts_with("brain.") {
+        NoticeSource::Brain
+    } else if about("schedule") || kind.starts_with("schedule") {
+        NoticeSource::Scheduled
+    } else {
+        NoticeSource::System
+    }
+}
+
+// Why: "victor-peris" reads as "Victor Peris".
+fn humane(handle: &str) -> String {
+    handle
+        .split(['-', '_', '.'])
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            chars.next().map_or_else(String::new, |first| {
+                first.to_uppercase().chain(chars).collect::<String>()
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+// Why: the feed carries the actor's user id, not a display name, and the
+// instance writes the actor's handle as the title's first word; that word is
+// the best name this window has until the feed names the actor.
+fn actor_of(notification: &Notification) -> Actor {
+    let first = notification
+        .title
+        .split_whitespace()
+        .next()
+        .filter(|_| notification.title.split_whitespace().nth(1).is_some());
+    let name = first.map_or_else(|| humane(notification.actor.as_str()), humane);
+    Actor {
+        key: notification.actor.as_str().to_owned(),
+        name,
+        agent: notification.actor_is_agent || notification.via_agent.is_some(),
+    }
+}
+
+// Why: inside a group a notice is named by what it is about: a shared
+// file's name, else its body, else its title.
+fn item_of(notification: &Notification) -> String {
+    let title = notification.title.trim();
+    if let Some((_, rest)) = title.split_once(" shared ") {
+        let rest = rest.trim();
+        if !rest.is_empty() {
+            return rest.to_owned();
+        }
+    }
+    let body = notification.body.trim();
+    let said = if body.is_empty() { title } else { body };
+    said.to_owned()
+}
+
+pub(super) fn provenance(notification: &Notification) -> Provenance {
+    Provenance {
+        kind: kind_of(notification.kind.as_str()),
+        actor: Some(actor_of(notification)),
+        source: source_of(notification),
+        item: item_of(notification),
+        coalesce: u32::try_from(notification.coalesce_count)
+            .unwrap_or(1)
+            .max(1),
+    }
 }
 
 pub(super) fn row_of(id: &NotificationId) -> RowRef {
@@ -169,46 +265,9 @@ pub(super) fn subject(notification: &Notification, sessions: &SessionList) -> Su
         .map_or(Subject::Feed, |id| Subject::Approval(RowRef(id.to_owned())))
 }
 
-fn decision_held(app: &LiveApp, id: &str) -> bool {
-    governance::admitted(app)
-        && app
-            .governance
-            .model(
-                governance::admission(app),
-                governance::line(app),
-                Utc::now(),
-            )
-            .decisions
-            .iter()
-            .any(|d| d.id.0 == id)
-}
-
-// Why: each subject opens where this window keeps it, and only when its
-// destination is admitted; an approval is answered in its session, else
-// read as the decision governance holds; anything else is the row's detail.
-#[must_use]
-pub fn lead(app: &LiveApp, notification: &Notification) -> Lead {
-    let approval = ids(notification, &APPROVAL_SUBJECTS).next();
-    if let Some(session) = listed_session(notification, &app.sessions) {
-        return Lead::Session(session);
-    }
-    if let Some(id) = approval.filter(|id| decision_held(app, id)) {
-        return Lead::Decision(id.to_owned());
-    }
-    if let Some(id) = document(notification).filter(|_| drive::admitted(app)) {
-        return Lead::Document(id);
-    }
-    if let Some(id) = ids(notification, &[CONVERSATION_SUBJECT])
-        .find(|id| !id.trim().is_empty())
-        .filter(|_| refusal(app, DestinationView::Messages).is_none())
-    {
-        return Lead::Conversation(id.to_owned());
-    }
-    ids(notification, &[FACT_SUBJECT])
-        .find(|id| BrainFactId::try_new(*id).is_ok())
-        .filter(|_| brain::admitted(app))
-        .map_or(Lead::Detail, |id| Lead::Fact(id.to_owned()))
-}
+#[path = "notice_lead.rs"]
+mod lead_of;
+pub use lead_of::lead;
 
 // Why: the inbox as each of its pages draws it, from the section.
 #[must_use]

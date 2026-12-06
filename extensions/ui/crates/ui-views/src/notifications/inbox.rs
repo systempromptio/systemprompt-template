@@ -8,16 +8,16 @@
 //! what to do.
 
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps, ButtonSize};
-use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::page::{self, Empty, Page};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::theme::Tokens;
-use systemprompt_ui_components::theme::rune::{El, LiveRegion, col, row};
+use systemprompt_ui_components::theme::rune::{El, col, row};
 
+use super::inbox_parts::{InboxCtx, button, count, filters, groups, known};
 use super::push::{action_failed, push_banner};
-use super::row::{day_heading, divided, notice_row, title_inset};
+use super::row::title_inset;
 use super::strings::{self, NoticeWords as W, word};
-use super::{Dispatch, FeedLoad, InboxModel, NoticeDay, NotificationIntent, age};
+use super::{Dispatch, FeedLoad, InboxFilter, InboxModel, NotificationIntent, age};
 use crate::frame::work::Place;
 use crate::governance::{
     Failure, failed_in, muted_line, skeleton_rows_in, stale_line_in, touch_height, two_line_height,
@@ -28,93 +28,6 @@ pub const INBOX_HEADING: &str = "inbox-heading";
 
 // Why: the placeholder count fills a phone's first screen of rows.
 const SKELETON_ROWS: usize = 6;
-
-// Why: what every inbox builder shares: the tokens, the size class and
-// where intents go.
-struct Ctx<'a, S> {
-    t: &'a Tokens,
-    size: SizeClass,
-    send: Dispatch<S>,
-}
-
-impl<S> Clone for Ctx<'_, S> {
-    fn clone(&self) -> Self {
-        *self
-    }
-}
-
-impl<S> Copy for Ctx<'_, S> {}
-
-// Why: a page action or a row's follow-up keeps its own width; only its
-// height grows to the touch target on a phone.
-fn button<S: 'static>(
-    c: Ctx<'_, S>,
-    key: &str,
-    words: &str,
-    kind: ButtonKind,
-    intent: NotificationIntent,
-) -> El {
-    let (t, size, send) = (c.t, c.size, c.send);
-    ButtonProps::new(key.to_owned(), words.to_owned())
-        .kind(kind)
-        .size(ButtonSize::Small)
-        .view(t, move |state: &mut S| send(state, intent.clone()))
-        .min_h(touch_height(t, size))
-}
-
-// Why: Mark all read speaks for a list that has arrived; while it loads,
-// fails or is refused it would act on a guess.
-const fn known(load: &FeedLoad) -> bool {
-    matches!(
-        load,
-        FeedLoad::Ready | FeedLoad::Empty | FeedLoad::Stale { .. }
-    )
-}
-
-// Why: the unread count is the page's label for assistive tech, not a
-// figure drawn in the chrome.
-fn count(model: &InboxModel) -> Option<El> {
-    known(&model.load).then(|| {
-        col()
-            .key("inbox-count")
-            .role("status")
-            .label(strings::unread(model.locale, model.unread, model.capped))
-            .live_region(LiveRegion::Polite)
-    })
-}
-
-fn groups<S: 'static>(
-    t: &Tokens,
-    model: &InboxModel,
-    size: SizeClass,
-    send: Dispatch<S>,
-) -> Vec<El> {
-    let l = model.locale;
-    let mut out: Vec<(NoticeDay, Vec<El>)> = Vec::new();
-    for notice in &model.notices {
-        let el = notice_row(t, notice, model.mark(&notice.id), (size, l), send);
-        match out.last_mut() {
-            Some((day, rows)) if *day == notice.day => rows.push(el),
-            _ => out.push((notice.day, vec![el])),
-        }
-    }
-    out.into_iter()
-        .map(|(day, rows)| {
-            // Why: the group's key names its day in English whatever the
-            // language, so the host and the tests find it by one name.
-            let named = strings::day(day);
-            let (id, words) = (word(Locale::En, named), word(l, named));
-            let group = format!("inbox-day-{id}");
-            col()
-                .key(group.clone())
-                .role("list")
-                .label(words)
-                .w_full()
-                .child(day_heading(t, size, format!("{group}-title"), words))
-                .children(divided(t, &group, rows))
-        })
-        .collect()
-}
 
 fn content<S: 'static>(
     t: &Tokens,
@@ -130,10 +43,28 @@ fn content<S: 'static>(
                 .build(t, size),
         ];
     }
-    let mut out = groups(t, model, size, send);
+    let mut out = vec![filters(InboxCtx { t, size, send }, model)];
+    let listed = groups(t, model, size, send);
+    if listed.is_empty() {
+        let everything_read = model.hide_read
+            && model.filter == InboxFilter::All
+            && model.picked.is_empty()
+            && model.unread == 0;
+        let (key, title, next) = if everything_read {
+            ("inbox-all-hidden", W::AllHiddenTitle, W::AllHiddenNext)
+        } else {
+            ("inbox-no-match", W::NoMatchTitle, W::NoMatchNext)
+        };
+        out.push(
+            Empty::new(key, word(l, title), word(l, next))
+                .glyph(&systemprompt_ui_components::glyphs::INBOX)
+                .build(t, size),
+        );
+    }
+    out.extend(listed);
     if model.more {
         let more = button(
-            Ctx { t, size, send },
+            InboxCtx { t, size, send },
             "inbox-more",
             word(l, W::More),
             ButtonKind::Secondary,
@@ -168,7 +99,7 @@ fn by_load<S: 'static>(
         )],
         FeedLoad::Failed { cause } => {
             let retry = button(
-                Ctx { t, size, send },
+                InboxCtx { t, size, send },
                 "inbox-retry",
                 word(l, W::Retry),
                 ButtonKind::Secondary,
@@ -188,7 +119,7 @@ fn by_load<S: 'static>(
         },
         FeedLoad::Refused { reason } => {
             let ask = button(
-                Ctx { t, size, send },
+                InboxCtx { t, size, send },
                 "inbox-ask",
                 crate::governance::ask_access(l),
                 ButtonKind::Secondary,
@@ -257,7 +188,11 @@ pub fn inbox_in<S: 'static>(
         // rather than between the header and the first day.
         .children(count(model));
     let mut page = Page::new(INBOX_KEY, word(l, W::Inbox))
-        .description(word(l, W::Summary))
+        .description(if known(&model.load) && !model.notices.is_empty() {
+            strings::counts(l, model.unread, model.notices.len())
+        } else {
+            word(l, W::Summary).to_owned()
+        })
         .child(body)
         .place(page_place(place))
         .size_class(size)

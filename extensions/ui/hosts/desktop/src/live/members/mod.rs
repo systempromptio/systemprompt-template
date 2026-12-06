@@ -90,9 +90,8 @@ pub fn admitted(app: &LiveApp) -> bool {
     admission(app) == DestinationAdmission::Admitted
 }
 
-// Why: the sidebar's two rows, Members then Messages. Members carries no
-// count; Messages carries its own unread count, read from the messaging
-// member, never from the notifications feed.
+// Why: the sidebar's one row, Messages carrying its own unread count. People
+// are reached from Messages, so Members is no destination of its own.
 #[must_use]
 pub fn entries(app: &LiveApp) -> Vec<Destination> {
     if !admitted(app) {
@@ -107,20 +106,12 @@ pub fn entries(app: &LiveApp) -> Vec<Destination> {
         selected: work::shows(app, view),
         unavailable: None,
     };
-    vec![
-        row(
-            DestinationView::Members,
-            MEMBERS_ID,
-            &kit_glyphs::PEOPLE,
-            None,
-        ),
-        row(
-            DestinationView::Messages,
-            MESSAGES_ID,
-            &kit_glyphs::AGENT,
-            (unread > 0).then_some(unread),
-        ),
-    ]
+    vec![row(
+        DestinationView::Messages,
+        MESSAGES_ID,
+        &kit_glyphs::AGENT,
+        (unread > 0).then_some(unread),
+    )]
 }
 
 pub fn heard(app: &mut LiveApp, event: MemberEvent) {

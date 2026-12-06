@@ -135,11 +135,20 @@ pub enum BrowserSort {
     Type,
 }
 
-/// The type and owner filters, as the kit's multiselect holds them.
+/// Which filter's menu is open in the toolbar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FilterMenu {
+    Type,
+    Owner,
+}
+
+/// The type and owner filters, as the kit's multiselect holds them, and the
+/// one filter menu open.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrowserFilters {
     pub types: Pick,
     pub owners: Pick,
+    pub menu: Option<FilterMenu>,
 }
 
 impl Default for BrowserFilters {
@@ -147,6 +156,7 @@ impl Default for BrowserFilters {
         Self {
             types: Pick::All,
             owners: Pick::All,
+            menu: None,
         }
     }
 }
@@ -160,11 +170,9 @@ pub struct BrowserSync {
     pub issues_open: bool,
 }
 
-/// Which of the head's folds is open: the filters, the sort menu and the
-/// New menu.
+/// Which of the head's menus is open: the sort menu and the New menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BrowserOpen {
-    pub filters: bool,
     pub sort: bool,
     pub new: bool,
 }
@@ -248,6 +256,6 @@ impl BrowserPage {
 
     #[must_use]
     pub fn filtered(&self) -> bool {
-        self.filters != BrowserFilters::default()
+        self.filters.types != Pick::All || self.filters.owners != Pick::All
     }
 }

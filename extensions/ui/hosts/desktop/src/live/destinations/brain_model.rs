@@ -101,7 +101,7 @@ impl BrainState {
             id: row(detail.id.as_str()),
             title,
             body: map_load(&detail.fact, |fact| {
-                let mut shown = body(fact, &detail.timeline, now);
+                let mut shown = body(fact, (&detail.timeline, &self.people), now);
                 if let Some(kind) = shown.fields.iter_mut().find(|(name, _)| name == "Kind") {
                     kind.1 = self.kind_title(fact.kind.as_str());
                 }

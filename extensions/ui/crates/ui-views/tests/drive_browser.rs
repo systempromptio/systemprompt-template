@@ -11,7 +11,7 @@ use systemprompt_ui_views::drive::DriveRead;
 use systemprompt_ui_views::drive::browser::{
     BROWSER_KEY, BrowserFilters, BrowserHost, BrowserInput, BrowserIntent, BrowserItem,
     BrowserLayout, BrowserPage, BrowserScope, BrowserSort, BrowserUpload, DocType, Editing,
-    FolderChoice, Owner, Thumb, UploadState, browser_bindings, drive_browser, item_key,
+    FilterMenu, FolderChoice, Owner, Thumb, UploadState, browser_bindings, drive_browser, item_key,
 };
 use systemprompt_ui_views::frame::SizeClass;
 use systemprompt_ui_views::transcript::RowRef;
@@ -240,7 +240,7 @@ fn the_list_is_a_table_with_its_columns_and_faces() {
         !has(&rt, &format!("{}-open", item_key("msa"))),
         "no Open text button"
     );
-    assert!(has(&rt, "browser-sort") && has(&rt, "browser-layout-grid"));
+    assert!(has(&rt, "browser-sort") && has(&rt, "browser-layout"));
 }
 
 #[test]
@@ -393,13 +393,19 @@ fn the_grid_draws_the_hosts_thumbnail() {
 }
 
 #[test]
-fn the_filters_open_on_the_kits_multiselect() {
+fn the_type_and_owner_filters_are_menu_buttons_naming_what_they_hold() {
+    let shut = run(
+        App::new(BRAND, false, SizeClass::Regular, REGULAR.0),
+        view,
+        REGULAR,
+        false,
+    );
+    assert!(has(&shut, "browser-filter-type") && has(&shut, "browser-filter-owner"));
     let mut app = App::new(BRAND, false, SizeClass::Regular, REGULAR.0);
-    app.page.open.filters = true;
+    app.page.filters.menu = Some(FilterMenu::Type);
     let rt = run(app, view, REGULAR, false);
-    assert_eq!(find(&rt, "browser-filter-type").role, "group");
-    assert!(has(&rt, "browser-filter-owner"));
-    assert_eq!(find(&rt, "browser-filter").expanded, Some(true));
+    assert_eq!(find(&rt, "browser-filter-type").expanded, Some(true));
+    assert!(has(&rt, "browser-filter-type-document") && has(&rt, "browser-filter-type-pdf"));
 }
 
 #[test]

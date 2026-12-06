@@ -60,6 +60,7 @@ pub(super) const fn text(key: FrameWords) -> &'static str {
         FrameWords::CmdOpenDestination => "Ir a un destino",
         FrameWords::Details => "Detalles",
         FrameWords::Destinations => "Destinos",
+        FrameWords::MoreDestinations => "Más",
         FrameWords::NotConnected => "Aparece cuando esta aplicación se conecta a una instancia.",
         FrameWords::NoHarness => {
             "Esta instancia no ofrece esta aplicación; un administrador puede activarla."

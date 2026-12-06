@@ -99,8 +99,8 @@
     }
   ],
   "focus": [
-    "toggle-sidebar",
     "app-menu",
+    "toggle-sidebar",
     "project-switcher",
     "open-palette",
     "sync",

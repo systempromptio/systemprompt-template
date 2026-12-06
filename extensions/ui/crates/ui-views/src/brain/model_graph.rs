@@ -43,6 +43,12 @@ pub struct SubjectOpen {
     pub facts: Load<Vec<FactRow>>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphPicker {
+    Kind,
+    Topic,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct GraphPanel {
     pub graph: Load<SubjectGraph>,
@@ -51,6 +57,7 @@ pub struct GraphPanel {
     pub kind: Option<String>,
     pub topic: Option<String>,
     pub open: Option<SubjectOpen>,
+    pub picking: Option<GraphPicker>,
 }
 
 impl Default for GraphPanel {
@@ -62,6 +69,7 @@ impl Default for GraphPanel {
             kind: None,
             topic: None,
             open: None,
+            picking: None,
         }
     }
 }

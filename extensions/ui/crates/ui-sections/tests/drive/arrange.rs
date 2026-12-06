@@ -55,8 +55,6 @@ fn the_kind_order_groups_documents_and_a_header_names_the_direction() {
 #[test]
 fn filters_narrow_the_rows_and_select_all_takes_only_what_is_shown() {
     let mut fake = mixed();
-    fake.press(DriveIntent::ToggleFilters);
-    assert!(fake.state.filters_open);
     fake.press(DriveIntent::Select(at("plans")));
     fake.press(DriveIntent::SetKinds(vec![
         DocKind::Markdown,

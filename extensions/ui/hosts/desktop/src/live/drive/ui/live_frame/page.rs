@@ -35,16 +35,25 @@ pub(crate) fn page(
             tools: tools
                 .into_iter()
                 .map(|name| LiveTool {
+                    writes: d.writes.iter().any(|(s, t)| s == &id && t == &name),
                     name,
-                    writes: false,
                 })
                 .collect(),
             id,
         })
         .collect();
-    let prompt = (d.consent == LiveConsent::Asking).then(|| LivePrompt::Consent {
-        servers: servers.iter().map(|s| s.id.clone()).collect(),
-    });
+    let prompt = if d.consent == LiveConsent::Asking {
+        Some(LivePrompt::Consent {
+            servers: servers.iter().map(|s| s.id.clone()).collect(),
+        })
+    } else {
+        super::approve::waiting(d).map(|call| LivePrompt::Confirm {
+            summary: super::approve::summary(call.input.as_ref()),
+            server: call.server,
+            tool: call.tool,
+            connector: false,
+        })
+    };
     LivePage {
         locale: app.locale,
         document: document.clone(),

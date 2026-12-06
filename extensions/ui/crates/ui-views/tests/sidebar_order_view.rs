@@ -344,3 +344,26 @@ fn sidebar_order_a_press_opens_the_project_and_the_bindings_cover_every_intent()
         assert_eq!(project_order_bindings(locale).len(), 13);
     }
 }
+
+#[test]
+fn sidebar_order_a_faint_add_project_row_ends_the_list() {
+    use systemprompt_ui_views::components::theme::rune::motion_gate::Run;
+    use systemprompt_ui_views::frame::projects::PROJECT_ADD_ROW_KEY;
+    let (state, _) = app(ProjectLoad::Ready, SizeClass::Regular);
+    let mut rt = run(state, view, REGULAR, false);
+    let add = find(&rt, PROJECT_ADD_ROW_KEY);
+    let other = find(&rt, "project-other");
+    assert!(add.rect[1] > other.rect[1], "the add row comes last");
+    assert_eq!(add.label.as_deref(), Some("Add project"));
+    let faint = tokens(BRAND, false).kit.c.text_faint;
+    assert!(
+        rt.elements().iter().any(|e| e.text_color == Some(faint)
+            && e.rect[1] >= add.rect[1]
+            && e.rect[1] < add.rect[1] + add.rect[3]),
+        "the add row reads in the faint ink"
+    );
+    Run::tap(&mut rt, PROJECT_ADD_ROW_KEY);
+    rt.frame(0.0);
+    let sent = crate::views_support::read(&mut rt, |a| a.intents.clone());
+    assert_eq!(sent, vec![ProjectOrderIntent::Add]);
+}

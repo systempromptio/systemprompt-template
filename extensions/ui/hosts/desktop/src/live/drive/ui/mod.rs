@@ -74,6 +74,7 @@ pub use share_heard::follow as follow_share;
 pub use slots::{live_frame, pdf_body, thumb_key, thumb_slot};
 pub use tabs::opened;
 pub use watch::{answered, focused, follow, hinted, reread_unreached};
+pub(crate) use workspace::is_delimited;
 pub use workspace_panes::SavedPanes;
 
 #[cfg(test)]
@@ -91,6 +92,8 @@ pub(crate) use tabs::{moved as tab_moved, tab as tab_intent};
 pub(crate) use workspace::anchor_of as comment_anchor;
 #[cfg(test)]
 pub(crate) use workspace::document as workspace_document;
+#[cfg(test)]
+pub(crate) use workspace_intents::report as workspace_report;
 #[cfg(test)]
 pub(crate) use workspace_intents::workspace as workspace_intent;
 #[cfg(test)]

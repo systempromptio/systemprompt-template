@@ -60,6 +60,7 @@ pub(super) const fn text(key: FrameWords) -> &'static str {
         FrameWords::CmdOpenDestination => "Go to a destination",
         FrameWords::Details => "Details",
         FrameWords::Destinations => "Destinations",
+        FrameWords::MoreDestinations => "More",
         FrameWords::NotConnected => "Shows once this app is connected to an instance.",
         FrameWords::NoHarness => {
             "This instance does not serve this app; an administrator can enable it."

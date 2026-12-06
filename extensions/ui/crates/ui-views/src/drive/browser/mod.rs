@@ -27,7 +27,7 @@ pub use bindings::browser_bindings;
 pub use items::{glyph as kind_glyph, item_key};
 pub use model::{
     Access, BrowserFilters, BrowserItem, BrowserLayout, BrowserOpen, BrowserPage, BrowserScope,
-    BrowserSort, BrowserSync, DocType, Owner, Thumb,
+    BrowserSort, BrowserSync, DocType, FilterMenu, Owner, Thumb,
 };
 pub use model_edits::{
     BrowserNotice, BrowserUpload, Editing, FolderChoice, NoticeVerb, UploadState,
@@ -68,7 +68,6 @@ pub enum BrowserIntent {
     CycleSort,
     ToggleSortMenu,
     SortBy(BrowserSort),
-    ToggleFilters,
     Refilter,
     ClearFilters,
     ToggleNewMenu,

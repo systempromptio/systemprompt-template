@@ -5,7 +5,7 @@
 //! run on each load, and the router's replies posted back in order.
 
 use crate::platform::webview::driver::{PaneDriver, PaneHost};
-use crate::platform::webview::observer::{marker, restorer};
+use crate::platform::webview::observer::restorer;
 use crate::platform::webview::pane::Seen;
 use crate::platform::webview::policy::Scripts;
 use crate::platform::webview::report::Report;
@@ -30,6 +30,9 @@ fn place<D: PaneDriver>(app: &mut LiveApp, host: &mut PaneHost<D>) {
     if open.is_none() || open != ui.live.document {
         ui.live_slot.close(host);
         return;
+    }
+    if std::mem::take(&mut ui.live.reload) {
+        ui.live_slot.close(host);
     }
     let d = &ui.live;
     let known = d.permissions.is_some() || d.problem.is_some();
@@ -63,13 +66,14 @@ fn report(app: &mut LiveApp, seen: Report) {
                 d.kept_scroll = Some((document, (x, y)));
             }
         },
-        other => tracing::debug!(?other, "a live page's report has no reader here"),
+        other => super::marks::heard(app, other),
     }
 }
 
 fn loaded<D: PaneDriver>(app: &mut LiveApp, host: &mut PaneHost<D>) {
     let ui = &mut app.drive.ui;
-    ui.live_slot.run(host, &marker(&[]));
+    ui.live.loaded = true;
+    ui.live.marked_with = None;
     let back = ui
         .live
         .kept_scroll
@@ -82,6 +86,11 @@ fn loaded<D: PaneDriver>(app: &mut LiveApp, host: &mut PaneHost<D>) {
 }
 
 pub(crate) fn serve_with<D: PaneDriver>(app: &mut LiveApp, host: &mut PaneHost<D>) {
+    if app.drive.ui.live.reload {
+        for reply in take_outbox(app) {
+            app.drive.ui.live_slot.post(host, &reply);
+        }
+    }
     place(app, host);
     for seen in host.poll() {
         match seen {
@@ -90,6 +99,7 @@ pub(crate) fn serve_with<D: PaneDriver>(app: &mut LiveApp, host: &mut PaneHost<D
             Seen::Report(_, seen) => report(app, seen),
         }
     }
+    super::marks::mark(app, host);
     for reply in take_outbox(app) {
         app.drive.ui.live_slot.post(host, &reply);
     }

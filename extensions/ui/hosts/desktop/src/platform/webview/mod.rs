@@ -14,6 +14,7 @@
 //! its calls and its events into reports.
 
 pub mod driver;
+pub mod marker;
 pub mod observer;
 pub mod pane;
 pub mod policy;

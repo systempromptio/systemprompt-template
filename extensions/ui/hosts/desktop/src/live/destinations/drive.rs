@@ -37,6 +37,7 @@ use super::drive_folder::FolderState;
 pub use super::drive_folder::{CHOOSE_FOLDER, folder_chosen};
 pub use super::drive_intents::{intent, read};
 use super::drive_levels::{LevelRead, Levels};
+pub(crate) use super::drive_run::problem as drive_problem;
 pub use super::drive_run::run;
 
 pub const ID: &str = "drive";
@@ -52,6 +53,11 @@ pub enum DriveProblem {
     NoOpener,
     // Why: the chosen sync folder could not be written to the preferences.
     Unsaved,
+    // Why: the instance answered 410: the document's file is gone from its
+    // storage and only an administrator can restore it.
+    MissingFile,
+    // Why: an answer core names no failure for, kept with its status.
+    Status(u16),
 }
 
 /// What the Drive page asks the services to do.
@@ -179,6 +185,10 @@ pub const fn words(problem: DriveProblem) -> &'static str {
         DriveProblem::Withheld => "No instance that enables the Drive is applied to this device.",
         DriveProblem::NoOpener => "This device has nothing to open it with.",
         DriveProblem::Unsaved => "The sync folder could not be saved on this device.",
+        DriveProblem::MissingFile => {
+            "This file's contents are missing on the instance. An administrator must restore it."
+        },
+        DriveProblem::Status(_) => "The instance's answer could not be read.",
         DriveProblem::Failed(failure) => match failure {
             DriveFailure::SignedOut => "Sign in again to read the Drive.",
             DriveFailure::Unreachable => "The instance cannot be reached.",

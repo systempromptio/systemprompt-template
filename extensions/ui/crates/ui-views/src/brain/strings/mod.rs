@@ -20,8 +20,7 @@ pub(crate) use say::{
     named, next, pending, saved, timeline_label,
 };
 pub(crate) use words::{
-    accepting, audience, reason, recall_counts, recall_line, status, tab, terms, why_withheld,
-    withheld,
+    accepting, audience, reason, recall_counts, status, tab, terms, why_withheld, withheld,
 };
 
 systemprompt_ui_components::catalogue_keys! {

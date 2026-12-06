@@ -16,7 +16,7 @@ use systemprompt_ui_components::typography;
 use super::model::WorkspaceDocument;
 use super::outline_layout::{divider, outline_width};
 use super::words::{WorkspaceWords as W, one};
-use super::{Send, WorkspaceIntent};
+use super::{Report, Send, WorkspaceIntent};
 use crate::drive::{PREVIEW_MEASURE, touch_target};
 use crate::look;
 
@@ -120,7 +120,7 @@ pub(super) fn rail<S: 'static>(
     t: &Tokens,
     doc: &WorkspaceDocument,
     size: SizeClass,
-    send: Send<S>,
+    (send, report): (Send<S>, Report<S>),
 ) -> El {
     let s = &t.layout.space;
     let rail = col()
@@ -144,7 +144,7 @@ pub(super) fn rail<S: 'static>(
         .h_full()
         .min_h(s.none)
         .child(rail)
-        .child(divider(t, doc, send))
+        .child(divider(t, doc, report))
 }
 
 pub(super) fn over<S: 'static>(

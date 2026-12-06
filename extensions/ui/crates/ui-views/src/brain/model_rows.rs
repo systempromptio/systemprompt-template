@@ -136,9 +136,16 @@ pub struct TimelineLine {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Recorder {
+    Named(String),
+    Teammate,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FactBody {
     pub statement: String,
     pub source: String,
+    pub entered: Option<Recorder>,
     pub when: When,
     pub fields: Vec<(String, String)>,
     pub timeline: Vec<TimelineLine>,

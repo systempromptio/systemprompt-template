@@ -27,6 +27,9 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotSaved => {
             "Le fichier n'a pas pu être écrit à cet endroit. Choisissez un autre emplacement."
         },
+        DriveSay::MissingFile => {
+            "Le contenu de ce fichier est absent de l'instance. Un administrateur doit le restaurer."
+        },
         DriveSay::CopyOf => "Copie de {{name}}",
         DriveSay::WithheldHere => "{{what}} n'est pas encore disponible sur cet appareil.",
         DriveSay::CanUpload => "L'envoi d'un fichier",

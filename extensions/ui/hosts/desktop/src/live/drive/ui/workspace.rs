@@ -5,7 +5,7 @@
 
 use systemprompt_identifiers::DocumentId;
 use systemprompt_ui_sections::drive::model::{Access, DocKind};
-use systemprompt_ui_sections::drive::{DriveBody, Reader};
+use systemprompt_ui_sections::drive::{DriveBody, DriveProblem as SectionProblem, Reader};
 use systemprompt_ui_views::components::mention_field::Person;
 use systemprompt_ui_views::drive::workspace::{
     BarMenus, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, WorkspaceDocument,
@@ -18,6 +18,14 @@ use super::super::super::LiveApp;
 use super::super::port::anchors;
 use super::workspace_live;
 use super::workspace_threads::{facts, filter, live_marks, read_names, revisions, threads};
+
+#[path = "workspace_text.rs"]
+mod text;
+use text::{page_text, paragraphs};
+
+#[path = "workspace_found.rs"]
+mod found_people;
+pub(crate) use found_people::found;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DocFace {
@@ -68,13 +76,25 @@ pub(crate) fn face(app: &LiveApp, id: &DocumentId) -> DocFace {
     };
     if format == "html" || mime == "text/html" {
         DocFace::Live
-    } else if kind == DocKind::Sheet && format != "csv" {
+    } else if kind == DocKind::Sheet && !delimited(&format, &mime) {
         DocFace::Sheet
     } else if kind == DocKind::Slides {
         DocFace::Slides
     } else {
         DocFace::Workspace
     }
+}
+
+fn delimited(format: &str, mime: &str) -> bool {
+    matches!(format, "csv" | "tsv") || matches!(mime, "text/csv" | "text/tab-separated-values")
+}
+
+// Why: a CSV or TSV is a sheet by kind, but the instance opens no live
+// workbook on one, so it reads as text in the workspace.
+#[must_use]
+pub(crate) fn is_delimited(app: &LiveApp, id: &DocumentId) -> bool {
+    let (format, mime) = format_of(app, id);
+    delimited(&format, &mime)
 }
 
 #[must_use]
@@ -87,12 +107,6 @@ fn is_image(app: &LiveApp, id: &DocumentId) -> bool {
     format_of(app, id).1.starts_with("image/") || kind_of(app, id) == DocKind::Image
 }
 
-fn paragraphs(text: &str) -> Vec<String> {
-    text.split("\n\n")
-        .map(str::to_owned)
-        .filter(|p| !p.trim().is_empty())
-        .collect()
-}
 
 #[must_use]
 pub(crate) fn reader<'a>(app: &'a LiveApp, id: &DocumentId) -> Option<&'a Reader> {
@@ -110,17 +124,20 @@ fn body(app: &LiveApp, id: &DocumentId) -> DocBody {
     match reader(app, id).map(|r| &r.body) {
         None | Some(DriveBody::Loading) => DocBody::Loading,
         Some(DriveBody::Markdown(text) | DriveBody::Text(text)) if text.trim().is_empty() => {
-            DocBody::Unknown
+            DocBody::Markdown(Vec::new())
         },
         Some(DriveBody::Markdown(text)) => DocBody::Markdown(paragraphs(text)),
         Some(DriveBody::Text(text)) => {
             let (format, mime) = format_of(app, id);
-            DocBody::Text(paragraphs(&super::text_view::shown(
-                text,
-                (format.as_str(), mime.as_str()),
-            )))
+            let name = super::text_view::name_of(app, id);
+            super::text_view::body(text, &name, (format.as_str(), mime.as_str()), app.locale)
         },
-        Some(DriveBody::Page(_) | DriveBody::Unreadable | DriveBody::Desk(_)) => DocBody::Unknown,
+        Some(DriveBody::Page(page)) => DocBody::Markdown(paragraphs(&page_text(&page.html))),
+        Some(DriveBody::Desk(_)) => DocBody::Loading,
+        Some(DriveBody::Unreadable) => DocBody::Unknown,
+        Some(DriveBody::Failed(problem @ SectionProblem::MissingFile)) => DocBody::Missing {
+            cause: problem.text(app.locale),
+        },
         Some(DriveBody::Failed(problem)) => DocBody::Failed {
             cause: problem.text(app.locale),
         },
@@ -282,18 +299,4 @@ pub(crate) fn anchor_of(app: &LiveApp, paragraph: usize) -> Option<String> {
             .map(|m| m.node.clone());
     }
     anchors(app).get(paragraph).map(|a| a.node.clone())
-}
-
-// Why: the people a share search found, as the invite field offers them.
-#[must_use]
-pub(crate) fn found(app: &LiveApp) -> Vec<Person> {
-    app.drive
-        .actions
-        .found
-        .iter()
-        .map(|p| Person {
-            id: p.user_id.to_string(),
-            name: p.name.clone().unwrap_or_else(|| p.user_id.to_string()),
-        })
-        .collect()
 }

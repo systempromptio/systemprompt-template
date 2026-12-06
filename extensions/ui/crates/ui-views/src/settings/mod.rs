@@ -11,6 +11,7 @@ mod acting;
 mod agents;
 mod appearance;
 mod appearance_layout;
+mod appearance_sidebar;
 mod appearance_text;
 mod bindings;
 mod catalog;
@@ -33,6 +34,7 @@ mod updates;
 
 pub use acting::ActingAs;
 pub use appearance::LANGUAGE_KEY;
+pub use appearance_sidebar::SIDEBAR_KEY;
 pub use catalog::{AgentRow, CatalogSource, ServerRow, ServerState, SettingsCatalog, SkillRow};
 pub use editor::{DraftErrors, validate};
 pub use model::{
@@ -48,7 +50,7 @@ pub use page::{
 pub use prefs::{
     CHAT_SIZES, ChatSize, ColourTheme, ColourThemeId, DEFAULT_COLOUR_THEME, DEFAULT_ZOOM,
     FONT_STEPS, FollowUp, FontFields, MotionPref, Notifications, Pref, PrefSet, Prefs, PrefsAccess,
-    SettingsExtras, ZOOM_STEPS,
+    SettingsExtras, SidebarPinRow, ZOOM_STEPS,
 };
 pub use shortcuts::{ShortcutGroup, ShortcutRow, shortcut_groups_in};
 pub use updates::UpdatesAccess;
@@ -57,7 +59,7 @@ use systemprompt_models::session::rules::Action;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::theme::Embedded;
 use systemprompt_ui_components::theme::rune::TextEdit;
-pub use systemprompt_ui_sections::settings::{SettingsSection, ThemeChoice};
+pub use systemprompt_ui_sections::settings::{SettingsSection, Shift, ThemeChoice};
 
 use crate::transcript::RowRef;
 

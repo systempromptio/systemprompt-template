@@ -162,3 +162,25 @@ Sources are relative to their repository (`dynwork-desktop@main` or `systempromp
 | `systemprompt-dynapps@next:storage/files/js/workspace/pane-dom.js` | DOM helper vocabulary for building panes as text-only elements; Rune views need no equivalent. |
 | `systemprompt-dynapps@next:storage/files/js/workspace/panes.js` | Mounts drawer panes into the web block editor page's rail; the native workspace has one drawer. |
 | `systemprompt-dynapps@next:storage/files/js/workspace/registry.js` | The web workspace's runtime registration surface for editors, tabs and commands; the native views wire these statically through intent tables. |
+
+## scheduled: cloud chat (15, ruled 2026-12-06)
+
+A separate ruling from the 119 above: the owner ruled on 2026-12-06 that DynWork's cloud chat server and client are not ported. Each row is `absent` in the ledger with the reason "cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages (owner's ruling 2026-12-06)".
+
+| Source | Why it is not ported |
+|---|---|
+| `dynwork-desktop@main:dynwork/packages/gui/src/routines/farm/conversation.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/gui/src/views/agents/cloud-chat.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/src/cloud.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation-live.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation-real.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/gui/test/routines/farm-conversation.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/gui/test/views/agents/cloud-chat.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-live.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-repair.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-stranded.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/cloud-stream.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-backend-account.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-backend-agents.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-backend-runs.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |
+| `dynwork-desktop@main:dynwork/packages/server-plugin/test/routines/farm-cloud.test.ts` | Cloud chat not ported: a run is opened through its own session; person-to-person talk is Messages. |

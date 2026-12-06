@@ -34,11 +34,29 @@ pub(super) fn ready(app: &LiveApp) -> bool {
     admitted(app) && app.brain.feed.status == BrainStatus::Enabled
 }
 
+fn people(app: &LiveApp) -> std::collections::BTreeMap<String, String> {
+    let Some(directory) = app.members.messages.directory.as_ref() else {
+        return app.brain.people.clone();
+    };
+    std::iter::once(&directory.me)
+        .chain(directory.people.iter())
+        .map(|person| {
+            let name = person
+                .display_name
+                .clone()
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or_else(|| person.username.clone());
+            (person.id.as_str().to_owned(), name)
+        })
+        .collect()
+}
+
 pub fn read(app: &mut LiveApp) {
     if !admitted(app) {
         return;
     }
     app.brain.me = super::brain_form::me(app);
+    app.brain.people = people(app);
     if ready(app) {
         reload_facts(app);
         app.push(Effect::Brain(BrainEffect::Proposals));
@@ -136,6 +154,7 @@ pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
         | BrainIntent::GraphLayout(_)
         | BrainIntent::GraphFind
         | BrainIntent::GraphFit
+        | BrainIntent::GraphPick(_)
         | BrainIntent::CloseSubject => super::brain_graph::intent(app, intent),
         BrainIntent::Tab(_)
         | BrainIntent::Kinds(_)
@@ -172,6 +191,7 @@ pub fn intent(app: &mut LiveApp, intent: BrainIntent) {
         BrainIntent::LoadMore => more(app),
         BrainIntent::RetryLoad => retry(app),
         BrainIntent::OpenInstance => app.open_settings(Some(SettingsSection::Account)),
+        BrainIntent::OpenKnowledge => super::brain_knowledge::open(app),
     }
 }
 

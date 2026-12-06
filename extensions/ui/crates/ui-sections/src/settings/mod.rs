@@ -16,6 +16,7 @@ pub mod model;
 pub mod port;
 pub mod problem;
 pub mod reduce;
+pub mod sidebar;
 pub mod state;
 pub mod words;
 
@@ -32,5 +33,8 @@ pub use model::{Device, FormFactor, Input, MotionChoice, SettingsSection, TextSt
 pub use port::{SettingsAnswer, SettingsAsked, SettingsPort, SettingsRequest};
 pub use problem::{SettingsCapability, SettingsNotice, SettingsNoticeTitle, SettingsProblem};
 pub use reduce::{answer, dispatch, enter};
+pub use sidebar::{
+    Arranged, DEFAULT_PINNED, SETTINGS_DESTINATION, Shift, SidebarChange, SidebarPins,
+};
 pub use state::{ChoiceTicket, Held, PendingChoice, SettingsState, Sheet};
 pub use words::SettingsSay;

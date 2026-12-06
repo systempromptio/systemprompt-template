@@ -2,6 +2,7 @@
 
 use systemprompt_ui_components::reference::Reference;
 
+use super::group::{InboxFilter, NoticeSource};
 use crate::row::RowRef;
 
 /// What a press or a key in the inbox asks the section to do.
@@ -20,6 +21,11 @@ pub enum NotificationIntent {
     RetryMark,
     RetryOpening,
     CloseOpening,
+    Filter(InboxFilter),
+    ToggleSource(NoticeSource),
+    ToggleGroup(String),
+    MarkGroupRead(String),
+    ToggleHideRead,
     // Why: a conversation or person a notice names, opened where the host
     // keeps it.
     OpenReference(Reference),

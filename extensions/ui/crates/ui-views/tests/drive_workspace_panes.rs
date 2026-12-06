@@ -5,7 +5,7 @@
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{ElementInfo, Key, KeyEvent, Mods, Runtime};
 use systemprompt_ui_views::drive::workspace::{
-    BarStep, WorkspaceIntent, bar_step, outline_range, outline_width,
+    BarStep, WorkspaceReport, bar_step, outline_range, outline_width,
 };
 use systemprompt_ui_views::frame::SizeClass;
 
@@ -30,8 +30,8 @@ fn rail(rt: &Runtime<WorkspaceApp>) -> f32 {
     find(rt, "workspace-outline").rect[2]
 }
 
-fn sent(rt: &mut Runtime<WorkspaceApp>) -> Vec<WorkspaceIntent> {
-    crate::views_support::read(rt, |a| a.intents.clone())
+fn sent(rt: &mut Runtime<WorkspaceApp>) -> Vec<WorkspaceReport> {
+    crate::views_support::read(rt, |a| a.reports.clone())
 }
 
 fn centre(e: &ElementInfo) -> (f32, f32) {
@@ -65,20 +65,20 @@ fn key(rt: &mut Runtime<WorkspaceApp>, key: Key, shift: bool) {
     rt.frame(0.0);
 }
 
-fn resizes(intents: &[WorkspaceIntent]) -> Vec<u32> {
+fn resizes(intents: &[WorkspaceReport]) -> Vec<u32> {
     intents
         .iter()
         .filter_map(|i| match i {
-            WorkspaceIntent::ResizeOutline(px) => Some(*px),
-            _ => None,
+            WorkspaceReport::ResizeOutline(px) => Some(*px),
+            WorkspaceReport::SettleOutline => None,
         })
         .collect()
 }
 
-fn settles(intents: &[WorkspaceIntent]) -> usize {
+fn settles(intents: &[WorkspaceReport]) -> usize {
     intents
         .iter()
-        .filter(|i| **i == WorkspaceIntent::SettleOutline)
+        .filter(|i| **i == WorkspaceReport::SettleOutline)
         .count()
 }
 
@@ -235,4 +235,25 @@ fn the_dividers_words_are_in_every_language() {
     said.sort();
     said.dedup();
     assert_eq!(said.len(), 4, "one wording in each language");
+}
+
+#[test]
+fn the_flyout_and_the_comment_controls_are_in_the_palette_in_every_language() {
+    use systemprompt_ui_views::drive::workspace::{WorkspaceIntent, workspace_bindings};
+    use systemprompt_ui_views::transcript::RowRef;
+    let row = RowRef("t-1".to_owned());
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let table: Vec<WorkspaceIntent> = workspace_bindings(locale)
+            .iter()
+            .filter_map(|b| b.intent(Some(row.clone())))
+            .collect();
+        for wanted in [
+            WorkspaceIntent::OpenOutline,
+            WorkspaceIntent::CloseOutline,
+            WorkspaceIntent::SelectThread(row.clone()),
+            WorkspaceIntent::ClosePopup,
+        ] {
+            assert!(table.contains(&wanted), "{wanted:?} in {locale:?}");
+        }
+    }
 }

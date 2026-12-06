@@ -65,6 +65,7 @@ systemprompt_ui_components::catalogue_keys! {
         CmdOpenDestination,
         Details,
         Destinations,
+        MoreDestinations,
         NotConnected,
         NoHarness,
         NoExtension,

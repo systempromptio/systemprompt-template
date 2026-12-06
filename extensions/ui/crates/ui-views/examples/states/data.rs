@@ -205,6 +205,7 @@ pub(crate) fn inbox(load: FeedLoad, session: &SessionId) -> InboxModel {
         ago,
         unread,
         subject,
+        from: systemprompt_ui_views::notifications::Provenance::default(),
     };
     InboxModel {
         load,

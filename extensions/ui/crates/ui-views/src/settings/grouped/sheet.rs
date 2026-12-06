@@ -9,7 +9,7 @@ use systemprompt_ui_components::theme::rune::{El, col};
 use systemprompt_ui_sections::settings::{SettingsIntent, SettingsState, Sheet};
 
 use super::GroupedHost;
-use super::parts::{Choice, Group, action, choice, footnote, press, said};
+use super::parts::{ChoiceRow, Group, action, choice, footnote, press, said};
 use super::words::PageWords;
 
 fn problem(t: &Tokens, state: &SettingsState) -> Option<El> {
@@ -35,7 +35,7 @@ fn instances<S: 'static>(t: &Tokens, state: &SettingsState, host: GroupedHost<S>
         .instances
         .iter()
         .map(|instance| {
-            let row = Choice {
+            let row = ChoiceRow {
                 key: format!("instance-{}", instance.id),
                 title: &instance.name,
                 about: Some(&instance.address),

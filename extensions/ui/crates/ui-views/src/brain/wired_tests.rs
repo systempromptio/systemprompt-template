@@ -2,14 +2,13 @@
 //! their models, the admin gating and the refused and failed states.
 
 use systemprompt_screens::brain::{BrainFailure, Load};
-use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_tour::probe::{find, has};
 
-use super::centre_tests::{drawn, drawn_at, page};
+use super::centre_tests::{drawn, page};
 use super::{
-    BrainLayout, BrainOverview, BrainTab, Dispute, KindHealth, MemoryProposal, Place,
-    ProposalEffect, ProposalQueue, Recall, RecallDay, RecallFact, RecallOpen, RecallOutcome,
-    Replay, ReplaySummary, Resolving, TopicInfo, Withheld, WithheldCount, proposal_key,
+    BrainLayout, BrainOverview, BrainTab, Dispute, KindHealth, MemoryProposal, ProposalEffect,
+    ProposalQueue, Recall, RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay, ReplaySummary,
+    Resolving, TopicInfo, Withheld, WithheldCount, proposal_key,
 };
 use crate::drive::When;
 use crate::transcript::RowRef;
@@ -34,7 +33,7 @@ fn kind(id: &str, facts: u64, recalled: u64) -> KindHealth {
     }
 }
 
-fn overview() -> BrainOverview {
+pub(super) fn overview() -> BrainOverview {
     BrainOverview {
         live: 1_234,
         recalled: 40,
@@ -45,7 +44,7 @@ fn overview() -> BrainOverview {
     }
 }
 
-fn on(tab: BrainTab) -> super::BrainPage {
+pub(super) fn on(tab: BrainTab) -> super::BrainPage {
     let mut shown = page(BrainLayout::List);
     shown.tab = tab;
     shown
@@ -101,7 +100,7 @@ fn overview_states_loading_refused_failed_and_empty() {
     }
 }
 
-fn recalls() -> Vec<RecallDay> {
+pub(super) fn recalls() -> Vec<RecallDay> {
     vec![RecallDay {
         day: "2026-12-03".to_owned(),
         date: "3 Dec 2026".to_owned(),
@@ -118,7 +117,7 @@ fn recalls() -> Vec<RecallDay> {
     }]
 }
 
-fn opened() -> RecallOpen {
+pub(super) fn opened() -> RecallOpen {
     RecallOpen {
         given: vec![RecallFact {
             id: RowRef("f9".to_owned()),
@@ -168,7 +167,7 @@ fn an_admin_picks_whose_recalls() {
     assert!(has(&drawn(shown), "brain-audience"));
 }
 
-fn dispute() -> Dispute {
+pub(super) fn dispute() -> Dispute {
     Dispute {
         id: RowRef("d1".to_owned()),
         fact: RowRef("a".to_owned()),
@@ -268,6 +267,7 @@ fn facts_offer_topic_filters_and_kind_names() {
     shown.topics = vec![TopicInfo {
         id: "billing".to_owned(),
         name: "Billing".to_owned(),
+        description: String::new(),
     }];
     let rt = drawn(shown);
     assert_eq!(
@@ -282,20 +282,4 @@ fn facts_offer_topic_filters_and_kind_names() {
         "a kind is headed by its name"
     );
     assert!(has(&rt, "facts-intro"));
-}
-
-#[test]
-fn every_tab_draws_in_the_pane_at_compact() {
-    for tab in BrainTab::ALL {
-        let mut shown = on(tab);
-        shown.place = Place::Pane;
-        shown.overview = Load::Ready(overview());
-        shown.recalls = Load::Ready(recalls());
-        shown.disputes = Load::Ready(vec![dispute()]);
-        let rt = drawn_at(shown, SizeClass::Compact);
-        assert!(
-            has(&rt, &super::tab_key(tab)),
-            "{tab:?} has no panel in the pane"
-        );
-    }
 }

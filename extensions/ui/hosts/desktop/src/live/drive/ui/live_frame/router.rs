@@ -48,11 +48,34 @@ pub(crate) enum FrameMessage {
 }
 
 /// What the page runtime (`window.governance`) asked.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RuntimeMessage {
     Hello,
-    Request { id: u64 },
+    Request { id: u64, ask: RuntimeAsk },
     Cancel { id: u64 },
+}
+
+/// The runtime methods this window serves; any other is withheld.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum RuntimeAsk {
+    Me,
+    Can(String),
+    State(Option<String>),
+    Publish(String),
+    Other,
+}
+
+fn ask_of(method: Option<&str>, params: Option<&Value>) -> RuntimeAsk {
+    let text = |key: &str| params.and_then(|p| p.get(key)).and_then(Value::as_str);
+    match method {
+        Some("user.me") => RuntimeAsk::Me,
+        Some("user.can") => RuntimeAsk::Can(text("capability").unwrap_or_default().to_owned()),
+        Some("permissions.state") => RuntimeAsk::State(text("name").map(str::to_owned)),
+        Some("artifact.publish") => text("html").map_or(RuntimeAsk::Other, |html| {
+            RuntimeAsk::Publish(html.to_owned())
+        }),
+        _ => RuntimeAsk::Other,
+    }
 }
 
 #[derive(Deserialize)]
@@ -64,6 +87,10 @@ struct Governed {
     id: Option<u64>,
     #[serde(default)]
     height: Option<f64>,
+    #[serde(default)]
+    method: Option<String>,
+    #[serde(default)]
+    params: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -82,7 +109,10 @@ fn governed(payload: &str) -> Option<FrameMessage> {
     }
     Some(match (said.kind.as_str(), said.id) {
         ("hello", _) => FrameMessage::Runtime(RuntimeMessage::Hello),
-        ("request", Some(id)) => FrameMessage::Runtime(RuntimeMessage::Request { id }),
+        ("request", Some(id)) => FrameMessage::Runtime(RuntimeMessage::Request {
+            id,
+            ask: ask_of(said.method.as_deref(), said.params.as_ref()),
+        }),
         ("cancel", Some(id)) => FrameMessage::Runtime(RuntimeMessage::Cancel { id }),
         ("size", _) => FrameMessage::Size {
             height: height(said.height?)?,

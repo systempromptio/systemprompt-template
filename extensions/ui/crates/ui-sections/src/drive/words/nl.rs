@@ -25,6 +25,9 @@ pub(super) const fn text(key: DriveSay) -> &'static str {
         DriveSay::NotText => "Dit bestand is geen tekst die deze app kan tonen.",
         DriveSay::FileUnread => "Het gekozen bestand kon niet worden gelezen. Kies het opnieuw.",
         DriveSay::NotSaved => "Het bestand kon daar niet worden geschreven. Kies een andere plek.",
+        DriveSay::MissingFile => {
+            "De inhoud van dit bestand ontbreekt op de instantie. Een beheerder moet die herstellen."
+        },
         DriveSay::CopyOf => "Kopie van {{name}}",
         DriveSay::WithheldHere => "{{what}} is nog niet beschikbaar op dit apparaat.",
         DriveSay::CanUpload => "Een bestand uploaden",

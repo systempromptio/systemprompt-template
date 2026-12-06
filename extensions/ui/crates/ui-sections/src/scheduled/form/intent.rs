@@ -149,6 +149,9 @@ impl RoutineForm {
     }
 
     fn cancel(&mut self) -> Option<RoutineFormRequest> {
+        if self.picker.take().is_some() {
+            return None;
+        }
         if self.discard_open {
             return None;
         }

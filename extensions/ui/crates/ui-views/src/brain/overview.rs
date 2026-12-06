@@ -5,6 +5,7 @@ use systemprompt_screens::brain::Load;
 use systemprompt_ui_components::button::ButtonKind;
 use systemprompt_ui_components::card::Card;
 use systemprompt_ui_components::chip::{Chip, ChipSize};
+use systemprompt_ui_components::layout::SectionHeader;
 use systemprompt_ui_components::locale::{Catalogue, Locale};
 use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::page::Empty;
@@ -13,7 +14,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
-use super::model::{BrainOverview, BrainPage, KindHealth};
+use super::model::{BrainOverview, BrainPage, KindHealth, Place};
 use super::overview_kinds::kind_table;
 use super::page::{act, intro, read_state, tiles};
 use super::reads::{grid_rows, per_row};
@@ -167,11 +168,50 @@ pub(super) fn overview<S: 'static>(
         return out;
     }
     out.push(headlines(t, page, view, size));
-    out.extend(
-        view.never_recalled()
-            .into_iter()
-            .map(|k| never(t, k, (size, locale), send)),
-    );
-    out.push(table(t, (page, view), (size, locale), send));
+    let mut sorted = view.clone();
+    sorted
+        .kinds
+        .sort_by(|a, b| b.facts.cmp(&a.facts).then_with(|| a.name.cmp(&b.name)));
+    let s = &t.layout.space;
+    let kinds = col()
+        .key(format!("{OVERVIEW_KEY}-by-facts"))
+        .w_full()
+        .gap(s.sm)
+        .child(SectionHeader::new("overview-kinds-head", M::KindsByFacts.text(locale)).build(t))
+        .child(table(t, (page, &sorted), (size, locale), send));
+    let unused = sorted.never_recalled();
+    let quiet = (!unused.is_empty()).then(|| {
+        col()
+            .key(format!("{OVERVIEW_KEY}-never"))
+            .w_full()
+            .gap(s.sm)
+            .child(
+                SectionHeader::new("overview-never-head", M::NeverRecalledHead.text(locale))
+                    .count(unused.len())
+                    .build(t),
+            )
+            .children(
+                unused
+                    .into_iter()
+                    .map(|k| never(t, k, (size, locale), send)),
+            )
+    });
+    let wide = size == SizeClass::Wide && page.place == Place::Centre;
+    match quiet {
+        Some(quiet) if wide => out.push(
+            row()
+                .key(format!("{OVERVIEW_KEY}-columns"))
+                .w_full()
+                .gap(s.lg)
+                .items_start()
+                .child(col().grow(2.0).min_w(s.none).child(kinds))
+                .child(col().grow(1.0).min_w(s.none).child(quiet)),
+        ),
+        Some(quiet) => {
+            out.push(kinds);
+            out.push(quiet);
+        },
+        None => out.push(kinds),
+    }
     out
 }

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use systemprompt_device::accounts::AccountsSnapshot;
 use systemprompt_engine::store::SessionId;
 use systemprompt_ui_screens::build::sidebar::SessionList;
+use systemprompt_ui_sections::settings::SidebarPins;
 use systemprompt_ui_views::components::drawer::DrawerState;
 use systemprompt_ui_views::components::palette::PaletteState;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
@@ -88,12 +89,14 @@ impl LiveApp {
             opened,
             page: Page::default(),
             app_menu: false,
+            sidebar_more: false,
             menubar: None,
             drafts,
             confirm_delete: None,
             settings: SettingsState::with_layout(prefs.scheme.into(), prefs.layout.into())
                 .with_look(prefs.look.into())
-                .with_chat_size(prefs.layout.chat_size()),
+                .with_chat_size(prefs.layout.chat_size())
+                .with_sidebar(SidebarPins::from_saved(&prefs.sidebar.0)),
             notices: destinations::notifications::Notices::default(),
             notifications: systemprompt_ui_sections::notifications::NotificationsState::default(),
             brain: destinations::brain::BrainState::default(),

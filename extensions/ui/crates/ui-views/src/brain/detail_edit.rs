@@ -107,29 +107,32 @@ pub(super) fn governing<S: 'static>(
     fact: &FactRow,
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
-) -> Vec<El> {
+) -> (Option<El>, Option<El>) {
     let acting = acts.acting;
     let held = acting.is_some();
-    let mut out = Vec::new();
-    if acts.can_edit && fact.status.is_live() {
-        out.push(small(
+    let edit = (acts.can_edit && fact.status.is_live()).then(|| {
+        small(
             t,
-            ("act-edit", M::EditFields.text(locale), ButtonKind::Ghost),
+            (
+                "act-edit",
+                M::EditFields.text(locale),
+                ButtonKind::Secondary,
+            ),
             (held, false),
             size,
             (send, BrainIntent::EditFields(fact.id.clone())),
-        ));
-    }
-    if acts.can_erase {
+        )
+    });
+    let erase = acts.can_erase.then(|| {
         let busy = acting == Some(FactAction::Erase);
         let label = if busy { M::Erasing } else { M::Erase };
-        out.push(small(
+        small(
             t,
-            ("act-erase", label.text(locale), ButtonKind::Danger),
+            ("act-erase", label.text(locale), ButtonKind::Ghost),
             (held, busy),
             size,
             (send, BrainIntent::AskErase(fact.id.clone())),
-        ));
-    }
-    out
+        )
+    });
+    (edit, erase)
 }

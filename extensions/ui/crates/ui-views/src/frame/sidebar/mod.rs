@@ -23,7 +23,8 @@ mod section;
 
 pub use extras::{ListExtras, MoreRows};
 pub use foot::{
-    Destination, admission_reason, admission_reason_in, availability_reason, availability_reason_in,
+    Destination, MoreDestinations, admission_reason, admission_reason_in, availability_reason,
+    availability_reason_in,
 };
 pub use foot_status::{AccountTrouble, CHANNEL_TAG_KEY, FOOT_STATUS_KEY, FootStatus, pressable};
 pub use open::{OpenMenu, OpenSession};
@@ -171,6 +172,11 @@ fn content<S: 'static>(
         (size, send, locale),
         layer.as_deref_mut(),
     );
+    let more_row = more
+        .more_destinations
+        .as_ref()
+        .zip(layer.as_deref_mut())
+        .and_then(|(m, layer)| foot::more(t, m, (size, send), locale, layer));
     let account = parts.signed_in.then(|| match (&more.account_menu, layer) {
         (Some(menu), Some(layer)) => {
             let menu = AccountMenu {
@@ -213,7 +219,13 @@ fn content<S: 'static>(
             head::home(t, more.home, size, send, locale),
             search::search(t, parts.search, parts.filter, locale),
             middle,
-            foot::foot(t, parts.destinations, (account, line), (size, send), locale),
+            foot::foot(
+                t,
+                parts.destinations,
+                (account, line, more_row),
+                (size, send),
+                locale,
+            ),
         ])
         .collect()
 }

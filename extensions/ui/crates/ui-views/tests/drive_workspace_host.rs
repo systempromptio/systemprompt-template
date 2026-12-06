@@ -13,7 +13,7 @@ use systemprompt_ui_views::components::theme::{Embedded, Tokens};
 use systemprompt_ui_views::drive::workspace::{
     BarMenus, CommentFilter, CommentPopup, DocBody, DocHeading, DocPanes, DocPresence, DocThread,
     DocThreads, ThreadAnchor, WorkspaceDocument, WorkspaceHost, WorkspaceIntent, WorkspaceParts,
-    drive_workspace_centre, drive_workspace_side_shared,
+    WorkspaceReport, drive_workspace_centre, drive_workspace_side_shared,
 };
 use systemprompt_ui_views::drive::{CommentLine, RevisionLine, ThreadAct, When};
 use systemprompt_ui_views::frame::SizeClass;
@@ -32,6 +32,7 @@ pub(crate) struct WorkspaceApp {
     pub note: TextEdit,
     pub reply: MentionState,
     pub intents: Vec<WorkspaceIntent>,
+    pub reports: Vec<WorkspaceReport>,
 }
 
 impl DrawerTabsHost for WorkspaceApp {
@@ -163,6 +164,7 @@ impl WorkspaceApp {
             note: TextEdit::default(),
             reply: MentionState::default(),
             intents: Vec::new(),
+            reports: Vec::new(),
         }
     }
 
@@ -207,7 +209,6 @@ pub(crate) fn apply(app: &mut WorkspaceApp, intent: WorkspaceIntent) {
         },
         WorkspaceIntent::SelectThread(id) => app.doc.selected = Some(id),
         WorkspaceIntent::ToggleOutline => app.doc.panes.outline = !app.doc.panes.outline,
-        WorkspaceIntent::ResizeOutline(px) => app.doc.panes.outline_width = Some(px),
         WorkspaceIntent::OpenOutline => app.doc.panes.over = true,
         WorkspaceIntent::CloseOutline => app.doc.panes.over = false,
         WorkspaceIntent::ReplyTo(id) => {
@@ -232,7 +233,15 @@ pub(crate) const HOST: WorkspaceHost<WorkspaceApp> = WorkspaceHost {
     },
     reply: |a| &mut a.reply,
     send: apply,
+    report,
 };
+
+pub(crate) fn report(app: &mut WorkspaceApp, report: WorkspaceReport) {
+    app.reports.push(report);
+    if let WorkspaceReport::ResizeOutline(px) = report {
+        app.doc.panes.outline_width = Some(px);
+    }
+}
 
 pub(crate) fn view(app: &WorkspaceApp, _: &mut Cx<WorkspaceApp>) -> El {
     let t = app.tokens();

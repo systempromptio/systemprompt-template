@@ -443,6 +443,7 @@ pub(crate) fn fact_body() -> FactBody {
     FactBody {
         statement: "Acme renews on the enterprise tier each March, with the price fixed for the first year.".to_owned(),
         source: "The renewal call on 12 November, confirmed by Dana Whitfield".to_owned(),
+        entered: None,
         when: when(2 * 60 * MIN),
         fields: vec![
             ("Kind".to_owned(), "Decision".to_owned()),

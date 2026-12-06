@@ -5,6 +5,7 @@
 //! width), the keys that open and move between its menus, and a choice run as
 //! its item's intent through the same handler every control uses.
 
+use systemprompt_ui_sections::settings::SidebarPins;
 use systemprompt_ui_views::components::glyphs;
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::shortcut::Platform;
@@ -73,9 +74,10 @@ fn about(app: &mut LiveApp, _: &mut Tx) {
 
 // Why: the native bar is made once at launch, before any destination is
 // listed, so it names every destination that has a key; a press reads the
-// window again (`choose`), and one the instance refuses does nothing.
+// window again (`choose`), and one the instance refuses does nothing. It
+// lists them in the sidebar's default order.
 fn launch_destinations(locale: Locale) -> Vec<Destination> {
-    destination_keys()
+    let listed = destination_keys()
         .iter()
         .map(|d| Destination {
             id: d.id.to_owned(),
@@ -85,6 +87,13 @@ fn launch_destinations(locale: Locale) -> Vec<Destination> {
             selected: false,
             unavailable: None,
         })
+        .collect();
+    let arranged = SidebarPins::default().arrange(listed, |d| d.id.as_str());
+    arranged
+        .pinned
+        .into_iter()
+        .chain(arranged.more)
+        .chain(arranged.settings)
         .collect()
 }
 

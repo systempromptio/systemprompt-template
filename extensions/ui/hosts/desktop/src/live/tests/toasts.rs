@@ -174,3 +174,67 @@ fn a_drive_conflict_raises_no_toast_while_the_drive_is_open() {
     app.on(synced(vec![conflict("Plan.md")]));
     assert_eq!(app.toasts.queue.len(), 0);
 }
+
+fn shared(id: &str, actor: &str) -> systemprompt_ui_sections::notifications::model::Notice {
+    use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, Subject};
+    use systemprompt_ui_sections::notifications::{Actor, NoticeKind, NoticeSource, Provenance};
+    use systemprompt_ui_views::components::locale::Elapsed;
+    use systemprompt_ui_views::transcript::RowRef;
+    Notice {
+        id: RowRef(id.to_owned()),
+        title: format!("{actor} shared {id}.md"),
+        body: String::new(),
+        day: NoticeDay::Today,
+        ago: Elapsed::Now,
+        unread: true,
+        subject: Subject::Feed,
+        from: Provenance {
+            kind: NoticeKind::Shared,
+            actor: Some(Actor {
+                key: actor.to_owned(),
+                name: "Victor Peris".to_owned(),
+                agent: false,
+            }),
+            source: NoticeSource::Drive,
+            item: format!("{id}.md"),
+            coalesce: 1,
+        },
+    }
+}
+
+fn arrive(app: &mut LiveApp, notices: Vec<systemprompt_ui_sections::notifications::model::Notice>) {
+    use systemprompt_ui_sections::notifications::{Feed, FeedStanding};
+    let unread = u64::try_from(notices.len()).unwrap_or(u64::MAX);
+    app.notifications.feed = Some(Feed {
+        notices,
+        unread,
+        capped: false,
+        more: false,
+        standing: FeedStanding::Live,
+    });
+    app.toast_arrivals(Some(std::collections::HashSet::new()));
+}
+
+#[test]
+fn a_burst_of_one_actors_shares_is_one_summary_toast_that_opens_the_inbox() {
+    let mut app = signed_in();
+    let burst = (0..96)
+        .map(|i| shared(&format!("f{i}"), "victor-peris"))
+        .collect();
+    arrive(&mut app, burst);
+    let (id, title) = first_toast(&app);
+    assert_eq!(title, "Victor Peris shared 96 files");
+    assert_eq!(app.toasts.subject(id), Some(&ToastSubject::Inbox));
+}
+
+#[test]
+fn a_lone_arrival_still_raises_its_own_toast() {
+    let mut app = signed_in();
+    arrive(&mut app, vec![shared("f1", "victor-peris")]);
+    let (id, title) = first_toast(&app);
+    assert_eq!(title, "victor-peris shared f1.md");
+    assert!(matches!(
+        app.toasts.subject(id),
+        Some(ToastSubject::Notice { .. })
+    ));
+}

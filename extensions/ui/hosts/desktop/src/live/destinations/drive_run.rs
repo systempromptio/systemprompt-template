@@ -3,6 +3,7 @@
 //! for reads and links, and the local folder sync.
 
 use chrono::Utc;
+use systemprompt_device::client::{ClientError, TransportFailure};
 use systemprompt_device_members::drive::{DriveHandle, DriveWithheld};
 use systemprompt_drive::client::DriveClient;
 use systemprompt_drive::error::DriveError;
@@ -23,9 +24,11 @@ use super::drive_levels::LevelRead;
 const fn failure_of(problem: DriveProblem) -> DriveFailure {
     match problem {
         DriveProblem::Failed(failure) => failure,
-        DriveProblem::Withheld | DriveProblem::NoOpener | DriveProblem::Unsaved => {
-            DriveFailure::Failed
-        },
+        DriveProblem::Withheld
+        | DriveProblem::NoOpener
+        | DriveProblem::Unsaved
+        | DriveProblem::MissingFile
+        | DriveProblem::Status(_) => DriveFailure::Failed,
     }
 }
 
@@ -99,6 +102,7 @@ impl LiveApp {
             DriveEvent::FolderSet(result) => self.on_folder_set(result),
         }
         self.rebuild_drive();
+        super::brain_knowledge::follow(self);
     }
 }
 
@@ -108,8 +112,35 @@ fn client(handle: &DriveHandle) -> Result<DriveClient, DriveProblem> {
         .map_err(|DriveWithheld| DriveProblem::Withheld)
 }
 
-fn problem(error: &DriveError) -> DriveProblem {
-    DriveProblem::Failed(DriveFailure::from(error))
+// Why: core's failure keeps no status, so it is read here before the
+// error is reduced; a 410 is the instance saying the document's file is
+// gone from its storage.
+const fn status_of(error: &DriveError) -> Option<u16> {
+    match error {
+        DriveError::NotFound { .. } => Some(404),
+        DriveError::Forbidden { .. } | DriveError::AgentRefused { .. } => Some(403),
+        DriveError::Conflict { .. } => Some(409),
+        DriveError::Client(
+            ClientError::Unauthorized { .. } | ClientError::SessionMismatch { .. },
+        ) => Some(401),
+        DriveError::Client(ClientError::RateLimited { .. }) => Some(429),
+        DriveError::Client(ClientError::Protocol { status, .. }) => *status,
+        DriveError::Client(ClientError::Unreachable {
+            cause: TransportFailure::Status { status },
+            ..
+        }) => Some(*status),
+        _ => None,
+    }
+}
+
+pub(crate) fn problem(error: &DriveError) -> DriveProblem {
+    let status = status_of(error);
+    tracing::warn!(%error, ?status, detail = ?error, "a Drive call failed");
+    match (status, DriveFailure::from(error)) {
+        (Some(410), _) => DriveProblem::MissingFile,
+        (Some(status), DriveFailure::Failed) => DriveProblem::Status(status),
+        (_, failure) => DriveProblem::Failed(failure),
+    }
 }
 
 async fn preview(client: &DriveClient, id: &systemprompt_identifiers::DocumentId) -> PreviewRead {
@@ -216,3 +247,7 @@ pub async fn run(handle: DriveHandle, settings: ExtensionSettings, effect: Drive
     };
     Event::Drive(heard)
 }
+
+#[cfg(test)]
+#[path = "drive_run_tests.rs"]
+mod tests;

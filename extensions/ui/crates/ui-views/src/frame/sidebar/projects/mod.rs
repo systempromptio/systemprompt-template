@@ -14,7 +14,7 @@ mod view;
 
 pub use bindings::project_order_bindings;
 pub use order::{ProjectPlace, added, move_project, sorted};
-pub use view::{PROJECT_LIST_KEY, ProjectHost, project_list};
+pub use view::{PROJECT_ADD_ROW_KEY, PROJECT_LIST_KEY, ProjectHost, project_list};
 
 use systemprompt_identifiers::engine::ProjectId;
 use systemprompt_ui_components::drag_list::DragState;

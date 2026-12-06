@@ -132,6 +132,7 @@ fn the_add_form_shows_once_asked() {
         kinds: vec![KindInfo {
             id: "decision".to_owned(),
             name: "Decision".to_owned(),
+            description: "Something the team decided".to_owned(),
             subject: "project".to_owned(),
             fields: Vec::new(),
         }],

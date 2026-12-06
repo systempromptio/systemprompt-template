@@ -8,8 +8,8 @@ use systemprompt_identifiers::{DocumentId, McpServerId, McpToolName};
 use systemprompt_ui_views::components::locale::Locale;
 use systemprompt_ui_views::components::theme::rune::{Cx, El};
 use systemprompt_ui_views::drive::live_page::{
-    LiveFrame, LiveGrant, LiveIntent, LivePage, LivePrompt, LiveServer, LiveStatus, LiveTool,
-    forget_key, grant_key, live_frame_key, live_page,
+    LiveFrame, LiveGrant, LiveIntent, LivePage, LivePrompt, LiveReport, LiveServer, LiveStatus,
+    LiveTool, forget_key, grant_key, live_bindings, live_frame_key, live_page,
 };
 use systemprompt_ui_views::frame::SizeClass;
 
@@ -18,19 +18,23 @@ use crate::work_support::{BRAND, assert_labelled, click, find, has, run, tokens}
 struct Host {
     page: LivePage,
     intents: Vec<LiveIntent>,
-    placed: Vec<LiveIntent>,
+    placed: Vec<LiveReport>,
 }
 
 fn send(h: &mut Host, i: LiveIntent) {
-    if matches!(i, LiveIntent::Place { .. }) {
-        h.placed.push(i);
-    } else {
-        h.intents.push(i);
-    }
+    h.intents.push(i);
+}
+
+fn report(h: &mut Host, r: LiveReport) {
+    h.placed.push(r);
 }
 
 fn view(h: &Host, _: &mut Cx<Host>) -> El {
-    live_page(tokens(BRAND, false), &h.page, (SizeClass::Regular, send))
+    live_page(
+        tokens(BRAND, false),
+        &h.page,
+        (SizeClass::Regular, send, report),
+    )
 }
 
 fn page(locale: Locale, prompt: Option<LivePrompt>, frame: LiveFrame) -> Host {
@@ -216,10 +220,70 @@ fn the_slot_hands_the_host_where_it_was_laid_out() {
     let slot = find(&rt, &live_frame_key(4)).rect;
     rt.frame(1.0 / 60.0);
     rt.update(|h, _| {
-        let Some(LiveIntent::Place { width, height, .. }) = h.placed.last().copied() else {
+        let Some(LiveReport::Place { width, height, .. }) = h.placed.last().copied() else {
             panic!("the slot was not placed");
         };
         assert_eq!(width, slot[2].round() as i32);
         assert_eq!(height, slot[3].round() as i32);
     });
+}
+
+#[test]
+fn forgetting_a_connector_is_offered_in_the_palette_in_every_language() {
+    let mut titles = Vec::new();
+    for locale in [Locale::En, Locale::Es, Locale::Fr, Locale::Nl] {
+        let table = live_bindings(locale);
+        let forget = table
+            .iter()
+            .find(|b| b.intent(None) == Some(LiveIntent::Revoke(0)))
+            .unwrap_or_else(|| panic!("no forget entry in {locale:?}"));
+        let title = format!("{:?}", forget.reach);
+        assert!(!titles.contains(&title), "{title} repeats a language");
+        titles.push(title);
+    }
+}
+
+#[test]
+fn a_prompt_is_drawn_above_the_native_pane_never_over_it() {
+    let consent = LivePrompt::Consent {
+        servers: vec![McpServerId::new("crm")],
+    };
+    let confirm = LivePrompt::Confirm {
+        server: McpServerId::new("crm"),
+        tool: McpToolName::new("close_deal"),
+        summary: vec![("deal".to_owned(), "Acme".to_owned())],
+        connector: false,
+    };
+    for asked in [consent, confirm] {
+        let rt = run(
+            page(Locale::En, Some(asked), LiveFrame::Shown { pane: 5 }),
+            view,
+            false,
+        );
+        let prompt = find(&rt, "live-prompt").rect;
+        let slot = find(&rt, &live_frame_key(5)).rect;
+        assert!(
+            prompt[1] + prompt[3] <= slot[1],
+            "the prompt ends before the pane begins"
+        );
+    }
+}
+
+#[test]
+fn refresh_data_shows_with_the_frame_and_asks_the_host() {
+    let mut rt = run(
+        page(Locale::Fr, None, LiveFrame::Shown { pane: 3 }),
+        view,
+        false,
+    );
+    assert!(has(&rt, "live-refresh"));
+    click(&mut rt, "live-refresh");
+    rt.update(|h, _| assert_eq!(h.intents, [LiveIntent::Refresh]));
+    let rt = run(page(Locale::En, None, LiveFrame::Pending), view, false);
+    assert!(!has(&rt, "live-refresh"));
+    assert!(
+        live_bindings(Locale::Nl)
+            .iter()
+            .any(|b| b.intent(None) == Some(LiveIntent::Refresh))
+    );
 }

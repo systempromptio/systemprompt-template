@@ -24,7 +24,7 @@ fn backend<E>(error: E) -> DriverFault {
 fn rect(bounds: Bounds) -> Rect {
     Rect {
         position: LogicalPosition::new(bounds.x, bounds.y).into(),
-        size: LogicalSize::new(bounds.width, bounds.height).into(),
+        size: LogicalSize::new(bounds.width.max(1.0), bounds.height.max(1.0)).into(),
     }
 }
 
@@ -33,20 +33,16 @@ struct ChildView {
     document: Arc<AtomicU64>,
 }
 
+pub type Build<'a> = Box<dyn FnOnce(&dyn HasWindowHandle) -> wry::Result<WebView> + 'a>;
+
 // Why: Rune lends its native window's handle only inside a callback, so a
 // child view is built there; a parent is any window that lends one so.
 pub trait Parent {
-    fn child(
-        &self,
-        build: Box<dyn FnOnce(&dyn HasWindowHandle) -> wry::Result<WebView> + '_>,
-    ) -> Result<WebView, DriverFault>;
+    fn child(&self, build: Build<'_>) -> Result<WebView, DriverFault>;
 }
 
 impl Parent for rune::WindowHandle {
-    fn child(
-        &self,
-        build: Box<dyn FnOnce(&dyn HasWindowHandle) -> wry::Result<WebView> + '_>,
-    ) -> Result<WebView, DriverFault> {
+    fn child(&self, build: Build<'_>) -> Result<WebView, DriverFault> {
         self.with_raw_handle(|handle| build(&handle))
             .map_err(backend)?
             .map_err(backend)

@@ -11,7 +11,9 @@
 mod bindings;
 mod cards;
 mod cards_push;
+mod group_row;
 mod inbox;
+mod inbox_parts;
 #[cfg(test)]
 mod locale_tests;
 mod notice;
@@ -33,12 +35,15 @@ pub use inbox::{INBOX_HEADING, INBOX_KEY, inbox, inbox_in};
 pub use notice::{NOTICE_CARD_KEY, notice_cards};
 pub use opening::{OPENING_KEY, opening, opening_in};
 pub use page::notifications_page;
-pub use strings::{NOT_STATED, closed, closed_in};
-pub use systemprompt_ui_sections::notifications::NotificationIntent;
+pub use strings::{NOT_STATED, closed, closed_in, summary_title};
 pub use systemprompt_ui_sections::notifications::model::{
     FeedLoad, InboxModel, Notice, NoticeDay, NoticeMark, NotificationOpening, PushBanner, Subject,
 };
-pub use toasts::{notice_toast_in, toasts, toasts_in};
+pub use systemprompt_ui_sections::notifications::{
+    Actor, ArrivalSummary, InboxEntry, InboxFilter, NoticeGroup, NoticeKind, NoticeSource,
+    NotificationIntent, Provenance,
+};
+pub use toasts::{notice_toast_in, summary_toast_in, toasts, toasts_in};
 
 /// How the inbox hands an intent to the host's state.
 pub type Dispatch<S> = fn(&mut S, NotificationIntent);

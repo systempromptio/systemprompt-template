@@ -15,7 +15,8 @@ use super::prefs::{ColourTheme, Pref, PrefsAccess, SettingsExtras};
 use super::save::{in_flight, refusal};
 use super::strings::{LookWords, look};
 use super::{
-    SettingsHost, SettingsIntent, SettingsModel, ThemeChoice, appearance_layout, appearance_text,
+    SettingsHost, SettingsIntent, SettingsModel, ThemeChoice, appearance_layout,
+    appearance_sidebar, appearance_text,
 };
 use crate::governance::touch_height;
 
@@ -245,6 +246,7 @@ pub(super) fn appearance_with<S: 'static>(
     ))
     .child(language(t, ml, size, host))
     .child(appearance_layout::layout(t, ml, access, size))
+    .children(appearance_sidebar::sidebar(t, ml, access, size))
     .child(appearance_layout::conversation(t, ml, access, size))
     .children(appearance_text::text(t, ml, access, size))
     .children(appearance_text::motion(t, ml, access, size))

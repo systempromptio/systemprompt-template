@@ -124,6 +124,7 @@ fn listed<S: 'static>(
     if let Some(count) = state.other {
         out = out.child(other_row(t, l, count, (size, host.send)));
     }
+    out = out.child(add_row(t, l, (size, host.send)));
     if state.load == ProjectLoad::Offline {
         out = out.child(quiet(t, "projects-offline", W::Offline.text(l), size));
     }
@@ -191,6 +192,34 @@ fn other_row<S: 'static>(
         .label(row_label(l, name, count))
         .focusable(true)
         .on_press(move |s: &mut S| send(s, ProjectOrderIntent::OpenOther))
+}
+
+pub const PROJECT_ADD_ROW_KEY: &str = "project-add-row";
+
+fn add_row<S: 'static>(
+    t: &Tokens,
+    l: Locale,
+    (size, send): (SizeClass, fn(&mut S, ProjectOrderIntent)),
+) -> El {
+    let s = &t.layout.space;
+    let name = W::Add.text(l);
+    row()
+        .key(PROJECT_ADD_ROW_KEY)
+        .w_full()
+        .min_h(size.rows(t).row)
+        .pl(super::super::leaf_inset(t) - s.xs)
+        .center_y()
+        .radius(t.layout.control_radius)
+        .role("button")
+        .label(name.to_owned())
+        .focusable(true)
+        .on_press(move |st: &mut S| send(st, ProjectOrderIntent::Add))
+        .child(
+            typography::body(t, size, name.to_owned())
+                .color(t.kit.c.text_faint)
+                .truncate()
+                .a11y_hidden(),
+        )
 }
 
 fn failed<S: 'static>(

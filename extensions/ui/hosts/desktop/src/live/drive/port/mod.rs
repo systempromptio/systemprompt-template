@@ -86,7 +86,7 @@ pub struct DriveSession {
     dropped: Option<DropUpload>,
     sharing: Option<share::ShareRead>,
     previewing: Option<DocumentId>,
-    anchors: Vec<systemprompt_ui_screens::build::drive::AnchorChoice>,
+    pub(crate) anchors: Vec<systemprompt_ui_screens::build::drive::AnchorChoice>,
 }
 
 impl DrivePort for LiveApp {
@@ -142,6 +142,8 @@ pub(crate) const fn problem(problem: DriveProblem) -> Problem {
         DriveProblem::NoOpener | DriveProblem::Unsaved => {
             Problem::Instance(InstanceFault::Answer(None))
         },
+        DriveProblem::MissingFile => Problem::MissingFile,
+        DriveProblem::Status(status) => Problem::Instance(InstanceFault::Answer(Some(status))),
         DriveProblem::Failed(failure) => Problem::Instance(match failure {
             F::SignedOut => InstanceFault::SignIn,
             F::Unreachable => InstanceFault::Network,

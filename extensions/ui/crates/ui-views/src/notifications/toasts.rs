@@ -9,8 +9,8 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::El;
 use systemprompt_ui_components::toast::{ToastQueue, ToastSpec};
 
-use super::strings::{NoticeWords as W, word};
-use super::{Notice, Subject};
+use super::strings::{self as said, NoticeWords as W, word};
+use super::{ArrivalSummary, Notice, Subject};
 
 // Why: a toast stays long enough to read a title and a line at a calm pace
 // and leaves on its own; the inbox keeps it after it goes.
@@ -26,6 +26,18 @@ pub fn notice_toast_in(notice: &Notice, locale: Locale) -> ToastSpec {
         .description(notice.body.clone())
         .undo(word(locale, W::Open))
         .timeout(SECONDS)
+}
+
+// Why: one toast speaks for a burst of arrivals; Open goes to the inbox.
+#[must_use]
+pub fn summary_toast_in(summary: &ArrivalSummary, locale: Locale) -> ToastSpec {
+    let spec = ToastSpec::new(Tone::Info, said::summary_title(locale, summary))
+        .undo(word(locale, W::Open))
+        .timeout(SECONDS);
+    match summary.source {
+        Some(source) => spec.description(word(locale, said::source(source))),
+        None => spec,
+    }
 }
 
 pub fn toasts<S: 'static>(

@@ -66,6 +66,18 @@ fn failed(call: LiveCall, problem: LiveProblem) -> LiveHeard {
             document,
             result: Err(problem),
         },
+        LiveCall::Approve {
+            document, frame, ..
+        } => LiveHeard::Approved {
+            document,
+            frame,
+            result: Err(problem),
+        },
+        LiveCall::Publish { document, id, .. } => LiveHeard::Published {
+            document,
+            id,
+            result: Err(problem),
+        },
     }
 }
 

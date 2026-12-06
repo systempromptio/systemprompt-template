@@ -14,14 +14,15 @@
 //! with (the theme is installed once, before the window opens).
 
 use systemprompt_harness::client::screen::governance::{InstanceName, SyncLine};
+use systemprompt_ui_sections::settings::{SidebarChange, SidebarPins};
 use systemprompt_ui_views::components::glyphs as kit_glyphs;
 use systemprompt_ui_views::components::theme::rune::TextEdit;
 use systemprompt_ui_views::components::theme::{Embedded, UiTheme, current};
 use systemprompt_ui_views::frame::{Destination, LayoutPrefs, SizeClass};
 use systemprompt_ui_views::governance::{LiveLine, PolicySource};
 use systemprompt_ui_views::settings::{
-    AboutFacts, AccountFacts, ChatSize, ModelChoice, RuleDraft, SaveBook, SettingsOffers,
-    SettingsSection, ThemeChoice,
+    AboutFacts, AccountFacts, ChatSize, ModelChoice, Pref, RuleDraft, SaveBook, SettingsOffers,
+    SettingsSection, SidebarPinRow, ThemeChoice,
 };
 use systemprompt_ui_views::transcript::RowRef;
 
@@ -31,7 +32,7 @@ use super::settings_agents::CatalogState;
 pub use super::settings_intents::{S_HOST, apply, governance};
 pub use super::settings_page::page;
 use super::settings_servers::ServersState;
-use super::{LiveApp, Page};
+use super::{Effect, LiveApp, Page};
 
 pub const SETTINGS_ID: &str = "settings";
 const SETTINGS: &str = "Settings";
@@ -58,7 +59,8 @@ const SIGNED_OUT: &str = "Not signed in";
 /// the open section (none at Compact shows the list), the colour scheme and the
 /// one last written, each control's save, the rule being written, the rules as
 /// last read, the shortcut search, why the last account action failed, and the
-/// layout and the look, each with the one last written.
+/// layout and the look, each with the one last written, and the destinations
+/// pinned to the sidebar.
 #[derive(Debug, Clone, Default)]
 pub struct SettingsState {
     pub section: Option<SettingsSection>,
@@ -77,6 +79,7 @@ pub struct SettingsState {
     pub written_look: Look,
     pub chat_size: ChatSize,
     pub written_chat_size: ChatSize,
+    pub sidebar: SidebarPins,
 }
 
 impl SettingsState {
@@ -96,6 +99,11 @@ impl SettingsState {
             written_layout: layout,
             ..Self::new(theme)
         }
+    }
+
+    #[must_use]
+    pub fn with_sidebar(self, sidebar: SidebarPins) -> Self {
+        Self { sidebar, ..self }
     }
 }
 
@@ -241,6 +249,42 @@ impl LiveApp {
             "Version {}\nBuild {}\nCore {}\nInstance {instance}",
             about.version, about.build, about.core
         )
+    }
+
+    // Why: Settings > Appearance > Sidebar: every destination listed now,
+    // pinned ones in the sidebar's order first; Settings is drawn locked by
+    // the view.
+    #[must_use]
+    pub fn sidebar_pin_rows(&self) -> Vec<SidebarPinRow> {
+        let arranged = self.arranged_destinations();
+        let row = |d: Destination, pinned: bool| SidebarPinRow {
+            id: d.id,
+            label: d.label,
+            pinned,
+        };
+        arranged
+            .pinned
+            .into_iter()
+            .map(|d| row(d, true))
+            .chain(arranged.more.into_iter().map(|d| row(d, false)))
+            .collect()
+    }
+
+    // Why: a pin, an unpin or a step applies at once and is written; an
+    // edit that changes nothing writes nothing.
+    pub(super) fn set_sidebar_pins(&mut self, pref: &Pref) {
+        let change = match pref {
+            Pref::SidebarPin(id, true) => SidebarChange::Pin(id.clone()),
+            Pref::SidebarPin(id, false) => SidebarChange::Unpin(id.clone()),
+            Pref::SidebarMove(id, shift) => SidebarChange::Move(id.clone(), *shift),
+            _ => return,
+        };
+        let listed = self.listed_destinations();
+        let ids: Vec<&str> = listed.iter().map(|d| d.id.as_str()).collect();
+        if self.settings.sidebar.apply(&change, &ids) {
+            let prefs = self.prefs();
+            self.push(Effect::SavePrefs(prefs));
+        }
     }
 
     pub(super) fn back(&mut self) {

@@ -118,6 +118,7 @@ pub(crate) fn notice(id: &str, title: &str, body: &str, minutes: u64, unread: bo
         ago: Elapsed::from_seconds(minutes * 60),
         unread,
         subject: Subject::Feed,
+        from: systemprompt_ui_sections::notifications::Provenance::default(),
     }
 }
 

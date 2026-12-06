@@ -11,7 +11,7 @@ use systemprompt_ui_sections::settings::{
 };
 
 use super::Send;
-use super::parts::{Choice, Group, choice, fact, held, said, set};
+use super::parts::{ChoiceRow, Group, choice, fact, held, said, set};
 use super::words::PageWords;
 
 fn empty(t: &Tokens, state: &SettingsState, words: PageWords) -> Vec<El> {
@@ -29,7 +29,7 @@ pub(super) fn models<S: 'static>(t: &Tokens, state: &SettingsState, send: Send<S
             .rows
             .iter()
             .map(|model| {
-                let row = Choice {
+                let row = ChoiceRow {
                     key: format!("model-{}", model.id),
                     title: &model.name,
                     about: Some(&model.provider),
@@ -57,7 +57,7 @@ pub(super) fn agents<S: 'static>(t: &Tokens, state: &SettingsState, send: Send<S
             .rows
             .iter()
             .map(|agent| {
-                let row = Choice {
+                let row = ChoiceRow {
                     key: format!("agent-{}", agent.id),
                     title: &agent.name,
                     about: agent.about.as_deref(),
@@ -159,7 +159,7 @@ fn policy_groups<S: 'static>(
         .into_iter()
         .map(|option| {
             let (words, id) = approval(option);
-            let row = Choice {
+            let row = ChoiceRow {
                 key: format!("approval-{id}"),
                 title: w(words),
                 about: None,

@@ -40,8 +40,10 @@ fn send(app: &mut LiveApp) {
         .and_then(|o| o.session.as_ref())
         .map(|s| s.directory.clone())
         .or_else(|| app.project.clone());
-    // Why: a session opens in a folder the person chose, never in one the
-    // app picked for them; the draft waits while they choose (NF-37).
+    // Why: launch adopts the default work folder when no project was
+    // chosen, so a window reaches here with none only when that folder could
+    // not be made; then, and only then, the person picks one while the draft
+    // waits.
     let Some(directory) = directory else {
         app.push(Effect::ChooseProject);
         return;

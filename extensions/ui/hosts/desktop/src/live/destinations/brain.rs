@@ -98,6 +98,8 @@ pub struct BrainState {
     pub reads: BrainReads,
     pub me: Option<UserId>,
     pub governs: BTreeMap<BrainFactId, bool>,
+    pub knowledge: Option<systemprompt_ui_views::drive::knowledge::KnowledgeStore>,
+    pub people: BTreeMap<String, String>,
 }
 
 pub(super) fn row<T: AsRef<str>>(id: T) -> RowRef {

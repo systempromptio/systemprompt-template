@@ -114,7 +114,14 @@ pub enum LiveIntent {
     Retry,
     // Why: forget the decision on the page's nth connector.
     Revoke(usize),
-    // Why: where the frame's slot was laid out, in whole logical pixels.
+    // Why: load the page again so its calls run their tools again.
+    Refresh,
+}
+
+/// What the drawing side reports of the page's layout: where the frame's
+/// slot was laid out, in whole logical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiveReport {
     Place {
         x: i32,
         y: i32,
@@ -136,5 +143,7 @@ pub fn live_bindings(locale: Locale) -> Vec<Binding<LiveIntent>> {
         palette(LiveIntent::AllowAlways, W::CmdAllowAlways.text(locale)),
         palette(LiveIntent::Deny, W::CmdDeny.text(locale)),
         palette(LiveIntent::Retry, W::CmdRetry.text(locale)),
+        palette(LiveIntent::Revoke(0), W::CmdForget.text(locale)),
+        palette(LiveIntent::Refresh, W::CmdRefresh.text(locale)),
     ]
 }

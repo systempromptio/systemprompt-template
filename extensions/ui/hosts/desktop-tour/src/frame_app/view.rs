@@ -54,15 +54,17 @@ fn destinations(app: &FrameApp) -> Vec<Destination> {
         selected: app.destination.as_deref() == Some(id),
         unavailable: None,
     };
+    // Why: the live window's default pins lead (Drive, then the inbox),
+    // the rest follow and Settings closes the list.
     vec![
+        d("drive", "Drive", &glyphs::FOLDER, None),
+        d("inbox", "Inbox", &kit_glyphs::INBOX, app.inbox),
         d(
             "approvals",
             "Approvals",
             &kit_glyphs::SHIELD_CHECK,
             app.approvals,
         ),
-        d("inbox", "Inbox", &kit_glyphs::INBOX, app.inbox),
-        d("drive", "Drive", &glyphs::FOLDER, None),
         d("settings", "Settings", &kit_glyphs::GEAR, None),
     ]
 }

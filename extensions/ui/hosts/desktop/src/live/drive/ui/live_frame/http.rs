@@ -4,7 +4,10 @@
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use systemprompt_identifiers::DocumentId;
-use systemprompt_models::documents::live_pages::{CallRequest, DecideRequest, LivePagePermissions};
+use systemprompt_models::documents::live_pages::{
+    ApprovalGrant, ApproveRequest, CallRequest, DecideRequest, LivePagePermissions, PublishRequest,
+    Published,
+};
 use url::Url;
 
 use super::seam::{CallAnswer, LivePageSeam, LiveProblem, SeamFuture};
@@ -33,6 +36,12 @@ impl HttpLiveSeam {
             LiveProblem::Offline
         })?;
         let status = response.status();
+        if status == reqwest::StatusCode::PRECONDITION_REQUIRED {
+            return Err(LiveProblem::ApprovalRequired);
+        }
+        if status == reqwest::StatusCode::CONFLICT {
+            return Err(LiveProblem::Conflict);
+        }
         if status.is_client_error() {
             return Err(LiveProblem::Refused);
         }
@@ -106,5 +115,19 @@ impl LivePageSeam for HttpLiveSeam {
         let document = document.clone();
         let tail = format!("permissions/{scope}");
         Box::pin(async move { self.delete(&document, &tail).await })
+    }
+
+    fn approve(
+        &self,
+        document: &DocumentId,
+        approve: ApproveRequest,
+    ) -> SeamFuture<'_, ApprovalGrant> {
+        let document = document.clone();
+        Box::pin(async move { self.post(&document, "mcp/approve", &approve).await })
+    }
+
+    fn publish(&self, document: &DocumentId, publish: PublishRequest) -> SeamFuture<'_, Published> {
+        let document = document.clone();
+        Box::pin(async move { self.post(&document, "artifact/publish", &publish).await })
     }
 }

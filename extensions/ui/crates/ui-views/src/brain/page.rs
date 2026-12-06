@@ -18,7 +18,9 @@ use super::model::{BrainLayout, BrainLink, BrainPage, BrainTab, Place};
 use super::overview::overview;
 use super::review::review;
 use super::strings::BrainWords as W;
+use super::taxonomy::taxonomy;
 use super::{BrainHost, BrainIntent, Dispatch, strings};
+use crate::drive::knowledge::brain_entry;
 use crate::drive::states::{StateWords, button, denied, failed, offline, placeholder_rows};
 
 pub const BRAIN_KEY: &str = "brain";
@@ -38,6 +40,7 @@ const fn tab_name(tab: BrainTab) -> &'static str {
         BrainTab::Overview => "overview",
         BrainTab::Facts => "facts",
         BrainTab::Graph => "graph",
+        BrainTab::Taxonomy => "taxonomy",
         BrainTab::Activity => "activity",
         BrainTab::Review => "review",
     }
@@ -88,6 +91,7 @@ pub fn brain_page<S: 'static>(
             (host.send, BrainIntent::AddFact),
         ));
     }
+    scaffold = scaffold.action(brain_entry(t, (size, locale), host.send));
     if let BrainLink::Offline { saved } = &page.link {
         let words = saved.as_deref().map_or_else(
             || W::Offline.text(locale).to_owned(),
@@ -120,6 +124,7 @@ fn panel<S: 'static>(
         BrainTab::Overview => overview(t, page, (size, locale), host.send),
         BrainTab::Facts => facts_tab(t, page, edit, host, size),
         BrainTab::Graph => graph_tab(t, page, (size, locale), host),
+        BrainTab::Taxonomy => taxonomy(t, page, (size, locale), host.send),
         BrainTab::Activity => activity(t, page, (size, locale), host.send),
         BrainTab::Review => review(t, page, (size, locale), host),
     };

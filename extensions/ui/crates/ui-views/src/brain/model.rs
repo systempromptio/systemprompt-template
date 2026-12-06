@@ -8,15 +8,20 @@ use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::multiselect::Pick;
 use systemprompt_ui_components::theme::rune::TextEdit;
 
-pub use super::model_graph::{GraphPanel, SubjectGraph, SubjectLink, SubjectNode, SubjectOpen};
+pub use super::model_forms::{
+    FactFieldKind, FactForm, FieldInput, FieldsForm, KindField, KindInfo, TopicInfo,
+};
+pub use super::model_graph::{
+    GraphPanel, GraphPicker, SubjectGraph, SubjectLink, SubjectNode, SubjectOpen,
+};
 pub use super::model_rows::{
-    FactBody, FactOrigin, FactState, FilterChip, MemoryProposal, ProposalQueue, TimelineLine,
+    FactBody, FactOrigin, FactState, FilterChip, MemoryProposal, ProposalQueue, Recorder,
+    TimelineLine,
 };
 pub use super::model_tabs::{
-    BLOAT_ANALYSIS, BrainOverview, BrainTab, Dispute, DisputeReason, FactFieldKind, FactForm,
-    FieldInput, FieldsForm, KindField, KindHealth, KindInfo, ProposalEffect, Recall,
-    RecallAudience, RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay, ReplaySummary,
-    Resolution, Resolving, TopicInfo, WhyBody, Withheld, WithheldCount,
+    BLOAT_ANALYSIS, BrainOverview, BrainTab, Dispute, DisputeReason, KindHealth, ProposalEffect,
+    Recall, RecallAudience, RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay,
+    ReplaySummary, Resolution, Resolving, WhyBody, Withheld, WithheldCount,
 };
 use crate::drive::When;
 use crate::transcript::RowRef;

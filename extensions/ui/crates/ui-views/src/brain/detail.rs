@@ -1,10 +1,12 @@
 //! The open fact: its statement, fields, actions, why it is recalled and its
 //! timeline.
 
-use systemprompt_screens::brain::Load;
+use systemprompt_screens::brain::{BrainFailure, Load};
 use systemprompt_ui_components::button::{ButtonKind, ButtonProps};
+use systemprompt_ui_components::chip::{Chip, ChipSize};
 use systemprompt_ui_components::icon_button::{IconButtonKind, IconButtonProps};
 use systemprompt_ui_components::locale::{Catalogue, Locale};
+use systemprompt_ui_components::notice::{Callout, CalloutTone};
 use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::skeleton::Skeleton;
 use systemprompt_ui_components::theme::Tokens;
@@ -12,11 +14,13 @@ use systemprompt_ui_components::theme::rune::{El, Key, KeyEvent, ScrollSpec, col
 use systemprompt_ui_components::theme::rune_kit::glyphs;
 use systemprompt_ui_components::typography;
 
-use super::detail_acts::{acts, why};
+use super::detail_acts::acts;
+use super::detail_fields::{SUMMARY_FIELDS, humane};
+use super::detail_why::why;
 use super::facts::fact_key;
-use super::model::{FactBody, FactOpen};
-use super::strings::BrainWords as W;
-use super::{BrainHost, BrainIntent, strings};
+use super::model::{FactBody, FactOpen, FactState, Recorder};
+use super::strings::{BrainWords as W, MoreWords as M};
+use super::{BrainHost, BrainIntent, Dispatch, strings};
 use crate::drive::states::{StateWords, button, failed};
 use crate::drive::{ago_words, dated, pair, touch_target};
 
@@ -41,6 +45,9 @@ fn fact_body<S: 'static>(t: &Tokens, open: &FactOpen, size: SizeClass, host: Bra
                     .build(t)
                     .a11y_hidden(),
             ),
+        Load::Failed(BrainFailure::NotFound | BrainFailure::Tombstoned) => {
+            gone(t, (size, locale), send)
+        },
         Load::Failed(failure) => {
             let props =
                 ButtonProps::new("fact-retry", W::Retry.text(locale)).kind(ButtonKind::Secondary);
@@ -131,6 +138,99 @@ fn heading(t: &Tokens, words: &str, size: SizeClass) -> El {
         .level(2)
 }
 
+fn gone<S: 'static>(t: &Tokens, (size, locale): (SizeClass, Locale), send: Dispatch<S>) -> El {
+    let props =
+        ButtonProps::new("fact-gone-close", M::Close.text(locale)).kind(ButtonKind::Secondary);
+    let close = button(t, &props, size, move |st: &mut S| {
+        send(st, BrainIntent::CloseFact);
+    });
+    Callout::new(
+        "fact-gone",
+        CalloutTone::Info,
+        M::GoneTitle.text(locale),
+        M::GoneCause.text(locale),
+    )
+    .size_class(size)
+    .build(t)
+    .child(row().key("fact-gone-action").child(close))
+}
+
+fn source_line(body: &FactBody, locale: Locale) -> String {
+    match &body.entered {
+        Some(Recorder::Named(name)) => M::EnteredBy.say(locale, &[("name", name)]),
+        Some(Recorder::Teammate) => M::EnteredByTeam.text(locale).to_owned(),
+        None => body.source.clone(),
+    }
+}
+
+fn actor(by: &str, locale: Locale) -> String {
+    match by {
+        "" => M::ByTeammate.text(locale).to_owned(),
+        "system" => M::ByBrain.text(locale).to_owned(),
+        named => named.to_owned(),
+    }
+}
+
+fn field<'a>(body: &'a FactBody, name: &str) -> Option<&'a str> {
+    body.fields
+        .iter()
+        .find(|(label, _)| label == name)
+        .map(|(_, value)| value.as_str())
+        .filter(|value| !value.is_empty())
+}
+
+fn summary(t: &Tokens, body: &FactBody, (size, locale): (SizeClass, Locale)) -> El {
+    let s = &t.layout.space;
+    let mut marks = row().key("fact-marks").gap(s.xs).flex_wrap().center_y();
+    if let Some(kind) = field(body, SUMMARY_FIELDS[0]) {
+        marks = marks.child(
+            Chip::new("fact-kind", kind)
+                .size(ChipSize::Sm)
+                .size_class(size)
+                .build(t),
+        );
+    }
+    let state = field(body, SUMMARY_FIELDS[2])
+        .and_then(|status| FactState::from_key(&status.to_lowercase()));
+    if let Some(state) = state {
+        marks = marks.child(
+            Chip::new("fact-status", strings::status(locale, state))
+                .size(ChipSize::Sm)
+                .selected(true)
+                .size_class(size)
+                .build(t),
+        );
+    }
+    let mut about = col()
+        .key("fact-summary")
+        .w_full()
+        .gap(s.xs)
+        .child(heading(t, M::Summary.text(locale), size))
+        .child(typography::body(t, size, body.statement.clone()).wrap())
+        .child(marks);
+    if let Some(subject) = field(body, SUMMARY_FIELDS[1]) {
+        about = about.child(pair(
+            t,
+            "fact-subject".to_owned(),
+            (M::SubjectWord.text(locale), subject),
+            size,
+        ));
+    }
+    about
+        .child(pair(
+            t,
+            "fact-source".to_owned(),
+            (W::Source.text(locale), &source_line(body, locale)),
+            size,
+        ))
+        .child(pair(
+            t,
+            "fact-recorded".to_owned(),
+            (W::Recorded.text(locale), &body.when.absolute),
+            size,
+        ))
+}
+
 fn ready<S: 'static>(
     t: &Tokens,
     open: &FactOpen,
@@ -139,30 +239,19 @@ fn ready<S: 'static>(
     host: BrainHost<S>,
 ) -> El {
     let s = &t.layout.space;
-    let about = col()
-        .key("fact-about")
-        .w_full()
-        .gap(s.xxs)
-        .child(typography::body(t, size, body.statement.clone()).wrap())
-        .child(pair(
-            t,
-            "fact-source".to_owned(),
-            (W::Source.text(locale), &body.source),
-            size,
-        ))
-        .child(pair(
-            t,
-            "fact-recorded".to_owned(),
-            (W::Recorded.text(locale), &body.when.absolute),
-            size,
-        ));
     let mut fields = col().key("fact-fields").w_full().gap(s.xxs).child(heading(
         t,
         W::Fields.text(locale),
         size,
     ));
+    let mut shown = 0;
     for (i, (name, value)) in body.fields.iter().enumerate() {
-        fields = fields.child(pair(t, format!("field-{i}"), (name, value), size));
+        if SUMMARY_FIELDS.contains(&name.as_str()) {
+            continue;
+        }
+        let (name, value) = humane(locale, name, value);
+        fields = fields.child(pair(t, format!("field-{i}"), (&name, &value), size));
+        shown += 1;
     }
     let mut timeline = col()
         .key("fact-timeline")
@@ -174,16 +263,20 @@ fn ready<S: 'static>(
         timeline = timeline.child(typography::meta(t, size, W::NoTimeline.text(locale)));
     }
     for line in &body.timeline {
+        let by = actor(&line.by, locale);
         timeline = timeline.child(dated(
             t,
             format!("revision-{}", line.id.as_str()),
-            strings::timeline_label(locale, &line.change, &line.by, &line.when.absolute),
-            (&line.change, &line.by, ago_words(locale, line.when.ago_ms)),
+            strings::timeline_label(locale, &line.change, &by, &line.when.absolute),
+            (&line.change, &by, ago_words(locale, line.when.ago_ms)),
             size,
         ));
     }
-    let mut all = col().w_full().gap(s.lg).child(about);
-    if !body.fields.is_empty() {
+    let mut all = col()
+        .w_full()
+        .gap(s.lg)
+        .child(summary(t, body, (size, locale)));
+    if shown > 0 {
         all = all.child(fields);
     }
     all = all
@@ -191,9 +284,10 @@ fn ready<S: 'static>(
         .children(why(t, &open.why, (size, locale)));
     all.child(
         col()
+            .key("fact-history")
             .w_full()
             .gap(s.xxs)
-            .child(heading(t, W::Timeline.text(locale), size))
+            .child(heading(t, M::History.text(locale), size))
             .child(timeline),
     )
 }

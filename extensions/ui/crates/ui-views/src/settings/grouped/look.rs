@@ -9,7 +9,7 @@ use systemprompt_ui_sections::settings::{
 };
 
 use super::Send;
-use super::parts::{Choice, Group, choice, held, set};
+use super::parts::{ChoiceRow, Group, choice, held, set};
 use super::root::scheme;
 use super::words::PageWords;
 
@@ -47,7 +47,7 @@ fn options<S: 'static>(
 ) -> Vec<El> {
     rows.into_iter()
         .map(|(key, title, chosen, change)| {
-            let row = Choice {
+            let row = ChoiceRow {
                 key,
                 title: &title,
                 about: None,

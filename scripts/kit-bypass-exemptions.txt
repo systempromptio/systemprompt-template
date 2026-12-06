@@ -5,7 +5,6 @@
 extensions/ui/crates/ui-phone/src/view/runs/detail.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-phone/src/view/runs/detail.rs:font: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/approvals/view.rs:colour: predates the kit shell; move it onto the component
-extensions/ui/crates/ui-views/src/brain/activity.rs:colour: the opened recall frame has no ui-components surface; move it onto the component
 extensions/ui/crates/ui-views/src/composer/chips.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/composer/context.rs:colour: predates the kit shell; move it onto the component
 extensions/ui/crates/ui-views/src/composer/context.rs:colour: predates the kit shell; move it onto the component

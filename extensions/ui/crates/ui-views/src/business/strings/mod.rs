@@ -16,6 +16,7 @@ systemprompt_ui_components::catalogue_keys! {
         ActionFailed,
         Messages,
         Send,
+        MembersDescription,
         Conversations,
         NoMessages,
         PickConversation,

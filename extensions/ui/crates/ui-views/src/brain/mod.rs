@@ -7,6 +7,8 @@ pub mod compact;
 mod detail;
 mod detail_acts;
 mod detail_edit;
+mod detail_fields;
+mod detail_why;
 mod disputes;
 mod facts;
 mod fields;
@@ -14,8 +16,10 @@ pub mod fixtures;
 mod form;
 mod graph;
 mod graph_bar;
+mod graph_choices;
 mod graph_side;
 mod model;
+mod model_forms;
 mod model_graph;
 mod model_rows;
 mod model_tabs;
@@ -27,6 +31,7 @@ mod reads;
 mod recall;
 mod review;
 mod strings;
+mod taxonomy;
 mod toolbar;
 
 pub use bindings::{ACCEPT_KEY, REJECT_KEY, brain_bindings, brain_bindings_in};
@@ -37,11 +42,11 @@ pub use graph::{BRAIN_GRAPH_KEY, graph_model};
 pub use model::{
     BLOAT_ANALYSIS, BrainLayout, BrainLink, BrainOverview, BrainPage, BrainTab, Dispute,
     DisputeReason, FactAction, FactActs, FactBody, FactFieldKind, FactForm, FactOpen, FactOrigin,
-    FactRow, FactState, FieldInput, FieldsForm, FilterChip, GraphPanel, KindField, KindHealth,
-    KindInfo, MemoryProposal, Place, ProposalEffect, ProposalQueue, Recall, RecallAudience,
-    RecallDay, RecallFact, RecallOpen, RecallOutcome, Replay, ReplaySummary, Resolution, Resolving,
-    SubjectGraph, SubjectLink, SubjectNode, SubjectOpen, TimelineLine, TopicInfo, WhyBody,
-    Withheld, WithheldCount,
+    FactRow, FactState, FieldInput, FieldsForm, FilterChip, GraphPanel, GraphPicker, KindField,
+    KindHealth, KindInfo, MemoryProposal, Place, ProposalEffect, ProposalQueue, Recall,
+    RecallAudience, RecallDay, RecallFact, RecallOpen, RecallOutcome, Recorder, Replay,
+    ReplaySummary, Resolution, Resolving, SubjectGraph, SubjectLink, SubjectNode, SubjectOpen,
+    TimelineLine, TopicInfo, WhyBody, Withheld, WithheldCount,
 };
 pub use page::{BRAIN_KEY, TABS_KEY, brain_page, tab_key};
 pub use proposals::{DECIDE_HAPTIC, QUEUE_KEY, proposal_key, settled_haptic};
@@ -91,6 +96,7 @@ pub enum BrainIntent {
     GraphLayout(LayoutKind),
     GraphFind,
     GraphFit,
+    GraphPick(Option<GraphPicker>),
     CloseSubject,
     AskResolve(RowRef),
     Resolve(Resolution),
@@ -104,6 +110,7 @@ pub enum BrainIntent {
     CancelEdit,
     FormFlag(RowRef),
     EditFlag(RowRef),
+    OpenKnowledge,
 }
 
 impl BrainIntent {
@@ -153,6 +160,10 @@ mod tab_tests;
 #[cfg(test)]
 #[path = "wired_tests.rs"]
 mod wired_tests;
+
+#[cfg(test)]
+#[path = "wired_more_tests.rs"]
+mod wired_more_tests;
 
 #[cfg(test)]
 #[path = "graph_tests.rs"]

@@ -87,6 +87,12 @@ systemprompt_ui_components::catalogue_keys! {
         ZoomPercent,
         Light,
         Dark,
+        GroupSidebar,
+        SidebarAbout,
+        SidebarMoveUp,
+        SidebarMoveDown,
+        SidebarSettingsLocked,
+        SidebarSettings,
     }
 }
 

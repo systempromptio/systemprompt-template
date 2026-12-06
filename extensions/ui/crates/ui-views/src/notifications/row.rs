@@ -7,6 +7,7 @@
 //! quiet "Saving" in place of its age; a mark the instance refused draws it as
 //! it was, with "Not saved", undoing what the press drew.
 
+use systemprompt_ui_components::avatar::Avatar;
 use systemprompt_ui_components::layout::edge_rule;
 use systemprompt_ui_components::locale::Locale;
 use systemprompt_ui_components::reference::reference_row;
@@ -38,7 +39,7 @@ fn glyph_of(subject: &Subject) -> &'static Icon {
     }
 }
 
-fn lead(t: &Tokens, notice: &Notice, key: &str, unread: bool) -> El {
+fn lead(t: &Tokens, notice: &Notice, key: &str, (unread, inner): (bool, bool)) -> El {
     let s = &t.layout.space;
     let k = &t.kit;
     // Why: the dot is a badge on the glyph's top trailing corner: drawn
@@ -53,16 +54,22 @@ fn lead(t: &Tokens, notice: &Notice, key: &str, unread: bool) -> El {
         .radius(t.layout.radius_full)
         .a11y_hidden();
     let dot = if unread { dot.fill(k.c.bg_accent) } else { dot };
+    let mark = match notice.from.actor.as_ref().filter(|_| !inner) {
+        Some(actor) => row().key(format!("{key}-avatar")).a11y_hidden().child(
+            Avatar::new(actor.key.clone(), actor.name.clone())
+                .side(t.icons.sm)
+                .build(t),
+        ),
+        None => icon(glyph_of(&notice.subject), t.icons.sm)
+            .key(format!("{key}-glyph"))
+            .color(k.c.icon_muted)
+            .a11y_hidden(),
+    };
     row()
         .key(format!("{key}-lead"))
         .center_y()
         .a11y_hidden()
-        .child(
-            icon(glyph_of(&notice.subject), t.icons.sm)
-                .key(format!("{key}-glyph"))
-                .color(k.c.icon_muted)
-                .a11y_hidden(),
-        )
+        .child(mark)
         .child(dot)
 }
 
@@ -70,8 +77,8 @@ fn copy(
     t: &Tokens,
     notice: &Notice,
     key: &str,
-    (size, unread): (SizeClass, bool),
-    when: String,
+    (size, unread, l): (SizeClass, bool, Locale),
+    (when, inner): (String, bool),
 ) -> El {
     let s = &t.layout.space;
     let title = if unread {
@@ -99,6 +106,15 @@ fn copy(
         .gap(s.sm)
         .items_end()
         .child(title)
+        .children((!inner).then(|| {
+            typography::meta(
+                t,
+                size,
+                word(l, strings::source(notice.from.source)).to_owned(),
+            )
+            .key(format!("{key}-source"))
+            .a11y_hidden()
+        }))
         .child(
             typography::meta(t, size, when)
                 .key(format!("{key}-age"))
@@ -119,6 +135,32 @@ pub(super) fn notice_row<S: 'static>(
     notice: &Notice,
     mark: NoticeMark,
     (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    notice_row_in(t, notice, mark, (size, l, false), send)
+}
+
+// Why: inside a group the row names only its item; the group already says
+// who acted, what kind and where it came from.
+pub(super) fn item_row<S: 'static>(
+    t: &Tokens,
+    notice: &Notice,
+    mark: NoticeMark,
+    (size, l): (SizeClass, Locale),
+    send: Dispatch<S>,
+) -> El {
+    let mut item = notice.clone();
+    if !notice.from.item.trim().is_empty() {
+        item.title.clone_from(&notice.from.item);
+    }
+    notice_row_in(t, &item, mark, (size, l, true), send)
+}
+
+fn notice_row_in<S: 'static>(
+    t: &Tokens,
+    notice: &Notice,
+    mark: NoticeMark,
+    (size, l, inner): (SizeClass, Locale, bool),
     send: Dispatch<S>,
 ) -> El {
     let k = &t.kit;
@@ -146,8 +188,8 @@ pub(super) fn notice_row<S: 'static>(
         .center_y()
         .radius(t.layout.control_radius)
         .on_press(move |state: &mut S| send(state, NotificationIntent::Open(id.clone())))
-        .child(lead(t, notice, &key, unread))
-        .child(copy(t, notice, &key, (size, unread), when));
+        .child(lead(t, notice, &key, (unread, inner)))
+        .child(copy(t, notice, &key, (size, unread, l), (when, inner)));
     // Why: the kit's state ladder and the one ring, sitting on the row's
     // edge as the list row's does, so it never overlaps a neighbour.
     let item = k

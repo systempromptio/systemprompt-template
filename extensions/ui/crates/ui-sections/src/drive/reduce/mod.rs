@@ -90,7 +90,7 @@ pub fn dispatch<P: DrivePort>(port: &mut P, intent: DriveIntent) {
         I::SortBy(key) => browse::sort_by(port.drive(), key),
         I::SortDir(descending) => arrange::sort_dir(port.drive(), descending),
         I::SetLayout(layout) => port.drive().layout = layout,
-        I::ToggleFilters | I::SetKinds(_) | I::SetOwners(_) | I::ClearFilters => {
+        I::SetKinds(_) | I::SetOwners(_) | I::ClearFilters => {
             arrange::filters(port.drive(), intent);
         },
         I::Refresh => {

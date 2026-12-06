@@ -36,6 +36,14 @@ fn given<S: 'static>(
     (size, locale): (SizeClass, Locale),
     send: Dispatch<S>,
 ) -> El {
+    if !fact.readable() {
+        return muted_line(
+            t,
+            &format!("given-{}", fact.id.as_str()),
+            M::GoneFact.text(locale),
+            size,
+        );
+    }
     let id = fact.id.clone();
     let said = if fact.kind.is_empty() {
         outcome(fact.outcome, locale).to_owned()

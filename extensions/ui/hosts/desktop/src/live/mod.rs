@@ -138,7 +138,9 @@ pub struct LiveApp {
     pub sync: Option<SyncStatus>,
     // Why: the bounded wait for the first applied sync after sign-in.
     pub sync_wait: sync_wait::SyncWait,
-    // Why: no folder stands in for an unchosen project: the engine reads all of it (NF-37).
+    // Why: a folder the person chose or the default work folder
+    // (`<Documents>/systemprompt`, made at launch); never a folder the app
+    // came across, which the engine would read all of.
     pub project: Option<PathBuf>,
     pub sessions: SessionList,
     pub listing: bool,
@@ -177,6 +179,8 @@ pub struct LiveApp {
     pub opened: OpenSessions,
     pub page: Page,
     pub app_menu: bool,
+    // Why: the sidebar foot's More menu, listing the destinations not pinned.
+    pub sidebar_more: bool,
     // Why: the key of the in-app menu bar's open menu (`file`, `view`, ...).
     pub menubar: Option<String>,
     // Why: every session's unsent draft but the open one's (the composer's).

@@ -8,8 +8,8 @@ use systemprompt_ui_components::locale::Elapsed;
 use systemprompt_ui_sections::notifications::model::{Notice, NoticeDay, NoticeMark, Subject};
 use systemprompt_ui_sections::notifications::{
     Feed, FeedStanding, NoticesProblem, NotificationIntent, NotificationsAnswer,
-    NotificationsAsked, NotificationsPort, NotificationsRequest, NotificationsState, answer,
-    dispatch,
+    NotificationsAsked, NotificationsPort, NotificationsRequest, NotificationsState, Provenance,
+    answer, dispatch,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -76,6 +76,7 @@ pub(crate) fn notice(id: &str, unread: bool) -> Notice {
         ago: Elapsed::Minutes(3),
         unread,
         subject: Subject::Feed,
+        from: Provenance::default(),
     }
 }
 

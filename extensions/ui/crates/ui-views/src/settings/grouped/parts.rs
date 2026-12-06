@@ -99,7 +99,7 @@ pub(super) fn glyph(t: &Tokens, glyph: &'static Icon, ink: Color) -> El {
         .a11y_hidden()
 }
 
-pub(super) struct Choice<'a> {
+pub(super) struct ChoiceRow<'a> {
     pub key: String,
     pub title: &'a str,
     pub about: Option<&'a str>,
@@ -111,7 +111,7 @@ pub(super) struct Choice<'a> {
 pub(super) fn choice<S: 'static>(
     t: &Tokens,
     l: Locale,
-    choice: &Choice<'_>,
+    choice: &ChoiceRow<'_>,
     on_press: impl Fn(&mut S) + 'static,
 ) -> El {
     let mut row = GroupedRow::new(choice.key.clone(), choice.title);

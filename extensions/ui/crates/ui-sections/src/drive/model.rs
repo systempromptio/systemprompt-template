@@ -50,14 +50,37 @@ impl DocKind {
     pub fn of(format: &str, mime: &str) -> Self {
         match format.to_ascii_lowercase().as_str() {
             "markdown" | "md" => return Self::Markdown,
-            "docx" | "doc" => return Self::Word,
+            "docx" | "doc" | "odt" => return Self::Word,
             "pptx" | "ppt" => return Self::Slides,
-            "xlsx" | "xls" | "csv" => return Self::Sheet,
+            "xlsx" | "xls" | "csv" | "tsv" => return Self::Sheet,
             "pdf" => return Self::Pdf,
-            "text" | "txt" => return Self::Text,
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" => return Self::Image,
+            "text" | "txt" | "json" | "yaml" | "yml" | "toml" | "xml" | "html" | "htm" | "py"
+            | "rs" | "js" | "ts" | "sh" | "sql" | "css" | "log" | "ini" | "env" => {
+                return Self::Text;
+            },
             _ => {},
         }
-        if mime.contains("markdown") {
+        let mime = mime.to_ascii_lowercase();
+        let mime = mime.split(';').next().unwrap_or_default().trim();
+        match mime {
+            "application/vnd.google-apps.document" => return Self::Word,
+            "application/vnd.google-apps.spreadsheet" => return Self::Sheet,
+            "application/vnd.google-apps.presentation" => return Self::Slides,
+            "application/json"
+            | "application/xml"
+            | "application/x-yaml"
+            | "application/yaml"
+            | "application/toml"
+            | "application/javascript"
+            | "application/x-sh" => {
+                return Self::Text;
+            },
+            _ => {},
+        }
+        if mime.ends_with("+json") || (mime.ends_with("+xml") && !mime.starts_with("image/")) {
+            Self::Text
+        } else if mime.contains("markdown") {
             Self::Markdown
         } else if mime.contains("wordprocessingml") || mime.contains("msword") {
             Self::Word
@@ -92,9 +115,11 @@ impl DocKind {
     pub const fn reading(self) -> Reading {
         match self {
             Self::Markdown => Reading::Markdown,
-            Self::Text => Reading::Text,
             Self::Word | Self::Slides | Self::Sheet => Reading::Page,
-            Self::Pdf | Self::Image | Self::Other => Reading::Unreadable,
+            // Why: a file of no known kind is read as text; the host settles
+            // whether its bytes are text and offers the download when not.
+            Self::Text | Self::Other => Reading::Text,
+            Self::Pdf | Self::Image => Reading::Unreadable,
         }
     }
 }

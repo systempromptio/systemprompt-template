@@ -6,6 +6,7 @@
 
 use systemprompt_ui_components::locale::{Catalogue, Elapsed, Locale};
 
+use super::group::{self, InboxFilter, NoticeSource};
 use super::model::{FeedLoad, InboxModel, Notice, NoticeMark, NotificationOpening, PushBanner};
 use super::port::MarkScope;
 use super::problem::NoticesProblem;
@@ -125,6 +126,12 @@ pub struct NotificationsState {
     // Why: `None` where the host has no push, so no line is drawn.
     pub push: Option<PushStanding>,
     pub watching: bool,
+    pub filter: InboxFilter,
+    pub picked: Vec<NoticeSource>,
+    pub expanded: Vec<String>,
+    // Why: `None` until the person picks; then read rows hide once nothing
+    // is unread.
+    pub hide_read: Option<bool>,
 }
 
 impl NotificationsState {
@@ -235,6 +242,24 @@ impl NotificationsState {
         }
     }
 
+    #[must_use]
+    pub fn hides_read(&self) -> bool {
+        self.hide_read.unwrap_or_else(|| {
+            let notices = self.notices();
+            !notices.is_empty() && self.unread() == 0
+        })
+    }
+
+    #[must_use]
+    pub fn group_of(&self, key: &str) -> Option<group::NoticeGroup> {
+        group::group(self.notices())
+            .into_iter()
+            .find_map(|entry| match entry {
+                group::InboxEntry::Group(g) if g.key == key => Some(g),
+                _ => None,
+            })
+    }
+
     // Why: the inbox as its page draws it.
     #[must_use]
     pub fn inbox(&self) -> InboxModel {
@@ -251,6 +276,10 @@ impl NotificationsState {
             push: self.push.as_ref().map(|push| push.banner(l)),
             opening: self.opening(),
             locale: l,
+            filter: self.filter,
+            picked: self.picked.clone(),
+            expanded: self.expanded.clone(),
+            hide_read: self.hides_read(),
         }
     }
 }
