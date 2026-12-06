@@ -4,13 +4,13 @@
 //! an artifact, a diff, a brain fact, a governance decision, a notice, or a
 //! destination's list) beside the conversation, which binds to it.
 //!
-//! [`model`] is the pane's history and binding as plain data, [`fit`] the
+//! `model` is the pane's history and binding as plain data, [`fit`] the
 //! rule that shares the window's width between the sidebar, the
-//! conversation and the pane, [`pane`] the pane's chrome around a body the
+//! conversation and the pane, `pane` the pane's chrome around a body the
 //! caller draws, and [`subject_chip`] the line above the composer that
 //! names the bound subject. [`columns`] lays the three out side by side at
-//! Regular and Wide, with dividers that resize the sides, [`pushed`] shows
-//! the pane as a page over the conversation at Compact, and [`toggles`]
+//! Regular and Wide, with dividers that resize the sides, `pushed` shows
+//! the pane as a page over the conversation at Compact, and `toggles`
 //! draws the title bar's side toggles and maps their chords. A press never
 //! changes state here: it hands the host a [`WorkIntent`] through the
 //! [`WorkDispatch`] function it passes in.
