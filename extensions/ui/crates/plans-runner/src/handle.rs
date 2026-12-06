@@ -170,10 +170,10 @@ impl PlansHandle {
     }
 
     fn send(&self, command: PlansCommand) -> Result<(), PlansError> {
-        self.inner
-            .commands
-            .send(command)
-            .map_err(|_closed| PlansError::Closed)
+        self.inner.commands.send(command).map_err(|unsent| {
+            tracing::warn!(command = ?unsent.0, "the plans runner is not running");
+            PlansError::Closed
+        })
     }
 
     pub async fn run(

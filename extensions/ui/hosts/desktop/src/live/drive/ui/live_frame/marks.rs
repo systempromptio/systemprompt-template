@@ -150,7 +150,7 @@ fn pick(app: &mut LiveApp, block: i64, quote: Option<&str>, rect: PickRect) {
     if !app.drive.ui.workspace.panes.marks || !may_comment(app) || written(app) {
         return;
     }
-    let Some(index) = usize::try_from(block).ok() else {
+    let Ok(index) = usize::try_from(block) else {
         return;
     };
     let Some(node) = anchors(app).get(index).cloned() else {

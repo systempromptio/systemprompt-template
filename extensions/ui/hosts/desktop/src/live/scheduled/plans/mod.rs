@@ -1,14 +1,14 @@
 //! The plans panel and the plans dock joined to a conversation's plan files.
 //!
 //! [`PlansDesk`] holds the panel's and the dock's models; a press answers with
-//! [`PlansEffect`]s that [`carry`] runs against the plan folders under the
+//! [`PlansEffect`]s that [`carry_with`] runs against the plan folders under the
 //! conversation's working folder
 //! (`RoutinesConfig::dynwork().plans_dir`). Approving a draft
 //! activates its `plan.md` front; pause, resume and cancel change it the same
 //! way. A phase's state is read from its `phase.md` front, and its
 //! decisions from `decisions/`; an answer from the dock or a phase marked
 //! done or cancelled is written to its file. Running a phase and revising a
-//! plan go to the plan runner ([`PlanRunner`]) the plans runner installs;
+//! plan go to the plan runner ([`PlanRunner`]) the services carry;
 //! without one the presses stay drawn and are answered Withheld. A change
 //! the runner makes to a plan's files is read again and redraws the panel.
 
@@ -24,10 +24,10 @@ use std::sync::Arc;
 
 pub use desk::PlansDesk;
 pub use desk_run::signed_person;
-pub use files::{PhaseRead, PlanRead, PlansFault, carry, carry_with, list_plans, read_plan};
+pub use files::{PhaseRead, PlanRead, PlansFault, carry_with, list_plans, read_plan};
 pub use map::{detail_among, detail_of, summary_of};
-pub use runner::{PlanRunMode, PlanRunner, PlanWake, install, installed};
-pub use runner_handle::{HandleRunner, install_handle, scope_of};
+pub use runner::{PlanRunMode, PlanRunner, PlanWake};
+pub use runner_handle::{HandleRunner, plan_runner, scope_of};
 
 /// A change a person makes to a plan's files: its front, a decision's
 /// answer, or a phase they mark done or cancel.

@@ -86,7 +86,7 @@ fn write(app: &mut LiveApp, id: u64) {
             long = "x".repeat(120)
         ),
     );
-    drop(calls(app));
+    assert_eq!(calls(app).len(), 1, "the write goes to the broker once");
     on_event(
         app,
         LiveHeard::Called {

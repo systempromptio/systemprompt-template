@@ -72,15 +72,15 @@ impl Broker {
         if let Some(context) = context {
             request = request.header(CONTEXT_HEADER, context);
         }
-        let response = request
-            .send()
-            .await
-            .map_err(|_unreached| PutFault::Refused(Refusal::Offline))?;
+        let response = request.send().await.map_err(|error| {
+            tracing::warn!(%error, "content write went unanswered");
+            PutFault::Refused(Refusal::Offline)
+        })?;
         let status = response.status().as_u16();
-        let bytes = response
-            .bytes()
-            .await
-            .map_err(|_cut| PutFault::Refused(Refusal::Offline))?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::warn!(%error, "content write answer was cut off");
+            PutFault::Refused(Refusal::Offline)
+        })?;
         match status {
             200 | 201 => serde_json::from_slice::<Committed>(&bytes)
                 .map(|c| c.revision.id)
@@ -100,9 +100,15 @@ impl Broker {
             .body(json!({ "name": name }).to_string())
             .send()
             .await
-            .map_err(|_unreached| Refusal::Offline)?;
+            .map_err(|error| {
+                tracing::warn!(%error, "instance context request went unanswered");
+                Refusal::Offline
+            })?;
         let status = response.status().as_u16();
-        let bytes = response.bytes().await.map_err(|_cut| Refusal::Offline)?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::warn!(%error, "instance context answer was cut off");
+            Refusal::Offline
+        })?;
         if status == 401 {
             return Err(refusal_of(status, &bytes));
         }

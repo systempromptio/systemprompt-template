@@ -33,11 +33,11 @@ struct Report {
 }
 
 impl Report {
-    fn unchecked<'a>(
+    fn unchecked(
         &mut self,
         outer: &Path,
         found: &[Value],
-        paths: impl Iterator<Item = &'a Path>,
+        paths: impl Iterator<Item = &Path>,
     ) {
         if !found.is_empty() {
             return;

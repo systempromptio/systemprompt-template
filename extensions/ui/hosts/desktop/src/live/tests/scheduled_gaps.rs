@@ -24,7 +24,7 @@ use systemprompt_ui_views::scheduled::runs::{RunAction, RunViewIntent};
 use systemprompt_ui_views::transcript::RowRef;
 
 use super::super::Effect;
-use super::super::scheduled::plans::{PlansDesk, PlansEffect, PlansEvent, PlansFault, carry};
+use super::super::scheduled::plans::{PlansDesk, PlansEffect, PlansEvent, PlansFault, carry_with};
 use super::super::scheduled::runs::{RunsDesk, RunsEffect, RunsEvent, RunsRoutine, RunsService};
 use super::super::scheduled::{ScheduledEffect, ScheduledEvent, ScheduledHostWords, intent};
 use super::signed_in;
@@ -202,7 +202,7 @@ fn plan_with_decision() -> (Work, PathBuf) {
 
 fn apply(desk: &mut PlansDesk, effects: Vec<PlansEffect>) {
     for effect in effects {
-        desk.on_event(carry(effect));
+        desk.on_event(carry_with(effect, None));
     }
 }
 

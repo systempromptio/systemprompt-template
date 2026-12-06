@@ -5,8 +5,8 @@ use systemprompt_device_members::routines::plans::{Executor, Verify, VerifyKind}
 use systemprompt_plans_runner::reason::code;
 use systemprompt_plans_runner::store::{read_plan, write_phase};
 use systemprompt_plans_runner::verify::{
-    Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, check_of, checks_of,
-    judge, kills, problem, project_of, run, same, verdict_of,
+    Approval, Check, CheckKind, CheckOutcome, CheckRun, CheckWatch, Judge, JudgeError, check_of,
+    checks_of, judge, kills, problem, project_of, run, same, verdict_of,
 };
 
 use super::support::{PLANS, command, phase, plan};
@@ -26,7 +26,7 @@ struct Says(&'static str);
 
 #[async_trait]
 impl Judge for Says {
-    async fn generate(&self, _prompt: String) -> Result<String, String> {
+    async fn generate(&self, _prompt: String) -> Result<String, JudgeError> {
         Ok(self.0.to_owned())
     }
 }

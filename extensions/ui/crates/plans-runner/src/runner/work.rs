@@ -116,7 +116,10 @@ impl Drive {
             let result = here
                 .prompt(&conversation, &project, text)
                 .await
-                .map_err(|detail| Reason::code(code::START_FAILED).caused(Reason::plain(&detail)));
+                .map_err(|refused| {
+                    let cause = Reason::plain(&refused.cause.to_string());
+                    Reason::code(code::START_FAILED).caused(cause)
+                });
             Work::Here {
                 dir,
                 phase: id,

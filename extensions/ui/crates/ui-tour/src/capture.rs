@@ -179,10 +179,14 @@ fn accents() -> Vec<Color> {
 
 // Why: a looping mark's ring scales past the status mark's size mid beat;
 // it is judged by the size it is laid out at, before its loop's scale.
-fn at_rest(e: &ElementInfo) -> [f32; 4] {
-    let [x, y, w, h] = e.rect;
-    let scale = if e.scale > 0.0 { e.scale } else { 1.0 };
-    [x, y, w / scale, h / scale]
+fn at_rest(element: &ElementInfo) -> [f32; 4] {
+    let [left, top, width, height] = element.rect;
+    let scale = if element.scale > 0.0 {
+        element.scale
+    } else {
+        1.0
+    };
+    [left, top, width / scale, height / scale]
 }
 
 // Why: an element is named by its keyed ancestors as a tree node is, so a

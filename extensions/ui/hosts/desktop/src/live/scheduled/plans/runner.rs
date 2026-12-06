@@ -3,13 +3,12 @@
 //! to a plan's files, read again and redrawn.
 //!
 //! The plans runner's handle (`PlansHandle`, fetched with
-//! `shared(&context, "plans")`) implements [`PlanRunner`] and is put in once
-//! with [`install`]; until then every press that needs it is answered
-//! Withheld.
+//! `shared(&context, "plans")`) implements [`PlanRunner`]; the services
+//! build it once and carry it, and a press made before they are up is
+//! answered Withheld.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
 
 use super::super::super::Event;
 use super::super::super::runner::link;
@@ -48,8 +47,6 @@ impl fmt::Debug for dyn PlanRunner {
     }
 }
 
-static RUNNER: OnceLock<Arc<dyn PlanRunner>> = OnceLock::new();
-
 // Why: a plan the runner changed is read again off the window's thread and
 // posted, so the panel and the dock redraw from its files.
 fn moved(dir: &Path) {
@@ -66,18 +63,6 @@ fn moved(dir: &Path) {
     }
 }
 
-/// Puts the plan runner in, once; false when one is already in.
-pub fn install(runner: Arc<dyn PlanRunner>) -> bool {
-    if RUNNER.set(runner).is_err() {
-        return false;
-    }
-    if let Some(runner) = RUNNER.get() {
-        runner.changes(Box::new(|dir| moved(&dir)));
-    }
-    true
-}
-
-#[must_use]
-pub fn installed() -> Option<Arc<dyn PlanRunner>> {
-    RUNNER.get().cloned()
+pub fn follow(runner: &dyn PlanRunner) {
+    runner.changes(Box::new(|dir| moved(&dir)));
 }

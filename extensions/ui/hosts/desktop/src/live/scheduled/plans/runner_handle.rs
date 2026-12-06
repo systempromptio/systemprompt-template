@@ -9,16 +9,17 @@ use systemprompt_plans_runner::{PlanRunMode as Place, PlanRunScope, PlansError, 
 use tokio::runtime::Handle;
 use tokio::sync::broadcast::error::RecvError;
 
-use super::runner::{PlanRunMode, PlanRunner, PlanWake, install};
+use super::runner::{PlanRunMode, PlanRunner, PlanWake, follow};
 
-// Why: called once inside the runtime when the services start; a second
-// start in one process keeps the first runner.
-pub fn install_handle(plans: PlansHandle) {
-    // Why: discard-ok: false only when a runner is already in.
-    let _installed = install(Arc::new(HandleRunner {
+// Why: called inside the runtime when the services start, which carry the
+// runner it returns.
+pub fn plan_runner(plans: PlansHandle) -> Arc<dyn PlanRunner> {
+    let runner: Arc<dyn PlanRunner> = Arc::new(HandleRunner {
         plans,
         runtime: Handle::current(),
-    }));
+    });
+    follow(runner.as_ref());
+    runner
 }
 
 #[derive(Debug, Clone)]

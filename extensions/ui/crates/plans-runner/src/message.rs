@@ -1,9 +1,11 @@
-//! The plan message-code catalogue: every code the runner writes into a
-//! plan's activity, the names of the values each one needs, and the English
-//! kept as its reserve `text` (what the log and a client that does not know
-//! the code show). A client says a message in the person's language from its
-//! code and values; a new code is a new line in [`CATALOGUE`], and the
-//! catalogue tests fail until it has its values and its sentence.
+//! The plan message-code catalogue.
+//!
+//! Every code the runner writes into a plan's activity, the names of the
+//! values each one needs, and the English kept as its reserve `text` (what
+//! the log and a client that does not know the code show). A client says a
+//! message in the person's language from its code and values; a new code is
+//! a new line in [`CATALOGUE`], and the catalogue tests fail until it has
+//! its values and its sentence.
 
 use std::collections::BTreeMap;
 

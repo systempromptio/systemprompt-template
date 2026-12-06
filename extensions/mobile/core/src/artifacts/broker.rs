@@ -56,12 +56,15 @@ impl LiveBroker {
         if let Some(body) = body {
             request = request.json(body);
         }
-        let response = request
-            .send()
-            .await
-            .map_err(|_unreached| LiveFault::Offline)?;
+        let response = request.send().await.map_err(|error| {
+            tracing::warn!(%error, "live-page request went unanswered");
+            LiveFault::Offline
+        })?;
         let status = response.status().as_u16();
-        let bytes = response.bytes().await.map_err(|_cut| LiveFault::Offline)?;
+        let bytes = response.bytes().await.map_err(|error| {
+            tracing::warn!(%error, "live-page answer was cut off");
+            LiveFault::Offline
+        })?;
         routes::answer(status, &bytes)
     }
 

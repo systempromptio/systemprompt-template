@@ -1,6 +1,8 @@
 //! Which destinations the sidebar's foot keeps in view, in the person's
-//! order. Settings is always last and never in the list; every destination
-//! not pinned waits behind the foot's More row. Saved ids this build does not
+//! order.
+//!
+//! Settings is always last and never in the list; every destination not
+//! pinned waits behind the foot's More row. Saved ids this build does not
 //! list are passed over, and a destination new to the build lands behind
 //! More until the person pins it.
 

@@ -1,6 +1,8 @@
-//! The inbox as rows of provenance: who acted, what kind of event, which
-//! part of the app it came from, and the groups a burst of one actor's
-//! notices of one kind on one day folds into. Pure: no clock, no host.
+//! The inbox as rows of provenance.
+//!
+//! Who acted, what kind of event, which part of the app it came from, and
+//! the groups a burst of one actor's notices of one kind on one day folds
+//! into. Pure: no clock, no host.
 
 use super::model::{Notice, NoticeDay};
 use crate::row::RowRef;
@@ -110,7 +112,7 @@ pub enum InboxEntry {
 
 impl InboxEntry {
     #[must_use]
-    pub fn day(&self) -> NoticeDay {
+    pub const fn day(&self) -> NoticeDay {
         match self {
             Self::One(n) => n.day,
             Self::Group(g) => g.day,

@@ -51,13 +51,22 @@ const fn base(kind: &'static str, id: Option<u64>) -> RuntimeReply {
     }
 }
 
+// Why: a reply of strings, numbers and a JSON value always encodes; were it
+// ever not to, the frame is sent nothing and the cause is logged.
+fn encoded(reply: &RuntimeReply) -> String {
+    serde_json::to_string(reply).unwrap_or_else(|error| {
+        tracing::error!(%error, kind = reply.kind, "a runtime reply did not encode");
+        String::new()
+    })
+}
+
 #[must_use]
 pub(super) fn answer(id: u64, result: Value) -> String {
     let reply = RuntimeReply {
         result: Some(result),
         ..base("reply", Some(id))
     };
-    serde_json::to_string(&reply).unwrap_or_default()
+    encoded(&reply)
 }
 
 #[must_use]
@@ -66,7 +75,7 @@ pub(super) fn refuse(id: u64, code: &'static str, message: &'static str) -> Stri
         error: Some(RuntimeError { code, message }),
         ..base("reply", Some(id))
     };
-    serde_json::to_string(&reply).unwrap_or_default()
+    encoded(&reply)
 }
 
 fn publishes(p: &LivePagePermissions) -> bool {
@@ -170,7 +179,7 @@ pub(super) fn welcome(p: Option<&LivePagePermissions>) -> String {
         budget_ms: Some(BUDGET_MS),
         ..base("welcome", None)
     };
-    serde_json::to_string(&reply).unwrap_or_default()
+    encoded(&reply)
 }
 
 pub(crate) fn serve(app: &mut LiveApp, message: RuntimeMessage) {

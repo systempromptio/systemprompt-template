@@ -138,7 +138,7 @@ pub fn dispatch<P: NotificationsPort>(port: &mut P, intent: NotificationIntent) 
         NotificationIntent::RevokePush => push(port, PushAsk::Revoke),
         NotificationIntent::Filter(filter) => port.notifications().filter = filter,
         NotificationIntent::ToggleSource(source) => {
-            toggle(&mut port.notifications().picked, source)
+            toggle(&mut port.notifications().picked, source);
         },
         NotificationIntent::ToggleGroup(key) => toggle(&mut port.notifications().expanded, key),
         NotificationIntent::MarkGroupRead(key) => mark_group(port, &key),

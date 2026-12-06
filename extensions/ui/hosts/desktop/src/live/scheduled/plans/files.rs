@@ -14,7 +14,7 @@ use systemprompt_device_members::routines::{
     set_phase_status, write_plan_front,
 };
 
-use super::runner::{PlanRunner, installed};
+use super::runner::PlanRunner;
 use super::{PlanChange, PlansEffect, PlansEvent};
 
 // Why: the person's own changes are recorded as theirs, as `DynWork` does.
@@ -250,11 +250,6 @@ fn ran(
     work: impl FnOnce(&dyn PlanRunner) -> Result<(), String>,
 ) -> PlansEvent {
     PlansEvent::Ran(runner.map_or_else(|| Err(PlansFault::NoRunner.to_string()), work))
-}
-
-pub fn carry(effect: PlansEffect) -> PlansEvent {
-    let runner = installed();
-    carry_with(effect, runner.as_deref())
 }
 
 pub fn carry_with(effect: PlansEffect, runner: Option<&dyn PlanRunner>) -> PlansEvent {

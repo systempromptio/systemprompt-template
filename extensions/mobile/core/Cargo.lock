@@ -2059,6 +2059,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde_json",
  "systemprompt-mobile",
+ "tracing",
  "uniffi",
  "url",
 ]

@@ -83,9 +83,8 @@ fn selection_bar<P: DrivePort + 'static>(
     let count = W::SelectedCount.say(l, &[("count", &picked.to_string())]);
     let none = picked == 0;
     let on = |face, intent: DriveIntent| {
-        held(
+        size.hold(
             t,
-            size,
             props(face, None, size)
                 .disabled(none)
                 .view(t, press(cx.1, intent)),
