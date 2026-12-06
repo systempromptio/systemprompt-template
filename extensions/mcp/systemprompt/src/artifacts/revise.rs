@@ -129,11 +129,11 @@ async fn folder_of(t: &ArtifactsToolset, bearer: &str, id: &str) -> Result<Strin
         .bearer_auth(bearer)
         .send()
         .await
-        .map_err(|e| drive::fault_from("the documents API could not be reached", &e))?;
+        .map_err(|e| drive::http_failed("the documents API could not be reached", e))?;
     let body: Value = response
         .json()
         .await
-        .map_err(|e| drive::fault_from("the document could not be read", &e))?;
+        .map_err(|e| drive::http_failed("the document could not be read", e))?;
     text_at(&body, "/document/folder_id")
         .or_else(|| text_at(&body, "/folder_id"))
         .ok_or_else(|| fault(format!("{id} is in no folder to keep beside")))
