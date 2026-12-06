@@ -38,7 +38,7 @@ pub(crate) fn motion(r: &Reader<'_>) -> Motion {
         normal: NORMAL,
         slow: SLOW,
         emphasis: EMPHASIS,
-        decelerate: curve(DECELERATE),
+        decelerate: Motion::DECELERATE,
         accelerate: curve(ACCELERATE),
         layout: Spring::new(LAYOUT, 0.0),
         stagger_step: STAGGER_STEP,
