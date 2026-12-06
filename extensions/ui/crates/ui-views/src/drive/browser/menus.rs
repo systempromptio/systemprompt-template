@@ -94,7 +94,7 @@ pub(super) fn row_menu<S: 'static>(
             };
             send(s, intent);
         });
-    let trigger = super::items::touch(t, trigger, size);
+    let trigger = size.hold(t, trigger);
     let mut menu = Menu::new(format!("{base}-menu"), label, trigger)
         .open(open)
         .row_height(

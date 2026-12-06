@@ -123,20 +123,17 @@ pub(super) fn filters<S: 'static>(c: InboxCtx<'_, S>, model: &InboxModel) -> El 
         InboxFilter::All => 0,
         InboxFilter::Unread => 1,
     };
-    let mut segmented = SegmentedProps::new("inbox-filter", word(l, W::FilterLabel), options)
+    let segmented = SegmentedProps::new("inbox-filter", word(l, W::FilterLabel), options)
         .selected(Some(picked))
-        .compact();
-    if size == SizeClass::Compact {
-        segmented = segmented.touch();
-    }
-    let segmented = segmented.view(t, move |state: &mut S, at: usize| {
-        let filter = if at == 1 {
-            InboxFilter::Unread
-        } else {
-            InboxFilter::All
-        };
-        send(state, NotificationIntent::Filter(filter));
-    });
+        .compact()
+        .view(size.tokens(t), move |state: &mut S, at: usize| {
+            let filter = if at == 1 {
+                InboxFilter::Unread
+            } else {
+                InboxFilter::All
+            };
+            send(state, NotificationIntent::Filter(filter));
+        });
     let sources = model.sources().into_iter().map(|source| {
         let name = word(l, strings::source(source));
         Chip::new(format!("inbox-source-{name}"), name)
