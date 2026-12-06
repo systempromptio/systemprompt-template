@@ -17,7 +17,7 @@ use super::data::GovernanceData;
 use super::urls::filter_url;
 use crate::repositories::governance::decision_log::DecisionStats;
 #[cfg(feature = "gateway")]
-use crate::repositories::governance::findings::SafetyStats;
+use systemprompt::ai::repository::SafetyFindingSummary;
 
 // Why: One KPI tile, as `components/kpi` reads it. The supporting line is
 // `note` on the partial; the field keeps the name `sub` and the template reads
@@ -88,7 +88,7 @@ fn decision_tiles(s: DecisionStats) -> Vec<Tile> {
 }
 
 #[cfg(feature = "gateway")]
-fn safety_tiles(f: SafetyStats) -> Vec<Tile> {
+fn safety_tiles(f: SafetyFindingSummary) -> Vec<Tile> {
     vec![
         Tile {
             label: "Safety findings",
