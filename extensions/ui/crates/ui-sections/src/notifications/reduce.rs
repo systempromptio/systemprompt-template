@@ -178,7 +178,7 @@ pub fn answer<P: NotificationsPort>(port: &mut P, answer: NotificationsAnswer) {
             }
         },
         NotificationsAnswer::Stays { row, stay } => {
-            s.opening = Some(NotificationsOpened { row, stay })
+            s.opening = Some(NotificationsOpened { row, stay });
         },
         NotificationsAnswer::Push(standing) => s.push = standing,
         NotificationsAnswer::Refused { asked, problem } => refused(s, asked, problem),

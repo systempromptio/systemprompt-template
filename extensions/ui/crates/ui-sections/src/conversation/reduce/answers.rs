@@ -126,7 +126,7 @@ fn refused(s: &mut ConversationState, asked: ConversationAsked, problem: Convers
             refuse(s, problem);
         },
         ConversationAsked::Attach | ConversationAsked::Artifact | ConversationAsked::Message(_) => {
-            refuse(s, problem)
+            refuse(s, problem);
         },
     }
 }

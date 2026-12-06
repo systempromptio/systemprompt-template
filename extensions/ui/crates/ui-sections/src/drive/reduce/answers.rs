@@ -120,7 +120,7 @@ fn refused<P: DrivePort>(port: &mut P, asked: &DriveAsked, problem: DriveProblem
             }
         },
         DriveAsked::Comment | DriveAsked::Reply | DriveAsked::Settle => {
-            threads::refused(port, *asked, problem)
+            threads::refused(port, *asked, problem);
         },
         DriveAsked::Revisions => {
             if let Some(reader) = s.reader.as_mut() {

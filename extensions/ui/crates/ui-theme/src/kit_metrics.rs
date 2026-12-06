@@ -165,8 +165,6 @@ impl Tokens {
     }
 }
 
-/// The touch variant of the tokens that hold it, built on first use; a clone
-/// starts empty, since the clone may be changed before it is read.
 #[derive(Debug, Default)]
 pub(crate) struct TouchVariant(OnceLock<Box<Tokens>>);
 
