@@ -51,11 +51,12 @@ EXCEPTION WHEN others THEN
     RETURN left(input, 160);
 END $$;
 
--- Every tool call with the artifact rule applied. The execution's own
--- context and trace ids are exposed beside the ledger's coalesced ones
--- because the conversation record joins hook-sourced executions through the
--- harness session (`trace_id`), which the ledger overwrites with the
--- request's trace when an intent row exists.
+-- Every tool call with the artifact rule applied, read from core's
+-- `tool_execution_facts`. The execution's own context and trace ids are
+-- exposed beside the ledger's coalesced ones because the conversation record
+-- joins hook-sourced executions through the harness session (`trace_id`),
+-- which the ledger overwrites with the request's trace when an intent row
+-- exists.
 DROP VIEW IF EXISTS tool_activity;
 CREATE VIEW tool_activity AS
 SELECT l.ai_tool_call_id, l.intent_id, l.request_id, l.mcp_execution_id, l.artifact_id,
@@ -64,16 +65,14 @@ SELECT l.ai_tool_call_id, l.intent_id, l.request_id, l.mcp_execution_id, l.artif
        l.execution_time_ms, l.execution_status, l.error_message, l.source, l.correlation,
        l.artifact_type, l.artifact_title, l.is_structured, l.has_ui_resource, l.is_error,
        l.payload_bytes, l.secret_redactions, l.state, l.occurred_at,
-       x.context_id AS execution_context_id,
-       x.trace_id AS execution_trace_id,
-       COALESCE(a.payload_sha256, x.payload_sha256) AS payload_sha256,
+       l.execution_context_id,
+       l.execution_trace_id,
+       l.payload_sha256,
        artifact_kind(l.tool_name, l.artifact_type, l.has_ui_resource, l.is_structured,
-                     COALESCE(a.payload_sha256, x.payload_sha256), x.input, b.is_builtin) AS artifact_kind,
-       tool_input_summary(x.input) AS input_summary,
+                     l.payload_sha256, l.execution_input, b.is_builtin) AS artifact_kind,
+       tool_input_summary(l.execution_input) AS input_summary,
        b.is_builtin
-FROM tool_call_ledger l
-LEFT JOIN mcp_tool_executions x ON x.mcp_execution_id = l.mcp_execution_id
-LEFT JOIN mcp_artifacts a ON a.artifact_id = l.artifact_id
+FROM tool_execution_facts l
 CROSS JOIN LATERAL (SELECT (l.server_name IS NOT NULL AND l.server_name = l.source
                             AND COALESCE(l.tool_name, '') NOT LIKE 'mcp\_\_%') AS is_builtin) b;
 

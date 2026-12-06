@@ -14,7 +14,10 @@
 # member that holds the file: the nearest directory at or above the file's
 # crate that has a schema/ directory (extensions/web owns the schema its
 # admin, content, jobs and site crates query). CTE names, set-returning
-# functions and the Postgres catalogs are not tables. There is no allowlist:
+# functions and the Postgres catalogs are not tables. A view core publishes
+# for extensions in its scripts/extension-readable-views.txt (read from the
+# sibling checkout, CORE_DIR or ../systemprompt-core) may be read and never
+# written; without that file no core view is readable. There is no allowlist:
 # the list must end empty.
 #
 #   scripts/lint-table-ownership.sh [--self-test]
@@ -45,9 +48,22 @@ if [ "${1:-}" = --self-test ]; then
     gate_expect pass "a schema view over the member's table" env GATE_ROOT="$t" bash "$0"
     gate_plant "$t" extensions/a/schema/view.sql 'CREATE VIEW owned_view AS SELECT r.id FROM owned_rows r JOIN ai_requests a ON a.id = r.id;'
     gate_expect fail "a schema view over a core table" env GATE_ROOT="$t" bash "$0"
+    core="$GATE_TMP/core"
+    gate_plant "$core" scripts/extension-readable-views.txt '# view|owning crate|columns
+core_facts|systemprompt-ai|id'
+    gate_plant "$t" extensions/a/schema/view.sql 'CREATE OR REPLACE VIEW owned_view AS SELECT f.id FROM core_facts f;'
+    gate_expect pass "a schema view over a listed core view" env GATE_ROOT="$t" CORE_DIR="$core" bash "$0"
+    gate_expect fail "a listed core view with no sibling core" env GATE_ROOT="$t" CORE_DIR="$GATE_TMP/absent" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query!("DELETE FROM core_facts WHERE id = $1", x); }'
+    gate_expect fail "a write to a listed core view" env GATE_ROOT="$t" CORE_DIR="$core" bash "$0"
+    gate_plant "$t" extensions/a/sub/src/core.rs 'fn g() { sqlx::query!("SELECT id FROM ai_requests"); }'
+    gate_expect fail "a core table that is not listed" env GATE_ROOT="$t" CORE_DIR="$core" bash "$0"
     gate_self_test_done lint-table-ownership
 fi
 
+READABLE_VIEWS="${CORE_DIR:-$GATE_ROOT/../systemprompt-core}/scripts/extension-readable-views.txt"
+export READABLE_VIEWS
+[ -f "$READABLE_VIEWS" ] || echo "lint-table-ownership: note: no $READABLE_VIEWS, so no core view is readable" >&2
 cd "$GATE_ROOT" || exit 2
 set +o pipefail
 gate_files_under extensions src | grep -Ev '(^|/)(tests|target)/' | grep -E '\.(rs|sql)$|(^|/)Cargo\.toml$' \
@@ -138,18 +154,32 @@ def tables_in(sql):
         found[name] = found.get(name, False) or written
     return found
 
+READABLE = set()
+if os.path.isfile(os.environ.get("READABLE_VIEWS", "")):
+    for row in open(os.environ["READABLE_VIEWS"], encoding="utf-8"):
+        row = row.strip()
+        if row and not row.startswith("#"):
+            READABLE.add(row.split("|")[0].strip().lower())
+
 offenders = defaultdict(list)
 scanned = 0
+
+def readable(table, written):
+    return table in READABLE and not written
+
+def where_of(table):
+    if table in READABLE:
+        return "a core view extensions may read, never write"
+    owners = sorted(o for o, names in declared.items() if table in names)
+    return "declared by " + ", ".join(owners) if owners else "declared by no schema here (a core table)"
 
 def judge(member, where_at, sql):
     allowed = declared.get(member, set())
     for table, written in sorted(tables_in(sql).items()):
-        if table in allowed:
+        if table in allowed or readable(table, written):
             continue
-        owners = sorted(o for o, names in declared.items() if table in names)
-        where = "declared by " + ", ".join(owners) if owners else "declared by no schema here (a core table)"
         verb = "writes" if written else "reads"
-        offenders[member].append(f"  {where_at}: {verb} {table} ({where})")
+        offenders[member].append(f"  {where_at}: {verb} {table} ({where_of(table)})")
 
 for path in files:
     if path.endswith(".sql") and "/schema/" in path and not re.search(r"/schema/(migrations|seeds|retire)/", path):
@@ -194,12 +224,10 @@ for path in files:
         scanned += 1
         line = src.count("\n", 0, m.start()) + 1
         for table, written in sorted(tables_in(sql).items()):
-            if table in allowed:
+            if table in allowed or readable(table, written):
                 continue
-            owners = sorted(o for o, names in declared.items() if table in names)
-            where = "declared by " + ", ".join(owners) if owners else "declared by no schema here (a core table)"
             verb = "writes" if written else "reads"
-            offenders[member].append(f"  {path}:{line}: {verb} {table} ({where})")
+            offenders[member].append(f"  {path}:{line}: {verb} {table} ({where_of(table)})")
 
 total = sum(len(v) for v in offenders.values())
 if total:
