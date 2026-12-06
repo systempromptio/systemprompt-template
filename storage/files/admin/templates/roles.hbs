@@ -1,7 +1,7 @@
 {{#> layout title=title page=page}}
     {{#*inline "content"}}
     {{> components/breadcrumbs crumbs=breadcrumbs}}
-    {{#> components/page-header title=title subtitle="Who holds each role, and what holding it opens. A grant from the directory is withdrawn in the directory; only a grant made by hand can be revoked here."}}
+    {{#> components/page-header title=title}}
         {{#*inline "header_actions"}}
         <a class="sp-btn sp-btn--sm sp-btn--outline" href="/admin/access-control">Access control</a>
         {{#if can_write}}
@@ -19,8 +19,8 @@
         {{/each}}
     </section>
 
-    <div class="sp-p-roles__views">
     {{> components/tabs tabs=tabs nav_label="Role views"}}
+
     {{#unless on_entitlements}}
     <form class="sp-toolbar sp-toolbar--fields" method="get" action="/admin/roles" role="search" aria-label="Filter people by role">
         <div class="sp-toolbar__field">
@@ -51,10 +51,7 @@
             <button type="submit" class="sp-btn sp-btn--sm sp-btn--secondary">Apply</button>
         </div>
     </form>
-    {{/unless}}
-    </div>
 
-    {{#unless on_entitlements}}
     {{#if members}}
     {{#> components/table caption="Who holds which roles, one row per person. A coloured role was granted by hand and can be revoked here; a grey one comes from the directory." pagination=pagination modifier="sp-p-roles__table"}}
         <thead><tr>

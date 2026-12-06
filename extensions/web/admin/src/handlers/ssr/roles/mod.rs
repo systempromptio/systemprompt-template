@@ -162,11 +162,12 @@ fn entitlement_groups(
     )
 }
 
-// Why: the five facts an operator checks before touching anyone's roles —
-// how much admin there is, how much of it was granted by hand rather than by
-// the directory, and whether the estate has the one platform admin it must
-// never drop below. They sit on the header's meta line, not in a KPI band:
-// the band worth the vertical space is the role tiles, which filter the table.
+// Why: the three facts an operator checks before touching anyone's roles
+// that no tab or tile already shows — whether the estate is down to the one
+// platform admin it must never drop below, how much was granted by hand rather
+// than by the directory, and how many role rules deny. Head counts per role and
+// in total live on the role tiles and the tab counts, so the meta line stays
+// one line at desktop widths.
 fn facts(
     cards: &[view::RoleCardView],
     entitlements: &[entitlements::RoleEntitlementRow],
@@ -174,11 +175,6 @@ fn facts(
 ) -> Vec<HeaderFactView> {
     let manual: usize = members.iter().map(|m| m.manual_roles.len()).sum();
     let grants: usize = members.iter().map(|m| m.roles.len()).sum();
-    let admins = cards
-        .iter()
-        .filter(|c| c.id == "admin" || c.id == "platform_admin")
-        .map(|c| c.member_count)
-        .sum::<usize>();
     let platform = cards
         .iter()
         .find(|c| c.id == "platform_admin")
@@ -189,28 +185,20 @@ fn facts(
         .count();
     vec![
         HeaderFactView {
-            value: members.len().to_string(),
-            label: "people hold a role".to_owned(),
-        },
-        HeaderFactView {
-            value: admins.to_string(),
-            label: "on the admin plane".to_owned(),
-        },
-        HeaderFactView {
             value: platform.to_string(),
-            label: if platform <= 1 {
-                "platform admin, the last cannot be demoted".to_owned()
+            label: if platform == 1 {
+                "sole platform admin".to_owned()
             } else {
                 "platform admins".to_owned()
             },
         },
         HeaderFactView {
             value: manual.to_string(),
-            label: format!("granted by hand, {} from the directory", grants - manual),
+            label: format!("granted by hand, {} by directory", grants - manual),
         },
         HeaderFactView {
-            value: entitlements.len().to_string(),
-            label: format!("role entitlements, {denies} of them denies"),
+            value: denies.to_string(),
+            label: "deny rules".to_owned(),
         },
     ]
 }
