@@ -15,7 +15,6 @@ services:
   - brain
   - config
   - content
-  - documents
   - external_agents
   - gateway
   - governance

@@ -20,7 +20,7 @@ use super::super::sheet::{self as live_sheet, SheetDesk, SheetOut, SheetSeat, cl
 use super::super::slides::{self as live_slides, DeckDesk, DeckOut, DeckSeat};
 use super::desk_live;
 use super::run::DriveUiEffect;
-use super::slots::{thumb_key, thumb_slot};
+use super::slots::thumb_slot;
 use super::workspace::{DocFace, face, is_pdf};
 use crate::platform::pdf::pages::{PdfJob, PdfShown, PdfSource};
 
@@ -207,24 +207,10 @@ fn follow_pdf(app: &mut LiveApp, id: Option<&DocumentId>) {
     }
 }
 
-fn follow_thumbs(app: &mut LiveApp) {
-    let ui = &mut app.drive.ui;
-    for (id, _, thumb) in &app.drive.actions.thumbnails {
-        let Some(item) = app.drive.actions.items.iter().find(|i| &i.id == id) else {
-            continue;
-        };
-        let key = thumb_key(item);
-        if ui.thumbs.wanted(&key) {
-            // Why: discard-ok: the decoded image is kept and read back by key.
-            drop(ui.thumbs.answered(key, thumb));
-        }
-    }
-}
-
 // Why: run after every change, like the edit session's flush, so the desk
 // open always matches the document shown.
 pub fn follow(app: &mut LiveApp) {
-    follow_thumbs(app);
+    super::thumb_ask::heard(app);
     super::thumb_ask::want(app);
     super::workspace_panes::follow(app);
     let id = app.drive.open.as_ref().map(|o| o.id.clone());

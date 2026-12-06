@@ -78,3 +78,19 @@ pub(super) fn due(app: &mut LiveApp) {
     app.drive.ui.thumbs.woke();
     want(app);
 }
+
+// Why: the thumbnails answered since the last change land in the cards that
+// still want them.
+pub(super) fn heard(app: &mut LiveApp) {
+    let ui = &mut app.drive.ui;
+    for (id, _, thumb) in &app.drive.actions.thumbnails {
+        let Some(item) = app.drive.actions.items.iter().find(|i| &i.id == id) else {
+            continue;
+        };
+        let key = thumb_key(item);
+        if ui.thumbs.wanted(&key) {
+            // Why: discard-ok: the decoded image is kept and read back by key.
+            drop(ui.thumbs.answered(key, thumb));
+        }
+    }
+}
