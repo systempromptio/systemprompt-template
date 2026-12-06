@@ -9,8 +9,9 @@
 //! deletes rows the file does not declare: every undeclared row on an entity
 //! it names, and every row this file itself wrote on an entity it has since
 //! dropped, after which an entity this file wrote and no longer names is
-//! retired once no rule is left on it. Neither mode touches the `user` band, and rows the console or a
-//! bundle wrote on an entity the file does not mention are left alone.
+//! retired once no rule is left on it. Neither mode touches the `user` band,
+//! and rows the console or a bundle wrote on an entity the file does not
+//! mention are left alone.
 
 use std::str::FromStr;
 
