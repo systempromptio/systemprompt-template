@@ -15,6 +15,8 @@
 //! virtualise, and an artifact's rows are a short, owned list drawn in the
 //! pane's own scroll.
 
+use systemprompt_artifact_wire::Column;
+
 use crate::empty_state::EmptyState;
 use crate::size_class::SizeClass;
 use crate::theme::Tokens;

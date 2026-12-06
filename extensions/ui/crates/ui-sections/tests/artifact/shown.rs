@@ -12,7 +12,7 @@ fn sorted(column: &str, dir: SortDir) -> ArtifactLook {
             column: column.into(),
             dir,
         }),
-        ..Look::default()
+        ..ArtifactLook::default()
     }
 }
 
@@ -32,12 +32,12 @@ fn an_empty_filter_keeps_every_row_in_body_order() {
 fn the_filter_matches_any_cell_ignoring_case_and_spaces_round_it() {
     let look = ArtifactLook {
         filter: "  EU ".into(),
-        ..Look::default()
+        ..ArtifactLook::default()
     };
     assert_eq!(order(&shown_rows(&columns(), &rows(), &look)), [0, 3]);
     let number = ArtifactLook {
         filter: "7.5".into(),
-        ..Look::default()
+        ..ArtifactLook::default()
     };
     assert_eq!(order(&shown_rows(&columns(), &rows(), &number)), [3]);
 }
@@ -90,7 +90,7 @@ fn an_unknown_column_leaves_the_rows_unsorted() {
 fn the_copied_text_is_a_header_then_the_shown_rows_tab_separated() {
     let look = ArtifactLook {
         filter: "eu".into(),
-        ..Look::default()
+        ..ArtifactLook::default()
     };
     let text = table_text(&columns(), &shown_rows(&columns(), &rows(), &look));
     assert_eq!(text, "REGION\tREVENUE\nEU West\t40\neu north\t7.5");

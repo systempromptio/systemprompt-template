@@ -6,7 +6,7 @@
 
 use systemprompt_engine::store::{ArtifactEdit, Store, StoreError};
 use systemprompt_identifiers::ArtifactId;
-use systemprompt_models::session::{Artifact, ArtifactBody};
+use systemprompt_models::session::{self as record, Artifact};
 use systemprompt_ui_sections::artifact::{
     ArtifactAnswer, ArtifactBody, ArtifactProblem, ArtifactRequest, answer,
 };
@@ -103,7 +103,7 @@ pub(crate) fn store_write(
     id: &str,
     base_version: u32,
     title: Option<String>,
-    body: ArtifactBody,
+    body: record::ArtifactBody,
 ) -> Result<Artifact, WriteFault> {
     let id = ArtifactId::new(id);
     let message_id = match store.get_artifact(&id) {

@@ -5,7 +5,7 @@
 
 use systemprompt_engine::store::Change;
 use systemprompt_models::session::{
-    Artifact, ArtifactBody, ArtifactId, Cell, Column, FieldKind, FormField,
+    Artifact, ArtifactBody, ArtifactId, Cell, FieldKind, FormField, TableColumn,
 };
 use systemprompt_ui_sections::artifact::{ArtifactIntent, Load, Submit, Value};
 use systemprompt_ui_sections::row::RowRef;
@@ -34,7 +34,7 @@ fn artifact(id: &str, version: u32, body: ArtifactBody) -> Artifact {
 }
 
 fn table() -> Artifact {
-    let column = |key: &str, numeric| Column {
+    let column = |key: &str, numeric| TableColumn {
         key: key.to_owned(),
         label: key.to_owned(),
         numeric,

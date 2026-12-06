@@ -15,7 +15,7 @@ use systemprompt_ui_components::theme::rune::{El, col, row};
 use systemprompt_ui_components::typography;
 
 use super::marks::chip;
-use super::model::{CommentLine, DrivePreview, PreviewThreads, ThreadAct, ThreadLine};
+use super::model::{CommentLine, PreviewThreads, ThreadAct, ThreadLine};
 use super::preview::{muted, section};
 use super::row::target;
 use super::strings::DrivePageWords as W;
