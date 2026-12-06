@@ -5,7 +5,7 @@
 
 use systemprompt_models::session::{IdClock, SessionId};
 use systemprompt_ui_screens::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+    DiffSummary, HeaderState, RunPhase, SessionHeader,
 };
 use systemprompt_ui_screens::sidebar::{DayBucket, SessionEntry, SidebarModel, SidebarRow};
 
@@ -65,7 +65,7 @@ pub(crate) fn header() -> HeaderState {
     HeaderState::Ready(SessionHeader {
         title: Some(TITLES[0].to_owned()),
         run: RunPhase::Idle,
-        changes: ChangeSummary {
+        changes: DiffSummary {
             additions: 42,
             deletions: 7,
             files: 3,

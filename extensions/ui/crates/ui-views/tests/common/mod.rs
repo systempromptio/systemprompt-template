@@ -10,7 +10,7 @@ use systemprompt_screens::governance::{InstanceName, SyncFailure, SyncLine};
 use systemprompt_ui_screens::destinations::{DestinationAdmission, NotAdmittedReason};
 use systemprompt_ui_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
 use systemprompt_ui_screens::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+    DiffSummary, HeaderState, RunPhase, SessionHeader,
 };
 use systemprompt_ui_screens::sidebar::{
     DayBucket, EmptyList, SessionEntry, SidebarModel, SidebarRow,
@@ -189,7 +189,7 @@ impl Host {
             } else {
                 RunPhase::Idle
             },
-            changes: ChangeSummary {
+            changes: DiffSummary {
                 additions: 12,
                 deletions: 3,
                 files: 2,

@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use systemprompt_engine::store::SessionId;
 use systemprompt_harness::client::screen::governance::{Ago, InstanceName, SyncLine};
 use systemprompt_ui_screens::build::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+    DiffSummary, HeaderState, RunPhase, SessionHeader,
 };
 use systemprompt_ui_screens::build::sidebar::{DayBucket, EmptyList, SessionEntry, SidebarModel};
 use systemprompt_ui_screens::frame::{FrameModel, MainArea, ProjectEntry, TitleBarModel};
@@ -37,7 +37,7 @@ fn header(title: &str, run: RunPhase, files: u64, child: bool) -> SessionHeader 
     SessionHeader {
         title: Some(title.to_owned()),
         run,
-        changes: ChangeSummary {
+        changes: DiffSummary {
             additions: files * 9,
             deletions: files * 2,
             files,

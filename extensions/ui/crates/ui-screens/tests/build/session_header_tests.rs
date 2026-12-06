@@ -2,7 +2,7 @@ use systemprompt::engine::run::RunStatus;
 use systemprompt::engine::store::MessageId;
 use systemprompt_models::session::{DiffSummary, RevertMarker};
 use systemprompt_ui_screens::build::session_header::{
-    ChangeSummary, HeaderState, RunPhase, change_summary, header_state,
+    HeaderState, RunPhase, header_state,
 };
 
 use crate::support::{child, session};
@@ -39,13 +39,13 @@ fn a_session_reports_its_title_run_and_changes() {
     assert_eq!(header.run, RunPhase::Busy);
     assert_eq!(
         header.changes,
-        ChangeSummary {
+        DiffSummary {
             additions: 4,
             deletions: 2,
             files: 1
         }
     );
-    assert_eq!(change_summary(source.summary), header.changes);
+    assert_eq!(source.summary, header.changes);
     assert!(!header.reverted);
     assert!(!header.child);
     assert!(!header.failed);

@@ -2,7 +2,7 @@
 
 use systemprompt_screens::states::{ScreenState, ScreenStates};
 use systemprompt_ui_screens::session_header::{
-    ChangeSummary, HeaderState, RunPhase, SessionHeader,
+    DiffSummary, HeaderState, RunPhase, SessionHeader,
 };
 use systemprompt_ui_screens::sidebar::{EmptyList, SessionEntry, SidebarModel, SidebarRow};
 
@@ -47,7 +47,7 @@ fn header(run: RunPhase) -> HeaderState {
     HeaderState::Ready(SessionHeader {
         title: None,
         run,
-        changes: ChangeSummary::default(),
+        changes: DiffSummary::default(),
         reverted: false,
         child: false,
         failed: false,
