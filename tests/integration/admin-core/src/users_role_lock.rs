@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use systemprompt::users::{UserRepository, UserStatus};
 use systemprompt_web_admin::repositories::AdminRepositories;
 use template_test_common::TempDb;
 use template_test_common::seed::{insert_user_full, unclaimed_email, unique};
@@ -28,9 +29,8 @@ async fn a_suspended_platform_admin_is_not_counted() {
         &admin,
     )
     .await;
-    sqlx::query("UPDATE users SET status = 'suspended' WHERE id = $1")
-        .bind(suspended.as_str())
-        .execute(&db.pool)
+    UserRepository::new(&db.db_pool())
+        .update_status(&suspended, UserStatus::Suspended)
         .await
         .expect("suspend");
     assert_eq!(
