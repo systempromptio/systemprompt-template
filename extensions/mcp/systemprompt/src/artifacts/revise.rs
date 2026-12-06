@@ -22,7 +22,7 @@ use systemprompt_artifact_wire::{KeptArtifact, data_owned, decode_html, page};
 use super::drive::{self, fault};
 use super::keep::clean;
 use super::source::source_call;
-use super::{ArtifactsToolset, context_of};
+use super::{ArtifactFault, ArtifactsToolset, context_of};
 
 const MESSAGE: &str = "Proposed from a conversation";
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -154,10 +154,12 @@ pub(super) async fn revise(
         )));
     }
     let (html, base) = drive::read_html(t, bearer, id).await?;
-    let mut kept =
-        decode_html(&html).map_err(|e| fault(format!("{id} is not a kept artifact: {e}")))?;
+    let mut kept = decode_html(&html).map_err(|source| ArtifactFault::NotKept {
+        id: id.to_owned(),
+        source,
+    })?;
     change(&mut kept);
-    let page = page(&kept).map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+    let page = page(&kept).map_err(ArtifactFault::Page)?;
     let name = format!("{}.html", clean(&kept.title, "Artifact"));
     match propose_body(t, bearer, (id, &base, &name), &page).await {
         Ok((proposal, revision)) => Ok(Revised {
