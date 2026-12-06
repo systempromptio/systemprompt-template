@@ -11,7 +11,7 @@ use systemprompt_ui_components::theme::Tokens;
 use systemprompt_ui_components::theme::rune::{El, row};
 use systemprompt_ui_components::typography;
 use systemprompt_ui_sections::brain::{
-    FactAct, FactChange, FactStatus, Origin, ProposalKind, ProposalState,
+    Audience, FactAct, FactChange, FactStatus, Origin, ProposalKind, ProposalState, ScopeMoveLine,
 };
 
 use super::words::BrainCards as W;
@@ -90,7 +90,24 @@ pub(super) const fn change_words(change: FactChange) -> W {
         FactChange::Unpinned => W::ChangeUnpinned,
         FactChange::ReviewDue => W::ChangeReviewDue,
         FactChange::Expired => W::ChangeExpired,
+        FactChange::Rescoped => W::ChangeRescoped,
     }
+}
+
+fn audience_words(side: Option<&Audience>, l: Locale) -> String {
+    match side {
+        None => W::AudienceHidden.text(l).to_owned(),
+        Some(Audience::Org) => W::AudienceOrg.text(l).to_owned(),
+        Some(Audience::Person(key)) => W::AudiencePerson.say(l, &[("key", key)]),
+        Some(Audience::Project(key)) => W::AudienceProject.say(l, &[("key", key)]),
+        Some(Audience::Group(key)) => W::AudienceGroup.say(l, &[("key", key)]),
+    }
+}
+
+pub(super) fn moved_words(moved: &ScopeMoveLine, l: Locale) -> String {
+    let from = audience_words(moved.from.as_ref(), l);
+    let to = audience_words(moved.to.as_ref(), l);
+    W::MovedBetween.say(l, &[("from", &from), ("to", &to)])
 }
 
 pub(super) const fn act_words(act: FactAct) -> W {

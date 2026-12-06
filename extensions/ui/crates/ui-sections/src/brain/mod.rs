@@ -25,8 +25,8 @@ pub mod words;
 pub use draft::{About, DraftProblem, EnterDraft, field_lines, parse_fields};
 pub use intent::BrainIntent;
 pub use model::{
-    BrainTab, FactAct, FactChange, FactFilter, FactRow, FactStatus, FactsRead, FieldLine, Origin,
-    ProposalKind, ProposalRow, ProposalState, Ruling, TimelineLine,
+    Audience, BrainTab, FactAct, FactChange, FactFilter, FactRow, FactStatus, FactsRead, FieldLine,
+    Origin, ProposalKind, ProposalRow, ProposalState, Ruling, ScopeMoveLine, TimelineLine,
 };
 pub use port::{BrainAnswer, BrainAsked, BrainPort, BrainRequest, Done, FactRead};
 pub use problem::{BrainCapability, BrainProblem};

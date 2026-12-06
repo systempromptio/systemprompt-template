@@ -117,6 +117,24 @@ pub enum FactChange {
     Unpinned,
     ReviewDue,
     Expired,
+    Rescoped,
+}
+
+/// An audience a fact moved from or to, keyed as the instance gave it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Audience {
+    Person(String),
+    Project(String),
+    Group(String),
+    Org,
+}
+
+/// Where a rescoped fact moved; a side is `None` when the reader is not in
+/// that audience, so only that it moved is shown.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ScopeMoveLine {
+    pub from: Option<Audience>,
+    pub to: Option<Audience>,
 }
 
 /// One revision of the open fact.
@@ -126,6 +144,7 @@ pub struct TimelineLine {
     pub change: FactChange,
     pub actor: Option<String>,
     pub status: FactStatus,
+    pub moved: Option<ScopeMoveLine>,
     pub at: DateTime<Utc>,
 }
 

@@ -3,13 +3,13 @@
 
 use serde_json::Value;
 use systemprompt_models::brain::{
-    BrainFact, BrainProposal, FactRevision, FactSource, FactStatus as Held,
-    ProposalKind as HeldKind, ProposalStatus, RevisionChange,
+    BrainFact, BrainProposal, FactRevision, FactScope, FactSource, FactStatus as Held,
+    ProposalKind as HeldKind, ProposalStatus, RevisionChange, ScopeMove,
 };
 use systemprompt_screens::brain::FactAction;
 use systemprompt_ui_sections::brain::{
-    FactAct, FactChange, FactRow, FactStatus, FieldLine, Origin, ProposalKind, ProposalRow,
-    ProposalState, TimelineLine,
+    Audience, FactAct, FactChange, FactRow, FactStatus, FieldLine, Origin, ProposalKind,
+    ProposalRow, ProposalState, ScopeMoveLine, TimelineLine,
 };
 use systemprompt_ui_sections::row::RowRef;
 
@@ -95,6 +95,23 @@ const fn change(held: RevisionChange) -> FactChange {
         RevisionChange::Unpinned => FactChange::Unpinned,
         RevisionChange::ReviewDue => FactChange::ReviewDue,
         RevisionChange::Expired => FactChange::Expired,
+        RevisionChange::Rescoped => FactChange::Rescoped,
+    }
+}
+
+fn audience(scope: &FactScope) -> Audience {
+    match scope {
+        FactScope::User(user) => Audience::Person(user.to_string()),
+        FactScope::Project(key) => Audience::Project(key.clone()),
+        FactScope::Group(key) => Audience::Group(key.clone()),
+        FactScope::Org => Audience::Org,
+    }
+}
+
+fn moved(held: &ScopeMove) -> ScopeMoveLine {
+    ScopeMoveLine {
+        from: held.from.as_ref().map(audience),
+        to: held.to.as_ref().map(audience),
     }
 }
 
@@ -104,6 +121,7 @@ pub(super) fn timeline_line(revision: &FactRevision) -> TimelineLine {
         change: change(revision.change),
         actor: revision.actor.as_ref().map(ToString::to_string),
         status: status(revision.status),
+        moved: revision.moved.as_ref().map(moved),
         at: revision.recorded_at,
     }
 }
