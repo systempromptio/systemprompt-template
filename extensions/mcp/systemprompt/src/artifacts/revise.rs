@@ -90,7 +90,9 @@ async fn propose_body(
     let data = data_owned(&edit);
     let proposal = text_at(&data, "/proposal_id")
         .ok_or_else(|| fault("documents_edit answered with no proposal_id"))?;
-    Ok((proposal, text_at(&data, "/revision_id").unwrap_or_default()))
+    let revision = text_at(&data, "/revision_id")
+        .ok_or_else(|| fault("documents_edit answered with no revision_id"))?;
+    Ok((proposal, revision))
 }
 
 // Why: the agent's open proposal, which core would supersede with the next.
