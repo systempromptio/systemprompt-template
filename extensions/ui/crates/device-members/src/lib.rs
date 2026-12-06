@@ -3,7 +3,8 @@
 //!
 //! Drive, Brain, notifications and Slack are each the instance-side half of
 //! one extension; work binds each chat session to the subject open in the
-//! working pane and offers the engine's todo, artifact and question tools.
+//! working pane. The engine's todo, artifact and question tools are core's
+//! session tools member.
 //! [`members`] names them in registration order; a host appends them to
 //! core's own members (`systemprompt::harness::members::core_members`)
 //! before it builds the composition.

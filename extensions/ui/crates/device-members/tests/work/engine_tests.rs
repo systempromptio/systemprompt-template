@@ -129,7 +129,7 @@ fn the_section_follows_the_session_binding() {
 }
 
 #[test]
-fn the_member_adds_the_engines_session_tools_beside_its_own_section() {
+fn the_member_adds_only_its_own_section() {
     let dir = tempfile::tempdir().unwrap();
     let ctx = context(dir.path(), None);
     let extension = Arc::new(WorkExtension::default());
@@ -140,5 +140,5 @@ fn the_member_adds_the_engines_session_tools_beside_its_own_section() {
         .map(|engine| engine.metadata().id.as_str().to_owned())
         .collect();
     ids.sort();
-    assert_eq!(ids, ["artifacts", "question", "todo", "work"]);
+    assert_eq!(ids, ["work"]);
 }

@@ -37,6 +37,7 @@ use systemprompt_harness::extension::{
     SpContext, SpPaths,
 };
 use systemprompt_harness::governance::{Governance, GovernanceExtension};
+use systemprompt_harness::members::SessionToolsExtension;
 use systemprompt_harness::projection::Applier;
 use systemprompt_harness::sync::{SyncDeps, SyncEngine};
 use systemprompt_harness_brand::Identity;
@@ -54,10 +55,12 @@ use super::product::{self, HOST};
 use super::publishing_run::DevicePublishing;
 use super::start_error::StartError;
 
-// Why: only the extensions this window wires end to end (N13); a headless
-// command links the same set, so a run offers the tools the window does.
-pub(crate) const WIRED: [SpExtensionRegistration; 9] = [
+// Why: core's members in `core_members` order, then only the extensions this
+// window wires end to end (N13); a headless command links the same set, so a
+// run offers the tools the window does.
+pub(crate) const WIRED: [SpExtensionRegistration; 10] = [
     SpExtensionRegistration::core::<GovernanceExtension>(GovernanceExtension::ID),
+    SpExtensionRegistration::core::<SessionToolsExtension>(SessionToolsExtension::ID),
     SpExtensionRegistration::core::<NotificationsExtension>(NotificationsExtension::ID),
     SpExtensionRegistration::core::<BrainExtension>(BRAIN_EXTENSION),
     SpExtensionRegistration::core::<DriveExtension>(DriveExtension::ID),
