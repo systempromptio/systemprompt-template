@@ -80,7 +80,7 @@ pub(super) const STORIES: &[Story] = &[
         "Skeleton rows in the geometry of the rows to come, busy in the tree.",
         |t, _| load(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page-state/loading-compact",
         "Page, loading, compact",
         "runs-loading",
@@ -94,7 +94,7 @@ pub(super) const STORIES: &[Story] = &[
         "A glyph, a title, one line and the action that fills the page.",
         |t, _| empty(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page-state/empty-compact",
         "Page, empty, compact",
         "runs-empty",
@@ -108,7 +108,7 @@ pub(super) const STORIES: &[Story] = &[
         "The warning callout with the cause, the next step and a retry.",
         |t, _| fail(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page-state/failed-compact",
         "Page, failed, compact",
         "runs-failed",
@@ -122,7 +122,7 @@ pub(super) const STORIES: &[Story] = &[
         "The info callout: what the rule blocks and the way to ask.",
         |t, _| refuse(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "page-state/refused-compact",
         "Page, refused, compact",
         "runs-refused",

@@ -27,6 +27,18 @@ macro_rules! story {
             tabs: $tabs,
             view: $view,
             diff: None,
+            size: systemprompt_ui_components::size_class::SizeClass::Regular,
+        }
+    };
+}
+
+// Why: a story drawn at Compact, which the tour captures in the compact
+// viewport and judges as touch.
+macro_rules! compact_story {
+    ($id:literal, $title:literal, $subject:literal, $purpose:literal, $view:expr) => {
+        $crate::story::Story {
+            size: systemprompt_ui_components::size_class::SizeClass::Compact,
+            ..story!($id, $title, $subject, $purpose, 0, $view)
         }
     };
 }

@@ -162,7 +162,7 @@ pub(super) const STORIES: &[Story] = &[
         "The budget row selected: its checkbox ticked and the row in the theme's selection fill.",
         |t, _| listing(t, SizeClass::Regular, Some("budget"))
     ),
-    story!(
+    compact_story!(
         "file_table/compact",
         "File table, compact",
         "files",

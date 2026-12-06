@@ -178,6 +178,7 @@ macro_rules! sized {
             tabs: 0,
             view: |t, _| $draw(t, $size),
             diff: None,
+            size: $size,
         }
     };
 }

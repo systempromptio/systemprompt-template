@@ -178,7 +178,7 @@ pub(super) const STORIES: &[Story] = &[
             })
             .asking(true))
     ),
-    story!(
+    compact_story!(
         "sheet-dialog/compact",
         "Sheet dialog, compact",
         "rename-dialog",
@@ -276,7 +276,7 @@ pub(super) const STORIES: &[Story] = &[
         "Closed, the document takes the width.",
         |t, _| drawer(t, SizeClass::Regular, opened(DrawerTab::Info, false))
     ),
-    story!(
+    compact_story!(
         "drawer-tabs/compact",
         "Drawer tabs, compact",
         "drawer-drawer",

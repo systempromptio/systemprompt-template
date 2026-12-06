@@ -124,7 +124,7 @@ pub(super) const STORIES: &[Story] = &[
         "Every text role from figure to mono at the desktop size.",
         |t, _| type_scale(t, SizeClass::Regular)
     ),
-    story!(
+    compact_story!(
         "type/compact",
         "Type scale, phone",
         "scale",

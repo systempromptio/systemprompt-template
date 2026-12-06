@@ -2,6 +2,7 @@
 
 use systemprompt_ui_components::diff::{DiffLayout, State as Diff, diff_state};
 use systemprompt_ui_components::palette::PaletteState;
+use systemprompt_ui_components::size_class::SizeClass;
 use systemprompt_ui_components::split::PaneState;
 use systemprompt_ui_components::theme::rune::{El, TextEdit, col};
 use systemprompt_ui_components::theme::rune_kit::root;
@@ -21,6 +22,9 @@ pub type View = fn(&Tokens, &Gallery) -> El;
 /// is about, whose every tracked state its expectation pins; `purpose` says
 /// what the story shows and is copied into the expectation. `tabs` is how many
 /// Tab presses reach the state, for states that only real keyboard focus shows.
+/// `size` is the size class the story draws at; the tour captures it in that
+/// class's viewport, so a Compact story is judged as touch and the rest as
+/// pointer.
 #[derive(Debug, Clone, Copy)]
 pub struct Story {
     pub id: &'static str,
@@ -30,6 +34,7 @@ pub struct Story {
     pub tabs: u8,
     pub view: View,
     pub diff: Option<fn() -> Diff>,
+    pub size: SizeClass,
 }
 
 impl Story {

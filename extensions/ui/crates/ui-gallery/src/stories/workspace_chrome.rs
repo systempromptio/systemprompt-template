@@ -125,7 +125,7 @@ pub(super) const STORIES: &[Story] = &[
         "One row: back, the name, a format badge, the save state, faces, icon actions and the primary button.",
         |t, _| bar(t, SizeClass::Wide)
     ),
-    story!(
+    compact_story!(
         "workspace_bar/compact",
         "Workspace bar, compact",
         "workspace",

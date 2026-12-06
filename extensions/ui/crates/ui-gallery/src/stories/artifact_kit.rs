@@ -180,6 +180,7 @@ macro_rules! sized {
             tabs: 0,
             view: |t, _| $draw(t, $size),
             diff: None,
+            size: $size,
         }
     };
 }
@@ -214,6 +215,7 @@ const PICTURES: Story = Story {
     tabs: 0,
     view: |t, _| images(t),
     diff: None,
+    size: SizeClass::Regular,
 };
 
 pub(super) const STORIES: &[Story] = &[
