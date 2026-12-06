@@ -89,6 +89,7 @@ pub enum Field {
 
 /// Why a declaration does not resolve.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
+// Why: lint-ok: core-duplicate why a theme declaration does not resolve, not a catalog error
 pub enum ResolveError {
     #[error("theme schema {found} is not supported; this build reads {supported}")]
     UnsupportedSchema { found: u32, supported: u32 },

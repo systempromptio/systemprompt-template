@@ -126,6 +126,7 @@ pub struct OpenDocument {
 
 /// The Drive as this window holds it.
 #[derive(Debug, Clone, Default)]
+// Why: lint-ok: core-duplicate the desktop window's Drive state, not the HTTP drive handler state
 pub struct DriveState {
     pub browse: Browse,
     pub search: TextEdit,

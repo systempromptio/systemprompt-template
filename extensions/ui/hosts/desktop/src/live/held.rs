@@ -12,6 +12,7 @@ use super::scheduled::runs::RunsService;
 use crate::platform::pdf::worker::PdfWorker;
 
 #[derive(Default)]
+// Why: lint-ok: core-duplicate the desktop app's held workers and ledger, not the Held trait type
 pub(crate) struct Held {
     // Why: none until the ledger first opens; a failed open is tried again
     // on the next read.
