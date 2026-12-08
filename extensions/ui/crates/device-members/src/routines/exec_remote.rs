@@ -94,6 +94,8 @@ pub(super) async fn start(
                 prompt: start.text.clone(),
                 workspace: WorkspaceSource::None,
                 context: Vec::new(),
+                model: None,
+                effort: None,
             };
             remote.start(&request).await?.context_id
         },
